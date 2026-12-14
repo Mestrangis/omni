@@ -18,8 +18,8 @@ export function montar(raiz) {
 
   function cuenta() {
     const e = datos.todo(), max = e?.reglas.palabras ?? 6, n = datos.palabrasDe(b.texto).length, quedan = e?.quedan;
-    pintar($('.crt-cuenta'), html`<span>${max <= 10 && Array.from({ length: max }, (_, i) => html`<i class="${n > max ? 'mal' : i < n ? 'si' : ''}"></i>`)}<span class="crt-num" ${n > max ? html`style="color:var(--c-peligro)"` : ''}>${n} / ${max}</span></span>
-      <span role="status">${n > max ? `Como mucho, ${max} palabras` : quedan === undefined ? '' : quedan ? `${quedan === 1 ? 'Queda 1 búsqueda' : `Quedan ${quedan} búsquedas`} esta hora` : `Vuelves a tener en ${Math.max(1, Math.ceil(e.espera / 60))} min`}</span>`);
+    pintar($('.crt-cuenta'), html`<span class="${n > max ? 'mal' : ''}">${n} de ${max} ${max === 1 ? 'palabra' : 'palabras'}</span>
+      <span role="status">${n > max ? 'Sobran palabras' : quedan === undefined ? '' : quedan ? `${quedan === 1 ? 'Queda 1 búsqueda' : `Quedan ${quedan} búsquedas`} esta hora` : `Vuelves a tener en ${Math.max(1, Math.ceil(e.espera / 60))} min`}</span>`);
     $('[data-revelar]').disabled = ocupado || !n || n > max || quedan === 0;
     $('[data-limpiar]').hidden = !b.texto;
   }

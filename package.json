@@ -12,6 +12,7 @@
   "dependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/app": "^9.0.2",
+    "@capacitor/camera": "^9.0.1",
     "@capacitor/core": "^9.2.0",
     "@capacitor/haptics": "^9.0.0",
     "@capacitor/status-bar": "^9.0.2",
@@ -31,6 +32,7 @@
     "@fontsource/dm-serif-display": "^5.3.1",
     "@fontsource/ibm-plex-sans-condensed": "^5.3.1",
     "@fontsource/space-mono": "^5.3.1",
+    "cropperjs": "^1.7.0",
     "supabase": "^3.6.0"
   }
 }

@@ -3,7 +3,7 @@ import { html, crear } from '../../core/html.js';
 import { icono } from '../../core/iconos.js';
 import { abrirCapa } from '../../core/ui.js';
 import { mensaje } from '../../core/nube.js';
-import { comprimir, subir, pedirImagen } from '../../core/imagenes.js';
+import { comprimir, subir, pedirImagen, hayCamara } from '../../core/imagenes.js';
 import { miniatura } from '../../core/gente.js';
 import { LETRAS, fuente, tiempoDe, ajustar } from './estilo.js';
 import { fondo } from './franja.js';
@@ -22,7 +22,7 @@ export function abrirNota(c, { entrada = null, etiqueta, alGuardar } = {}) {
       <textarea id="cnt-dicho" maxlength="500" placeholder="Escríbelo tal cual…">${entrada?.texto ?? ''}</textarea>
       <span class="cnt-lab">Foto o captura</span>
       <div class="cnt-fuentes"><button type="button" data-img="galeria">${icono('galeria', 18)}Galería</button>
-        <button type="button" data-img="camara">${icono('camara', 18)}Cámara</button></div>
+        ${hayCamara && html`<button type="button" data-img="camara">${icono('camara', 18)}Cámara</button>`}</div>
       <div class="cnt-adjunta" hidden></div>
       <p class="error" role="alert" hidden></p>
       <div class="cnt-cierre"><button type="button" data-nada>${entrada ? 'Sin nada' : 'Cancelar'}</button><button class="si">Guardar</button></div>
@@ -46,10 +46,12 @@ export function abrirNota(c, { entrada = null, etiqueta, alGuardar } = {}) {
     if (e.target.closest('[data-quitar]')) { soltar(); blob = imagen = null; return pintarAdjunta(); }
     const b = e.target.closest('[data-img]');
     if (!b) return;
-    const archivo = await pedirImagen(b.dataset.img === 'camara');
-    if (!archivo) return;
     $err.hidden = true;
-    try { blob = await comprimir(archivo); soltar(); local = URL.createObjectURL(blob); pintarAdjunta(archivo.name); }
+    try {
+      const archivo = await pedirImagen(b.dataset.img === 'camara');
+      if (!archivo) return;
+      blob = await comprimir(archivo); soltar(); local = URL.createObjectURL(blob); pintarAdjunta(archivo.name);
+    }
     catch (x) { error(x); }
   });
   el.querySelector('form').addEventListener('submit', async (e) => {

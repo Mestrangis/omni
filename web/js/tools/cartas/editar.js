@@ -2,7 +2,7 @@
 import { html, pintar } from '../../core/html.js';
 import { aviso, confirmar } from '../../core/ui.js';
 import { mensaje } from '../../core/nube.js';
-import { comprimir, subir, pedirImagen } from '../../core/imagenes.js';
+import { subir, fotoEditada, hayCamara } from '../../core/imagenes.js';
 import { miniatura } from '../../core/gente.js';
 import * as datos from './datos.js';
 import { icono, gema, RAREZAS, cuando } from './carta.js';
@@ -39,7 +39,7 @@ export function montar(raiz, id) {
     while (s.estadisticas.length < 4) s.estadisticas.push({ nombre: '', valor: '' });
     let blob = null, ocupado = false, tocada = false;
     pintar(raiz, html`<form class="pagina crt-pag crt-form" novalidate><header class="crt-cab"><button type="button" data-cancelar>Cancelar</button><h1>${de ? 'Editar carta' : 'Nueva carta'}</h1><button>Guardar</button></header>
-      <div class="crt-grupo"><button type="button" class="crt-fotazo" data-foto="galeria">Foto de la carta</button><div class="crt-dos"><button type="button" class="boton secundario" data-foto="camara">${icono('camara', 18)}Cámara</button><button type="button" class="boton secundario" data-foto="galeria">${icono('galeria', 18)}Galería</button></div></div>
+      <div class="crt-grupo"><button type="button" class="crt-fotazo" data-foto="galeria">Foto de la carta</button><div class="${hayCamara ? 'crt-dos' : ''}">${hayCamara && html`<button type="button" class="boton secundario" data-foto="camara">${icono('camara', 18)}Cámara</button>`}<button type="button" class="boton secundario" data-foto="galeria">${icono('galeria', 18)}Galería</button></div></div>
       <label class="campo"><span>Nombre</span><input data-c="nombre" maxlength="40" value="${s.nombre}" autocomplete="off"></label>
       <label class="campo"><span>Descripción o lore</span><textarea data-c="descripcion" maxlength="180">${s.descripcion}</textarea><span class="crt-num" data-largo></span></label>
       <div class="crt-grupo"><span class="etiqueta">Rareza</span><div class="crt-rarezas" role="radiogroup" aria-label="Rareza"></div><p class="suave">Cuanto más rara, más brilla: las épicas son perladas y las legendarias y míticas llevan laminado.</p></div>
@@ -102,12 +102,13 @@ export function montar(raiz, id) {
       if ('cancelar' in d) { if (!tocada || await confirmar('¿Salir sin guardar?', 'Se perderá lo que has escrito.', 'Salir')) volver(destino); return; }
       tocada = true;
       if (d.foto) {
-        const f = await pedirImagen(d.foto === 'camara');
-        if (!f) return;
-        try { blob = await comprimir(f); } catch (x) { return aviso(mensaje(x)); }
+        let f;
+        try { f = await fotoEditada('carta', { origen: d.foto }); } catch (x) { return aviso(mensaje(x)); }
+        if (!f || !vivo) return;
+        blob = f;
         if (local) URL.revokeObjectURL(local);
         local = URL.createObjectURL(blob);
-        if (vivo) foto();
+        foto();
       }
       if (d.rareza) { s.rareza = d.rareza; rarezas(); $(`[data-rareza="${d.rareza}"]`).focus({ preventScroll: true }); }
       const todas = s.claves_necesarias === s.claves.length; // por defecto hacen falta todas

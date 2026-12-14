@@ -1,9 +1,14 @@
-// Comprime en el movil y sube a Cloudinary. En la base de datos solo se guarda la URL.
-import { sb, pedir } from './nube.js';
+// Elige, recorta, comprime en el movil y sube a Cloudinary. En la base de datos solo se guarda la URL.
+import { html, crear } from './html.js';
+import { icono } from './iconos.js';
+import { sb, pedir, mensaje } from './nube.js';
+import { nativa, abrirCapa, aviso, elegir } from './ui.js';
 import * as cache from './cache.js';
 
 const LADO = 1600;
-export async function comprimir(archivo, lado = LADO) {
+// Codigos con los que el plugin de camara dice que se ha cancelado.
+const CANCELADO = new Set(['OS-PLUG-CAMR-0006', 'OS-PLUG-CAMR-0020']);
+export async function comprimir(archivo, lado = LADO, calidad = 0.84) {
   let img;
   try { img = await createImageBitmap(archivo, { imageOrientation: 'from-image' }); }
   catch { throw new Error('Ese archivo no se puede abrir como imagen.'); }
@@ -16,9 +21,10 @@ export async function comprimir(archivo, lado = LADO) {
   x.fillRect(0, 0, c.width, c.height);
   x.drawImage(img, 0, 0, c.width, c.height);
   img.close();
-  return new Promise((ok, mal) =>
-    c.toBlob((b) => (b ? ok(b) : mal(new Error('No se ha podido preparar la imagen.'))), 'image/jpeg', 0.84));
+  return aArchivo(c, calidad);
 }
+const aArchivo = (lienzo, calidad) => new Promise((ok, mal) =>
+  lienzo.toBlob((b) => (b ? ok(b) : mal(new Error('No se ha podido preparar la imagen.'))), 'image/jpeg', calidad));
 
 export async function ajustes() {
   let a = await cache.leer('ajustes');
@@ -38,7 +44,25 @@ export async function subir(blob) {
   return d.secure_url;
 }
 
-export function pedirImagen(camara = false) {
+// En el APK siempre; en la web, si el navegador sabe abrir la camara (moviles).
+const Camara = nativa ? window.Capacitor.registerPlugin('Camera') : null;
+export const hayCamara = nativa || 'capture' in document.createElement('input');
+
+export async function pedirImagen(camara = false) {
+  if (Camara) {
+    let r;
+    try {
+      const o = { quality: 92, targetWidth: 2560, targetHeight: 2560, correctOrientation: true };
+      r = camara ? await Camara.takePhoto(o) : (await Camara.chooseFromGallery(o)).results?.[0];
+    } catch (e) {
+      if (/cancel/i.test(e.message) || CANCELADO.has(e.code)) return null;
+      console.warn(e);
+      throw new Error(camara ? 'No se ha podido abrir la cámara.' : 'No se ha podido abrir la galería.');
+    }
+    if (!r?.webPath) return null;
+    const b = await (await fetch(r.webPath)).blob();
+    return new File([b], camara ? 'Foto de la cámara' : 'Imagen de la galería', { type: b.type });
+  }
   return new Promise((ok) => {
     const i = document.createElement('input');
     i.type = 'file';
@@ -47,5 +71,101 @@ export function pedirImagen(camara = false) {
     i.onchange = () => ok(i.files[0] ?? null);
     i.oncancel = () => ok(null);
     i.click();
+  });
+}
+
+// Formato con el que se ve cada foto en la app.
+export const ENCUADRES = {
+  perfil: { razon: 1, redondo: true, lado: 800, titulo: 'Foto de perfil' },
+  carta: { razon: 3 / 2, lado: LADO, titulo: 'Foto de la carta' },
+  franja: { razon: 390 / 148, lado: 2400, titulo: 'Fondo del contador' },
+};
+
+// Elige una imagen y la recorta. Devuelve el archivo listo para subir, null si se cancela o 'quitar'.
+// origen: 'camara' o 'galeria'; sin el, lo pregunta.
+export async function fotoEditada(encuadre, { origen, quitar = false, oscura = false } = {}) {
+  const e = ENCUADRES[encuadre];
+  if (!origen) {
+    origen = !hayCamara && !quitar ? 'galeria' : await elegir({ titulo: e.titulo, oscura, opciones: [
+      { id: 'galeria', nombre: 'Elegir de la galería', icono: icono('galeria', 18) },
+      hayCamara && { id: 'camara', nombre: 'Hacer una foto', icono: icono('camara', 18) },
+      quitar && { id: 'quitar', nombre: 'Quitar la foto', clase: 'peligro', icono: icono('cerrar', 16) }].filter(Boolean) });
+    if (!origen || origen === 'quitar') return origen;
+  }
+  const archivo = await pedirImagen(origen === 'camara');
+  // Se reduce antes de editar: las fotos de 50 MP no caben en la memoria de muchos moviles.
+  return archivo && editar(await comprimir(archivo, 2800, 0.95), e);
+}
+
+let cargando = null;
+function cargarCropper() {
+  cargando ??= new Promise((ok, mal) => {
+    const poner = (tipo, datos) => new Promise((si, no) => {
+      const el = Object.assign(document.createElement(tipo), datos);
+      el.onload = si; el.onerror = () => { el.remove(); no(); };
+      document.head.append(el);
+    });
+    Promise.all([poner('link', { rel: 'stylesheet', href: 'vendor/cropper.css' }), poner('script', { src: 'vendor/cropper.js' })])
+      .then(() => ok(window.Cropper), () => { cargando = null; mal(new Error('No se ha podido abrir el editor. Comprueba la conexión.')); });
+  });
+  return cargando;
+}
+
+async function editar(blob, { razon, redondo, lado, titulo }) {
+  const Cropper = await cargarCropper();
+  const url = URL.createObjectURL(blob);
+  return new Promise((ok) => {
+    let corte = null, hecho = null;
+    const el = crear(html`<div class="editor-foto${redondo ? ' redondo' : ''}" role="dialog" aria-modal="true" aria-label="${titulo}">
+      <header><button data-e="cancelar">Cancelar</button><h2>${titulo}</h2><button data-e="usar" disabled>Usar</button></header>
+      <div class="lienzo"><div><img src="${url}" alt=""></div></div>
+      <p>Arrastra para encuadrar y pellizca para ampliar</p>
+      <footer><button data-e="menos" aria-label="Alejar">${icono('menos', 20)}</button><button data-e="mas" aria-label="Acercar">${icono('mas', 20)}</button><button data-e="girar">${icono('reiniciar', 20)}Girar</button></footer></div>`);
+    const raiz = document.documentElement;
+    raiz.classList.add('editando');
+    const capa = abrirCapa(el, () => { raiz.classList.remove('editando'); corte?.destroy(); URL.revokeObjectURL(url); ok(hecho); });
+    const $usar = el.querySelector('[data-e=usar]');
+    el.querySelector('button').focus({ preventScroll: true });
+
+    // El encuadre no se mueve: ocupa el centro y la foto siempre lo llena.
+    function encajar() {
+      const c = corte.getContainerData(), m = 20;
+      const w = Math.min(c.width - m * 2, (c.height - m * 2) * razon), h = w / razon;
+      const f = corte.getCanvasData(), k = Math.max(w / f.width, h / f.height);
+      const ancho = f.width * k, alto = f.height * k;
+      corte.setCanvasData({ width: ancho, height: alto, left: (c.width - ancho) / 2, top: (c.height - alto) / 2 });
+      corte.setCropBoxData({ width: w, height: h, left: (c.width - w) / 2, top: (c.height - h) / 2 });
+      corte.setCanvasData({ width: ancho, height: alto }); // ahora que el encuadre es el bueno, deja ajustarla del todo
+      corte.setCanvasData({ left: (c.width - ancho) / 2, top: (c.height - alto) / 2 });
+    }
+    corte = new Cropper(el.querySelector('img'), {
+      aspectRatio: razon, viewMode: 1, dragMode: 'move', autoCropArea: 1, cropBoxMovable: false, cropBoxResizable: false,
+      toggleDragModeOnDblclick: false, guides: false, center: false, background: false, checkOrientation: false, wheelZoomRatio: 0.08,
+      ready() { encajar(); $usar.disabled = false; },
+      // Tope: no ampliar mas alla de 4 veces el tamano real.
+      zoom(ev) { if (ev.detail.ratio > 4 && ev.detail.ratio > ev.detail.oldRatio) ev.preventDefault(); },
+    });
+    el.addEventListener('click', async (ev) => {
+      const que = ev.target.closest('[data-e]')?.dataset.e;
+      if (que === 'cancelar') return capa.cerrar();
+      if (!que || $usar.disabled) return;
+      if (que === 'menos') corte.zoom(-0.15);
+      if (que === 'mas') corte.zoom(0.15);
+      if (que === 'girar') { corte.clear(); corte.rotate(-90); corte.crop(); encajar(); }
+      if (que === 'usar') {
+        $usar.disabled = true;
+        try {
+          const trozo = corte.getCroppedCanvas({ fillColor: '#fff' }), c = document.createElement('canvas');
+          c.width = Math.min(lado, trozo.width);
+          c.height = Math.round(c.width / razon);
+          const x = c.getContext('2d');
+          x.imageSmoothingQuality = 'high';
+          // Sin el ultimo pixel de cada borde, que el redondeo puede dejar medio vacio.
+          x.drawImage(trozo, 1, 1, trozo.width - 2, trozo.height - 2, 0, 0, c.width, c.height);
+          hecho = await aArchivo(c, 0.84);
+          capa.cerrar();
+        } catch (x) { aviso(mensaje(x)); $usar.disabled = false; }
+      }
+    });
   });
 }

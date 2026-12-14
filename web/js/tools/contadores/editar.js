@@ -3,7 +3,7 @@ import { html, crear } from '../../core/html.js';
 import { icono } from '../../core/iconos.js';
 import { elegir, confirmar, aviso } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
-import { comprimir, subir, pedirImagen } from '../../core/imagenes.js';
+import { subir, fotoEditada } from '../../core/imagenes.js';
 import * as gente from '../../core/gente.js';
 import * as datos from './datos.js';
 import { FONDOS, TINTAS, LETRAS, TIPOS } from './estilo.js';
@@ -134,9 +134,10 @@ export function montar(raiz, id) {
       }
       if ('sinimagen' in t) { s.imagen_url = blob = null; poner('imagen'); }
       if ('imagen' in t) {
-        const f = await pedirImagen();
-        if (!f) return;
-        try { blob = await comprimir(f); } catch (x) { return aviso(x.message); }
+        let f;
+        try { f = await fotoEditada('franja', { oscura: true }); } catch (x) { return aviso(mensaje(x)); }
+        if (!f || !vivo) return;
+        blob = f;
         if (local) URL.revokeObjectURL(local);
         s.imagen_url = local = URL.createObjectURL(blob);
         poner('imagen');

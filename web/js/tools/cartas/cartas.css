@@ -125,11 +125,7 @@
 .crt-busca input { flex: 1; min-width: 0; height: 44px; border: 0; outline: 0; background: none; font-size: 20px; color: var(--c-ink); }
 .crt-busca label button { width: 32px; height: 32px; border: 0; border-radius: var(--r-sm); background: var(--c-bg-2); color: var(--c-ink-2); display: flex; align-items: center; justify-content: center; padding: 0; }
 .crt-cuenta { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--c-ink-3); }
-.crt-cuenta > span:first-child { display: flex; align-items: center; gap: 3px; }
-.crt-cuenta i { width: 10px; height: 2.5px; background: var(--c-line); }
-.crt-cuenta i.si { background: var(--c-ink); }
-.crt-cuenta i.mal { background: var(--c-peligro); }
-.crt-cuenta .crt-num { margin-left: 6px; font-size: 13px; }
+.crt-cuenta .mal { color: var(--c-peligro); }
 .crt-tira { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .crt-palabras { display: flex; flex-wrap: wrap; gap: 8px; }
 .crt-palabras > * { min-height: 34px; padding: 0 12px; border-radius: var(--r-chip, 6px); background: #fff; border: 1px solid var(--c-line); display: inline-flex; align-items: center; gap: 7px; font-size: 14.5px; text-decoration: none; }

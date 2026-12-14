@@ -137,5 +137,13 @@ await sql('delete from auth.users where id = $1', [U(2)]);
 assert.ok((await sql('select descubierta_en from cartas where id = $1', [C(1)]))[0].descubierta_en);
 await db.exec('set role anon'); assert.equal((await sql('select sigo_aqui() r'))[0].r, true);
 await assert.rejects(() => sql('select cartas_estado()'), /permission denied/);
+await db.exec('reset role');
+// La API de Supabase rechaza los DELETE y UPDATE sin WHERE, y PGlite no: se busca en todas las funciones.
+for (const { proname, prosrc } of await sql(`select proname, prosrc from pg_proc where pronamespace = 'public'::regnamespace`)) {
+  for (const orden of prosrc.replace(/--.*/g, '').split(';')) {
+    const m = /\b(delete\s+from|update\s+[\w.]+\s+(as\s+)?(\w+\s+)?set)\b/i.exec(orden);
+    if (m) assert.match(orden.slice(m.index), /\bwhere\b/i, `${proname}: ${m[0]} sin WHERE`);
+  }
+}
 console.log('Cartas correcto');
 process.exit(0);

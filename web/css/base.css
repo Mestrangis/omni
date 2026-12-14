@@ -111,3 +111,24 @@ section.bloque { display: flex; flex-direction: column; gap: 12px; }
 .pasos b { font-weight: 500; font-size: 15px; color: var(--c-ink); }
 .pasos svg { display: inline-block; vertical-align: -3px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Editor de fotos, el mismo para todas las subidas */
+/* Cropper mete un momento la foto a tamano real en body: sin recortarla, en el movil ensancharia la pantalla. */
+html.editando, html.editando body { overflow: hidden; }
+html.editando body { position: relative; }
+.editor-foto { position: fixed; inset: 0; z-index: 80; background: #131417; color: #F4F4F2; display: flex; flex-direction: column; padding: var(--arriba) 0 var(--abajo); animation: velo .16s ease; touch-action: none; -webkit-user-select: none; user-select: none; }
+.editor-foto header, .editor-foto footer { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 16px; }
+.editor-foto header { justify-content: space-between; }
+.editor-foto footer { justify-content: center; padding-bottom: 20px; }
+.editor-foto h2 { font-size: 16px; font-weight: 500; }
+.editor-foto button { min-width: 48px; min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--r-ui); background: none; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 500; }
+.editor-foto footer button { background: rgba(255,255,255,.1); }
+.editor-foto button:disabled { opacity: .4; }
+.editor-foto > p { flex: none; padding: 12px 20px 4px; text-align: center; font-size: 13px; color: rgba(255,255,255,.65); }
+.editor-foto .lienzo { flex: 1; min-height: 0; position: relative; }
+.editor-foto .lienzo > div { position: absolute; inset: 0; overflow: hidden; }
+.editor-foto .lienzo > div > img { display: block; max-width: 100%; opacity: 0; }
+.editor-foto .cropper-modal { background: #131417; opacity: .62; }
+.editor-foto .cropper-view-box { outline: 0; box-shadow: 0 0 0 1.5px #fff; }
+.editor-foto .cropper-face { background: none; }
+.editor-foto.redondo .cropper-view-box, .editor-foto.redondo .cropper-face { border-radius: 50%; }

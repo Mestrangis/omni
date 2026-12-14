@@ -1,8 +1,8 @@
 import { html, pintar } from '../core/html.js';
 import { icono } from '../core/iconos.js';
 import { sb, pedir, acceso, mensaje, miId } from '../core/nube.js';
-import { pedirDatos, confirmar, elegir, aviso } from '../core/ui.js';
-import { comprimir, subir, pedirImagen } from '../core/imagenes.js';
+import { pedirDatos, confirmar, aviso } from '../core/ui.js';
+import { subir, fotoEditada } from '../core/imagenes.js';
 import { VERSION } from '../config.js';
 import * as gente from '../core/gente.js';
 import { salir } from '../app.js';
@@ -42,15 +42,12 @@ export function montar(raiz) {
     async foto() {
       const yo = gente.yo();
       if (subiendo || !yo) return;
-      if (yo.foto_url) {
-        const que = await elegir({ titulo: 'Tu foto', opciones: [{ id: 'cambiar', nombre: 'Elegir otra' }, { id: 'quitar', nombre: 'Quitar la foto', clase: 'peligro' }] });
-        if (!que) return;
-        if (que === 'quitar') return guardar({ foto_url: null }).catch((e) => aviso(mensaje(e)));
-      }
-      const f = await pedirImagen();
+      let f;
+      try { f = await fotoEditada('perfil', { quitar: !!yo.foto_url }); } catch (e) { return aviso(mensaje(e)); }
       if (!f) return;
+      if (f === 'quitar') return guardar({ foto_url: null }).catch((e) => aviso(mensaje(e)));
       subiendo = true; dibujar();
-      try { await guardar({ foto_url: await subir(await comprimir(f, 800)) }); }
+      try { await guardar({ foto_url: await subir(f) }); }
       catch (e) { aviso(mensaje(e)); }
       subiendo = false; dibujar();
     },

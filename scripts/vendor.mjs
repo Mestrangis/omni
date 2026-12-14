@@ -7,6 +7,8 @@ const sinMapa = (de, a) =>
   fs.writeFileSync('web/' + a, fs.readFileSync(nm + de, 'utf8').replace(/\n?\/\/# sourceMappingURL=.*\s*$/, '\n'));
 
 sinMapa('@supabase/supabase-js/dist/umd/supabase.js', 'vendor/supabase.js');
+sinMapa('cropperjs/dist/cropper.min.js', 'vendor/cropper.js');
+copiar('cropperjs/dist/cropper.min.css', 'vendor/cropper.css');
 sinMapa('@capacitor/core/dist/capacitor.js', 'vendor/capacitor.js');
 
 const V = '@fontsource-variable/', F = '@fontsource/';
