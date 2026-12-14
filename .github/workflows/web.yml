@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -28,5 +29,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+      # GitHub tarda a veces unos segundos en listar lo recien subido, y deploy-pages no espera.
+      - name: Esperar a que el paquete este disponible
+        run: |
+          for i in $(seq 30); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" -q .total_count || echo 0)
+            [ "$n" -gt 0 ] && sleep 3 && exit 0
+            sleep 4
+          done
+          exit 1
+        env:
+          GH_TOKEN: ${{ github.token }}
       - id: pages
         uses: actions/deploy-pages@v5
