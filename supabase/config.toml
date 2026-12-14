@@ -9,8 +9,8 @@ enable_signup = false
 enable_anonymous_sign_ins = false
 
 [auth.email]
-# Aqui "signup" enciende el proveedor de correo entero: hace falta para poder entrar.
-enable_signup = true
+# Proveedor de correo: hace falta para poder entrar.
+enabled = true
 enable_confirmations = false
 
 [functions.acceso]

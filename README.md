@@ -23,4 +23,4 @@ Caja de herramientas del grupo. HTML, CSS y JavaScript sin framework; Supabase (
 
 - Web: cada push a `main` va a GitHub Pages.
 - Android: cada release con etiqueta `vX.Y.Z` compila y adjunta `omni.apk` firmado.
-- Base de datos: `npx supabase db push` y `npx supabase functions deploy acceso`.
+- Base de datos: `npx supabase db push --remote` y `npx supabase functions deploy acceso --remote`.
