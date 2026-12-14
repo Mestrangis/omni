@@ -23,6 +23,8 @@ const fuentes = [
   ['Space Mono', F + 'space-mono', 'space-mono-*-400-normal', 'normal', '400'],
   ['Space Mono', F + 'space-mono', 'space-mono-*-700-normal', 'normal', '700'],
   ['Unbounded', V + 'unbounded', 'unbounded-*-wght-normal', 'normal', '200 900'],
+  ['Nunito', V + 'nunito', 'nunito-*-wght-italic', 'italic', '200 1000'],
+  ['Nunito', V + 'nunito', 'nunito-*-wght-normal', 'normal', '200 1000'],
 ];
 const rangos = {
   'latin-ext': 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF',

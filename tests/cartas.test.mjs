@@ -1,0 +1,141 @@
+// Reglas de Cartas en un Postgres en memoria: node tests/cartas.test.mjs
+import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
+import { fuzzystrmatch } from '@electric-sql/pglite/contrib/fuzzystrmatch';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const db = new PGlite({ extensions: { pgcrypto, fuzzystrmatch } });
+await db.exec(`create schema auth; create schema extensions;
+  create role anon; create role authenticated; create role service_role bypassrls;
+  create table auth.users (id uuid primary key);
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
+  grant usage on schema auth, public, extensions to anon, authenticated, service_role;
+  alter default privileges in schema public grant execute on functions to anon, authenticated;
+  create publication supabase_realtime;`);
+for (const f of fs.readdirSync('supabase/migrations').sort()) await db.exec(fs.readFileSync('supabase/migrations/' + f, 'utf8'));
+
+const U = (n) => `00000000-0000-0000-0000-00000000000${n}`, C = (n) => `20000000-0000-0000-0000-00000000000${n}`;
+async function como(n, sql, p) {
+  await db.exec(`set role authenticated; select set_config('app.uid', '${U(n)}', false)`);
+  try { return (await db.query(sql, p)).rows; } finally { await db.exec('reset role'); }
+}
+const rpc = async (n, f, ...a) => (await como(n, `select ${f}(${a.map((_, i) => `$${i + 1}`)}) r`, a.map((x) => (x && typeof x === 'object' ? JSON.stringify(x) : x))))[0].r;
+const falla = (re, ...a) => assert.rejects(() => rpc(...a), re);
+const sql = async (q, p) => (await db.query(q, p)).rows;
+const alta = async (n, x) => { await sql('insert into auth.users values ($1)', [U(n)]); await sql('select crear_perfil($1, $2)', [U(n), x]); };
+for (const [n, x] of [[1, 'Marcos'], [2, 'Ana'], [3, 'Luis']]) await alta(n, x);
+await rpc(1, 'cartas_admin_ajustes', { palabras: 6, busquedas: 200, pistas: 3, antiguedad: 30 });
+const carta = (n, claves, o = {}) => ({ id: C(n), nombre: `Carta ${n}`, descripcion: 'x', foto_url: 'https://res.cloudinary.com/a/x.jpg', rareza: 'epica',
+  estadisticas: [{ nombre: 'Fuego', valor: 100 }], fecha: '2026-11-02T00:30:00Z', lugar: 'Aquí', comunitaria: false, claves, ...o });
+const revela = (n, t) => rpc(n, 'cartas_revelar', t);
+
+// Validacion
+for (const v of ['ab', '1234', '???', '12 a']) await falla(/3 letras/, 1, 'cartas_guardar', carta(1, [[v]]));
+await falla(/repetida/, 1, 'cartas_guardar', carta(1, [['Fuego'], ['fuégo']]));
+await falla(/buscador/, 1, 'cartas_guardar', carta(1, [['uno dos tres cuatro'], ['cinco seis siete']]));
+await falla(/4 estad/, 1, 'cartas_guardar', carta(1, [['fuego']], { estadisticas: Array(5).fill({ nombre: 'a', valor: 1 }) }));
+await falla(/valor de 0 a 100/, 1, 'cartas_guardar', carta(1, [['fuego']], { estadisticas: [{ nombre: 'a', valor: 101 }] }));
+assert.equal((await sql('select * from cartas')).length, 0);
+
+// Nadie lee las tablas directamente
+for (const t of ['cartas', 'carta_variantes', 'carta_coleccion', 'carta_casi', 'carta_pistas', 'carta_castigos', 'cartas_ajustes']) {
+  await assert.rejects(() => como(1, `select * from ${t}`), /permission denied/);
+}
+for (const f of ['cartas_claves_de($1)', 'cartas_publicar_pistas()']) {
+  await assert.rejects(() => como(1, `select ${f}`, f.includes('$') ? [C(1)] : []), /permission denied/);
+}
+
+// Parcial, sin acumular, y completa
+await rpc(1, 'cartas_guardar', carta(1, [['Miguel', 'Mitchell'], ['en llamas', 'on fire', 'fuego'], ['guindilla']], { claves_necesarias: 2, rareza: 'mitica' }));
+let r = await revela(2, 'miguel mitchell');
+assert.deepEqual(r.parciales, [{ id: C(1), rareza: 'mitica', aciertos: 1, necesarias: 2 }]);
+assert.equal(JSON.stringify(r).includes('Carta 1'), false);
+r = await revela(2, 'guindillas perro');
+assert.equal(r.resultado, 'casi', 'no se acumula entre busquedas');
+assert.equal((await rpc(2, 'cartas_estado')).casi[0].palabras, 'guindillas perro');
+assert.equal((await revela(2, 'llamas')).resultado, 'nada', 'la frase va entera');
+assert.equal((await revela(2, 'on the fire')).resultado, 'nada');
+assert.equal((await revela(1, 'miguel fuego')).resultado, 'nada', 'la propia no sale');
+r = await revela(2, '¡MIGEL, en LLAMAS!');
+assert.equal(r.resultado, 'carta'); assert.equal(r.carta.nombre, 'Carta 1'); assert.equal('claves' in r.carta, false);
+assert.equal(r.carta.tienen, 2); assert.equal(r.carta.descubierta_por, U(2));
+assert.equal((await rpc(2, 'cartas_estado')).casi.length, 0);
+assert.equal((await revela(2, 'miguel fuego')).resultado, 'nada', 'agotadas');
+assert.equal(JSON.stringify(await rpc(2, 'cartas_estado')).includes('guindilla'), false);
+
+// Plurales y erratas
+const igual = async (a, b) => (await sql('select cartas_palabra_igual($1, $2) r', [a, b]))[0].r;
+for (const [a, b] of [['flores', 'flor'], ['coche', 'coches'], ['luces', 'luz'], ['fuegoo', 'fuego'], ['fueg', 'fuego'], ['guindilas', 'guindilla']]) assert.ok(await igual(a, b), `${a}=${b}`);
+for (const [a, b] of [['gato', 'pato'], ['mar', 'mal'], ['20251', '20252'], ['perro', 'gorro']]) assert.ok(!(await igual(a, b)), `${a}!=${b}`);
+
+// Varias con las mismas palabras: de una en una
+for (const n of [2, 3]) await rpc(1, 'cartas_guardar', carta(n, [['rotonda']]));
+const x = (await revela(3, 'rotonda')).carta.id, y = (await revela(3, 'rotonda')).carta.id;
+assert.deepEqual([x, y].sort(), [C(2), C(3)]);
+assert.equal((await revela(3, 'rotonda')).resultado, 'nada');
+
+// Regalos
+await rpc(1, 'cartas_guardar', carta(4, [['trompeta'], ['calcetín']]));
+await falla(/Solo puede regalarla/, 2, 'cartas_regalar', C(4), [U(3)]);
+await revela(2, 'trompeta');
+assert.equal(await rpc(1, 'cartas_regalar', C(4), [U(2), U(1)]), 1);
+let c4 = (await rpc(1, 'cartas_creadas')).find((k) => k.id === C(4));
+assert.deepEqual([c4.descubierta, c4.a_medias, c4.regaladas], [0, 0, 1]);
+assert.equal((await rpc(2, 'cartas_estado')).cartas.find((k) => k.id === C(4)).origen, 'regalada');
+
+// Comunitaria
+await rpc(1, 'cartas_guardar', carta(5, [['paraguas']], { comunitaria: true, rareza: 'legendaria' }));
+r = await revela(3, 'paragua');
+assert.equal(r.desbloqueada, true); assert.equal(r.carta.tienen, 3);
+assert.equal((await rpc(2, 'cartas_estado')).cartas.find((k) => k.id === C(5)).origen, 'comunitaria');
+await alta(4, 'Nueva');
+assert.deepEqual((await rpc(4, 'cartas_estado')).cartas.map((k) => k.id), [C(5)]);
+
+// Actividad sin datos de lo que no se tiene
+const act = await rpc(4, 'cartas_actividad', 50);
+assert.ok(act.some((a) => a.tipo === 'comunitaria' && a.nombre === 'Carta 5'));
+assert.ok(act.some((a) => a.tipo === 'descubierta' && a.autor === U(2) && a.rareza === 'mitica' && !('nombre' in a) && !('carta_id' in a)));
+assert.equal(act.some((a) => a.id.includes(C(1)) && 'nombre' in a), false);
+
+// Pistas: solo antiguas y sin descubrir; los regalos no cuentan; una por carta
+await rpc(2, 'cartas_guardar', carta(6, [['asdfgh', 'qwerty'], ['zxcvb']]));
+await rpc(2, 'cartas_guardar', carta(7, [['reciente']]));
+await sql(`update cartas set creado_en = now() - interval '41 days' where id <> $1`, [C(7)]);
+await sql('select cartas_publicar_pistas()'); await sql('select cartas_publicar_pistas()');
+assert.deepEqual((await sql('select carta_id from carta_pistas order by 1')).map((p) => p.carta_id), [C(4), C(6)]);
+let t = await rpc(3, 'cartas_tablon');
+assert.equal(JSON.stringify(t).includes(C(4)) || 'avisos' in t.pistas[0], false);
+const [{ id: p6 }] = await sql('select id from carta_pistas where carta_id = $1', [C(6)]);
+await rpc(3, 'cartas_avisar', p6, true); await rpc(3, 'cartas_avisar', p6, true); await rpc(1, 'cartas_avisar', p6, true);
+
+// Admin
+for (const a of [['cartas_admin'], ['cartas_admin_ver', p6], ['cartas_admin_castigar', p6, 3], ['cartas_admin_borrar', p6], ['cartas_admin_ignorar', p6], ['cartas_admin_levantar', U(2)], ['cartas_admin_ajustes', {}]]) await falla(/Solo el admin/, 3, ...a);
+assert.equal((await rpc(1, 'cartas_admin')).sospechosas[0].avisos, 2);
+assert.deepEqual((await rpc(1, 'cartas_admin_ver', p6)).claves, [['asdfgh', 'qwerty'], ['zxcvb']]);
+await rpc(1, 'cartas_admin_castigar', p6, 7);
+assert.equal((await rpc(1, 'cartas_admin')).sospechosas.length, 0);
+await falla(/no puedes crear/, 2, 'cartas_guardar', carta(8, [['nuevaa']]));
+await rpc(2, 'cartas_guardar', carta(7, [['reciente']], { nombre: 'Editada' }));
+await rpc(1, 'cartas_admin_levantar', U(2));
+await rpc(2, 'cartas_guardar', carta(8, [['nuevaa']]));
+await falla(/quien la cre/, 3, 'cartas_para_editar', C(8)); await falla(/quien la cre/, 3, 'cartas_guardar', carta(8, [['robada']]));
+await falla(/quien la cre/, 3, 'cartas_borrar', C(8)); await rpc(2, 'cartas_borrar', C(8));
+await rpc(2, 'cartas_regalar', C(7), [U(3)]); await falla(/más gente/, 2, 'cartas_borrar', C(7));
+await rpc(1, 'cartas_admin_borrar', p6);
+assert.equal((await sql('select 1 from cartas where id = $1', [C(6)])).length, 0);
+
+// Limite por hora, por persona
+await rpc(1, 'cartas_admin_ajustes', { palabras: 2, busquedas: 2, pistas: 3, antiguedad: 30 });
+await falla(/2 palabras/, 4, 'cartas_revelar', 'uno dos tres');
+assert.equal((await revela(4, 'nada')).quedan, 1); await revela(4, 'nada');
+r = await revela(4, 'rotonda'); assert.equal(r.resultado, 'limite'); assert.ok(r.espera > 3500);
+await sql('update usuarios set activo = false where id = $1', [U(3)]);
+await falla(/permiso/, 3, 'cartas_estado');
+// Borrar a quien descubrio no la vuelve "sin descubrir"
+await sql('delete from auth.users where id = $1', [U(2)]);
+assert.ok((await sql('select descubierta_en from cartas where id = $1', [C(1)]))[0].descubierta_en);
+await db.exec('set role anon'); assert.equal((await sql('select sigo_aqui() r'))[0].r, true);
+await assert.rejects(() => sql('select cartas_estado()'), /permission denied/);
+console.log('Cartas correcto');
+process.exit(0);

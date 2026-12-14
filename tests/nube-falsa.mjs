@@ -2,13 +2,14 @@
 // con las migraciones reales. Uso: node tests/nube-falsa.mjs  (datos de muestra, codigo 2580 para todos)
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
+import { fuzzystrmatch } from '@electric-sql/pglite/contrib/fuzzystrmatch';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
 process.chdir(path.join(import.meta.dirname, '..'));
-const PUERTO = 5179, db = new PGlite({ extensions: { pgcrypto } });
+const PUERTO = 5179, db = new PGlite({ extensions: { pgcrypto, fuzzystrmatch } });
 await db.exec(`create schema auth; create schema extensions;
   create role anon; create role authenticated; create role service_role bypassrls;
   create table auth.users (id uuid primary key);
@@ -57,6 +58,29 @@ await db.query(`update contadores set creado_en = now() - interval '80 days' whe
 for (let i = 0; i < 27; i++) await entrada([marcos, ana, luis][i % 3], c, i === 20 ? 'resta' : 'suma', { 20: 'Estaba repetido.', 24: 'Dice que el agua con gas engorda' }[i]);
 await db.query(`with o as (select id, row_number() over (order by creado_en desc) n from contador_entradas where contador_id = $1)
   update contador_entradas e set creado_en = now() - make_interval(mins => (o.n * o.n * 130)::int) from o where o.id = e.id`, [c]);
+
+const foto = 'https://res.cloudinary.com/demo/image/upload/';
+async function carta(uid, nombre, rareza, claves, o = {}) {
+  const id = crypto.randomUUID();
+  await como(uid, () => db.query('select cartas_guardar($1)', [JSON.stringify({ id, nombre, rareza, claves, foto_url: foto + 'sample.jpg', descripcion: 'Salió de la cocina a las tres de la mañana. Nadie ha sabido explicar qué hacía allí.',
+    estadisticas: [{ nombre: 'Fuego', valor: 92 }, { nombre: 'Sigilo', valor: 14 }, { nombre: 'Drama', valor: 100 }], fecha: hace(20), lugar: 'Piso de Ana', comunitaria: false, ...o })]));
+  return id;
+}
+const revela = (uid, t) => como(uid, () => db.query('select cartas_revelar($1)', [t]));
+const tren = await carta(marcos, 'El último tren', 'comun', [['tren'], ['andén', 'estación']], { estadisticas: [] });
+await carta(marcos, 'Gato de la azotea', 'rara', [['gato'], ['azotea', 'tejado']], { foto_url: foto + 'cld-sample-4.jpg' });
+await carta(ana, 'Paella a medianoche', 'epica', [['paella']], { foto_url: foto + 'cld-sample-2.jpg' });
+await carta(ana, 'Miguel y la guindilla', 'legendaria', [['guindilla'], ['Miguel', 'Mitchell'], ['en llamas', 'on fire']], { claves_necesarias: 2, foto_url: foto + 'cld-sample-3.jpg' });
+await carta(luis, 'El karaoke infinito', 'mitica', [['karaoke']], { comunitaria: true, foto_url: foto + 'cld-sample-5.jpg' });
+await carta(luis, 'Paraguas perdido', 'mitica', [['paraguas'], ['lluvia']], { comunitaria: true });
+await carta(luis, 'La mesa del fondo', 'legendaria', [['mesa']]);
+await carta(luis, 'Cosa rara', 'comun', [['asdfgh'], ['zxcvbn']]);
+await db.query(`update cartas set creado_en = now() - interval '41 days' where creador <> $1`, [marcos]);
+await db.query('select cartas_publicar_pistas()');
+await db.query('update carta_pistas set semana = semana - 7');
+await revela(marcos, 'paella'); await revela(marcos, 'Miguel fiesta'); await revela(ana, 'karaoke'); await revela(ana, 'tren estacion'); await revela(luis, 'gato');
+await db.query('select cartas_publicar_pistas()');
+await db.query(`insert into carta_avisos select p.id, u.id from carta_pistas p join cartas c on c.id = p.carta_id, usuarios u where c.nombre = 'Cosa rara'`);
 
 const acciones = {
   async entrar(d) {

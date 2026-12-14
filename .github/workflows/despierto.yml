@@ -1,0 +1,27 @@
+# El plan gratuito de Supabase pausa los proyectos con una semana sin uso: esto lo evita.
+name: Mantener Supabase despierto
+on:
+  schedule:
+    - cron: '23 6 * * 1,4'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  saludar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Preguntar algo a la base de datos
+        run: |
+          url=$(sed -n "s/.*SUPABASE_URL = '\(.*\)'.*/\1/p" web/js/config.js)
+          clave=$(sed -n "s/.*SUPABASE_CLAVE = '\(.*\)'.*/\1/p" web/js/config.js)
+          r=$(curl -fsS --retry 5 --retry-all-errors --retry-delay 20 -X POST -H "apikey: $clave" "$url/rest/v1/rpc/sigo_aqui")
+          echo "Respuesta: $r"
+          test "$r" = true
+      # GitHub apaga las tareas programadas tras 60 dias sin cambios en el repositorio: se vuelve a encender sola.
+      - name: Seguir programada
+        if: always()
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/despierto.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}

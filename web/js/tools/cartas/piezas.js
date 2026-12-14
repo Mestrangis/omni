@@ -1,0 +1,65 @@
+// Cabecera con las tres pestanas, pasos numericos y la hoja del admin para una palabra.
+import { html, crear, pintar } from '../../core/html.js';
+import { abrirCapa, confirmar, aviso } from '../../core/ui.js';
+import { mensaje } from '../../core/nube.js';
+import { nombreDe, yo } from '../../core/gente.js';
+import * as datos from './datos.js';
+import { icono, anverso, animar } from './carta.js';
+
+const TABS = [['', 'Colección'], ['descubrir', 'Descubrir'], ['pistas', 'Pistas']];
+export const cabecera = (activa) => html`<header class="cabecera"><h1>Cartas</h1>
+    ${activa === 'pistas' && yo()?.es_admin && html`<span class="crt-admin">${icono('escudo', 14)}Admin</span>`}
+    <a class="cuadrado" href="#/cartas/nueva" aria-label="Nueva carta">${icono('mas', 18)}</a></header>
+  <nav class="crt-tabs" aria-label="Secciones">${TABS.map(([r, n]) => html`<a href="#/cartas${r && `/${r}`}" ${r === activa ? html`aria-current="page"` : ''}>${n}</a>`)}</nav>`;
+export const sub = (titulo) => html`<header class="cabecera"><button class="cuadrado" data-volver aria-label="Volver">${icono('atras', 20)}</button><h1 style="font-size:20px">${titulo}</h1></header>`;
+export const pasos = (id, valor, min, max, sufijo, nombre) => html`<div class="crt-mm"><button type="button" data-mm="${id}" data-d="-1" ${valor <= min ? 'disabled' : ''} aria-label="Menos: ${nombre}">${icono('menos', 15)}</button>
+  <output>${valor}${sufijo && html` <small>${sufijo}</small>`}</output><button type="button" data-mm="${id}" data-d="1" ${valor >= max ? 'disabled' : ''} aria-label="Más: ${nombre}">${icono('mas', 15)}</button></div>`;
+
+// Que hacer con una palabra del tablon (solo admin). "alCambiar" se llama si algo ha cambiado.
+export function hojaPalabra(p, alCambiar) {
+  let dias = 7, ocupado = false;
+  const el = crear(html`<div class="velo"><section class="hoja" role="dialog" aria-modal="true" aria-label="Palabra ${p.palabra}"></section></div>`);
+  const hoja = el.firstElementChild, capa = abrirCapa(el);
+  const dibujar = () => pintar(hoja, html`<h2>${p.palabra}</h2>
+    <p>${p.avisos ? `${p.avisos} ${p.avisos === 1 ? 'aviso' : 'avisos'} de que no tiene sentido` : 'Sin avisos'} · carta de hace ${p.dias} ${p.dias === 1 ? 'día' : 'días'}</p>
+    <div class="panel"><button class="fila" data-h="ver">${icono('ver', 20)}<span class="crece">Ver la carta<small>Spoiler: verás la carta entera y sus claves</small></span>${icono('adelante', 16)}</button></div>
+    <div class="panel"><div class="crt-paso-fila"><div><b>Castigar al creador</b><small>Días sin poder crear cartas</small></div>${pasos('dias', dias, 1, 365, 'd', 'días de castigo')}</div>
+      <button class="fila" data-h="castigar" style="justify-content:center;font-weight:500;min-height:50px">Castigar ${dias} ${dias === 1 ? 'día' : 'días'}</button></div>
+    <button class="boton peligro" data-h="borrar">${icono('borrar', 18)}Borrar la carta</button>
+    ${p.avisos > 0 && html`<button class="boton fantasma" data-h="ignorar">Ignorar los avisos</button>`}
+    <button class="boton fantasma" data-h="cerrar">Cerrar</button>`);
+  dibujar();
+  hoja.querySelector('button').focus({ preventScroll: true });
+  el.addEventListener('click', async (e) => {
+    if (e.target === el) return capa.cerrar();
+    const mm = e.target.closest('[data-mm]');
+    if (mm) { dias = Math.min(365, Math.max(1, dias + +mm.dataset.d)); dibujar(); return hoja.querySelector(`[data-d="${mm.dataset.d}"]`).focus(); }
+    const que = e.target.closest('[data-h]')?.dataset.h;
+    if (!que || ocupado) return;
+    if (que === 'cerrar') return capa.cerrar();
+    ocupado = true;
+    try {
+      if (que === 'ver') {
+        if (await confirmar('¿Ver la carta?', 'Es un spoiler: la verás entera, con sus claves, aunque no la hayas descubierto.', 'Verla', { peligro: false })) spoiler(await datos.admin.ver(p.id));
+      } else if (que === 'borrar') {
+        if (!(await confirmar('¿Borrar la carta?', 'Desaparece de todas las colecciones y no se puede deshacer.', 'Borrar para siempre'))) return;
+        await datos.admin.borrar(p.id);
+        capa.cerrar(); aviso('Carta borrada.'); alCambiar();
+      } else {
+        await (que === 'castigar' ? datos.admin.castigar(p.id, dias) : datos.admin.ignorar(p.id));
+        capa.cerrar(); aviso(que === 'castigar' ? 'Castigo puesto. Puedes levantarlo en Ajustes del juego.' : 'Avisos ignorados.'); alCambiar();
+      }
+    } catch (x) { aviso(mensaje(x)); } finally { ocupado = false; }
+  });
+}
+function spoiler(c) {
+  const el = crear(html`<div class="velo"><section class="hoja" role="dialog" aria-modal="true" aria-label="${c.nombre}">
+    <div class="crt-mesa" style="margin:0 auto;width:220px">${anverso(c, { viva: true, ancho: 800 })}</div>
+    <p style="text-align:center">Creada por ${nombreDe(c.creador)} · pide ${c.claves_necesarias} de ${c.claves_total} claves</p>
+    <div class="crt-claves">${c.claves.map((v, i) => html`<div><span class="etiqueta">Clave ${i + 1}</span><div class="crt-palabras" style="margin-top:6px">${v.map((t) => html`<span>${t}</span>`)}</div></div>`)}</div>
+    <button class="boton secundario">Cerrar</button></section></div>`);
+  let parar = null;
+  const capa = abrirCapa(el, () => parar?.());
+  parar = animar(el.querySelector('.crt-mesa'));
+  el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('.boton')) capa.cerrar(); });
+}

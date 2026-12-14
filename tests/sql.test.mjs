@@ -1,10 +1,11 @@
 // Prueba las migraciones en un Postgres en memoria, con los roles de Supabase imitados.
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
+import { fuzzystrmatch } from '@electric-sql/pglite/contrib/fuzzystrmatch';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const db = new PGlite({ extensions: { pgcrypto } });
+const db = new PGlite({ extensions: { pgcrypto, fuzzystrmatch } });
 await db.exec(`create schema auth; create schema extensions;
   create role anon; create role authenticated; create role service_role bypassrls;
   create table auth.users (id uuid primary key);

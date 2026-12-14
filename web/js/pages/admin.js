@@ -4,10 +4,15 @@ import { sb, pedir, acceso, mensaje } from '../core/nube.js';
 import { pedirDatos, confirmar, elegir, aviso, hace } from '../core/ui.js';
 import * as gente from '../core/gente.js';
 import * as cache from '../core/cache.js';
+import { HERRAMIENTAS } from '../tools/manifiesto.js';
 import { volver } from '../app.js';
 
 export function montar(raiz) {
   let aj = null, vivo = true;
+  const bajas = [];
+  // Cada herramienta pinta aqui su parte; sobrevive a los repintados de esta pagina.
+  const extras = document.createElement('div');
+  extras.style.display = 'contents';
   function dibujar() {
     if (!vivo) return;
     const yo = gente.yo();
@@ -15,6 +20,7 @@ export function montar(raiz) {
     const l = gente.gente();
     pintar(raiz, html`<div class="pagina">
       <header class="cabecera"><button class="cuadrado" data-a="volver" aria-label="Volver">${icono('atras', 20)}</button><h1>Panel de admin</h1></header>
+      <div data-extras style="display:contents"></div>
       <section class="bloque"><h2 class="etiqueta">Entrada al grupo</h2><div class="panel">
         <button class="fila" data-a="clave">${icono('llave', 20)}<span class="crece">Clave del grupo<small>${aj?.clave_grupo ?? 'Cargando…'}</small></span>${icono('editar', 16)}</button>
         <div class="fila">${icono('grupo', 20)}<span class="crece" id="reg">Permitir registros nuevos<small>Apágalo cuando estéis todos dentro</small></span>
@@ -26,6 +32,7 @@ export function montar(raiz) {
       <section class="bloque"><h2 class="etiqueta">Usuarios · ${l.length}</h2><div class="panel">
         ${l.map((p) => html`<button class="fila" data-u="${p.id}" ${p.id === yo?.id ? 'disabled' : ''}>${gente.avatar(p.id, 40)}<span class="crece"><b>${p.nombre}</b><small>${!p.activo ? 'Desactivado' : p.ultima_vez ? hace(p.ultima_vez) : 'Nunca ha entrado'}</small></span>${p.id === yo?.id ? html`<small>Tú</small>` : icono('opciones', 20)}</button>`)}
       </div></section></div>`);
+    raiz.querySelector('[data-extras]').append(extras);
   }
   const ajustar = async (c) => {
     aj = await pedir(sb.from('ajustes').update(c).eq('id', 1).select().single());
@@ -76,6 +83,11 @@ export function montar(raiz) {
   raiz.addEventListener('click', alPulsar);
   dibujar();
   pedir(sb.from('ajustes').select('*').single()).then((a) => { aj = a; dibujar(); }).catch((e) => aviso(mensaje(e)));
-  const baja = gente.alCambiar(dibujar);
-  return () => { vivo = false; baja(); raiz.removeEventListener('click', alPulsar); };
+  for (const h of HERRAMIENTAS) {
+    const el = extras.appendChild(document.createElement('div'));
+    el.style.display = 'contents';
+    h.cargar().then((m) => { if (vivo && m.montarAdmin) bajas.push(m.montarAdmin(el)); }).catch(console.warn);
+  }
+  bajas.push(gente.alCambiar(dibujar));
+  return () => { vivo = false; bajas.forEach((f) => f()); raiz.removeEventListener('click', alPulsar); };
 }
