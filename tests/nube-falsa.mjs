@@ -1,0 +1,125 @@
+// Servidor de desarrollo: sirve web/ e imita lo justo de Supabase sobre un Postgres en memoria,
+// con las migraciones reales. Uso: node tests/nube-falsa.mjs  (datos de muestra, codigo 2580 para todos)
+import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+process.chdir(path.join(import.meta.dirname, '..'));
+const PUERTO = 5179, db = new PGlite({ extensions: { pgcrypto } });
+await db.exec(`create schema auth; create schema extensions;
+  create role anon; create role authenticated; create role service_role bypassrls;
+  create table auth.users (id uuid primary key);
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
+  grant usage on schema auth, public, extensions to anon, authenticated, service_role;
+  create publication supabase_realtime;`);
+for (const f of fs.readdirSync('supabase/migrations').sort()) await db.exec(fs.readFileSync('supabase/migrations/' + f, 'utf8'));
+
+const codigos = new Map();
+let turno = Promise.resolve();
+// Una peticion cada vez: el rol y el usuario son de la conexion.
+const como = (uid, f) => (turno = turno.catch(() => {}).then(async () => {
+  await db.exec(`set role authenticated; select set_config('app.uid', '${uid ?? ''}', false)`);
+  try { return await f(); } finally { await db.exec('reset role'); }
+}));
+async function alta(nombre, codigo) {
+  const id = crypto.randomUUID();
+  await db.query('insert into auth.users values ($1)', [id]);
+  await db.query('select crear_perfil($1, $2)', [id, nombre]);
+  codigos.set(id, codigo);
+  return id;
+}
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const usuario = (id) => ({ id, aud: 'authenticated', role: 'authenticated', email: 'x@usuarios.invalid', app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() });
+const sesion = (id) => ({ access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, aud: 'authenticated', role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 86400 })}.${b64('x')}`, refresh_token: id });
+const deToken = (req) => { try { return JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')).sub; } catch { return null; } };
+
+// Datos de muestra inventados
+const marcos = await alta('Marcos', '2580'), ana = await alta('Ana', '2580'), luis = await alta('Luis', '2580');
+const hace = (d) => new Date(Date.now() - d * 864e5).toISOString();
+async function marcador(uid, d, gente = []) {
+  const id = crypto.randomUUID();
+  await como(uid, () => db.query('select guardar_contador($1, $2)', [JSON.stringify({ id, visibilidad: 'grupo', grupo_permiso: 'sumar', valor_inicial: 0, color_numero: '#F5F2EA', ...d }), JSON.stringify(gente)]));
+  return id;
+}
+const entrada = (uid, c, tipo, texto) => como(uid, () => db.query('insert into contador_entradas (contador_id, tipo, texto) values ($1, $2, $3)', [c, tipo, texto ?? null]));
+await marcador(marcos, { titulo: 'Bans en el server', tipo: 'contador', color_fondo: '#A3401F', tipografia: 'grada', valor_inicial: 8 });
+await marcador(marcos, { titulo: 'Audios de más de 3 minutos', tipo: 'contador', color_fondo: '#5B2A6E', color_numero: '#FF8FB8', tipografia: 'bloque', valor_inicial: 29, visibilidad: 'privado' });
+await marcador(ana, { titulo: 'Veces que Luis llega tarde', tipo: 'contador', color_fondo: '#2B3A80', color_numero: '#FFD84D', tipografia: 'estadio', valor_inicial: 112, visibilidad: 'personas' }, [{ usuario_id: marcos, permiso: 'sumar' }]);
+await marcador(marcos, { titulo: 'Cena de Navidad', tipo: 'cuenta', hasta: hace(-9.6), color_fondo: '#6E5514', tipografia: 'titular' });
+const racha = await marcador(marcos, { titulo: 'Luis sin marcar gol', tipo: 'tiempo', desde: hace(201), color_fondo: '#1F5B4A', color_numero: '#7DE3C0', tipografia: 'marcador', sujeto_usuario: luis });
+await entrada(ana, racha, 'reinicio', 'Gol de cabeza en el último minuto');
+await db.query('update contadores set desde = $2 where id = $1', [racha, hace(143.26)]);
+const c = await marcador(marcos, { titulo: 'Frases célebres de Luis', tipo: 'contador', color_fondo: '#8E1B2C', tipografia: 'cartel', valor_inicial: 20, sujeto_usuario: luis });
+await db.query(`update contadores set creado_en = now() - interval '80 days' where id = $1`, [c]);
+for (let i = 0; i < 27; i++) await entrada([marcos, ana, luis][i % 3], c, i === 20 ? 'resta' : 'suma', { 20: 'Estaba repetido.', 24: 'Dice que el agua con gas engorda' }[i]);
+await db.query(`with o as (select id, row_number() over (order by creado_en desc) n from contador_entradas where contador_id = $1)
+  update contador_entradas e set creado_en = now() - make_interval(mins => (o.n * o.n * 130)::int) from o where o.id = e.id`, [c]);
+
+const acciones = {
+  async entrar(d) {
+    const u = (await db.query('select id from usuarios where nombre_norm = normalizar_nombre($1)', [d.nombre])).rows[0];
+    if (!u || codigos.get(u.id) !== d.codigo) throw new Error('Nombre o código incorrectos.');
+    return { sesion: sesion(u.id) };
+  },
+  async registrar(d) {
+    const a = (await db.query('select * from ajustes')).rows[0];
+    if (d.clave !== a.clave_grupo) throw new Error('La clave del grupo no es esa.');
+    return { sesion: sesion(await alta(d.nombre, d.codigo)) };
+  },
+  async resetear_codigo(d) { codigos.set(d.usuario, d.nuevo); return { ok: true }; },
+  async activar(d) { await db.query('update usuarios set activo = $2 where id = $1', [d.usuario, d.activo]); return { ok: true }; },
+  async eliminar(d) { await db.query('delete from auth.users where id = $1', [d.usuario]); return { ok: true }; },
+};
+
+async function rest(ruta, q, req, cuerpo) {
+  const uid = deToken(req), id = (n) => `"${n.replace(/"/g, '')}"`;
+  if (ruta.startsWith('rpc/')) {
+    const k = Object.keys(cuerpo ?? {});
+    const r = await como(uid, () => db.query(`select ${id(ruta.slice(4))}(${k.map((x, i) => `${id(x)} => $${i + 1}`)}) as r`, k.map((x) => (typeof cuerpo[x] === 'object' ? JSON.stringify(cuerpo[x]) : cuerpo[x]))));
+    return r.rows[0]?.r ?? null;
+  }
+  const t = id(ruta), p = [], donde = [];
+  for (const [k, v] of q) if (v.startsWith('eq.')) { p.push(v.slice(3)); donde.push(`${id(k)} = $${p.length}`); }
+  const w = donde.length ? ` where ${donde.join(' and ')}` : '', sel = (q.get('select') ?? '*');
+  const orden = q.get('order') ? ` order by ${id(q.get('order').split('.')[0])} ${q.get('order').endsWith('desc') ? 'desc' : 'asc'}` : '';
+  const lim = q.get('limit') ? ` limit ${+q.get('limit')}` : '';
+  let sql, k;
+  if (req.method === 'GET') sql = `select ${sel} from ${t}${w}${orden}${lim}`;
+  if (req.method === 'DELETE') sql = `delete from ${t}${w} returning ${sel}`;
+  if (req.method === 'PATCH') { k = Object.keys(cuerpo); sql = `update ${t} set ${k.map((x) => { p.push(cuerpo[x]); return `${id(x)} = $${p.length}`; })}${w} returning ${sel}`; }
+  if (req.method === 'POST') { k = Object.keys(cuerpo); sql = `insert into ${t} (${k.map(id)}) values (${k.map((x) => { p.push(cuerpo[x]); return `$${p.length}`; })}) returning ${sel}`; }
+  const { rows } = await como(uid, () => db.query(sql, p));
+  return req.headers.accept?.includes('vnd.pgrst.object') ? rows[0] : rows;
+}
+
+const tipos = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
+http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://localhost:${PUERTO}`);
+  const json = (o, s = 200) => { res.writeHead(s, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
+  try {
+    let crudo = '';
+    for await (const x of req) crudo += x;
+    const cuerpo = crudo ? JSON.parse(crudo) : null;
+    if (url.pathname === '/functions/v1/acceso') {
+      if (!acciones[cuerpo.accion]) return json({ error: 'No está en el servidor de pruebas.' }, 400);
+      try { return json(await acciones[cuerpo.accion](cuerpo)); } catch (e) { return json({ error: e.message }, 400); }
+    }
+    if (url.pathname === '/auth/v1/user') return json(usuario(deToken(req)));
+    if (url.pathname.startsWith('/auth/')) return json({});
+    if (url.pathname.startsWith('/rest/v1/')) return json(await rest(url.pathname.slice(9), url.searchParams, req, cuerpo));
+    if (url.pathname === '/js/config.js') {
+      res.writeHead(200, { 'Content-Type': 'text/javascript' });
+      return res.end(fs.readFileSync('web/js/config.js', 'utf8').replace(/SUPABASE_URL = '.*'/, `SUPABASE_URL = 'http://localhost:${PUERTO}'`).replace(/SUPABASE_CLAVE = '.*'/, `SUPABASE_CLAVE = 'local'`));
+    }
+    const raiz = path.resolve('web');
+    let f = path.join(raiz, decodeURIComponent(url.pathname));
+    if (f !== raiz && !f.startsWith(raiz + path.sep)) return json({}, 403);
+    if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
+    if (!fs.existsSync(f)) return json({}, 404);
+    res.writeHead(200, { 'Content-Type': `${tipos[f.split('.').pop()] ?? 'application/octet-stream'};charset=utf-8`, 'Cache-Control': 'no-store' });
+    res.end(fs.readFileSync(f));
+  } catch (e) { console.error(req.method, req.url, e.message); json({ message: e.message, code: e.code }, 400); }
+}).listen(PUERTO, '127.0.0.1', () => console.log(`http://localhost:${PUERTO}`));

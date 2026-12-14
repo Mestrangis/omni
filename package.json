@@ -1,0 +1,35 @@
+{
+  "name": "omni",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Caja de herramientas del grupo",
+  "scripts": {
+    "servir": "node scripts/servir.mjs",
+    "vendor": "node scripts/vendor.mjs",
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/status-bar": "^9.0.2",
+    "@supabase/supabase-js": "^2.120.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0",
+    "@electric-sql/pglite": "^0.6.3",
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/arimo": "^5.3.1",
+    "@fontsource-variable/big-shoulders-display": "^5.3.1",
+    "@fontsource-variable/unbounded": "^5.3.1",
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/bebas-neue": "^5.3.1",
+    "@fontsource/dm-serif-display": "^5.3.1",
+    "@fontsource/ibm-plex-sans-condensed": "^5.3.1",
+    "@fontsource/space-mono": "^5.3.1",
+    "supabase": "^3.6.0"
+  }
+}

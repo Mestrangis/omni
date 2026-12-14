@@ -1,0 +1,18 @@
+project_id = "omni"
+
+[auth]
+enabled = true
+site_url = "https://mestrangis.github.io/omni/"
+jwt_expiry = 3600
+# Las cuentas solo las crea la funcion "acceso", que comprueba la clave del grupo.
+enable_signup = false
+enable_anonymous_sign_ins = false
+
+[auth.email]
+# Aqui "signup" enciende el proveedor de correo entero: hace falta para poder entrar.
+enable_signup = true
+enable_confirmations = false
+
+[functions.acceso]
+# La funcion comprueba ella misma la sesion cuando hace falta.
+verify_jwt = false

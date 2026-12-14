@@ -1,0 +1,119 @@
+// Arranque y enrutador (#/ruta/...).
+import { html, pintar } from './core/html.js';
+import { icono, dibujo } from './core/iconos.js';
+import { sb, miId } from './core/nube.js';
+import * as gente from './core/gente.js';
+import * as cache from './core/cache.js';
+import { AppNativa, Barra, nativa, cerrarUltima, cerrarCapas } from './core/ui.js';
+import { HERRAMIENTAS } from './tools/manifiesto.js';
+
+const $pantalla = document.getElementById('pantalla'), $barra = document.getElementById('barra');
+const PAGINAS = {
+  '': () => import('./pages/inicio.js'),
+  perfil: () => import('./pages/perfil.js'),
+  admin: () => import('./pages/admin.js'),
+  instalar: () => import('./pages/instalar.js'),
+  acceso: () => import('./pages/acceso.js'),
+  registro: () => import('./pages/registro.js'),
+};
+const PUBLICAS = new Set(['instalar', 'acceso', 'registro']);
+const pila = [];
+let limpiar = null, turno = 0, hayVersionNueva = false;
+
+export function volver(destino) {
+  if (pila.length > 1 && pila.at(-2) === destino) history.back();
+  else location.replace(destino);
+}
+
+function barra(primera) {
+  const items = [
+    { ruta: '', nombre: 'Inicio', dib: icono('inicio', 22) },
+    ...HERRAMIENTAS.slice(0, 3).map((h) => ({ ruta: h.ruta, nombre: h.nombre, dib: dibujo(h.icono, 22, true) })),
+    { ruta: 'perfil', nombre: 'Perfil', dib: icono('persona', 22) },
+  ];
+  pintar($barra, html`${items.map((i) => html`<a href="#/${i.ruta}" ${i.ruta === primera ? html`aria-current="page"` : ''}>${i.dib}${i.nombre}</a>`)}`);
+}
+
+async function navegar() {
+  if (hayVersionNueva) return location.reload();
+  const mio = ++turno;
+  const [primera = '', ...partes] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  const dentro = !!miId();
+  if (!dentro && !PUBLICAS.has(primera)) return location.replace('#/acceso');
+  if (dentro && (primera === 'acceso' || primera === 'registro')) return location.replace('#/');
+
+  const hash = location.hash || '#/';
+  if (pila.at(-2) === hash) pila.pop(); else if (pila.at(-1) !== hash) pila.push(hash);
+
+  const herramienta = HERRAMIENTAS.find((h) => h.ruta === primera);
+  const cargar = herramienta?.cargar ?? PAGINAS[primera];
+  if (!cargar) return location.replace('#/');
+  let modulo;
+  try { modulo = await cargar(); } catch (e) {
+    console.error(e);
+    if (mio === turno) pintar($pantalla, html`<div class="pagina centrada"><h1>No se ha podido abrir</h1><p class="suave">Comprueba la conexión y vuelve a intentarlo.</p><button class="boton principal" onclick="location.reload()">Reintentar</button></div>`);
+    return;
+  }
+  if (mio !== turno) return;
+  limpiar?.();
+  limpiar = null;
+  cerrarCapas();
+  const oscura = !!herramienta?.oscura;
+  document.documentElement.classList.toggle('oscuro', oscura);
+  document.querySelector('meta[name=theme-color]').content = oscura ? '#0A0A0B' : '#FFFFFF';
+  Barra?.setStyle({ style: oscura ? 'DARK' : 'LIGHT' }).catch(() => {});
+  barra(primera);
+  $barra.hidden = !dentro || PUBLICAS.has(primera);
+  $pantalla.replaceChildren();
+  scrollTo(0, 0);
+  limpiar = modulo.montar($pantalla, partes) ?? null;
+}
+export const mostrarBarra = (si) => { $barra.hidden = !si; };
+
+// Sesion -------------------------------------------------------------------
+let pararGente = null;
+async function entrar() {
+  if (!miId() || pararGente) return;
+  pararGente = gente.directo();
+  try {
+    const l = await gente.refrescar();
+    if (!l.length) { await salir(); return; } // cuenta desactivada o borrada
+    sb.rpc('latido').then(() => {});
+  } catch (e) { console.warn(e); }
+}
+export async function salir() {
+  await sb.auth.signOut({ scope: 'local' }).catch(() => {});
+}
+sb.auth.onAuthStateChange((evento) => {
+  // Fuera del aviso: supabase-js no permite llamarse a si mismo aqui dentro.
+  setTimeout(async () => {
+    if (evento === 'SIGNED_IN') { entrar(); if (/^#\/(acceso|registro)/.test(location.hash)) location.replace('#/'); }
+    if (evento === 'SIGNED_OUT') {
+      pararGente?.(); pararGente = null;
+      await cache.vaciar();
+      location.replace('#/acceso');
+      location.reload();
+    }
+  });
+});
+
+// Arranque -----------------------------------------------------------------
+if (nativa) {
+  document.documentElement.classList.add('nativa');
+  AppNativa.addListener('backButton', () => {
+    if (cerrarUltima()) return;
+    if (pila.length > 1) history.back();
+    else if (location.hash.replace(/^#\/?/, '')) location.replace('#/');
+    else AppNativa.minimizeApp();
+  });
+} else if ('serviceWorker' in navigator) {
+  const habia = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(console.warn);
+  navigator.serviceWorker.addEventListener('controllerchange', () => { hayVersionNueva = habia; });
+}
+navigator.storage?.persist?.().catch(() => {});
+
+addEventListener('hashchange', navegar);
+await gente.cargarCache();
+navegar();
+entrar();

@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "omni", "runtimeExecutable": "node", "runtimeArgs": ["tests/nube-falsa.mjs"], "port": 5179 }
+  ]
+}

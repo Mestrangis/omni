@@ -1,0 +1,180 @@
+// Crear o editar un marcador, con la franja de vista previa siempre a la vista.
+import { html, crear } from '../../core/html.js';
+import { icono } from '../../core/iconos.js';
+import { elegir, confirmar, aviso } from '../../core/ui.js';
+import { mensaje, miId } from '../../core/nube.js';
+import { comprimir, subir, pedirImagen } from '../../core/imagenes.js';
+import * as gente from '../../core/gente.js';
+import * as datos from './datos.js';
+import { FONDOS, TINTAS, LETRAS, TIPOS } from './estilo.js';
+import { franja, ponerNumero } from './franja.js';
+import { volver } from '../../app.js';
+
+// Fecha para <input type="datetime-local">, en hora local.
+const aCampo = (f) => { const d = new Date(f); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+const CON_QUIEN = [['privado', 'Privado', 'Solo tú lo ves y lo sumas'],
+  ['grupo', 'Todo el grupo', 'Lo ven todos en «Del grupo»'],
+  ['personas', 'Personas concretas', 'Eliges quién y si puede ver o sumar']];
+
+export function montar(raiz, id) {
+  const el = crear(html`<div class="cnt cnt-edi"></div>`);
+  raiz.append(el);
+  let baja = null, local = null, vivo = true;
+
+  function empezar() {
+    const de = id ? datos.uno(id) : null;
+    if (id && !de) return false;
+    if (de && !datos.gestiona(de)) { location.replace(`#/contadores/${id}`); return true; }
+    formulario(de);
+    return true;
+  }
+  (async () => {
+    await datos.cargarCache();
+    if (!vivo || empezar()) return;
+    try { await datos.refrescar(); } catch (e) { aviso(mensaje(e)); }
+    if (vivo && !empezar()) location.replace('#/contadores');
+  })();
+
+  function formulario(de) {
+    const manana = new Date(Date.now() + 7 * 864e5); manana.setMinutes(0, 0, 0);
+    const s = de ? { ...de } : {
+      id: crypto.randomUUID(), creador: miId(), titulo: '', tipo: 'contador', sujeto_usuario: null, sujeto_texto: null,
+      valor_inicial: 0, desde: null, hasta: null, imagen_url: null, color_fondo: FONDOS[0][1], color_numero: TINTAS[0][1],
+      tipografia: 'cartel', visibilidad: 'grupo', grupo_permiso: 'sumar', record_segundos: null, valor: 0,
+    };
+    s.desde ??= new Date().toISOString();
+    s.hasta ??= manana.toISOString();
+    const gentes = de ? datos.miembrosDe(de.id).map(({ usuario_id, permiso }) => ({ usuario_id, permiso })) : [];
+    let blob = null, ocupado = false;
+
+    const radio = (grupo, v, si, clase, cuerpo, extra = '') => html`<button type="button" role="radio" aria-checked="${String(si)}" class="${clase}" data-k="${grupo}" data-v="${v}" ${extra}>${cuerpo}</button>`;
+    const aria = (n) => html`aria-label="${n}"`;
+    const permiso = (u, p, txt, ic) => html`<button type="button" data-permiso="${p}" data-u="${u.usuario_id}" aria-pressed="${String(u.permiso === p)}">${icono(ic, 14)}${txt}</button>`;
+
+    const partes = {
+      tipo: () => Object.entries(TIPOS).map(([k, n]) => radio('tipo', k, s.tipo === k, '', html`${icono(k, 18)}${n}`, de ? html`disabled` : '')),
+      sujeto: () => gente.gente().map((p) => html`<button type="button" data-sujeto="${p.id}" aria-pressed="${String(s.sujeto_usuario === p.id)}">${gente.avatar(p.id, 48, true)}<span>${p.id === miId() ? 'Tú' : p.nombre}</span></button>`),
+      fecha: () => s.tipo === 'contador'
+        ? html`<label class="cnt-lab g" for="e-ini">Empieza en</label><input id="e-ini" type="number" inputmode="numeric" min="0" max="9999999" step="1" data-campo="valor_inicial" value="${s.valor_inicial}">`
+        : s.tipo === 'tiempo'
+          ? html`<label class="cnt-lab g" for="e-des">Cuenta desde</label><input id="e-des" type="datetime-local" data-campo="desde" value="${aCampo(s.desde)}">`
+          : html`<label class="cnt-lab g" for="e-has">Hasta</label><input id="e-has" type="datetime-local" data-campo="hasta" value="${aCampo(s.hasta)}">`,
+      imagen: () => html`<button type="button" class="cnt-subir" data-imagen style="width:calc(100% - 40px);${s.imagen_url ? `background-image:url("${gente.miniatura(s.imagen_url, 800)}")` : ''}">${!s.imagen_url && html`${icono('galeria', 18)}Subir imagen o captura`}</button>
+        ${s.imagen_url && html`<button type="button" class="cnt-quitar" data-sinimagen>${icono('cerrar', 14)}Quitar imagen</button>`}`,
+      fondos: () => FONDOS.map(([n, h]) => radio('color_fondo', h, s.color_fondo === h, '', '', html`${aria(n)} style="background:${h}"`)),
+      tintas: () => TINTAS.map(([n, h]) => radio('color_numero', h, s.color_numero === h, '', '', html`${aria(n)} style="background:${h}"`)),
+      letras: () => Object.entries(LETRAS).map(([k, l]) => radio('tipografia', k, s.tipografia === k, 'cnt-op', html`<span class="marca1">${icono('hecho', 18)}</span><span><b>${l.nombre}</b>${l.cara} · ${l.tono}</span><span style="font-family:${l.css};font-weight:${l.peso}">47</span>`)),
+      compartir: () => html`${CON_QUIEN.map(([k, n, t]) => radio('visibilidad', k, s.visibilidad === k, 'cnt-op baja', html`<span class="punto"></span><span><b>${n}</b>${t}</span>`))}
+        ${s.visibilidad === 'grupo' && html`<div class="cnt-persona"><span>El grupo puede</span><div class="cnt-permiso">${permiso({ usuario_id: '', permiso: s.grupo_permiso }, 'ver', 'Ver', 'ver')}${permiso({ usuario_id: '', permiso: s.grupo_permiso }, 'sumar', 'Sumar', 'mas')}</div></div>`}
+        ${s.visibilidad === 'personas' && html`${gentes.map((u) => html`<div class="cnt-persona"><button type="button" data-fuera="${u.usuario_id}" aria-label="Quitar a ${gente.nombreDe(u.usuario_id)}">${gente.avatar(u.usuario_id, 36, true)}</button><span>${gente.nombreDe(u.usuario_id)}</span><div class="cnt-permiso">${permiso(u, 'ver', 'Ver', 'ver')}${permiso(u, 'sumar', 'Sumar', 'mas')}</div></div>`)}
+          <button type="button" class="cnt-anadir" data-anadir style="width:calc(100% - 40px)">${icono('mas', 16)}Añadir persona</button>`}`,
+    };
+    el.innerHTML = String(html`
+      <header class="cnt-edi-cab"><button type="button" data-cancelar>Cancelar</button><h1 class="cnt-ancho">${de ? 'Editar marcador' : 'Nuevo marcador'}</h1><button type="button" data-guardar>Guardar</button></header>
+      <div class="cnt-previa"><span class="cnt-lab">Vista previa</span><div data-previa></div></div>
+      <span class="cnt-lab g">Tipo</span><div class="cnt-tipos" role="radiogroup" aria-label="Tipo de marcador" data-p="tipo"></div>
+      <label class="cnt-lab g" for="e-tit">Título</label><input id="e-tit" data-campo="titulo" maxlength="80" value="${s.titulo}" placeholder="Ponle un nombre" autocomplete="off">
+      <span class="cnt-lab g">Sujeto</span><div class="cnt-caras" data-p="sujeto"></div>
+      <label class="cnt-ayuda" for="e-lib">O un nombre libre (alguien de fuera, un sitio, una cosa)</label>
+      <input id="e-lib" data-campo="sujeto_texto" maxlength="60" value="${s.sujeto_texto}" placeholder="Ej. el bar de abajo" autocomplete="off">
+      <div data-p="fecha" style="display:contents"></div>
+      <span class="cnt-lab g">Fondo</span><div data-p="imagen" style="display:contents"></div>
+      <p class="cnt-ayuda">Sin imagen, la franja usa este color. Con imagen, tiñe el velado.</p>
+      <div class="cnt-colores" role="radiogroup" aria-label="Color de fondo" data-p="fondos"></div>
+      <span class="cnt-lab g">Color del número</span><div class="cnt-colores" role="radiogroup" aria-label="Color del número" data-p="tintas"></div>
+      <span class="cnt-lab g">Tipografía</span><div role="radiogroup" aria-label="Tipografía" data-p="letras"></div>
+      <span class="cnt-lab g">Con quién se comparte</span><div role="radiogroup" aria-label="Con quién se comparte" data-p="compartir"></div>
+      ${de && html`<button type="button" class="cnt-elim" style="margin-top:32px" data-archivar>${de.archivado ? 'Sacar del archivo' : 'Archivar marcador'}</button>
+        <button type="button" class="cnt-elim peligro" data-eliminar>Eliminar marcador</button>`}
+      <p class="error" role="alert" hidden></p>
+      <button type="button" class="cnt-guardar cnt-ancho" data-guardar>Guardar marcador</button>`);
+    const $ = (q) => el.querySelector(q);
+    const poner = (...ks) => { for (const k of ks) $(`[data-p=${k}]`).innerHTML = String(html`${partes[k]()}`); };
+    function previa() {
+      const c = { ...s, valor: de ? de.valor + s.valor_inicial - de.valor_inicial : s.valor_inicial };
+      const caja = $('[data-previa]');
+      caja.innerHTML = String(franja(c, { personas: gentes.length }));
+      ponerNumero(caja.firstElementChild, c, true);
+    }
+    poner(...Object.keys(partes));
+    previa();
+    baja = gente.alCambiar(() => poner('sujeto'));
+    document.fonts?.ready.then(() => vivo && previa());
+
+    el.addEventListener('input', (e) => {
+      const k = e.target.dataset.campo;
+      if (!k) return;
+      const v = e.target.value;
+      if (k === 'valor_inicial') s[k] = Math.min(9999999, Math.max(0, Math.trunc(+v) || 0));
+      else if (k === 'desde' || k === 'hasta') { if (v) s[k] = new Date(v).toISOString(); } else s[k] = v;
+      if (k === 'sujeto_texto' && v.trim() && s.sujeto_usuario) { s.sujeto_usuario = null; poner('sujeto'); }
+      previa();
+    });
+    el.addEventListener('click', async (e) => {
+      const b = e.target.closest('button');
+      if (!b || ocupado) return;
+      const t = b.dataset;
+      if ('cancelar' in t) return volver(de ? `#/contadores/${de.id}` : '#/contadores');
+      if ('guardar' in t) return guardar();
+      if (t.k) {
+        s[t.k] = t.v;
+        poner(...{ tipo: ['tipo', 'fecha'], color_fondo: ['fondos'], color_numero: ['tintas'], tipografia: ['letras'], visibilidad: ['compartir'] }[t.k]);
+        $(`[data-k="${t.k}"][data-v="${t.v}"]`).focus({ preventScroll: true });
+      }
+      if (t.sujeto) { s.sujeto_usuario = s.sujeto_usuario === t.sujeto ? null : t.sujeto; s.sujeto_texto = null; $('#e-lib').value = ''; poner('sujeto'); }
+      if (t.permiso) { if (t.u) gentes.find((u) => u.usuario_id === t.u).permiso = t.permiso; else s.grupo_permiso = t.permiso; poner('compartir'); }
+      if (t.fuera) { gentes.splice(gentes.findIndex((u) => u.usuario_id === t.fuera), 1); poner('compartir'); }
+      if ('anadir' in t) {
+        const quedan = gente.gente().filter((p) => p.activo && p.id !== s.creador && !gentes.some((u) => u.usuario_id === p.id));
+        if (!quedan.length) return aviso('No queda nadie por añadir.');
+        const u = await elegir({ titulo: 'Añadir persona', oscura: true, opciones: quedan.map((p) => ({ id: p.id, nombre: p.nombre })) });
+        if (!u) return;
+        gentes.push({ usuario_id: u, permiso: 'sumar' });
+        poner('compartir');
+      }
+      if ('sinimagen' in t) { s.imagen_url = blob = null; poner('imagen'); }
+      if ('imagen' in t) {
+        const f = await pedirImagen();
+        if (!f) return;
+        try { blob = await comprimir(f); } catch (x) { return aviso(x.message); }
+        if (local) URL.revokeObjectURL(local);
+        s.imagen_url = local = URL.createObjectURL(blob);
+        poner('imagen');
+      }
+      if ('archivar' in t) {
+        try { await datos.archivar(de.id, !de.archivado); location.replace('#/contadores'); } catch (x) { aviso(mensaje(x)); }
+        return;
+      }
+      if ('eliminar' in t) {
+        if (!(await confirmar('Eliminar marcador', 'Se borra con toda su cronología y no se puede deshacer. Si solo quieres quitarlo de en medio, archívalo.', 'Eliminar para siempre', { oscura: true }))) return;
+        try { await datos.eliminar(de.id); location.replace('#/contadores'); } catch (x) { aviso(mensaje(x)); }
+        return;
+      }
+      previa();
+    });
+
+    async function guardar() {
+      const $err = $('.error');
+      const error = (t) => { $err.textContent = t; $err.hidden = false; $err.scrollIntoView({ block: 'center' }); };
+      $err.hidden = true;
+      if (!s.titulo.trim()) { $('#e-tit').focus(); return error('Ponle un título.'); }
+      if (s.tipo === 'tiempo' && new Date(s.desde) > Date.now()) return error('«Cuenta desde» tiene que ser una fecha pasada.');
+      if (s.visibilidad === 'personas' && !gentes.length) return error('Añade al menos a una persona o elige otra opción.');
+      ocupado = true;
+      el.querySelectorAll('[data-guardar]').forEach((b) => { b.disabled = true; });
+      try {
+        if (blob) { s.imagen_url = await subir(blob); blob = null; }
+        const claves = ['id', 'titulo', 'tipo', 'sujeto_usuario', 'sujeto_texto', 'imagen_url', 'color_fondo', 'color_numero', 'tipografia', 'visibilidad', 'grupo_permiso'];
+        const d = Object.fromEntries(claves.map((k) => [k, s[k] ?? null]));
+        d.valor_inicial = s.tipo === 'contador' ? s.valor_inicial : 0;
+        d.desde = s.tipo === 'tiempo' ? s.desde : null;
+        d.hasta = s.tipo === 'cuenta' ? s.hasta : null;
+        await datos.guardar(d, s.visibilidad === 'personas' ? gentes : []);
+        volver(de ? `#/contadores/${de.id}` : '#/contadores');
+      } catch (x) { error(mensaje(x)); }
+      ocupado = false;
+      el.querySelectorAll('[data-guardar]').forEach((b) => { b.disabled = false; });
+    }
+  }
+  return () => { vivo = false; baja?.(); if (local) URL.revokeObjectURL(local); };
+}

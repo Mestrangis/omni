@@ -1,0 +1,7 @@
+{
+  "appId": "app.omni.grupo",
+  "appName": "Omni",
+  "webDir": "_site",
+  "backgroundColor": "#0A0A0B",
+  "android": { "allowMixedContent": false }
+}
