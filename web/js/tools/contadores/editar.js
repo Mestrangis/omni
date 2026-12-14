@@ -1,7 +1,7 @@
 // Crear o editar un marcador, con la franja de vista previa siempre a la vista.
 import { html, crear } from '../../core/html.js';
 import { icono } from '../../core/iconos.js';
-import { elegir, confirmar, aviso } from '../../core/ui.js';
+import { elegir, confirmar, aviso, diaCorto } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import { subir, fotoEditada } from '../../core/imagenes.js';
 import * as gente from '../../core/gente.js';
@@ -12,6 +12,7 @@ import { volver } from '../../app.js';
 
 // Fecha para <input type="datetime-local">, en hora local.
 const aCampo = (f) => { const d = new Date(f); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+const soloDia = (f) => aCampo(f).slice(0, 10);
 const CON_QUIEN = [['privado', 'Privado', 'Solo tú lo ves y lo sumas'],
   ['grupo', 'Todo el grupo', 'Lo ven todos en «Del grupo»'],
   ['personas', 'Personas concretas', 'Eliges quién y si puede ver o sumar']];
@@ -40,7 +41,7 @@ export function montar(raiz, id) {
     const s = de ? { ...de } : {
       id: crypto.randomUUID(), creador: miId(), titulo: '', tipo: 'contador', sujeto_usuario: null, sujeto_texto: null,
       valor_inicial: 0, desde: null, hasta: null, imagen_url: null, color_fondo: FONDOS[0][1], color_numero: TINTAS[0][1],
-      tipografia: 'cartel', visibilidad: 'grupo', grupo_permiso: 'sumar', record_segundos: null, valor: 0,
+      tipografia: 'cartel', visibilidad: 'grupo', grupo_permiso: 'sumar', record_segundos: null, valor: 0, mostrar_desde: true,
     };
     s.desde ??= new Date().toISOString();
     s.hasta ??= manana.toISOString();
@@ -55,7 +56,10 @@ export function montar(raiz, id) {
       tipo: () => Object.entries(TIPOS).map(([k, n]) => radio('tipo', k, s.tipo === k, '', html`${icono(k, 18)}${n}`, de ? html`disabled` : '')),
       sujeto: () => gente.gente().map((p) => html`<button type="button" data-sujeto="${p.id}" aria-pressed="${String(s.sujeto_usuario === p.id)}">${gente.avatar(p.id, 48, true)}<span>${p.id === miId() ? 'Tú' : p.nombre}</span></button>`),
       fecha: () => s.tipo === 'contador'
-        ? html`<label class="cnt-lab g" for="e-ini">Empieza en</label><input id="e-ini" type="number" inputmode="numeric" min="0" max="9999999" step="1" data-campo="valor_inicial" value="${s.valor_inicial}">`
+        ? html`<label class="cnt-lab g" for="e-ini">Empieza en</label><input id="e-ini" type="number" inputmode="numeric" min="0" max="9999999" step="1" data-campo="valor_inicial" value="${s.valor_inicial}">
+          <label class="cnt-lab g" for="e-des">Cuenta desde</label><input id="e-des" type="date" required max="${soloDia(Date.now())}" data-campo="desde" value="${soloDia(s.desde)}">
+          <p class="cnt-ayuda">Si viene de antes, pon cuándo empezó: la media por semana se calcula desde ese día.</p>
+          <button type="button" class="cnt-op baja" role="switch" aria-checked="${String(s.mostrar_desde)}" data-verfecha><span class="punto"></span><span><b>Mostrar la fecha</b>Sale como «Desde el ${diaCorto(s.desde)}»</span></button>`
         : s.tipo === 'tiempo'
           ? html`<label class="cnt-lab g" for="e-des">Cuenta desde</label><input id="e-des" type="datetime-local" data-campo="desde" value="${aCampo(s.desde)}">`
           : html`<label class="cnt-lab g" for="e-has">Hasta</label><input id="e-has" type="datetime-local" data-campo="hasta" value="${aCampo(s.hasta)}">`,
@@ -106,7 +110,11 @@ export function montar(raiz, id) {
       if (!k) return;
       const v = e.target.value;
       if (k === 'valor_inicial') s[k] = Math.min(9999999, Math.max(0, Math.trunc(+v) || 0));
-      else if (k === 'desde' || k === 'hasta') { if (v) s[k] = new Date(v).toISOString(); } else s[k] = v;
+      else if (k === 'desde' && s.tipo === 'contador') {
+        // El dia en que se creo conserva su hora; los demas empiezan a medianoche.
+        if (v) s[k] = v === soloDia(s.creado_en ?? Date.now()) ? new Date(s.creado_en ?? Date.now()).toISOString() : new Date(`${v}T00:00`).toISOString();
+        el.querySelector('[data-verfecha] > span:last-child').lastChild.textContent = `Sale como «Desde el ${diaCorto(s.desde)}»`;
+      } else if (k === 'desde' || k === 'hasta') { if (v) s[k] = new Date(v).toISOString(); } else s[k] = v;
       if (k === 'sujeto_texto' && v.trim() && s.sujeto_usuario) { s.sujeto_usuario = null; poner('sujeto'); }
       previa();
     });
@@ -124,6 +132,7 @@ export function montar(raiz, id) {
       if (t.sujeto) { s.sujeto_usuario = s.sujeto_usuario === t.sujeto ? null : t.sujeto; s.sujeto_texto = null; $('#e-lib').value = ''; poner('sujeto'); }
       if (t.permiso) { if (t.u) gentes.find((u) => u.usuario_id === t.u).permiso = t.permiso; else s.grupo_permiso = t.permiso; poner('compartir'); }
       if (t.fuera) { gentes.splice(gentes.findIndex((u) => u.usuario_id === t.fuera), 1); poner('compartir'); }
+      if ('verfecha' in t) { s.mostrar_desde = !s.mostrar_desde; b.setAttribute('aria-checked', s.mostrar_desde); }
       if ('anadir' in t) {
         const quedan = gente.gente().filter((p) => p.activo && p.id !== s.creador && !gentes.some((u) => u.usuario_id === p.id));
         if (!quedan.length) return aviso('No queda nadie por añadir.');
@@ -159,16 +168,16 @@ export function montar(raiz, id) {
       const error = (t) => { $err.textContent = t; $err.hidden = false; $err.scrollIntoView({ block: 'center' }); };
       $err.hidden = true;
       if (!s.titulo.trim()) { $('#e-tit').focus(); return error('Ponle un título.'); }
-      if (s.tipo === 'tiempo' && new Date(s.desde) > Date.now()) return error('«Cuenta desde» tiene que ser una fecha pasada.');
+      if (s.tipo !== 'cuenta' && new Date(s.desde) > Date.now()) return error('«Cuenta desde» tiene que ser una fecha pasada.');
       if (s.visibilidad === 'personas' && !gentes.length) return error('Añade al menos a una persona o elige otra opción.');
       ocupado = true;
       el.querySelectorAll('[data-guardar]').forEach((b) => { b.disabled = true; });
       try {
         if (blob) { s.imagen_url = await subir(blob); blob = null; }
-        const claves = ['id', 'titulo', 'tipo', 'sujeto_usuario', 'sujeto_texto', 'imagen_url', 'color_fondo', 'color_numero', 'tipografia', 'visibilidad', 'grupo_permiso'];
+        const claves = ['id', 'titulo', 'tipo', 'sujeto_usuario', 'sujeto_texto', 'imagen_url', 'color_fondo', 'color_numero', 'tipografia', 'visibilidad', 'grupo_permiso', 'mostrar_desde'];
         const d = Object.fromEntries(claves.map((k) => [k, s[k] ?? null]));
         d.valor_inicial = s.tipo === 'contador' ? s.valor_inicial : 0;
-        d.desde = s.tipo === 'tiempo' ? s.desde : null;
+        d.desde = s.tipo === 'cuenta' ? null : s.desde;
         d.hasta = s.tipo === 'cuenta' ? s.hasta : null;
         await datos.guardar(d, s.visibilidad === 'personas' ? gentes : []);
         volver(de ? `#/contadores/${de.id}` : '#/contadores');

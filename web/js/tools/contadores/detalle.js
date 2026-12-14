@@ -63,6 +63,7 @@ export function montar(raiz, id) {
           : html`<span class="cnt-mide"><span data-num></span><small class="${c.tipo}">${c.tipo === 'tiempo' ? 'DÍAS' : 'días'}</small></span>`}</div>
         ${c.tipo !== 'contador' && html`<div class="cnt-reloj${c.tipo === 'tiempo' ? ' mono' : ''}" data-reloj></div>`}
         ${c.tipo === 'contador' && html`<div class="cnt-dato">${ult ? html`<span>Último: ${gente.nombreDe(ult.autor)}, ${hace(ult.creado_en)}</span>` : html`<span>Todavía sin estrenar</span>`}
+          ${c.mostrar_desde && c.desde && html`<span>Desde el ${diaCorto(c.desde)}</span>`}
           ${d.est?.record_dia && html`<span>Récord en un día: ${d.est.record_dia.n}</span>`}</div>`}
         ${c.tipo === 'cuenta' && html`<div class="cnt-dato"><span>${diaCorto(c.hasta)} · ${hora(c.hasta)}</span></div>`}
         ${c.tipo === 'tiempo' && marcaRecord(c, rec)}

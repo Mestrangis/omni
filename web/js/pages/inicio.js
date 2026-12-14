@@ -3,6 +3,7 @@ import { dibujo, icono } from '../core/iconos.js';
 import { HERRAMIENTAS } from '../tools/manifiesto.js';
 import { hace } from '../core/ui.js';
 import { hayActualizacion, APK } from '../core/versiones.js';
+import { logotipo } from '../core/marca.js';
 import * as gente from '../core/gente.js';
 import * as cache from '../core/cache.js';
 
@@ -17,7 +18,7 @@ export function montar(raiz) {
     const ayer = new Date(); ayer.setDate(ayer.getDate() - 1); ayer.setHours(0, 0, 0, 0);
     const n = (feed ?? []).filter((a) => new Date(a.fecha) >= ayer && a.autor !== yo?.id).length;
     pintar(raiz, html`<div class="pagina">
-      <header class="cabecera"><div class="marca" style="flex:1"><img src="icons/icono-192.png" alt="">Omni</div>
+      <header class="cabecera"><div class="marca" style="flex:1">${logotipo()}</div>
         <a href="#/perfil" aria-label="Tu perfil">${gente.avatar(yo?.id, 40)}</a></header>
       <div><h1>Hola${yo ? `, ${yo.nombre}` : ''}</h1>
         ${feed && html`<p class="suave" style="margin-top:8px">${n === 0 ? 'Sin novedades en el grupo desde ayer' : n === 1 ? '1 novedad en el grupo desde ayer' : `${n} novedades en el grupo desde ayer`}</p>`}</div>

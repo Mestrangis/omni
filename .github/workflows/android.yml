@@ -45,5 +45,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk omni.apk
-          gh release upload "$TAG" omni.apk --clobber
+          cp android/app/build/outputs/apk/release/app-release.apk putedex.apk
+          # Las versiones anteriores a la 1.3 buscan este nombre para avisar de que hay una nueva.
+          cp putedex.apk omni.apk
+          gh release upload "$TAG" putedex.apk omni.apk --clobber

@@ -40,18 +40,47 @@ export const cuando = (f, conHora = true) => {
   return conHora ? `${dia} · ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}` : dia;
 };
 
+// Texto con sitio fijo: baja la letra hasta un minimo y, si aun asi no cabe, corta con puntos suspensivos.
+// Tamanos en unidades de la carta (--u).
+const porAjustar = new Set();
+const encajar = () => {
+  for (const el of porAjustar) {
+    if (!el.isConnected || !el.clientHeight) continue;
+    const t = el.firstElementChild, min = +el.dataset.min;
+    el.classList.remove('corta');
+    for (let n = +el.dataset.max; ; n -= 0.5) {
+      el.style.setProperty('--t', n);
+      const cabe = t.offsetHeight <= el.clientHeight + 1 && t.scrollWidth <= el.clientWidth + 1;
+      if (!cabe && n > min) continue;
+      if (!cabe) {
+        el.style.setProperty('--lineas', Math.max(1, Math.floor((el.clientHeight + 1) / parseFloat(getComputedStyle(t).lineHeight))));
+        el.classList.add('corta');
+      }
+      break;
+    }
+  }
+  porAjustar.clear();
+};
+customElements.define('crt-texto', class extends HTMLElement {
+  connectedCallback() { if (!porAjustar.size) queueMicrotask(encajar); porAjustar.add(this); }
+});
+// Al llegar las fuentes cambian las medidas.
+document.fonts?.addEventListener('loadingdone', () => { document.querySelectorAll('crt-texto').forEach((e) => porAjustar.add(e)); encajar(); });
+const texto = (t, clase, max, min) => html`<crt-texto class="${clase}" data-max="${max}" data-min="${min}" style="--t:${max}"><span>${t}</span></crt-texto>`;
+
 export function anverso(c, { viva = false, ancho = 360 } = {}) {
-  return marco(c.rareza, html`<div class="crt-nombre"><b>${c.nombre}</b>${gema(c.rareza)}</div>
+  return marco(c.rareza, html`<div class="crt-nombre">${texto(c.nombre, 'una', 16, 12)}${gema(c.rareza)}</div>
     <div class="crt-foto"><img src="${miniatura(c.foto_url, ancho)}" alt="" ${viva ? '' : html`loading="lazy"`} draggable="false">${viva && html`<i class="crt-lamfoto"></i>`}</div>
     <div class="crt-linea"><span class="crt-rareza">${RAREZAS[c.rareza].nombre}</span><span>${c.comunitaria ? 'Comunitaria' : cuando(c.fecha, false)}</span></div>
-    <p>${c.descripcion}</p>
+    ${texto(c.descripcion, 'lore', 12.5, 9.5)}
     ${c.estadisticas.length > 0 && html`<div class="crt-stats">${c.estadisticas.map((e) => html`<span><small>${e.nombre}</small><b>${e.valor}</b></span>`)}</div>`}
-    <div class="crt-pie"><span>${[numero(c), c.lugar].filter(Boolean).join(' · ')}</span><span>OMNI</span></div>`, { viva });
+    <div class="crt-pie"><span>${[numero(c), c.lugar].filter(Boolean).join(' · ')}</span><span>PUTEDEX</span></div>`, { viva });
 }
 export function reverso(c, est) {
   const fila = (n, v) => v && html`<div><dt>${n}</dt><dd>${v}</dd></div>`;
   const quien = (id) => html`${avatar(id, 22)}<b>${nombreDe(id)}</b>`;
-  return marco(c.rareza, html`<div class="crt-nombre"><b>${c.nombre}</b><span>${numero(c)}</span></div><dl>
+  return marco(c.rareza, html`<div class="crt-nombre"><b>${c.nombre}</b><span>${numero(c)}</span></div>
+    ${texto(c.descripcion, 'lore', 11.5, 7.5)}<dl>
     ${fila('Creada por', quien(c.creador))}
     ${fila('Descubierta por', c.descubierta_en ? quien(c.descubierta_por) : 'Nadie todavía')}
     ${fila('Tipo', c.comunitaria ? 'Comunitaria' : 'Personal')}
@@ -60,9 +89,9 @@ export function reverso(c, est) {
     ${fila('Rareza', html`${gema(c.rareza)}${RAREZAS[c.rareza].nombre} · ${est.rarezas[c.rareza] ?? 1} de ${est.total}`)}
     ${fila('La tienen', c.tienen >= est.personas ? 'Todo el grupo' : c.tienen === 1 ? '1 persona' : `${c.tienen} personas`)}
     ${fila('Claves', html`${icono('privado', 13)}<span class="suave">Secretas · ${c.claves_necesarias} de ${c.claves_total}</span>`)}</dl>
-    <div class="crt-sello">${gema(c.rareza)}Omni · Cartas del grupo</div>`, { viva: true, clase: 'crt-rev' });
+    <div class="crt-sello">${gema(c.rareza)}Putedex · Cartas del grupo</div>`, { viva: true, clase: 'crt-rev' });
 }
-export const dorso = () => html`<div class="crt-caja"><div class="crt r-dorso"><div class="crt-int crt-dorso"><div>${gema('mitica')}<b>OMNI</b><small>Cartas del grupo</small></div></div><i class="crt-brillo"></i></div></div>`;
+export const dorso = () => html`<div class="crt-caja"><div class="crt r-dorso"><div class="crt-int crt-dorso"><div>${gema('mitica')}<b>PUTEDEX</b><small>Cartas del grupo</small></div></div><i class="crt-brillo"></i></div></div>`;
 // Lo unico que se sabe de una carta a medias: rareza y fraccion.
 export const velada = (p) => marco(p.rareza, html`<div class="crt-nombre"><i style="width:50%"></i>${gema(p.rareza)}</div><div class="crt-borron"></div><i></i><i style="width:86%"></i><i style="width:60%"></i>
   <div class="crt-fraccion"><b>${p.aciertos}/${p.necesarias}</b><small>${RAREZAS[p.rareza].nombre}</small></div>`, { clase: 'crt-velada' });
@@ -75,13 +104,14 @@ export function animar(el) {
   };
   const quitar = () => { el.classList.remove('tocada'); for (const v of ['--mx', '--my', '--rx', '--ry']) el.style.removeProperty(v); };
   const mueve = (e) => {
+    if (el.classList.contains('girando')) return;
     const r = el.getBoundingClientRect(), lim = (v) => Math.min(1, Math.max(0, v));
     el.classList.add('tocada');
     poner(lim((e.clientX - r.left) / r.width), lim((e.clientY - r.top) / r.height));
   };
   let base = null;
   const gira = (e) => {
-    if (e.beta === null || el.classList.contains('tocada') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (e.beta === null || el.classList.contains('tocada') || el.classList.contains('girando') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     base ??= { b: e.beta, g: e.gamma };
     // La postura de reposo se va adaptando a como se sujeta el movil.
     base.b += (e.beta - base.b) * 0.01; base.g += (e.gamma - base.g) * 0.01;
@@ -95,4 +125,65 @@ export function animar(el) {
   const giro = typeof DeviceOrientationEvent !== 'undefined' && !DeviceOrientationEvent.requestPermission;
   if (giro) addEventListener('deviceorientation', gira);
   return () => { if (giro) removeEventListener('deviceorientation', gira); };
+}
+
+// Las dos caras en la misma mesa. Solo se ve una cada vez: la de detras va en espejo para que al girar salga del derecho.
+export const dosCaras = (a, b) => html`<div class="crt-giro"><div class="crt-cara">${a}</div><div class="crt-cara detras">${b}</div></div>`;
+// Girar con el boton o deslizando. El gesto se decide al empezar: un deslizamiento horizontal gira la carta;
+// cualquier otro movimiento, o dejar el dedo quieto un momento antes de moverlo, es para el laminado.
+export function giratoria(mesa, angulo = 0) {
+  const giro = mesa.querySelector('.crt-giro'), caras = giro.children;
+  let g = angulo, cuadro = 0, dedo = null;
+  const poner = (v) => {
+    g = v;
+    const detras = Math.cos((g * Math.PI) / 180) < 0;
+    giro.style.transform = g % 360 ? `perspective(1000px) rotateY(${g}deg)` : '';
+    caras[0].style.visibility = detras ? 'hidden' : ''; caras[1].style.visibility = detras ? '' : 'hidden';
+  };
+  const ir = (fin) => {
+    cancelAnimationFrame(cuadro);
+    mesa.classList.add('girando');
+    const de = g, t0 = performance.now(), ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180 + Math.abs(fin - de) * 1.6;
+    const paso = (t) => {
+      const k = ms ? Math.min(1, Math.max(0, (t - t0) / ms)) : 1;
+      poner(de + (fin - de) * (1 - (1 - k) ** 3));
+      if (k < 1) cuadro = requestAnimationFrame(paso); else { cuadro = 0; poner(((fin % 360) + 360) % 360); mesa.classList.remove('girando'); }
+    };
+    paso(t0);
+  };
+  const cerca = (v) => Math.round(v / 180) * 180;
+  mesa.addEventListener('pointerdown', (e) => {
+    if (dedo || cuadro || !e.isPrimary || e.button) return;
+    dedo = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, de: g, ancho: mesa.offsetWidth, gira: null, ult: [[e.timeStamp, e.clientX]] };
+  });
+  mesa.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== dedo?.id) return;
+    const dx = e.clientX - dedo.x, dy = e.clientY - dedo.y;
+    if (dedo.gira === null && Math.hypot(dx, dy) > 8) {
+      dedo.gira = Math.abs(dx) > Math.abs(dy) * 1.3 && e.timeStamp - dedo.t < 300;
+      if (dedo.gira) {
+        mesa.setPointerCapture(e.pointerId);
+        mesa.classList.add('girando');
+        mesa.classList.remove('tocada');
+        for (const v of ['--rx', '--ry', '--mx', '--my']) mesa.style.removeProperty(v);
+      }
+    }
+    if (!dedo.gira) return;
+    dedo.ult.push([e.timeStamp, e.clientX]);
+    while (dedo.ult.length > 2 && e.timeStamp - dedo.ult[0][0] > 100) dedo.ult.shift();
+    poner(dedo.de + Math.max(-180, Math.min(180, (dx / dedo.ancho) * 180)));
+  });
+  const soltar = (e) => {
+    if (e.pointerId !== dedo?.id) return;
+    const { gira, de, x, ult } = dedo;
+    dedo = null;
+    if (!gira) return;
+    const dx = e.clientX - x, [t0, x0] = ult[0], v = (e.clientX - x0) / Math.max(1, e.timeStamp - t0);
+    const rapido = e.type === 'pointerup' && Math.abs(v) > 0.45 && Math.sign(v) === Math.sign(dx);
+    ir(e.type === 'pointercancel' ? de : rapido ? de + Math.sign(dx) * 180 : cerca(g));
+  };
+  mesa.addEventListener('pointerup', soltar);
+  mesa.addEventListener('pointercancel', soltar);
+  poner(angulo);
+  return { girar: () => { if (!cuadro && !dedo) ir(g + 180); }, angulo: () => cerca(g), parar: () => cancelAnimationFrame(cuadro) };
 }

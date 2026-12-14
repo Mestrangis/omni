@@ -1,7 +1,7 @@
 import { html, pintar } from '../core/html.js';
 import { icono } from '../core/iconos.js';
 import { sb, pedir, acceso, mensaje, miId } from '../core/nube.js';
-import { pedirDatos, confirmar, aviso } from '../core/ui.js';
+import { pedirDatos, confirmar, aviso, elegir, Icono } from '../core/ui.js';
 import { subir, fotoEditada } from '../core/imagenes.js';
 import { VERSION } from '../config.js';
 import * as gente from '../core/gente.js';
@@ -14,7 +14,7 @@ const guardar = async (cambios) => {
 };
 
 export function montar(raiz) {
-  let subiendo = false;
+  let subiendo = false, claro = null; // claro: que icono esta puesto (solo en la app de Android)
   function dibujar() {
     const yo = gente.yo();
     pintar(raiz, html`<div class="pagina">
@@ -29,12 +29,13 @@ export function montar(raiz) {
         <button class="fila" data-a="nombre">${icono('persona', 20)}<span class="crece">Nombre<small>${yo?.nombre ?? ''}</small></span>${icono('adelante', 16)}</button>
         <button class="fila" data-a="codigo">${icono('llave', 20)}<span class="crece">Cambiar código</span>${icono('adelante', 16)}</button>
       </div></section>
-      <section class="bloque"><h2 class="etiqueta">App</h2><div class="panel">
+      <section class="bloque"><h2 class="etiqueta">Ajustes</h2><div class="panel">
+        ${claro !== null && html`<button class="fila" data-a="icono">${icono('galeria', 20)}<span class="crece">Icono de la app<small>${claro ? 'Claro' : 'Oscuro'}</small></span>${icono('adelante', 16)}</button>`}
         <a class="fila" href="#/instalar">${icono('movil', 20)}<span class="crece">Instalar en otro móvil</span>${icono('adelante', 16)}</a>
         ${yo?.es_admin && html`<a class="fila" href="#/admin">${icono('escudo', 20)}<span class="crece">Panel de admin<small>${gente.gente().length === 1 ? '1 persona' : `${gente.gente().length} personas`}</small></span>${icono('adelante', 16)}</a>`}
       </div></section>
       <button class="boton secundario" data-a="salir">${icono('salir', 18)}Cerrar sesión</button>
-      <p class="suave" style="text-align:center">Versión ${VERSION}</p>
+      <p class="suave" style="text-align:center">Putedex · versión ${VERSION}</p>
     </div>`);
   }
 
@@ -64,6 +65,13 @@ export function montar(raiz) {
         alEnviar: (d) => acceso('cambiar_codigo', d) });
       if (ok) aviso('Código cambiado.');
     },
+    async icono() {
+      const que = await elegir({ titulo: 'Icono de la app', texto: 'Al cambiarlo se cierra la app: vuelve a abrirla. El icono nuevo puede tardar unos segundos en verse. Si el acceso directo desaparece de la pantalla de inicio, vuelve a ponerlo desde la lista de aplicaciones.',
+        opciones: [['oscuro', 'Oscuro'], ['claro', 'Claro']].map(([id, n]) => ({ id, nombre: `${n}${(id === 'claro') === claro ? ' (el de ahora)' : ''}` })) });
+      if (!que || (que === 'claro') === claro) return;
+      try { ({ claro } = await Icono.poner({ claro: que === 'claro' })); dibujar(); }
+      catch (e) { aviso(mensaje(e)); }
+    },
     async salir() {
       if (await confirmar('Cerrar sesión', 'Para volver a entrar necesitarás tu nombre y tu código.', 'Cerrar sesión')) salir();
     },
@@ -71,6 +79,7 @@ export function montar(raiz) {
   const alPulsar = (e) => acciones[e.target.closest('[data-a]')?.dataset.a]?.();
   raiz.addEventListener('click', alPulsar);
   dibujar();
+  Icono?.leer().then((r) => { claro = r.claro; dibujar(); }, () => {});
   const baja = gente.alCambiar(dibujar);
   return () => { baja(); raiz.removeEventListener('click', alPulsar); };
 }

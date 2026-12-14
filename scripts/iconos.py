@@ -1,22 +1,32 @@
-# Dibuja los iconos de la app: un aro blanco sobre tinta. Uso: python scripts/iconos.py
-from PIL import Image, ImageDraw
-TINTA, BLANCO = (30, 31, 34, 255), (255, 255, 255, 255)
-def icono(lado, escala=1.0, fondo=TINTA):
-    g = 4; n = lado * g
-    im = Image.new('RGBA', (n, n), fondo); d = ImageDraw.Draw(im); c = n / 2
-    r, g2 = n * .29 * escala, n * .105 * escala
-    d.ellipse([c - r, c - r, c + r, c + r], fill=BLANCO)
-    dentro = fondo if fondo[3] else (0, 0, 0, 0)
-    d.ellipse([c - r + g2, c - r + g2, c + r - g2, c + r - g2], fill=dentro)
-    p = n * .062 * escala
-    d.rectangle([c - p, c - p, c + p, c + p], fill=BLANCO)
-    return im.resize((lado, lado), Image.LANCZOS)
+# Dibuja los iconos de la web (el "Monograma PP" oscuro). Uso: python scripts/iconos.py
+# Los de Android son vectores: android/app/src/main/res/drawable/logo_*.xml
 import os
-os.makedirs('assets', exist_ok=True)
-for t in (180, 192, 512): icono(t).convert('RGB').save(f'web/icons/icono-{t}.png', optimize=True)
-icono(512, .85).convert('RGB').save('web/icons/icono-maskable-512.png', optimize=True)
-icono(1024).convert('RGB').save('assets/icon-only.png')
-icono(1024, .72, (0, 0, 0, 0)).save('assets/icon-foreground.png')
-Image.new('RGB', (1024, 1024), TINTA[:3]).save('assets/icon-background.png')
-for n, f in (('splash', (255, 255, 255)), ('splash-dark', (10, 10, 11))):
-    s = Image.new('RGB', (2732, 2732), f); i = icono(420); s.paste(i, (1156, 1156)); s.save(f'assets/{n}.png', optimize=True)
+import numpy as np
+from PIL import Image, ImageDraw
+CLARO = (244, 244, 242)
+def degradado(n):
+    """linear-gradient(160deg, #34363B, #17181B) con el brillo de arriba, como en el diseno."""
+    y, x = np.mgrid[0:n, 0:n] / (n - 1) - .5
+    def t(grados):
+        a = np.radians(grados); dx, dy = np.sin(a), -np.cos(a)
+        return np.clip((x * dx + y * dy) / (abs(dx) + abs(dy)) + .5, 0, 1)[..., None]
+    f = np.array([52, 54, 59]) + (np.array([23, 24, 27]) - np.array([52, 54, 59])) * t(160)
+    brillo = .1 * np.clip(1 - t(165) / .45, 0, 1)
+    return Image.fromarray((f * (1 - brillo) + 255 * brillo).round().astype('uint8'))
+def mascara(n, dibuja):
+    m = Image.new('L', (n * 4, n * 4), 0); dibuja(ImageDraw.Draw(m)); return m.resize((n, n), Image.LANCZOS)
+def icono(n, ancho=.682, redondo=True):
+    """ancho: lado del lienzo de 100 unidades del monograma respecto al icono."""
+    k = n * 4 * ancho / 100; o = n * 2 - 50 * k
+    def mono(d):
+        c = lambda *v: [o + i * k for i in v]
+        d.rounded_rectangle(c(15.75, 13.75, 84.25, 54.25), 20.25 * k, fill=255)
+        d.rounded_rectangle(c(24.25, 22.25, 75.75, 45.75), 11.75 * k, fill=0)
+        d.rectangle(c(45.75, 13.75, 54.25, 84), fill=255)
+    im = degradado(n); im.paste(CLARO, mask=mascara(n, mono))
+    if redondo: im.putalpha(mascara(n, lambda d: d.rounded_rectangle([0, 0, n * 4 - 1, n * 4 - 1], n * 4 * .223, fill=255)))
+    return im
+os.makedirs('web/icons', exist_ok=True)
+for t, opciones in ((48, {'ancho': .84}), (192, {}), (512, {})): icono(t, **opciones).save(f'web/icons/putedex-{t}.png', optimize=True)
+icono(180, redondo=False).save('web/icons/putedex-180.png', optimize=True)
+icono(512, .6, False).save('web/icons/putedex-maskable-512.png', optimize=True)

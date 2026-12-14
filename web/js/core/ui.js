@@ -5,6 +5,7 @@ export const nativa = !!window.Capacitor?.isNativePlatform?.();
 const plugin = (n) => window.Capacitor.registerPlugin(n);
 export const Haptics = nativa ? plugin('Haptics') : null;
 export const AppNativa = nativa ? plugin('App') : null;
+export const Icono = nativa ? plugin('Icono') : null;
 export const Barra = nativa ? plugin('StatusBar') : null;
 
 export function vibrar(ms = 15) {

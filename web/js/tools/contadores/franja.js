@@ -16,6 +16,7 @@ export function pieDe(c, personas) {
   const p = procedencia(c, personas);
   if (c.tipo === 'cuenta') return { texto: `${diaCorto(c.hasta)} · ${hora(c.hasta)} · ${p.texto}` };
   if (c.tipo === 'tiempo' && c.record_segundos) return { texto: `Récord ${dias(Math.floor(c.record_segundos / 86400))}`, icono: 'record' };
+  if (c.tipo === 'contador' && c.desde && c.mostrar_desde) return { ...p, texto: `${p.texto} · desde ${diaCorto(c.desde)}` };
   return p;
 }
 

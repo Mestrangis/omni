@@ -1,10 +1,11 @@
 import { html, pintar } from '../core/html.js';
 import { campo, enviar } from '../core/ui.js';
 import { acceso } from '../core/nube.js';
+import { logotipo } from '../core/marca.js';
 
 export function montar(raiz) {
   pintar(raiz, html`<div class="pagina centrada">
-    <div class="marca"><img src="icons/icono-192.png" alt="">Omni</div>
+    <div class="marca">${logotipo(34)}</div>
     <div><h1>Entra</h1><p class="suave" style="margin-top:8px">La caja de herramientas del grupo</p></div>
     <form class="formulario">
       ${campo({ id: 'nombre', nombre: 'Nombre', auto: 'username', max: 24 })}

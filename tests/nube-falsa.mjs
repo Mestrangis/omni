@@ -54,7 +54,7 @@ const racha = await marcador(marcos, { titulo: 'Luis sin marcar gol', tipo: 'tie
 await entrada(ana, racha, 'reinicio', 'Gol de cabeza en el último minuto');
 await db.query('update contadores set desde = $2 where id = $1', [racha, hace(143.26)]);
 const c = await marcador(marcos, { titulo: 'Frases célebres de Luis', tipo: 'contador', color_fondo: '#8E1B2C', tipografia: 'cartel', valor_inicial: 20, sujeto_usuario: luis });
-await db.query(`update contadores set creado_en = now() - interval '80 days' where id = $1`, [c]);
+await db.query(`update contadores set creado_en = now() - interval '80 days', desde = now() - interval '80 days' where id = $1`, [c]);
 for (let i = 0; i < 27; i++) await entrada([marcos, ana, luis][i % 3], c, i === 20 ? 'resta' : 'suma', { 20: 'Estaba repetido.', 24: 'Dice que el agua con gas engorda' }[i]);
 await db.query(`with o as (select id, row_number() over (order by creado_en desc) n from contador_entradas where contador_id = $1)
   update contador_entradas e set creado_en = now() - make_interval(mins => (o.n * o.n * 130)::int) from o where o.id = e.id`, [c]);
@@ -72,6 +72,8 @@ await carta(marcos, 'Gato de la azotea', 'rara', [['gato'], ['azotea', 'tejado']
 await carta(ana, 'Paella a medianoche', 'epica', [['paella']], { foto_url: foto + 'cld-sample-2.jpg' });
 await carta(ana, 'Miguel y la guindilla', 'legendaria', [['guindilla'], ['Miguel', 'Mitchell'], ['en llamas', 'on fire']], { claves_necesarias: 2, foto_url: foto + 'cld-sample-3.jpg' });
 await carta(luis, 'El karaoke infinito', 'mitica', [['karaoke']], { comunitaria: true, foto_url: foto + 'cld-sample-5.jpg' });
+// Con todo al maximo, para ver que la carta no cambia de tamano.
+await carta(marcos, 'La noche en que Luis perdió los zapatos', 'legendaria', [['zapatos'], ['noche']], { descripcion: 'Salió descalzo del karaoke, cruzó medio barrio jurando que iba a por hielo y volvió tres horas después con un extintor, dos desconocidos y ninguna explicación que convenciera a nadie. ¡Nunca!'.slice(0, 180), lugar: 'Karaoke de la plaza, al fondo a la izq.' });
 await carta(luis, 'Paraguas perdido', 'mitica', [['paraguas'], ['lluvia']], { comunitaria: true });
 await carta(luis, 'La mesa del fondo', 'legendaria', [['mesa']]);
 await carta(luis, 'Cosa rara', 'comun', [['asdfgh'], ['zxcvbn']]);

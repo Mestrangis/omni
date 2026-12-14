@@ -22,7 +22,7 @@ export function revelado(r, texto) {
   const el = crear(html`<div class="crt-escena" role="dialog" aria-modal="true" aria-label="Revelar carta">
     <header><button class="cuadrado" data-cerrar aria-label="Cerrar">${icono('cerrar', 18)}</button><div>${texto.trim().split(/\s+/).map((p) => html`<span>${p}</span>`)}</div></header>
     <div class="crt-centro"><button class="crt-sobre" aria-label="Abrir el sobre"><div class="crt-bolsa" style="${dientes(false)}"><div class="serie">${total ? `${total} ${total === 1 ? 'carta' : 'cartas'} en juego` : ''}</div>
-        <div class="crt-abanico"><div>${dorso()}</div><div>${dorso()}</div><div>${dorso()}</div></div><b>OMNI</b><small>Cartas del grupo</small><i class="oro"></i><i class="luz"></i></div>
+        <div class="crt-abanico"><div>${dorso()}</div><div>${dorso()}</div><div>${dorso()}</div></div><b>PUTEDEX</b><small>Cartas del grupo</small><i class="oro"></i><i class="luz"></i></div>
       <div class="crt-tirilla" style="${dientes(true)}"></div><i class="crt-guia"></i></button></div>
     <div class="crt-texto"><h2>Ha salido un sobre</h2><p>Desliza el dedo por la línea de arriba para abrirlo</p></div></div>`);
   const capa = abrirCapa(el, () => { relojes.forEach(clearTimeout); parar?.(); });

@@ -113,6 +113,11 @@ if (nativa) {
 }
 navigator.storage?.persist?.().catch(() => {});
 
+// Nada de menu del sistema ni de arrastrar enlaces o imagenes, salvo en los campos de texto.
+for (const t of ['contextmenu', 'dragstart', 'selectstart']) {
+  document.addEventListener(t, (e) => { if (!(e.target.closest ? e.target : e.target.parentElement)?.closest('input, textarea')) e.preventDefault(); });
+}
+
 addEventListener('hashchange', navegar);
 await gente.cargarCache();
 navegar();

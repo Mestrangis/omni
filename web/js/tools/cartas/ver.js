@@ -4,12 +4,12 @@ import { abrirCapa, aviso, elegir, confirmar } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import * as gente from '../../core/gente.js';
 import * as datos from './datos.js';
-import { icono, anverso, reverso, animar, numero } from './carta.js';
+import { icono, anverso, reverso, animar, numero, dosCaras, giratoria } from './carta.js';
 import { volver } from '../../app.js';
 
 export function montar(raiz, id) {
-  let detras = false, vivo = true, parar = null, antes = '', cargada = false;
-  function dibujar(girando) {
+  let giro = null, vivo = true, parar = null, antes = '', cargada = false;
+  function dibujar() {
     if (!vivo) return;
     const e = datos.todo(), c = datos.una(id);
     if (!c) {
@@ -20,22 +20,23 @@ export function montar(raiz, id) {
     const mia = c.creador === miId(), s = String(html`<div class="crt-ver r-${c.rareza}">
       <header><button class="cuadrado" data-a="volver" aria-label="Cerrar">${icono('cerrar', 18)}</button><span class="crt-num">${numero(c)} / ${e.maximo}</span>
         ${(mia || gente.yo()?.es_admin) && html`<button class="cuadrado" data-a="opciones" aria-label="Más opciones">${icono('opciones', 18)}</button>`}</header>
-      <div class="crt-mesa">${detras ? reverso(c, e) : anverso(c, { viva: true, ancho: 1000 })}</div>
+      <div class="crt-mesa">${dosCaras(anverso(c, { viva: true, ancho: 1000 }), reverso(c, e))}</div>
       <div class="crt-autores"><div class="crt-autor">${gente.avatar(c.creador, 24)}<span>Creada por <b>${gente.nombreDe(c.creador)}</b></span></div>
         ${c.descubierta_en && html`<div class="crt-autor">${gente.avatar(c.descubierta_por, 24)}<span>Descubierta por <b>${gente.nombreDe(c.descubierta_por)}</b>${c.comunitaria && ' · comunitaria'}</span></div>`}</div>
-      <p class="suave">${detras ? 'Reverso' : 'Mueve el dedo sobre la carta para ver el brillo'}</p>
+      <p class="suave" style="text-align:center">Desliza hacia un lado para girarla. Mantén el dedo un momento y muévelo para ver el brillo.</p>
       <footer><button class="boton secundario" data-a="girar">${icono('reiniciar', 18)}Girar</button>${mia && html`<button class="boton principal" data-a="regalar">${icono('regalo', 18)}Regalar</button>`}</footer></div>`);
     if (s === antes) return;
     antes = raiz.innerHTML = s;
     antes = s;
     const mesa = raiz.querySelector('.crt-mesa');
-    if (girando) mesa.classList.add('crt-gira');
-    parar?.();
+    const angulo = giro?.angulo() ?? 0;
+    parar?.(); giro?.parar();
     parar = animar(mesa);
+    giro = giratoria(mesa, angulo);
   }
   const acciones = {
     volver: () => volver('#/cartas'),
-    girar() { detras = !detras; dibujar(true); raiz.querySelector('[data-a=girar]').focus({ preventScroll: true }); },
+    girar: () => giro?.girar(),
     regalar: (c) => regalar(c),
     async opciones(c) {
       const que = await elegir({ titulo: c.nombre, opciones: [
@@ -53,7 +54,7 @@ export function montar(raiz, id) {
   dibujar();
   datos.cargarCache();
   datos.refrescar().then(() => { cargada = true; dibujar(); }, (x) => { if (!datos.una(id)) aviso(mensaje(x)); });
-  return () => { vivo = false; parar?.(); raiz.removeEventListener('click', pulsar); bajas.forEach((f) => f()); };
+  return () => { vivo = false; parar?.(); giro?.parar(); raiz.removeEventListener('click', pulsar); bajas.forEach((f) => f()); };
 }
 
 async function regalar(c) {

@@ -103,7 +103,12 @@ assert.ok(Date.now() - new Date(t.desde) > 9 * 864e5);
 await falla(2, ap, [C(4), 'suma', null]);
 
 const [{ s }] = await como(1, `select contador_estadisticas($1, 'Europe/Madrid') s`, [C(1)]);
-assert.equal(s.semanas.length, 12); assert.equal(s.semanas[11], 0);
+assert.equal(s.semanas.length, 12);
+// Fecha de inicio: la media parte de ella y, si es anterior a la creacion, incluye el valor inicial.
+await db.query("update contadores set desde = now() - interval '69 days' where id = $1", [C(1)]);
+const antigua = (await como(1, `select contador_estadisticas($1, 'Europe/Madrid') s`, [C(1)]))[0].s;
+assert.equal(+antigua.media, Math.round((await val(C(1))).valor) / 10);
+ assert.equal(s.semanas[11], 0);
 await falla(1, guardar, g(C(5), { imagen_url: 'https://malo.com/x.png' }));
 
 // Desactivado: no ve nada. Borrado: sus privados se van y los del grupo se quedan.

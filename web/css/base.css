@@ -12,7 +12,10 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; background: #fff; }
+/* Solo se selecciona texto en los campos (el menu contextual y el arrastre se paran en app.js). */
+html { -webkit-text-size-adjust: 100%; background: #fff; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+a, img, svg { -webkit-user-drag: none; -webkit-touch-callout: none; }
 html.oscuro { background: #0A0A0B; }
 body {
   margin: 0; min-height: 100dvh; color: var(--c-ink); font: 400 15px/1.45 var(--font-ui);
@@ -36,7 +39,8 @@ h2 { font-weight: 500; font-size: 21px; line-height: 1.15; }
 .etiqueta { font-weight: 500; font-size: 11.5px; line-height: 1; letter-spacing: .12em; text-transform: uppercase; color: var(--c-ink-3); margin: 0; }
 .suave { color: var(--c-ink-3); font-size: 14px; }
 .marca { display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: 20px; letter-spacing: -.015em; text-decoration: none; }
-.marca img { width: 28px; height: 28px; border-radius: 7px; }
+.logotipo { display: inline-flex; align-items: center; gap: .34em; margin-left: -.2em; font-weight: 500; line-height: 1; letter-spacing: -.02em; color: var(--c-ink); }
+.logotipo i { font-style: normal; color: var(--c-ink-3); }
 
 .boton { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; padding: 0 18px; border-radius: var(--r-ui); font-weight: 500; font-size: 15.5px; line-height: 1.1; text-decoration: none; border: 1px solid var(--c-line); transition: transform .14s ease; }
 .boton:active { transform: scale(.98); }
