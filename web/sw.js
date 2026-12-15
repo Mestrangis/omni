@@ -3,10 +3,19 @@ const VERSION = 'desarrollo';
 const ARCHIVOS = [];
 const CASCO = `omni-${VERSION}`, FOTOS = 'omni-fotos', MAX_FOTOS = 250;
 
+// ARCHIVOS: [ruta, huella]. Se guardan como ruta?v=huella; lo que ya estaba en la version anterior se copia sin descargar.
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CASCO)
-    .then((c) => c.addAll(ARCHIVOS.map((a) => new Request(a, { cache: 'reload' }))))
-    .then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const c = await caches.open(CASCO);
+    await Promise.all(ARCHIVOS.map(async ([a, h]) => {
+      const clave = `${a}?v=${h}`, ya = await caches.match(clave);
+      if (ya) return c.put(clave, ya);
+      const r = await fetch(new Request(a, { cache: 'reload' }));
+      if (!r.ok) throw new Error(`${a}: ${r.status}`);
+      return c.put(clave, r);
+    }));
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
@@ -22,14 +31,15 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const c = await caches.open(CASCO);
     const r = await c.match(e.request, { ignoreSearch: true })
-      ?? (e.request.mode === 'navigate' && url.href.split(/[?#]/)[0] === self.registration.scope ? await c.match('./') : null);
+      ?? (e.request.mode === 'navigate' && url.href.split(/[?#]/)[0] === self.registration.scope ? await c.match('./', { ignoreSearch: true }) : null);
     return r ?? fetch(e.request);
   })());
 });
 async function foto(pet) {
   const c = await caches.open(FOTOS);
   const ya = await c.match(pet);
-  if (ya) return ya;
+  // Una foto guardada desde un <img> normal (opaca) no sirve para un canvas, que la pide con CORS.
+  if (ya && !(pet.mode === 'cors' && ya.type === 'opaque')) return ya;
   const r = await fetch(pet);
   if (r.ok || r.type === 'opaque') {
     c.put(pet, r.clone()).then(async () => {

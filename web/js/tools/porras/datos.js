@@ -2,6 +2,7 @@
 import { sb, pedir, miId, escuchar } from '../../core/nube.js';
 import * as cache from '../../core/cache.js';
 import { yo } from '../../core/gente.js';
+import { alCambiarPlano } from '../../core/vida.js';
 
 let porras = null, apuestas = [], miembros = [], cargando = null;
 const oyentes = new Set();
@@ -39,16 +40,23 @@ export function refrescar() {
   return cargando;
 }
 const miradas = new Set();
-let parar = null, reloj = 0;
+let parar = null, bajaPlano = null, reloj = 0;
+const aviso = async () => { await refrescar().catch(console.warn); miradas.forEach((g) => g()); programar(); };
+// Al pasar la fecha limite se destapan las apuestas: una sola peticion justo despues del cierre mas cercano.
+function programar() {
+  clearTimeout(reloj); reloj = 0;
+  if (!parar || document.hidden) return;
+  const prox = Math.min(...(porras ?? []).filter((p) => p.estado === 'abierta' && new Date(p.cierre) > Date.now()).map((p) => +new Date(p.cierre)));
+  if (Number.isFinite(prox) && prox - Date.now() < 2 ** 31 - 1) reloj = setTimeout(aviso, prox - Date.now() + 1500);
+}
 export function enDirecto(f) {
   miradas.add(f);
   if (!parar) {
-    const aviso = async () => { await refrescar().catch(console.warn); miradas.forEach((g) => g()); };
     parar = escuchar('porras', ['porras', 'porra_apuestas'], aviso);
-    // Al pasar la fecha limite se destapan las apuestas: se vuelve a pedir cada minuto si hay alguna a punto.
-    reloj = setInterval(() => { if (porras?.some((p) => p.estado === 'abierta' && Math.abs(new Date(p.cierre) - Date.now()) < 61e3)) aviso(); }, 30e3);
+    bajaPlano = alCambiarPlano(programar);
+    programar();
   }
-  return () => { miradas.delete(f); if (!miradas.size) { parar?.(); clearInterval(reloj); parar = null; } };
+  return () => { miradas.delete(f); if (!miradas.size) { parar?.(); bajaPlano?.(); clearTimeout(reloj); parar = null; } };
 }
 
 export async function crear(d, gente) {

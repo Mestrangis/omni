@@ -7,6 +7,7 @@ import * as datos from './datos.js';
 import { fuente } from './estilo.js';
 import { franja, ponerNumero } from './franja.js';
 import { abrirNota } from './anotar.js';
+import { cada } from '../../core/vida.js';
 
 const FILTROS = [['todos', 'Todos'], ['mio', 'Míos'], ['compartido', 'Compartidos'], ['grupo', 'Del grupo']];
 const MANTENER = 450, BARRA = 5000;
@@ -18,6 +19,13 @@ export function montar(raiz, archivados) {
   raiz.append(el);
   const $cab = el.querySelector('.cnt-cab'), $lista = el.querySelector('.cnt-lista');
   const hechas = new Map(); // id -> { sec, molde }
+  const enVista = new Set();
+  const vistas = new IntersectionObserver((l) => {
+    for (const e of l) {
+      if (e.isIntersecting) { enVista.add(e.target); const id = e.target.dataset.id, c = id && datos.uno(id); if (c && c.tipo !== 'contador') ponerNumero(e.target, c); }
+      else enVista.delete(e.target);
+    }
+  });
   let barra = null, tBarra, gesto = null, accion = null, fallo = false;
 
   function dibujar() {
@@ -39,6 +47,8 @@ export function montar(raiz, archivados) {
       let h = hechas.get(c.id);
       if (!h || (h.molde !== molde && gesto?.sec !== h.sec && accion?.sec !== h.sec)) {
         const sec = crear(molde);
+        if (h) { vistas.unobserve(h.sec); enVista.delete(h.sec); }
+        vistas.observe(sec);
         h?.sec.replaceWith(sec);
         h = { sec, molde, nuevo: true };
         hechas.set(c.id, h);
@@ -46,7 +56,7 @@ export function montar(raiz, archivados) {
       return { c, h };
     });
     const ids = new Set(ver.map((c) => c.id));
-    for (const [id, h] of hechas) if (!ids.has(id)) { h.sec.remove(); hechas.delete(id); }
+    for (const [id, h] of hechas) if (!ids.has(id)) { vistas.unobserve(h.sec); enVista.delete(h.sec); h.sec.remove(); hechas.delete(id); }
     orden.forEach(({ h }, i) => { if ($lista.children[i] !== h.sec) $lista.insertBefore(h.sec, $lista.children[i] ?? null); });
     while ($lista.children.length > orden.length) $lista.lastChild.remove();
     for (const { c, h } of orden) { ponerNumero(h.sec, c, h.nuevo); h.nuevo = false; }
@@ -161,14 +171,15 @@ export function montar(raiz, archivados) {
   const reajustar = () => { for (const [id, h] of hechas) { const c = datos.uno(id); if (c) ponerNumero(h.sec, c, true); } };
   addEventListener('resize', reajustar);
   document.fonts?.addEventListener('loadingdone', reajustar);
-  const tic = setInterval(() => {
-    for (const [id, h] of hechas) { const c = datos.uno(id); if (c && c.tipo !== 'contador') ponerNumero(h.sec, c); }
-  }, 1000);
+  // Los relojes (tiempo desde y cuenta atras) solo se mueven si se ven y la app esta delante.
+  const pararTic = cada(1000, () => {
+    for (const [id, h] of hechas) { if (!enVista.has(h.sec)) continue; const c = datos.uno(id); if (c && c.tipo !== 'contador') ponerNumero(h.sec, c); }
+  });
   const bajas = [datos.alCambiar(dibujar), gente.alCambiar(dibujar), datos.enDirecto(() => {})];
   datos.cargarCache().then(dibujar);
   datos.refrescar().catch(() => { fallo = true; dibujar(); });
   return () => {
-    clearInterval(tic); clearTimeout(tBarra); clearTimeout(gesto?.t);
+    pararTic(); vistas.disconnect(); clearTimeout(tBarra); clearTimeout(gesto?.t);
     removeEventListener('resize', reajustar);
     document.fonts?.removeEventListener('loadingdone', reajustar);
     bajas.forEach((f) => f());

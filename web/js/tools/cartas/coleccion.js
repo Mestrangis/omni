@@ -11,6 +11,11 @@ import { volver } from '../../app.js';
 const FILTROS = [['todas', 'Todas'], ['creada', 'Creadas', 'editar'], ['descubierta', 'Descubiertas', 'buscar'], ['regalada', 'Regaladas', 'regalo'], ['comunitaria', 'Comunitarias', 'grupo']];
 let filtro = 'todas';
 const entra = (c) => filtro === 'todas' || c.origen === filtro || (filtro === 'comunitaria' && c.comunitaria);
+// La carta anterior o siguiente de la coleccion, con el filtro de ahora.
+export function vecina(id, paso) {
+  const l = datos.todo()?.cartas.filter(entra) ?? [], i = l.findIndex((c) => c.id === id);
+  return i < 0 ? null : l[i + paso]?.id ?? null;
+}
 
 // Pinta con los datos guardados y vuelve a pintar cuando llegan los nuevos.
 export function conEstado(raiz, dibujar) {
@@ -38,7 +43,7 @@ export function montar(raiz) {
         ${e.casi.length > 0 && html`<div><a class="crt-ir" href="#/cartas/casi">${e.casi.length === 1 ? '1 casi encontrada' : `${e.casi.length} casi encontradas`}${icono('adelante', 12)}</a></div>`}</section>
       <div class="crt-chips" role="group" aria-label="Filtro">${FILTROS.map(([id, n, i]) => html`<button data-f="${id}" aria-pressed="${String(filtro === id)}">${i && icono(i, 14)}${n}</button>`)}</div>
       <div class="crt-tit"><h2 class="etiqueta">${filtro === 'todas' ? 'Tu colección' : FILTROS.find((f) => f[0] === filtro)[1]} · ${l.length}</h2><a class="crt-ir" href="#/cartas/creadas">Mis cartas creadas${icono('adelante', 12)}</a></div>
-      ${l.length ? html`<div class="crt-rejilla">${l.map((c) => html`<a href="#/cartas/${c.id}">${anverso(c)}<span>${c.nombre}</span>
+      ${l.length ? html`<div class="crt-rejilla">${l.map((c) => html`<a href="#/cartas/${c.id}">${anverso(c, { ancho: 480 })}<span>${c.nombre}</span>
           <small>${icono(ORIGENES[c.origen][1], 12)}${c.origen === 'regalada' ? `Regalo de ${gente.nombreDe(c.de)}` : ORIGENES[c.origen][0]}</small></a>`)}</div>`
         : html`<p class="vacio">${filtro !== 'todas' ? 'No hay ninguna aquí.' : 'Todavía no tienes cartas. Prueba palabras en Descubrir o crea la primera con el botón de arriba.'}</p>`}</div>`;
   });
@@ -79,7 +84,7 @@ export function montarCreadas(raiz) {
     return html`<div class="pagina crt-pag">${sub('Mis cartas creadas')}${!l ? cargando(error ?? fallo) : html`
       <section class="panel crt-tres"><span><b>${l.length}</b>creadas</span><span><b>${suma('descubierta')}</b>${suma('descubierta') === 1 ? 'descubrimiento' : 'descubrimientos'}</span><span><b>${suma('a_medias')}</b>a medias</span></section>
       <p class="suave">Solo cuentan los descubrimientos con claves; las cartas regaladas no suman.</p>
-      ${l.map(([c, s]) => html`<a class="panel crt-creada r-${c.rareza}" href="#/cartas/${c.id}">${anverso(c)}<div>
+      ${l.map(([c, s]) => html`<a class="panel crt-creada r-${c.rareza}" href="#/cartas/${c.id}">${anverso(c, { ancho: 220 })}<div>
         <div class="crt-tit"><span>${gema(c.rareza)}${RAREZAS[c.rareza].nombre}</span>${c.comunitaria && html`<em>Comunitaria</em>`}</div><strong>${c.nombre}</strong>
         <p>${c.comunitaria && c.descubierta_en ? html`<b>Todos</b> la tienen` : html`<b>${s.descubierta}</b> la ${s.descubierta === 1 ? 'ha' : 'han'} descubierto <b>${s.a_medias}</b> a medias`}</p><p>${nota(c, s)}</p></div></a>`)}
       ${!l.length && html`<p class="vacio">Todavía no has creado ninguna.</p><a class="boton principal" href="#/cartas/nueva">${icono('mas', 18)}Crear carta</a>`}`}</div>`;

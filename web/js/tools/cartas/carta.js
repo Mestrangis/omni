@@ -2,6 +2,7 @@
 import { html, crear } from '../../core/html.js';
 import { dibujo, icono as comun } from '../../core/iconos.js';
 import { avatar, miniatura, nombreDe } from '../../core/gente.js';
+import { alCambiarPlano } from '../../core/vida.js';
 
 export const RAREZAS = {
   comun: { nombre: 'Común', espera: 400 },
@@ -122,9 +123,12 @@ export function animar(el) {
   el.addEventListener('pointerdown', mueve);
   el.addEventListener('pointermove', mueve);
   for (const t of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(t, quitar);
+  // El sensor solo escucha con la carta abierta y la app delante.
   const giro = typeof DeviceOrientationEvent !== 'undefined' && !DeviceOrientationEvent.requestPermission;
-  if (giro) addEventListener('deviceorientation', gira);
-  return () => { if (giro) removeEventListener('deviceorientation', gira); };
+  const sensor = (si) => { if (!giro) return; if (si) addEventListener('deviceorientation', gira); else { removeEventListener('deviceorientation', gira); base = null; } };
+  sensor(!document.hidden);
+  const baja = alCambiarPlano(sensor);
+  return () => { sensor(false); baja(); quitar(); el.classList.remove('girada'); };
 }
 
 // Las dos caras en la misma mesa. Solo se ve una cada vez: la de detras va en espejo para que al girar salga del derecho.

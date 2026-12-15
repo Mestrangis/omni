@@ -6,6 +6,7 @@ import { mensaje, miId } from '../../core/nube.js';
 import * as gentes from '../../core/gente.js';
 import { avatar, nombreDe, miniatura } from '../../core/gente.js';
 import { volver } from '../../app.js';
+import { cada } from '../../core/vida.js';
 import * as datos from './datos.js';
 import { cabecera, icono, sello, plazo, enumerar } from './piezas.js';
 
@@ -127,7 +128,7 @@ export function montar(raiz, id) {
   dibujar();
   datos.cargarCache().then(repintar);
   datos.refrescar().then(repintar).catch(() => {});
-  const reloj = setInterval(repintar, 30e3);
+  const reloj = cada(30e3, repintar); // solo para el plazo; se para en segundo plano
   const q = [datos.alCambiar(repintar), gentes.alCambiar(repintar), datos.enDirecto(() => {})];
-  return () => { vivo = false; clearInterval(reloj); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('submit', enviar); q.forEach((f) => f()); };
+  return () => { vivo = false; reloj(); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('submit', enviar); q.forEach((f) => f()); };
 }

@@ -82,7 +82,8 @@ crt-texto.una.corta > span { overflow: hidden; text-overflow: ellipsis; }
 .r-mitica .crt-lamfoto { opacity: .85; background-image: linear-gradient(115deg, transparent 12%, #FF8CC2 26%, #FFDF8A 38%, #83EBC4 50%, #7FB0FF 62%, #C08CFF 74%, transparent 88%); }
 .crt-foco { mix-blend-mode: soft-light; background: radial-gradient(circle at var(--mx, 30%) var(--my, 22%), rgba(255,255,255,.75), rgba(255,255,255,0) 45%); }
 .crt-chispa { mix-blend-mode: screen; background: radial-gradient(circle, #fff 0 .7px, transparent 1.2px) 4px 7px / 19px 23px, radial-gradient(circle, rgba(255,255,255,.8) 0 .5px, transparent 1px) 13px 2px / 29px 31px; -webkit-mask-image: radial-gradient(circle at var(--mx, 35%) var(--my, 30%), #000 0, transparent 55%); mask-image: radial-gradient(circle at var(--mx, 35%) var(--my, 30%), #000 0, transparent 55%); animation: crt-chispa 2.8s ease-in-out infinite; }
-.crt-paso { background: linear-gradient(105deg, rgba(255,255,255,0) 42%, rgba(255,255,255,.7) 49%, rgba(255,255,255,.2) 52%, rgba(255,255,255,0) 58%) 140% 0 / 300% 100%; animation: crt-paso 7s ease-in-out infinite; }
+/* La pasada de luz se mueve con transform (sin repintar): una banda de 300% que se desplaza. */
+.crt > i.crt-paso { right: auto; width: 300%; background: linear-gradient(105deg, rgba(255,255,255,0) 42%, rgba(255,255,255,.7) 49%, rgba(255,255,255,.2) 52%, rgba(255,255,255,0) 58%); animation: crt-paso 7s ease-in-out infinite; }
 .r-comun .crt-paso { opacity: .45; animation-duration: 11s; }
 /* Sin tocarla es tenue; completo al arrastrar o inclinar. */
 .crt-lam, .crt-lamfoto { transition: opacity .3s; }
@@ -92,7 +93,7 @@ crt-texto.una.corta > span { overflow: hidden; text-overflow: ellipsis; }
 @keyframes crt-irid { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 @keyframes crt-deriva { 0%, 100% { background-position: 20% 30%, 0 0; } 50% { background-position: 80% 70%, 0 0; } }
 @keyframes crt-chispa { 0%, 100% { opacity: .15; } 50% { opacity: .75; } }
-@keyframes crt-paso { 0% { background-position: 140% 0; } 35%, 100% { background-position: -40% 0; } }
+@keyframes crt-paso { 0% { transform: translateX(-93.333%); } 35%, 100% { transform: translateX(26.667%); } }
 
 /* Pantallas ------------------------------------------------------------ */
 .crt-pag { gap: 16px; }
@@ -111,8 +112,8 @@ crt-texto.una.corta > span { overflow: hidden; text-overflow: ellipsis; }
 .crt-chips button { flex: none; height: 34px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid var(--c-line); background: #fff; display: flex; align-items: center; gap: 6px; font-weight: 500; font-size: 13.5px; }
 .crt-chips button[aria-pressed=true] { background: var(--c-ink); color: #fff; border-color: var(--c-ink); }
 .crt-tit { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; }
-.crt-rejilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 14px; }
-@media (min-width: 560px) { .crt-rejilla { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.crt-rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 16px; }
+@media (min-width: 560px) { .crt-rejilla { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .crt-rejilla a { text-decoration: none; display: flex; flex-direction: column; gap: 5px; font-weight: 500; font-size: 13px; line-height: 1.15; transition: transform .14s ease; }
 .crt-rejilla a:active { transform: scale(.97); }
 .crt-rejilla .crt-caja { margin-bottom: 4px; }
@@ -167,13 +168,20 @@ crt-texto.una.corta > span { overflow: hidden; text-overflow: ellipsis; }
 .crt-creada p b:first-child { margin-left: 0; }
 
 /* Una carta ------------------------------------------------------------- */
-.crt-ver { position: relative; overflow-x: clip; min-height: 100dvh; max-width: 560px; margin: 0 auto; padding: calc(var(--arriba) + 16px) 20px calc(var(--abajo) + 20px); display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.crt-ver { position: relative; overflow-x: clip; min-height: 100dvh; max-width: 560px; margin: 0 auto; padding: calc(var(--arriba) + 16px) 20px calc(var(--abajo) + 20px); display: flex; flex-direction: column; align-items: center; gap: 18px; touch-action: pan-y; }
 .crt-ver::before { content: ''; position: absolute; z-index: -1; left: -40px; right: -40px; top: 70px; height: 560px; background: radial-gradient(closest-side, var(--halo), rgba(255,255,255,0)); }
 .crt-ver > header { width: 100%; display: flex; align-items: center; gap: 10px; }
 .crt-ver > header .crt-num { flex: 1; text-align: right; }
 .crt-mesa { width: min(300px, 100%, calc((100dvh - 290px) * .716)); min-width: 220px; flex: none; touch-action: none; transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .3s ease-out; cursor: grab; }
 .crt-giro { position: relative; }
 .crt-cara.detras { position: absolute; inset: 0; transform: scaleX(-1); }
+/* Pasar de carta deslizando el fondo: solo translate y opacity. */
+.crt-mesa.pasando { transition: none; }
+.crt-mesa.vuelve { transition: transform .3s ease-out, translate .25s ease-out, opacity .25s ease-out; }
+.crt-mesa.entra-d { animation: crt-entra-d .3s cubic-bezier(.2,.8,.3,1); }
+.crt-mesa.entra-i { animation: crt-entra-i .3s cubic-bezier(.2,.8,.3,1); }
+@keyframes crt-entra-d { from { translate: 70vw 0; opacity: 0; } }
+@keyframes crt-entra-i { from { translate: -70vw 0; opacity: 0; } }
 @keyframes crt-vuelta { from { transform: perspective(1000px) rotateY(90deg); } }
 .crt-autor { display: flex; align-items: center; justify-content: center; gap: 8px; font: 600 13.5px/1.3 Nunito, system-ui, sans-serif; color: var(--c-ink-2); }
 .crt-autor b { font: 500 13.5px/1 var(--font-ui); color: var(--c-ink); }
@@ -258,11 +266,12 @@ crt-texto.una.corta > span { overflow: hidden; text-overflow: ellipsis; }
 .crt-bolsa > b { font: 500 24px/1 var(--font-ui); letter-spacing: .14em; margin-right: -.14em; color: #2B2D31; }
 .crt-bolsa > small { margin-top: 11px; font: 500 9px/1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--c-ink-2); }
 .crt-bolsa > .oro { position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: linear-gradient(90deg, #E9D190, #C9A24F, #F2E1AB, #B88E3D); opacity: .9; }
-.crt-bolsa > .luz { position: absolute; inset: 0; background: linear-gradient(105deg, rgba(255,255,255,0) 42%, rgba(255,255,255,.75) 49%, rgba(255,255,255,0) 58%) 140% 0 / 300% 100%; animation: crt-paso 5s ease-in-out infinite; }
+.crt-bolsa > .luz { position: absolute; top: 0; bottom: 0; left: 0; width: 300%; background: linear-gradient(105deg, rgba(255,255,255,0) 42%, rgba(255,255,255,.75) 49%, rgba(255,255,255,0) 58%); animation: crt-paso 5s ease-in-out infinite; }
 .crt-tirilla { top: 0; height: 46px; background: repeating-linear-gradient(90deg, rgba(0,0,0,.06) 0 2px, transparent 2px 5px) 0 0 / 100% 16px no-repeat, linear-gradient(180deg, #FAFAFB, #E6E6EA); transform-origin: 100% 100%; transform: translateX(calc(var(--corte, 0) * 26px)) rotate(calc(var(--corte, 0) * 5deg)); }
 .crt-tirilla::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 7px; border-bottom: 1px dashed rgba(40,42,48,.45); }
-.crt-guia { position: absolute; top: 33px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.14), 0 0 14px 4px rgba(255,255,255,.95); animation: crt-guia 1.8s ease-in-out infinite; }
-@keyframes crt-guia { 0% { left: 6%; opacity: 0; } 15%, 85% { opacity: 1; } 100% { left: 94%; opacity: 0; } }
+.crt-guia { position: absolute; top: 33px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.14), 0 0 14px 4px rgba(255,255,255,.95); left: 6%; animation: crt-guia 1.8s ease-in-out infinite; }
+/* Con transform y no con left: no recalcula la pagina en cada cuadro (el sobre mide 230 px). */
+@keyframes crt-guia { 0% { transform: translateX(0); opacity: 0; } 15%, 85% { opacity: 1; } 100% { transform: translateX(202px); opacity: 0; } }
 .abierto .crt-sobre { animation: none; pointer-events: none; }
 .abierto .crt-guia { display: none; }
 .abierto .crt-tirilla { animation: crt-corta .6s cubic-bezier(.5,0,.6,1) forwards; }

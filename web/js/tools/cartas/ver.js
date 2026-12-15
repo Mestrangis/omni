@@ -6,6 +6,9 @@ import * as gente from '../../core/gente.js';
 import * as datos from './datos.js';
 import { icono, anverso, reverso, animar, numero, dosCaras, giratoria } from './carta.js';
 import { volver } from '../../app.js';
+import { vecina } from './coleccion.js';
+
+let llega = 0; // -1 o 1: la carta entra por ese lado
 
 export function montar(raiz, id) {
   let giro = null, vivo = true, parar = null, antes = '', cargada = false;
@@ -23,7 +26,7 @@ export function montar(raiz, id) {
       <div class="crt-mesa">${dosCaras(anverso(c, { viva: true, ancho: 1000 }), reverso(c, e))}</div>
       <div class="crt-autores"><div class="crt-autor">${gente.avatar(c.creador, 24)}<span>Creada por <b>${gente.nombreDe(c.creador)}</b></span></div>
         ${c.descubierta_en && html`<div class="crt-autor">${gente.avatar(c.descubierta_por, 24)}<span>Descubierta por <b>${gente.nombreDe(c.descubierta_por)}</b>${c.comunitaria && ' · comunitaria'}</span></div>`}</div>
-      <p class="suave" style="text-align:center">Desliza hacia un lado para girarla. Mantén el dedo un momento y muévelo para ver el brillo.</p>
+      <p class="suave" style="text-align:center">Desliza la carta para girarla y el fondo para pasar a otra. Mantén el dedo en la carta y muévelo para ver el brillo.</p>
       <footer><button class="boton secundario" data-a="girar">${icono('reiniciar', 18)}Girar</button>${mia && html`<button class="boton principal" data-a="regalar">${icono('regalo', 18)}Regalar</button>`}</footer></div>`);
     if (s === antes) return;
     antes = raiz.innerHTML = s;
@@ -33,7 +36,50 @@ export function montar(raiz, id) {
     parar?.(); giro?.parar();
     parar = animar(mesa);
     giro = giratoria(mesa, angulo);
+    if (llega) { mesa.classList.add(llega > 0 ? 'entra-d' : 'entra-i'); llega = 0; }
   }
+
+  // Deslizar el fondo (no la carta) a un lado pasa a la carta anterior o siguiente.
+  let pase = null;
+  const mesa = () => raiz.querySelector('.crt-mesa');
+  const empieza = (e) => {
+    if (!e.isPrimary || e.button || pase || e.target.closest('.crt-mesa, button, a, .velo')) return;
+    pase = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, lado: null };
+  };
+  const mueve = (e) => {
+    if (pase?.id !== e.pointerId) return;
+    const dx = e.clientX - pase.x, dy = e.clientY - pase.y, m = mesa();
+    if (pase.lado === null) {
+      if (Math.hypot(dx, dy) < 10) return;
+      if (Math.abs(dx) < Math.abs(dy) * 1.3 || !m) { pase = null; return; }
+      pase.lado = true;
+      m.classList.remove('vuelve', 'entra-d', 'entra-i');
+      m.classList.add('pasando');
+    }
+    // Si no hay carta por ese lado, se resiste.
+    const hay = vecina(id, dx < 0 ? 1 : -1);
+    m.style.translate = `${hay ? dx : dx * 0.25}px 0`;
+    m.style.opacity = hay ? String(1 - Math.min(0.6, Math.abs(dx) / 600)) : '';
+  };
+  const suelta = (e) => {
+    if (pase?.id !== e.pointerId) return;
+    const { lado, x, t } = pase, m = mesa();
+    pase = null;
+    if (!lado || !m) return;
+    const dx = e.clientX - x, rapido = Math.abs(dx) / Math.max(1, e.timeStamp - t) > 0.5;
+    const paso = dx < 0 ? 1 : -1, otra = e.type === 'pointerup' && (Math.abs(dx) > 70 || (rapido && Math.abs(dx) > 30)) ? vecina(id, paso) : null;
+    m.classList.remove('pasando');
+    m.classList.add('vuelve');
+    if (!otra) { m.style.translate = ''; m.style.opacity = ''; return; }
+    m.style.translate = `${-paso * innerWidth * 0.8}px 0`;
+    m.style.opacity = '0';
+    llega = paso;
+    setTimeout(() => { if (vivo) location.replace(`#/cartas/${otra}`); }, 180);
+  };
+  raiz.addEventListener('pointerdown', empieza);
+  raiz.addEventListener('pointermove', mueve);
+  raiz.addEventListener('pointerup', suelta);
+  raiz.addEventListener('pointercancel', suelta);
   const acciones = {
     volver: () => volver('#/cartas'),
     girar: () => giro?.girar(),
@@ -54,7 +100,11 @@ export function montar(raiz, id) {
   dibujar();
   datos.cargarCache();
   datos.refrescar().then(() => { cargada = true; dibujar(); }, (x) => { if (!datos.una(id)) aviso(mensaje(x)); });
-  return () => { vivo = false; parar?.(); giro?.parar(); raiz.removeEventListener('click', pulsar); bajas.forEach((f) => f()); };
+  return () => {
+    vivo = false; parar?.(); giro?.parar(); raiz.removeEventListener('click', pulsar); bajas.forEach((f) => f());
+    raiz.removeEventListener('pointerdown', empieza); raiz.removeEventListener('pointermove', mueve);
+    raiz.removeEventListener('pointerup', suelta); raiz.removeEventListener('pointercancel', suelta);
+  };
 }
 
 async function regalar(c) {

@@ -56,11 +56,13 @@ export function montar(raiz) {
     const g = await cache.leer('inicio');
     if (g) ({ resumenes, feed } = g);
     dibujar();
-    for (const h of HERRAMIENTAS) {
-      const m = await h.cargar().catch(() => null);
-      if (!vivo) return;
-      if (m?.escucharCambios) bajas.push(m.escucharCambios(refrescar));
-    }
+    // Las entradas de las herramientas se cargan a la vez; los avisos de cambios se agrupan en un solo refresco.
+    const mods = await Promise.all(HERRAMIENTAS.map((h) => h.cargar().catch(() => null)));
+    if (!vivo) return;
+    let t = 0;
+    const pronto = () => { clearTimeout(t); t = setTimeout(() => { if (vivo) refrescar(); }, 400); };
+    bajas.push(() => clearTimeout(t));
+    for (const m of mods) if (m?.escucharCambios) bajas.push(m.escucharCambios(pronto));
     refrescar();
     nueva = await hayActualizacion();
     if (nueva) dibujar();

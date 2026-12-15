@@ -1,5 +1,6 @@
 // Cliente de Supabase, funcion de acceso y avisos en directo.
 import { SUPABASE_URL, SUPABASE_CLAVE } from '../config.js';
+import { enPrimerPlano, alCambiarPlano } from './vida.js';
 
 const GUARDA = 'omni-sesion';
 export const sb = window.supabase.createClient(SUPABASE_URL || 'http://localhost', SUPABASE_CLAVE || 'sin-configurar', {
@@ -40,29 +41,46 @@ export async function pedir(consulta) {
   return data;
 }
 
-export const mensaje = (e) =>
-  !navigator.onLine || /fetch|network/i.test(e?.message ?? '') ? 'No hay conexión. Prueba otra vez.'
-    : e?.code === '42501' ? 'No tienes permiso para hacer esto.'
-      : e?.message || 'Algo ha fallado. Prueba otra vez.';
+// Texto para el usuario a partir de cualquier error (red, sesion, permisos o el mensaje de la base de datos).
+export function mensaje(e) {
+  const m = e?.message ?? '';
+  if (!navigator.onLine || /fetch|network|load failed/i.test(m)) return 'No hay conexión. Prueba otra vez.';
+  if (e?.code === 'PGRST301' || e?.code === 'PGRST303' || /jwt|token.*(expired|invalid)|refresh token/i.test(m)) {
+    sb.auth.refreshSession().catch(() => {});
+    return 'La sesión ha caducado. Prueba otra vez; si sigue, sal y vuelve a entrar.';
+  }
+  if (e?.code === '42501') return 'No tienes permiso para hacer esto.';
+  if (/^[\x00-\x7F]*$/.test(m) && /error|invalid|violat|duplicate|null value|syntax/i.test(m)) return 'Algo ha fallado. Prueba otra vez.';
+  return m || 'Algo ha fallado. Prueba otra vez.';
+}
 
 // Llama a f (agrupando rafagas) cuando cambia alguna tabla, al volver a la app o al recuperar la red.
+// En segundo plano el canal se cierra; al volver se abre otra vez y se refresca.
 export function escuchar(nombre, tablas, f) {
-  let t, primera = true;
+  let t, canal = null, primera = true;
   const aviso = () => { clearTimeout(t); t = setTimeout(f, 250); };
-  const canal = sb.channel(nombre);
-  for (const table of tablas) canal.on('postgres_changes', { event: '*', schema: 'public', table }, aviso);
-  canal.subscribe((estado) => {
-    if (estado !== 'SUBSCRIBED') return;
-    if (!primera) aviso(); // reconexion: puede haberse perdido algo
-    primera = false;
-  });
-  const visible = () => { if (!document.hidden) aviso(); };
-  document.addEventListener('visibilitychange', visible);
-  window.addEventListener('online', aviso);
-  return () => {
-    clearTimeout(t);
-    document.removeEventListener('visibilitychange', visible);
-    window.removeEventListener('online', aviso);
-    sb.removeChannel(canal);
+  const abrir = () => {
+    if (canal) return;
+    primera = true;
+    canal = sb.channel(nombre);
+    for (const table of tablas) canal.on('postgres_changes', { event: '*', schema: 'public', table }, aviso);
+    canal.subscribe((estado) => {
+      if (estado !== 'SUBSCRIBED') return;
+      if (!primera) aviso(); // reconexion: puede haberse perdido algo
+      primera = false;
+    });
   };
+  const cerrar = () => { if (canal) { sb.removeChannel(canal).catch(() => {}); canal = null; } };
+  const plano = (v) => { if (v) { abrir(); aviso(); } else { clearTimeout(t); cerrar(); } };
+  const red = () => { if (enPrimerPlano()) aviso(); };
+  if (enPrimerPlano()) abrir();
+  const baja = alCambiarPlano(plano);
+  window.addEventListener('online', red);
+  return () => { clearTimeout(t); baja(); window.removeEventListener('online', red); cerrar(); };
 }
+
+// Al irse: se corta el socket de Realtime y la renovacion de la sesion. Al volver se reanuda.
+alCambiarPlano((v) => {
+  if (v) sb.auth.startAutoRefresh().catch(() => {});
+  else { sb.auth.stopAutoRefresh().catch(() => {}); setTimeout(() => { if (!enPrimerPlano()) sb.realtime.disconnect(); }, 0); }
+});

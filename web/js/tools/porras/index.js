@@ -1,8 +1,6 @@
 // Entrada de la herramienta Porras (ver tools/manifiesto.js).
 import * as datos from './datos.js';
-import * as lista from './lista.js';
-import * as nueva from './nueva.js';
-import * as ver from './ver.js';
+import { diferido } from '../../core/diferido.js';
 import { miId } from '../../core/nube.js';
 import { nombreDe } from '../../core/gente.js';
 import { mostrarBarra } from '../../app.js';
@@ -18,10 +16,10 @@ await new Promise((ok) => {
 
 export function montar(raiz, [a = '']) {
   mostrarBarra(a === '');
-  if (a === '') return lista.montar(raiz);
-  if (a === 'clasificacion') return lista.montarClasificacion(raiz);
-  if (a === 'nueva') return nueva.montar(raiz);
-  return ver.montar(raiz, a);
+  if (a === '') return diferido(raiz, () => import('./lista.js'), (m) => m.montar(raiz));
+  if (a === 'clasificacion') return diferido(raiz, () => import('./lista.js'), (m) => m.montarClasificacion(raiz));
+  if (a === 'nueva') return diferido(raiz, () => import('./nueva.js'), (m) => m.montar(raiz));
+  return diferido(raiz, () => import('./ver.js'), (m) => m.montar(raiz, a));
 }
 
 export async function actividad() {

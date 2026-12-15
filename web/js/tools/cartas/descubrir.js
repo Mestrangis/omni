@@ -6,6 +6,7 @@ import * as datos from './datos.js';
 import { icono, velada } from './carta.js';
 import { cabecera } from './piezas.js';
 import { revelado } from './revelar.js';
+import { cada } from '../../core/vida.js';
 
 export function montar(raiz) {
   const b = datos.busqueda;
@@ -73,11 +74,11 @@ export function montar(raiz) {
   datos.refrescar().catch((x) => aviso(mensaje(x)));
   datos.tablon().then((r) => { pistas = r.pistas.filter((p) => p.semana === r.semana); todo(); }).catch(console.warn);
   // Al agotarse las busquedas, cuenta atras hasta recuperar una.
-  const t = setInterval(() => {
+  const t = cada(15000, () => {
     const e = datos.todo();
     if (!e || e.quedan) return;
     e.espera -= 15;
     if (e.espera <= 0) datos.refrescar().catch(() => {}); else cuenta();
-  }, 15000);
-  return () => { vivo = false; clearInterval(t); raiz.removeEventListener('click', pulsar); bajas.forEach((f) => f()); };
+  });
+  return () => { vivo = false; t(); raiz.removeEventListener('click', pulsar); bajas.forEach((f) => f()); };
 }

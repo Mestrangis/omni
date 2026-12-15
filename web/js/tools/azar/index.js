@@ -1,11 +1,6 @@
 // Entrada de la herramienta Azar (ver tools/manifiesto.js).
 import * as datos from './datos.js';
-import * as portada from './portada.js';
-import * as listas from './listas.js';
-import * as ruleta from './ruleta.js';
-import * as sorteo from './sorteo.js';
-import * as equipos from './equipos.js';
-import * as dados from './dados.js';
+import { diferido } from '../../core/diferido.js';
 import { mostrarBarra } from '../../app.js';
 
 await new Promise((ok) => {
@@ -18,13 +13,14 @@ await new Promise((ok) => {
 
 export function montar(raiz, [a = '', b]) {
   mostrarBarra(a === '');
-  if (a === '') return portada.montar(raiz);
-  if (a === 'hoy') return portada.montarHoy(raiz);
-  if (a === 'listas') return listas.montar(raiz, b ?? null);
-  if (a === 'ruleta') return ruleta.montar(raiz, b ?? null);
-  if (a === 'paga' || a === 'va') return sorteo.montar(raiz, a);
-  if (a === 'equipos') return equipos.montar(raiz);
-  if (a === 'dados' || a === 'moneda') return dados.montar(raiz, a);
+  const abrir = (cargar, f) => diferido(raiz, cargar, f);
+  if (a === '') return abrir(() => import('./portada.js'), (m) => m.montar(raiz));
+  if (a === 'hoy') return abrir(() => import('./portada.js'), (m) => m.montarHoy(raiz));
+  if (a === 'listas') return abrir(() => import('./listas.js'), (m) => m.montar(raiz, b ?? null));
+  if (a === 'ruleta') return abrir(() => import('./ruleta.js'), (m) => m.montar(raiz, b ?? null));
+  if (a === 'paga' || a === 'va') return abrir(() => import('./sorteo.js'), (m) => m.montar(raiz, a));
+  if (a === 'equipos') return abrir(() => import('./equipos.js'), (m) => m.montar(raiz));
+  if (a === 'dados' || a === 'moneda') return abrir(() => import('./dados.js'), (m) => m.montar(raiz, a));
   location.replace('#/azar');
   return () => {};
 }

@@ -8,6 +8,7 @@ import * as gente from '../../core/gente.js';
 import * as datos from './datos.js';
 import { LETRAS, TIPOS, fuente, tiempoDe } from './estilo.js';
 import { fondo, ponerNumero } from './franja.js';
+import { cada } from '../../core/vida.js';
 import { abrirNota } from './anotar.js';
 import { volver } from '../../app.js';
 
@@ -215,7 +216,7 @@ export function montar(raiz, id) {
   const reajustar = () => { const c = datos.uno(id); if (c && $hero.firstElementChild) numero(c, true); };
   addEventListener('resize', reajustar);
   document.fonts?.addEventListener('loadingdone', reajustar);
-  const tic = setInterval(() => { const c = datos.uno(id); if (c && c.tipo !== 'contador' && $hero.firstElementChild) numero(c); }, 1000);
+  const pararTic = cada(1000, () => { const c = datos.uno(id); if (c && c.tipo !== 'contador' && $hero.firstElementChild) numero(c); }, $hero);
   const bajas = [datos.alCambiar(dibujar), gente.alCambiar(dibujar), datos.enDirecto(cargar)];
   (async () => {
     await datos.cargarCache();
@@ -227,7 +228,7 @@ export function montar(raiz, id) {
   })();
   return () => {
     vivo = false;
-    clearInterval(tic);
+    pararTic();
     removeEventListener('resize', reajustar);
     document.fonts?.removeEventListener('loadingdone', reajustar);
     bajas.forEach((f) => f());

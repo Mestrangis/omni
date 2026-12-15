@@ -1,8 +1,6 @@
 // Entrada de la herramienta: lo que usan el enrutador y el inicio (ver tools/manifiesto.js).
 import * as datos from './datos.js';
-import * as lista from './lista.js';
-import * as detalle from './detalle.js';
-import * as editar from './editar.js';
+import { diferido } from '../../core/diferido.js';
 import { dias } from '../../core/ui.js';
 import { mostrarBarra } from '../../app.js';
 
@@ -18,15 +16,20 @@ await new Promise((ok) => {
 export function montar(raiz, [a, b]) {
   const enLista = !a || a === 'archivados';
   mostrarBarra(enLista); // detalle y edicion tienen sus mandos anclados abajo
-  if (enLista) return lista.montar(raiz, a === 'archivados');
-  if (a === 'nuevo') return editar.montar(raiz, null);
-  if (b === 'editar') return editar.montar(raiz, a);
-  return detalle.montar(raiz, a);
+  if (enLista) return diferido(raiz, () => import('./lista.js'), (m) => m.montar(raiz, a === 'archivados'));
+  if (a === 'nuevo') return diferido(raiz, () => import('./editar.js'), (m) => m.montar(raiz, null));
+  if (b === 'editar') return diferido(raiz, () => import('./editar.js'), (m) => m.montar(raiz, a));
+  return diferido(raiz, () => import('./detalle.js'), (m) => m.montar(raiz, a));
 }
 
-let hoy = 0;
+let hoy = 0, ultima = null;
+// El inicio pide el resumen y la actividad a la vez: una sola peticion para los dos.
+const traer = () => {
+  if (!ultima || Date.now() - ultima.t > 3000) ultima = { t: Date.now(), p: datos.actividad(60).catch((e) => { ultima = null; throw e; }) };
+  return ultima.p;
+};
 export async function actividad() {
-  const l = await datos.actividad(60);
+  const l = await traer();
   const medianoche = new Date().setHours(0, 0, 0, 0);
   hoy = l.filter((e) => e.tipo === 'suma' && new Date(e.creado_en) >= medianoche).length;
   return l.map((e) => ({

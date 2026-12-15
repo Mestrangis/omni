@@ -6,6 +6,7 @@ import * as gentes from '../../core/gente.js';
 import { avatar, nombreDe, miniatura } from '../../core/gente.js';
 import * as cache from '../../core/cache.js';
 import { volver } from '../../app.js';
+import { cada } from '../../core/vida.js';
 import * as datos from './datos.js';
 import { cabecera, icono, sello, plazo, enumerar } from './piezas.js';
 
@@ -49,9 +50,9 @@ export function montar(raiz) {
   dibujar();
   datos.cargarCache().then(dibujar);
   datos.refrescar().catch(() => { fallo = true; dibujar(); });
-  const t = setInterval(dibujar, 60e3);
+  const t = cada(60e3, dibujar); // solo para los plazos ("cierra en 3 min")
   const q = [datos.alCambiar(dibujar), gentes.alCambiar(dibujar), datos.enDirecto(() => {})];
-  return () => { vivo = false; clearInterval(t); raiz.removeEventListener('click', pulsar); q.forEach((f) => f()); };
+  return () => { vivo = false; t(); raiz.removeEventListener('click', pulsar); q.forEach((f) => f()); };
 }
 
 export function montarClasificacion(raiz) {
