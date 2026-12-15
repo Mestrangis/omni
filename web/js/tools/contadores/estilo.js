@@ -12,7 +12,7 @@ export const LETRAS = {
   marcador: { nombre: 'Marcador', cara: 'Space Mono', tono: 'cronómetro, tablero', css: "'Space Mono', monospace", peso: 700, num: 62, titulo: 16, gran: 168, granTitulo: 26, mayus: true, inter: 1.15 },
   bloque: { nombre: 'Bloque', cara: 'Unbounded', tono: 'ancha y pesada', css: 'Unbounded, sans-serif', peso: 800, num: 66, titulo: 15, gran: 160, granTitulo: 27, mayus: false, inter: 1.18 },
 };
-export const TIPOS = { contador: 'Contador', tiempo: 'Tiempo desde', cuenta: 'Cuenta atrás' };
+export const TIPOS = { contador: 'Contador', tiempo: 'Tiempo desde', cuenta: 'Cuenta atrás', competicion: 'Competición' };
 
 export const fuente = (c) => {
   const l = LETRAS[c.tipografia];

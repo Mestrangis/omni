@@ -19,6 +19,7 @@ Caja de herramientas del grupo. HTML, CSS y JavaScript sin framework; Supabase (
     node tests/nube-falsa.mjs    # http://localhost:5179, datos de muestra en memoria
     node tests/sql.test.mjs      # permisos, rachas y deshacer
     node tests/cartas.test.mjs   # reglas de Cartas: claves, revelar, pistas, admin
+    node tests/competicion.test.mjs  # competiciones: nadie suma a otro, noches y ganadores
 
 ## Publicar
 

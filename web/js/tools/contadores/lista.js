@@ -2,6 +2,7 @@
 import { html, pintar, crear } from '../../core/html.js';
 import { icono } from '../../core/iconos.js';
 import { vibrar, aviso } from '../../core/ui.js';
+import { mensaje } from '../../core/nube.js';
 import * as gente from '../../core/gente.js';
 import * as datos from './datos.js';
 import { fuente } from './estilo.js';
@@ -22,7 +23,7 @@ export function montar(raiz, archivados) {
   const enVista = new Set();
   const vistas = new IntersectionObserver((l) => {
     for (const e of l) {
-      if (e.isIntersecting) { enVista.add(e.target); const id = e.target.dataset.id, c = id && datos.uno(id); if (c && c.tipo !== 'contador') ponerNumero(e.target, c); }
+      if (e.isIntersecting) { enVista.add(e.target); const id = e.target.dataset.id, c = id && datos.uno(id); if (c && (c.tipo === 'tiempo' || c.tipo === 'cuenta')) ponerNumero(e.target, c); }
       else enVista.delete(e.target);
     }
   });
@@ -42,7 +43,7 @@ export function montar(raiz, archivados) {
     const orden = ver.map((c) => {
       const gemela = !!antes && !c.imagen_url && !antes.imagen_url && antes.color_fondo === c.color_fondo && !antes.gemela;
       antes = { imagen_url: c.imagen_url, color_fondo: c.color_fondo, gemela };
-      const modo = c.tipo === 'contador' && !archivados && datos.puedeSumar(c) ? 'sumar' : 'ver';
+      const modo = (c.tipo === 'contador' || c.tipo === 'competicion') && !archivados && datos.puedeSumar(c) ? 'sumar' : 'ver';
       const molde = String(franja(c, { modo, gemela }));
       let h = hechas.get(c.id);
       if (!h || (h.molde !== molde && gesto?.sec !== h.sec && accion?.sec !== h.sec)) {
@@ -67,7 +68,7 @@ export function montar(raiz, archivados) {
   }
   const vacio = (lista) => !lista ? html`<div class="cnt-vacio"><span>${fallo ? 'No se ha podido cargar. Se intentará otra vez al recuperar la conexión.' : 'Cargando…'}</span></div>`
     : archivados || lista.length ? html`<div class="cnt-vacio"><span>No hay ninguno aquí.</span></div>`
-      : html`<div class="cnt-vacio"><b class="cnt-ancho">Aún no hay marcadores</b><span>Crea el primero con el botón de arriba: un contador, el tiempo desde algo o una cuenta atrás.</span></div>`;
+      : html`<div class="cnt-vacio"><b class="cnt-ancho">Aún no hay marcadores</b><span>Crea el primero con el botón de arriba: un contador, el tiempo desde algo, una cuenta atrás o una competición.</span></div>`;
 
   // Sumar -----------------------------------------------------------------
   function golpe(c) {
@@ -108,6 +109,7 @@ export function montar(raiz, archivados) {
     accion.querySelector('[data-menos]').onclick = () => {
       cerrarAccion();
       if (datos.valorDe(c) <= 0) return aviso('Ya está a cero.');
+      if (datos.esCompeticion(c)) return datos.quitarUltima(c).then((q) => q && aviso('Quitado tu último +1.'), () => {});
       ponerBarra(c, datos.apuntar(c, 'resta'), '−1');
     };
     accion.querySelector('[data-anotar]').onclick = () => { cerrarAccion(); abrirNota(c); };
@@ -164,6 +166,8 @@ export function montar(raiz, archivados) {
     tragar = false;
     const f = e.target.closest('[data-filtro]');
     if (f) { filtro = f.dataset.filtro; scrollTo(0, 0); return dibujar(); }
+    const u = e.target.closest('[data-unirme]');
+    if (u) { const c = datos.uno(u.dataset.unirme); u.disabled = true; datos.unirme(c).then(() => aviso(`Ya compites en «${c.titulo}».`), (x) => { u.disabled = false; aviso(mensaje(x)); }); return; }
     const n = e.target.closest('button.cnt-num');
     if (n) sumar(n.closest('.cnt-franja').dataset.id, false);
   }, true);
@@ -173,7 +177,7 @@ export function montar(raiz, archivados) {
   document.fonts?.addEventListener('loadingdone', reajustar);
   // Los relojes (tiempo desde y cuenta atras) solo se mueven si se ven y la app esta delante.
   const pararTic = cada(1000, () => {
-    for (const [id, h] of hechas) { if (!enVista.has(h.sec)) continue; const c = datos.uno(id); if (c && c.tipo !== 'contador') ponerNumero(h.sec, c); }
+    for (const [id, h] of hechas) { if (!enVista.has(h.sec)) continue; const c = datos.uno(id); if (c && (c.tipo === 'tiempo' || c.tipo === 'cuenta')) ponerNumero(h.sec, c); }
   });
   const bajas = [datos.alCambiar(dibujar), gente.alCambiar(dibujar), datos.enDirecto(() => {})];
   datos.cargarCache().then(dibujar);

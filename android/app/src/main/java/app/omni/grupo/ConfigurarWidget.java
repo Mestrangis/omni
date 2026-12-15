@@ -91,7 +91,7 @@ public class ConfigurarWidget extends Activity {
         });
     }
 
-    private static final String[] TIPOS = { "contador", "Contador", "tiempo", "Tiempo desde", "cuenta", "Cuenta atrás" };
+    private static final String[] TIPOS = { "contador", "Contador", "tiempo", "Tiempo desde", "cuenta", "Cuenta atrás", "competicion", "Competición" };
 
     private void mostrar(JSONArray l, String texto) {
         runOnUiThread(() -> {
@@ -157,7 +157,10 @@ public class ConfigurarWidget extends Activity {
             Nube n = Nube.de(this);
             String yo = Nube.miId(this);
             try {
-                if (n != null && yo != null) puede = Permisos.traer(n, yo).puedeSumar(k, yo);
+                if (n != null && yo != null) {
+                    puede = Permisos.traer(n, yo).puedeSumar(k, yo);
+                    Competicion.completar(n, yo, java.util.Collections.singletonList(k));
+                }
             } catch (IOException | Nube.SinSesion | JSONException ignorada) { }
             Widgets.asignar(this, widget, k, puede);
             try { Widgets.bajarImagen(this, k); } catch (IOException ignorada) { }

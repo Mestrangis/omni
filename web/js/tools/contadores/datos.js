@@ -4,8 +4,9 @@ import * as cache from '../../core/cache.js';
 import { yo, nombreDe, persona, refrescar as refrescarGente } from '../../core/gente.js';
 import { aviso } from '../../core/ui.js';
 
-let lista = null, miembros = [], cargando = null, cola = Promise.resolve();
-const pendientes = new Map(); // id -> { contador, delta } aun sin confirmar
+let lista = null, miembros = [], participantes = [], estados = {}, cargando = null, cola = Promise.resolve();
+// id -> { contador, delta, para, ahora } aun sin confirmar (para y ahora: en competiciones, de quien es y si cuenta en el periodo en curso)
+const pendientes = new Map();
 const oyentes = new Set();
 const emitir = () => oyentes.forEach((f) => f());
 export const alCambiar = (f) => { oyentes.add(f); return () => oyentes.delete(f); };
@@ -18,7 +19,7 @@ function avisarWidgets() {
   clearTimeout(avisoWidgets);
   avisoWidgets = setTimeout(() => {
     const campos = ['id', 'titulo', 'tipo', 'valor', 'desde', 'hasta', 'imagen_url', 'color_fondo', 'color_numero', 'tipografia', 'creador', 'visibilidad', 'grupo_permiso'];
-    Widgets.contadores({ lista: lista.map((c) => Object.fromEntries(campos.map((k) => [k, c[k] ?? null]))) }).catch(() => {});
+    Widgets.contadores({ lista: lista.map((c) => ({ ...Object.fromEntries(campos.map((k) => [k, c[k] ?? null])), ...paraWidget(c) })) }).catch(() => {});
   }, 400);
 }
 
@@ -26,14 +27,68 @@ export const todos = () => lista;
 export const uno = (id) => lista?.find((c) => c.id === id) ?? null;
 export const miembrosDe = (id) => miembros.filter((m) => m.contador_id === id);
 export function valorDe(c) {
+  if (c.tipo === 'competicion') return cuentaDe(c, miId());
   let v = c.valor;
   for (const p of pendientes.values()) if (p.contador === c.id) v += p.delta;
   return Math.max(0, v);
 }
+
+// Competiciones -----------------------------------------------------------
+export const esCompeticion = (c) => c?.tipo === 'competicion';
+export const participantesDe = (id) => participantes.filter((p) => p.contador_id === id);
+export const participa = (c, u = miId()) => participantes.some((p) => p.contador_id === c.id && p.usuario_id === u);
+export const estadoDe = (c) => estados[c.id] ?? null;
+// 'actual' (el periodo en curso) o 'total' (el historico); por defecto, lo que toca ahora.
+export const vistaDe = (c) => (c.periodo !== 'ninguno' && estadoDe(c)?.actual?.en_curso ? 'actual' : 'total');
+export const nombrePeriodo = (c, mayus = false) => {
+  const t = c.periodo === 'dia' ? 'hoy' : 'esta noche';
+  return mayus ? t[0].toUpperCase() + t.slice(1) : t;
+};
+// Cuentas de cada participante en una vista, con las sumas aun sin confirmar, de mayor a menor.
+export function cuentas(c, vista = vistaDe(c)) {
+  const est = estadoDe(c);
+  const m = new Map(participantesDe(c.id).map((p) => [p.usuario_id, { usuario: p.usuario_id, n: 0, unido: p.unido_en }]));
+  for (const p of est?.participantes ?? []) if (m.has(p.usuario)) m.get(p.usuario).n = vista === 'actual' ? p.actual : p.total;
+  for (const p of pendientes.values()) {
+    if (p.contador !== c.id || !m.has(p.para) || (vista === 'actual' && !p.ahora)) continue;
+    m.get(p.para).n = Math.max(0, m.get(p.para).n + p.delta);
+  }
+  return [...m.values()].sort((a, b) => b.n - a.n || new Date(a.unido) - new Date(b.unido));
+}
+export const cuentaDe = (c, u, vista) => cuentas(c, vista).find((x) => x.usuario === u)?.n ?? 0;
+export const lider = (c, vista) => { const l = cuentas(c, vista)[0]; return l && l.n > 0 ? l : null; };
+function paraWidget(c) {
+  if (!esCompeticion(c)) return {};
+  const vista = vistaDe(c), l = lider(c, vista);
+  return { valor: cuentaDe(c, miId(), vista), participo: participa(c), vista, clave: estadoDe(c)?.actual?.clave ?? null,
+    lider_nombre: l ? nombreDe(l.usuario) : null, lider_valor: l?.n ?? 0, lider_soy_yo: l?.usuario === miId() };
+}
+export async function unirme(c) {
+  await pedir(sb.from('contador_participantes').insert({ contador_id: c.id, usuario_id: miId() }));
+  await refrescar();
+}
+export async function salir(c) {
+  await pedir(sb.from('contador_participantes').delete().eq('contador_id', c.id).eq('usuario_id', miId()));
+  await refrescar();
+}
+// Corregir: se quita el ultimo +1 de esa persona (en el periodo en curso si se mira ese periodo).
+export async function quitarUltima(c, u = miId(), vista = vistaDe(c)) {
+  let q = sb.from('contador_entradas').select('id, periodo, para').eq('contador_id', c.id).eq('para', u).eq('tipo', 'suma');
+  if (vista === 'actual') q = q.eq('periodo', estadoDe(c)?.actual?.clave);
+  const [e] = await pedir(q.order('creado_en', { ascending: false }).limit(1));
+  if (!e) { aviso(vista === 'actual' ? `No hay ningún +1 ${nombrePeriodo(c)}.` : 'No hay ningún +1 que quitar.'); return null; }
+  return deshacer(c, { id: e.id, delta: 1, para: u, periodo: e.periodo });
+}
+function ajustarEstado(c, para, periodo, d) {
+  const p = estadoDe(c)?.participantes.find((x) => x.usuario === para);
+  if (!p) return;
+  p.total += d;
+  if (periodo && periodo === estadoDe(c).actual?.clave) p.actual += d;
+}
 export const esMio = (c) => c.creador === miId();
 export const gestiona = (c) => esMio(c) || (!c.creador && !!yo()?.es_admin);
-export const puedeSumar = (c) => gestiona(c) || (c.visibilidad === 'grupo' && c.grupo_permiso === 'sumar')
-  || (c.visibilidad === 'personas' && miembrosDe(c.id).some((m) => m.usuario_id === miId() && m.permiso === 'sumar'));
+export const puedeSumar = (c) => (c.tipo === 'competicion' ? participa(c) : gestiona(c) || (c.visibilidad === 'grupo' && c.grupo_permiso === 'sumar')
+  || (c.visibilidad === 'personas' && miembrosDe(c.id).some((m) => m.usuario_id === miId() && m.permiso === 'sumar')));
 
 export const origen = (c) => (c.visibilidad === 'grupo' ? 'grupo' : esMio(c) ? 'mio' : 'compartido');
 export function procedencia(c, n = miembrosDe(c.id).length) {
@@ -56,16 +111,18 @@ export const sujeto = (c) => persona(c.sujeto_usuario)?.nombre ?? c.sujeto_texto
 export async function cargarCache() {
   if (lista) return;
   const g = await cache.leer('contadores');
-  if (g && !lista) { ({ lista, miembros } = g); emitir(); }
+  if (g && !lista) { ({ lista, miembros, participantes = [], estados = {} } = g); emitir(); }
 }
 export function refrescar() {
   cargando ??= (async () => {
     try {
-      const [l, m] = await Promise.all([
+      const [l, m, p, e] = await Promise.all([
         pedir(sb.from('contadores').select('*').order('creado_en', { ascending: false })),
-        pedir(sb.from('contador_miembros').select('*'))]);
-      lista = l; miembros = m;
-      cache.guardar('contadores', { lista, miembros });
+        pedir(sb.from('contador_miembros').select('*')),
+        pedir(sb.from('contador_participantes').select('*')),
+        pedir(sb.rpc('competiciones_estado'))]);
+      lista = l; miembros = m; participantes = p; estados = e ?? {};
+      cache.guardar('contadores', { lista, miembros, participantes, estados });
       emitir();
       avisarWidgets();
     } finally { cargando = null; }
@@ -77,7 +134,7 @@ const miradas = new Set();
 let parar = null;
 export function enDirecto(f) {
   miradas.add(f);
-  parar ??= escuchar('contadores', ['contadores', 'contador_miembros', 'contador_entradas'], async () => {
+  parar ??= escuchar('contadores', ['contadores', 'contador_miembros', 'contador_participantes', 'contador_entradas'], async () => {
     await refrescar().catch(console.warn);
     miradas.forEach((g) => g());
   });
@@ -90,12 +147,14 @@ const enCola = (f) => { const r = cola.then(f); cola = r.catch(() => {}); return
 export function apuntar(c, tipo, extra = {}) {
   const id = crypto.randomUUID();
   const delta = { suma: 1, resta: -1 }[tipo] ?? 0;
-  if (delta) { pendientes.set(id, { contador: c.id, delta }); emitir(); }
+  const para = esCompeticion(c) ? extra.para ?? miId() : null;
+  if (delta) { pendientes.set(id, { contador: c.id, delta, para, ahora: vistaDe(c) === 'actual' }); emitir(); }
   const promesa = enCola(async () => {
     try {
       const e = await pedir(sb.from('contador_entradas').insert({ id, contador_id: c.id, tipo, ...extra }).select().single());
       const k = uno(c.id);
-      if (k) {
+      if (k && esCompeticion(k)) { k.valor += delta; ajustarEstado(k, e.para, e.periodo, delta); k.ultima_en = e.creado_en; }
+      else if (k) {
         if (e.valor !== null) k.valor = e.valor;
         if (tipo === 'reinicio') { k.desde = e.creado_en; k.record_segundos = Math.max(k.record_segundos ?? 0, e.racha_segundos); }
         k.ultima_en = e.creado_en;
@@ -106,16 +165,19 @@ export function apuntar(c, tipo, extra = {}) {
     finally { pendientes.delete(id); emitir(); }
   });
   promesa.catch(() => {});
-  return { id, delta, promesa };
+  return { id, delta, promesa, para };
 }
-export function deshacer(c, { id, delta }) {
+export function deshacer(c, { id, delta, para = null, periodo, promesa }) {
   const marca = `quitar-${id}`;
-  if (delta) { pendientes.set(marca, { contador: c.id, delta: -delta }); emitir(); }
+  // En una competicion, una suma recien apuntada cuenta en el periodo en curso.
+  const ahora = periodo !== undefined ? !!periodo && periodo === estadoDe(c)?.actual?.clave : vistaDe(c) === 'actual';
+  if (delta) { pendientes.set(marca, { contador: c.id, delta: -delta, para, ahora }); emitir(); }
   return enCola(async () => {
     try {
-      const quitadas = await pedir(sb.from('contador_entradas').delete().eq('id', id).select('id'));
+      if (promesa) await promesa.catch(() => {});
+      const quitadas = await pedir(sb.from('contador_entradas').delete().eq('id', id).select('id, para, periodo'));
       const k = uno(c.id);
-      if (quitadas.length && k) k.valor -= delta;
+      if (quitadas.length && k) { k.valor -= delta; if (esCompeticion(k)) ajustarEstado(k, quitadas[0].para, quitadas[0].periodo, -delta); }
       avisarWidgets();
     } catch (e) { aviso(mensaje(e)); throw e; }
     finally { pendientes.delete(marca); emitir(); }

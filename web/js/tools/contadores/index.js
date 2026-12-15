@@ -19,7 +19,12 @@ export function montar(raiz, [a, b]) {
   if (enLista) return diferido(raiz, () => import('./lista.js'), (m) => m.montar(raiz, a === 'archivados'));
   if (a === 'nuevo') return diferido(raiz, () => import('./editar.js'), (m) => m.montar(raiz, null));
   if (b === 'editar') return diferido(raiz, () => import('./editar.js'), (m) => m.montar(raiz, a));
-  return diferido(raiz, () => import('./detalle.js'), (m) => m.montar(raiz, a));
+  // Las competiciones tienen su propio detalle (ranking, periodos y ganadores).
+  return diferido(raiz, async () => {
+    await datos.cargarCache();
+    if (!datos.uno(a)) await datos.refrescar().catch(() => {});
+    return datos.uno(a)?.tipo === 'competicion' ? import('./competicion.js') : import('./detalle.js');
+  }, (m) => m.montar(raiz, a));
 }
 
 let hoy = 0, ultima = null;
@@ -35,6 +40,7 @@ export async function actividad() {
   return l.map((e) => ({
     id: e.id, autor: e.autor, fecha: e.creado_en, enlace: `#/contadores/${e.contador_id}`,
     texto: e.tipo === 'suma' ? `+1 en «${e.titulo}»`
+      : e.tipo === 'gana' ? `gana ${e.periodo_tipo === 'dia' ? 'el día' : 'la noche'} en «${e.titulo}» (${e.valor})`
       : e.tipo === 'nuevo' ? `creó «${e.titulo}»`
         : `reinició «${e.titulo}» tras ${dias(Math.floor(e.racha_segundos / 86400))}${e.es_record ? ', récord' : ''}`,
   }));

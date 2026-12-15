@@ -13,6 +13,9 @@ import { volver } from '../../app.js';
 // Fecha para <input type="datetime-local">, en hora local.
 const aCampo = (f) => { const d = new Date(f); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 const soloDia = (f) => aCampo(f).slice(0, 10);
+const aHora = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const PERIODOS = [['noche', 'Por noches', 'Cada noche gana alguien; el horario lo eliges tú'],
+  ['dia', 'Por días', 'De medianoche a medianoche'], ['ninguno', 'Sin periodos', 'Solo el total de siempre']];
 const CON_QUIEN = [['privado', 'Privado', 'Solo tú lo ves y lo sumas'],
   ['grupo', 'Todo el grupo', 'Lo ven todos en «Del grupo»'],
   ['personas', 'Personas concretas', 'Eliges quién y si puede ver o sumar']];
@@ -42,7 +45,9 @@ export function montar(raiz, id) {
       id: crypto.randomUUID(), creador: miId(), titulo: '', tipo: 'contador', sujeto_usuario: null, sujeto_texto: null,
       valor_inicial: 0, desde: null, hasta: null, imagen_url: null, color_fondo: FONDOS[0][1], color_numero: TINTAS[0][1],
       tipografia: 'cartel', visibilidad: 'grupo', grupo_permiso: 'sumar', record_segundos: null, valor: 0, mostrar_desde: true,
+      abierta: true, periodo: 'noche', periodo_inicio: 1080, periodo_fin: 480,
     };
+    s.participantes = de ? datos.participantesDe(de.id).map((p) => p.usuario_id) : [miId()];
     s.desde ??= new Date().toISOString();
     s.hasta ??= manana.toISOString();
     const gentes = de ? datos.miembrosDe(de.id).map(({ usuario_id, permiso }) => ({ usuario_id, permiso })) : [];
@@ -55,7 +60,15 @@ export function montar(raiz, id) {
     const partes = {
       tipo: () => Object.entries(TIPOS).map(([k, n]) => radio('tipo', k, s.tipo === k, '', html`${icono(k, 18)}${n}`, de ? html`disabled` : '')),
       sujeto: () => gente.gente().map((p) => html`<button type="button" data-sujeto="${p.id}" aria-pressed="${String(s.sujeto_usuario === p.id)}">${gente.avatar(p.id, 48, true)}<span>${p.id === miId() ? 'Tú' : p.nombre}</span></button>`),
-      fecha: () => s.tipo === 'contador'
+      fecha: () => s.tipo === 'competicion'
+        ? html`<span class="cnt-lab g">Participantes</span><div class="cnt-caras" data-p="participantes">${partes.participantes()}</div>
+          <p class="cnt-ayuda">Cada uno solo puede sumarse a sí mismo. Tú, como creador, puedes corregir cualquier cuenta.</p>
+          <button type="button" class="cnt-op baja" role="switch" aria-checked="${String(s.abierta)}" data-abierta><span class="punto"></span><span><b>Cualquiera puede unirse</b>Sale un botón «Unirme» a todo el grupo</span></button>
+          <span class="cnt-lab g">Periodos</span><div role="radiogroup" aria-label="Periodos">${PERIODOS.map(([k, n, t]) => radio('periodo', k, s.periodo === k, 'cnt-op baja', html`<span class="punto"></span><span><b>${n}</b>${t}</span>`))}</div>
+          ${s.periodo === 'noche' && html`<div class="cnt-horas"><label><span class="cnt-lab">Empieza</span><input type="time" step="300" data-campo="periodo_inicio" value="${aHora(s.periodo_inicio)}"></label>
+            <label><span class="cnt-lab">Termina</span><input type="time" step="300" data-campo="periodo_fin" value="${aHora(s.periodo_fin)}"></label></div>
+            <p class="cnt-ayuda">Si termina antes de la hora de empezar, acaba al día siguiente. Lo que se sume fuera de este horario cuenta solo en el histórico.</p>`}`
+        : s.tipo === 'contador'
         ? html`<label class="cnt-lab g" for="e-ini">Empieza en</label><input id="e-ini" type="number" inputmode="numeric" min="0" max="9999999" step="1" data-campo="valor_inicial" value="${s.valor_inicial}">
           <label class="cnt-lab g" for="e-des">Cuenta desde</label><input id="e-des" type="date" required max="${soloDia(Date.now())}" data-campo="desde" value="${soloDia(s.desde)}">
           <p class="cnt-ayuda">Si viene de antes, pon cuándo empezó: la media por semana se calcula desde ese día.</p>
@@ -63,6 +76,7 @@ export function montar(raiz, id) {
         : s.tipo === 'tiempo'
           ? html`<label class="cnt-lab g" for="e-des">Cuenta desde</label><input id="e-des" type="datetime-local" data-campo="desde" value="${aCampo(s.desde)}">`
           : html`<label class="cnt-lab g" for="e-has">Hasta</label><input id="e-has" type="datetime-local" data-campo="hasta" value="${aCampo(s.hasta)}">`,
+      participantes: () => gente.gente().filter((p) => p.activo || s.participantes.includes(p.id)).map((p) => html`<button type="button" data-participa="${p.id}" aria-pressed="${String(s.participantes.includes(p.id))}">${gente.avatar(p.id, 48, true)}<span>${p.id === miId() ? 'Tú' : p.nombre}</span></button>`),
       imagen: () => html`<button type="button" class="cnt-subir" data-imagen style="width:calc(100% - 40px);${s.imagen_url ? `background-image:url("${gente.miniatura(s.imagen_url, 800)}")` : ''}">${!s.imagen_url && html`${icono('galeria', 18)}Subir imagen o captura`}</button>
         ${s.imagen_url && html`<button type="button" class="cnt-quitar" data-sinimagen>${icono('cerrar', 14)}Quitar imagen</button>`}`,
       fondos: () => FONDOS.map(([n, h]) => radio('color_fondo', h, s.color_fondo === h, '', '', html`${aria(n)} style="background:${h}"`)),
@@ -78,22 +92,26 @@ export function montar(raiz, id) {
       <div class="cnt-previa"><span class="cnt-lab">Vista previa</span><div data-previa></div></div>
       <span class="cnt-lab g">Tipo</span><div class="cnt-tipos" role="radiogroup" aria-label="Tipo de marcador" data-p="tipo"></div>
       <label class="cnt-lab g" for="e-tit">Título</label><input id="e-tit" data-campo="titulo" maxlength="80" value="${s.titulo}" placeholder="Ponle un nombre" autocomplete="off">
-      <span class="cnt-lab g">Sujeto</span><div class="cnt-caras" data-p="sujeto"></div>
+      <div data-nocomp style="display:contents"><span class="cnt-lab g">Sujeto</span><div class="cnt-caras" data-p="sujeto"></div>
       <label class="cnt-ayuda" for="e-lib">O un nombre libre (alguien de fuera, un sitio, una cosa)</label>
-      <input id="e-lib" data-campo="sujeto_texto" maxlength="60" value="${s.sujeto_texto}" placeholder="Ej. el bar de abajo" autocomplete="off">
+      <input id="e-lib" data-campo="sujeto_texto" maxlength="60" value="${s.sujeto_texto}" placeholder="Ej. el bar de abajo" autocomplete="off"></div>
       <div data-p="fecha" style="display:contents"></div>
       <span class="cnt-lab g">Fondo</span><div data-p="imagen" style="display:contents"></div>
       <p class="cnt-ayuda">Sin imagen, la franja usa este color. Con imagen, tiñe el velado.</p>
       <div class="cnt-colores" role="radiogroup" aria-label="Color de fondo" data-p="fondos"></div>
       <span class="cnt-lab g">Color del número</span><div class="cnt-colores" role="radiogroup" aria-label="Color del número" data-p="tintas"></div>
       <span class="cnt-lab g">Tipografía</span><div role="radiogroup" aria-label="Tipografía" data-p="letras"></div>
-      <span class="cnt-lab g">Con quién se comparte</span><div role="radiogroup" aria-label="Con quién se comparte" data-p="compartir"></div>
+      <div data-nocomp style="display:contents"><span class="cnt-lab g">Con quién se comparte</span><div role="radiogroup" aria-label="Con quién se comparte" data-p="compartir"></div></div>
       ${de && html`<button type="button" class="cnt-elim" style="margin-top:32px" data-archivar>${de.archivado ? 'Sacar del archivo' : 'Archivar marcador'}</button>
         <button type="button" class="cnt-elim peligro" data-eliminar>Eliminar marcador</button>`}
       <p class="error" role="alert" hidden></p>
       <button type="button" class="cnt-guardar cnt-ancho" data-guardar>Guardar marcador</button>`);
     const $ = (q) => el.querySelector(q);
-    const poner = (...ks) => { for (const k of ks) $(`[data-p=${k}]`).innerHTML = String(html`${partes[k]()}`); };
+    const poner = (...ks) => {
+      for (const k of ks) { const caja = $(`[data-p=${k}]`); if (caja) caja.innerHTML = String(html`${partes[k]()}`); }
+      // Una competicion no tiene sujeto y la ve todo el grupo.
+      el.querySelectorAll('[data-nocomp]').forEach((x) => { x.style.display = s.tipo === 'competicion' ? 'none' : 'contents'; });
+    };
     function previa() {
       const c = { ...s, valor: de ? de.valor + s.valor_inicial - de.valor_inicial : s.valor_inicial };
       const caja = $('[data-previa]');
@@ -110,6 +128,7 @@ export function montar(raiz, id) {
       if (!k) return;
       const v = e.target.value;
       if (k === 'valor_inicial') s[k] = Math.min(9999999, Math.max(0, Math.trunc(+v) || 0));
+      else if (k === 'periodo_inicio' || k === 'periodo_fin') { const [h, m] = v.split(':').map(Number); if (v) s[k] = h * 60 + m; }
       else if (k === 'desde' && s.tipo === 'contador') {
         // El dia en que se creo conserva su hora; los demas empiezan a medianoche.
         if (v) s[k] = v === soloDia(s.creado_en ?? Date.now()) ? new Date(s.creado_en ?? Date.now()).toISOString() : new Date(`${v}T00:00`).toISOString();
@@ -126,12 +145,14 @@ export function montar(raiz, id) {
       if ('guardar' in t) return guardar();
       if (t.k) {
         s[t.k] = t.v;
-        poner(...{ tipo: ['tipo', 'fecha'], color_fondo: ['fondos'], color_numero: ['tintas'], tipografia: ['letras'], visibilidad: ['compartir'] }[t.k]);
+        poner(...{ tipo: ['tipo', 'fecha'], periodo: ['fecha'], color_fondo: ['fondos'], color_numero: ['tintas'], tipografia: ['letras'], visibilidad: ['compartir'] }[t.k]);
         $(`[data-k="${t.k}"][data-v="${t.v}"]`).focus({ preventScroll: true });
       }
       if (t.sujeto) { s.sujeto_usuario = s.sujeto_usuario === t.sujeto ? null : t.sujeto; s.sujeto_texto = null; $('#e-lib').value = ''; poner('sujeto'); }
       if (t.permiso) { if (t.u) gentes.find((u) => u.usuario_id === t.u).permiso = t.permiso; else s.grupo_permiso = t.permiso; poner('compartir'); }
       if (t.fuera) { gentes.splice(gentes.findIndex((u) => u.usuario_id === t.fuera), 1); poner('compartir'); }
+      if (t.participa) { s.participantes = s.participantes.includes(t.participa) ? s.participantes.filter((x) => x !== t.participa) : [...s.participantes, t.participa]; b.setAttribute('aria-pressed', s.participantes.includes(t.participa)); }
+      if ('abierta' in t) { s.abierta = !s.abierta; b.setAttribute('aria-checked', s.abierta); }
       if ('verfecha' in t) { s.mostrar_desde = !s.mostrar_desde; b.setAttribute('aria-checked', s.mostrar_desde); }
       if ('anadir' in t) {
         const quedan = gente.gente().filter((p) => p.activo && p.id !== s.creador && !gentes.some((u) => u.usuario_id === p.id));
@@ -169,7 +190,9 @@ export function montar(raiz, id) {
       $err.hidden = true;
       if (!s.titulo.trim()) { $('#e-tit').focus(); return error('Ponle un título.'); }
       if (s.tipo !== 'cuenta' && new Date(s.desde) > Date.now()) return error('«Cuenta desde» tiene que ser una fecha pasada.');
-      if (s.visibilidad === 'personas' && !gentes.length) return error('Añade al menos a una persona o elige otra opción.');
+      if (s.visibilidad === 'personas' && !gentes.length && s.tipo !== 'competicion') return error('Añade al menos a una persona o elige otra opción.');
+      if (s.tipo === 'competicion' && !s.participantes.length && !s.abierta) return error('Elige al menos a una persona o deja que cualquiera se una.');
+      if (s.tipo === 'competicion' && s.periodo === 'noche' && s.periodo_inicio === s.periodo_fin) return error('La noche tiene que empezar y terminar a horas distintas.');
       ocupado = true;
       el.querySelectorAll('[data-guardar]').forEach((b) => { b.disabled = true; });
       try {
@@ -179,7 +202,12 @@ export function montar(raiz, id) {
         d.valor_inicial = s.tipo === 'contador' ? s.valor_inicial : 0;
         d.desde = s.tipo === 'cuenta' ? null : s.desde;
         d.hasta = s.tipo === 'cuenta' ? s.hasta : null;
-        await datos.guardar(d, s.visibilidad === 'personas' ? gentes : []);
+        if (s.tipo === 'competicion') {
+          Object.assign(d, { visibilidad: 'grupo', grupo_permiso: 'ver', sujeto_usuario: null, sujeto_texto: null, abierta: s.abierta, periodo: s.periodo,
+            periodo_inicio: s.periodo_inicio, periodo_fin: s.periodo_fin, participantes: s.participantes,
+            zona: de?.zona ?? Intl.DateTimeFormat().resolvedOptions().timeZone });
+        }
+        await datos.guardar(d, s.visibilidad === 'personas' && s.tipo !== 'competicion' ? gentes : []);
         volver(de ? `#/contadores/${de.id}` : '#/contadores');
       } catch (x) { error(mensaje(x)); }
       ocupado = false;

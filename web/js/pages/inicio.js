@@ -103,9 +103,9 @@ export function montar(raiz) {
   function filaContador(c) {
     const img = c.imagen_url ? miniatura(c.imagen_url, 480) : null;
     const fondo = img ? `background-image:url("${img}")` : `background:${c.color_fondo ?? '#3A2A22'}`;
-    const sumar = c.tipo === 'contador' && cnt.puedeSumar(c);
+    const sumar = (c.tipo === 'contador' || c.tipo === 'competicion') && cnt.puedeSumar(c);
     let valor, unidad = '';
-    if (c.tipo === 'contador') valor = cnt.valorDe(c).toLocaleString('es-ES');
+    if (c.tipo === 'contador' || c.tipo === 'competicion') valor = cnt.valorDe(c).toLocaleString('es-ES');
     else {
       const s = Math.max(0, Math.floor((c.tipo === 'cuenta' ? new Date(c.hasta) - Date.now() : Date.now() - new Date(c.desde)) / 1000));
       const d = Math.floor(s / 86400);
@@ -113,7 +113,7 @@ export function montar(raiz) {
     }
     return html`<div class="ini-cnt"><div class="ini-cnt-img" style="${fondo}"></div><div class="ini-cnt-velo"></div>
       <a href="#/contadores/${c.id}"><span>${c.titulo}</span><b>${valor}${unidad && html`<small>${unidad}</small>`}</b></a>
-      ${sumar ? html`<button type="button" data-sumar="${c.id}" aria-label="Sumar 1 a ${c.titulo}">+1</button>` : c.tipo !== 'contador' ? html`<em>en directo</em>` : ''}</div>`;
+      ${sumar ? html`<button type="button" data-sumar="${c.id}" aria-label="Sumar 1 a ${c.titulo}">+1</button>` : c.tipo === 'tiempo' || c.tipo === 'cuenta' ? html`<em>en directo</em>` : ''}</div>`;
   }
   function boleto(p, n) {
     const abierta = por.estado(p) === 'abierta', mia = por.miApuesta(p.id), pronto = new Date(p.cierre) - Date.now() < DIA;

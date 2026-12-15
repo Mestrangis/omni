@@ -67,6 +67,7 @@ final class Pintor {
     /** Numero grande y etiqueta pequena que corresponden al contador ahora mismo. */
     static String[] cifras(JSONObject k, int valor, long ahora) {
         String tipo = k.optString("tipo", "contador");
+        if (Competicion.es(k)) return new String[] { NumberFormat.getIntegerInstance(new Locale("es", "ES")).format(valor), Competicion.etiqueta(k, valor) };
         if ("contador".equals(tipo)) return new String[] { NumberFormat.getIntegerInstance(new Locale("es", "ES")).format(valor), "" };
         boolean atras = "cuenta".equals(tipo);
         long s = Math.max(0, (atras ? instante(k.optString("hasta")) - ahora : ahora - instante(k.optString("desde"))) / 1000);

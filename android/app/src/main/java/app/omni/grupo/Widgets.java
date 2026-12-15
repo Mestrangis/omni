@@ -59,6 +59,12 @@ final class Widgets {
 
     static String contadorDe(Context c, int widget) { return prefs(c).getString("w_" + widget, null); }
     static boolean puedeSumar(Context c, int widget) { return prefs(c).getBoolean("p_" + widget, false); }
+    /** Con boton +1: contadores en los que puedo sumar y competiciones en las que participo (lo dice la app o la red). */
+    static boolean sumable(Context c, int widget, JSONObject k) {
+        if (k == null) return false;
+        if (Competicion.es(k)) return k.has("participo") ? k.optBoolean("participo") : puedeSumar(c, widget);
+        return "contador".equals(k.optString("tipo")) && puedeSumar(c, widget);
+    }
 
     static Set<String> contadoresEnUso(Context c) {
         Set<String> s = new HashSet<>();
@@ -116,7 +122,7 @@ final class Widgets {
     /** +1 desde el widget: se ve al momento, vibra y se envia (ahora o al volver la conexion). */
     static void sumar(Context c, int widget) {
         String k = contadorDe(c, widget);
-        if (k == null || !puedeSumar(c, widget) || Nube.sesion(c) == null) return;
+        if (k == null || !sumable(c, widget, datos(c, k)) || Nube.sesion(c) == null) return;
         ponerEnCola(c, k);
         vibrar(c);
         pintarContador(c, k);
@@ -152,7 +158,8 @@ final class Widgets {
                 try {
                     JSONObject e = new JSONArray(r.cuerpo).getJSONObject(0);
                     JSONObject k = datos(c, contador);
-                    if (k != null && !e.isNull("valor")) { k.put("valor", e.getInt("valor")); guardarDatos(c, k); }
+                    if (Competicion.es(k)) { Competicion.sumado(k, e); guardarDatos(c, k); }
+                    else if (k != null && !e.isNull("valor")) { k.put("valor", e.getInt("valor")); guardarDatos(c, k); }
                 } catch (JSONException ignorada) { }
             }
             // 409: ya estaba (reintento de una que si llego). Otros 4xx: sin permiso o contador borrado; se descarta.
@@ -195,6 +202,7 @@ final class Widgets {
             Map<String, JSONObject> llegan = new HashMap<>();
             for (int i = 0; i < l.length(); i++) llegan.put(l.getJSONObject(i).optString("id"), l.getJSONObject(i));
             Permisos per = Permisos.traer(n, yo);
+            Competicion.completar(n, yo, new java.util.ArrayList<>(llegan.values()));
             for (String id : uso) {
                 JSONObject k = llegan.get(id);
                 if (k == null) {
@@ -291,7 +299,7 @@ final class Widgets {
         boolean perdido = k != null && k.optBoolean("perdido", false);
         boolean haySesion = Nube.sesion(c) != null;
         String aviso = !haySesion ? "Entra en Putedex para ver el contador" : perdido ? "Este contador ya no está. Toca para elegir otro" : null;
-        boolean boton = k != null && !perdido && haySesion && "contador".equals(k.optString("tipo")) && puedeSumar(c, widget);
+        boolean boton = k != null && !perdido && haySesion && sumable(c, widget, k);
         int valor = k == null ? 0 : k.optInt("valor", 0) + pendientes(c, cid);
 
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_contador);

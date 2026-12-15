@@ -1,0 +1,238 @@
+// Detalle de una competicion: mi cuenta con +1, ranking con podio (esta noche o historico), ganadores y cronologia.
+import { html, crear } from '../../core/html.js';
+import { icono } from '../../core/iconos.js';
+import { vibrar, aviso, fecha, diaCorto, hora, elegir, confirmar, abrirCapa } from '../../core/ui.js';
+import { mensaje, miId } from '../../core/nube.js';
+import * as gente from '../../core/gente.js';
+import * as datos from './datos.js';
+import { LETRAS, fuente } from './estilo.js';
+import { fondo, ponerNumero } from './franja.js';
+import { cada } from '../../core/vida.js';
+import { abrirNota } from './anotar.js';
+import { volver } from '../../app.js';
+
+const CORTA = 8, TANDA = 50;
+const PUESTO = ['1.º', '2.º', '3.º'];
+
+export function montar(raiz, id) {
+  const el = crear(html`<div class="cnt cnt-comp"><div data-hero></div><div data-resto></div></div>`);
+  raiz.append(el);
+  const $hero = el.querySelector('[data-hero]'), $resto = el.querySelector('[data-resto]');
+  let entradas = null, cuantas = CORTA, vista = null, reciente = null, vivo = true, vuelta = 0, moldeHero = '', moldeResto = '';
+
+  const vistaAhora = (c) => vista ?? datos.vistaDe(c);
+  const est = (c) => datos.estadoDe(c);
+  // "Esta noche" mientras dura; fuera de horario, la ultima que hubo.
+  function rotuloPeriodo(c) {
+    const a = est(c)?.actual;
+    if (!a || a.en_curso) return datos.nombrePeriodo(c, true);
+    return c.periodo === 'dia' ? 'Ayer' : 'Última noche';
+  }
+  function lineaPeriodo(c) {
+    const a = est(c)?.actual;
+    if (c.periodo === 'ninguno' || !a) return '';
+    if (a.en_curso) return c.periodo === 'dia' ? 'Hoy, hasta medianoche' : `En curso · termina a las ${hora(a.hasta)}`;
+    return `Terminó el ${diaCorto(a.hasta)} a las ${hora(a.hasta)} · la próxima empieza a las ${hora(proxima(c, a))}`;
+  }
+  const proxima = (c, a) => new Date(new Date(a.hasta).getTime() + (((c.periodo_inicio - c.periodo_fin + 1440) % 1440) || 1440) * 60000);
+
+  function dibujar() {
+    if (!vivo) return;
+    const c = datos.uno(id);
+    if (!c) {
+      $hero.innerHTML = moldeHero = '';
+      $resto.innerHTML = moldeResto = String(html`<header class="cnt-cab"><div><button class="cnt-b44" data-a="volver" aria-label="Volver">${icono('atras', 22)}</button></div></header>
+        <div class="cnt-vacio"><span>${datos.todos() ? 'Esta competición ya no existe o no está compartida contigo.' : 'Cargando…'}</span></div>`);
+      return;
+    }
+    const h = String(hero(c));
+    if (h !== moldeHero) { $hero.innerHTML = moldeHero = h; numero(c, true); } else numero(c);
+    const r = String(html`${pestanas(c)}${ranking(c)}${ganadores(c)}${cronologia(c)}<div class="cnt-fin"></div>`);
+    if (r !== moldeResto) $resto.innerHTML = moldeResto = r;
+  }
+  function numero(c, siempre) {
+    const sec = $hero.firstElementChild;
+    if (sec?.querySelector('[data-num]')) ponerNumero(sec, c, siempre, LETRAS[c.tipografia].gran * 0.8, $hero.clientWidth - 40);
+  }
+
+  function hero(c) {
+    const l = LETRAS[c.tipografia], f = fuente(c), yo = datos.participa(c), v = datos.vistaDe(c);
+    const lider = datos.lider(c, v), n = datos.participantesDe(c.id).length;
+    return html`<section class="cnt-hero corta">${fondo(c, 1600)}
+      <header><button class="cnt-b44" data-a="volver" aria-label="Volver a la lista">${icono('atras', 22)}</button><div>
+        ${datos.gestiona(c) && html`<a class="cnt-b44" href="#/contadores/${c.id}/editar" aria-label="Editar competición">${icono('editar', 20)}</a>`}
+        <button class="cnt-b44" data-a="opciones" aria-label="Más opciones">${icono('opciones', 20)}</button></div></header>
+      <div class="cnt-heroe">
+        <div class="cnt-tipo">${icono('competicion', 14)}<span>${[c.archivado && 'Archivada', 'Competición', n === 1 ? '1 participante' : `${n} participantes`].filter(Boolean).join(' · ')}</span></div>
+        <h1 style="${f.titulo}font-size:${l.granTitulo}px">${c.titulo}</h1>
+        ${yo ? html`<div class="cnt-comp-mia"><span class="cnt-lab">Tu cuenta · ${v === 'actual' ? datos.nombrePeriodo(c) : 'histórico'}</span>
+          <div class="cnt-num" style="${f.numero}"><span data-num></span></div></div>`
+          : html`<p class="cnt-dato"><span>${c.abierta ? 'No participas todavía.' : 'No participas en esta competición.'}</span></p>`}
+        <div class="cnt-dato">${lider ? html`<span class="cnt-comp-va">${gente.avatar(lider.usuario, 24, true)}${lider.usuario === miId() ? 'Vas primero' : `Va primero ${gente.nombreDe(lider.usuario)}`} con ${lider.n}</span>`
+          : html`<span>Nadie ha sumado ${v === 'actual' ? datos.nombrePeriodo(c) : 'aún'}</span>`}${lineaPeriodo(c) && html`<span>${lineaPeriodo(c)}</span>`}</div>
+      </div>
+      ${reciente && html`<button class="cnt-avisonota" data-a="nota">${icono('nota', 16)}<span>+1 apuntado. Añade una nota o una foto</span>${icono('adelante', 16)}</button>`}
+      ${c.archivado ? '' : yo ? html`<div class="cnt-mandos"><button class="menos" data-a="quitar" aria-label="Quitar mi último +1">−1</button><button class="suma" data-a="sumar" aria-label="Sumarme uno">+1</button></div>`
+        : c.abierta ? html`<div class="cnt-mandos"><button class="banda cnt-ancho" style="background:${c.color_numero}" data-a="unirme">${icono('mas', 24)}Unirme</button></div>` : ''}</section>`;
+  }
+
+  function pestanas(c) {
+    if (c.periodo === 'ninguno') return '';
+    const v = vistaAhora(c);
+    return html`<nav class="cnt-tabs cnt-comp-tabs" aria-label="Periodo"><button data-vista="actual" aria-pressed="${String(v === 'actual')}">${rotuloPeriodo(c)}</button>
+      <button data-vista="total" aria-pressed="${String(v === 'total')}">Histórico</button></nav>`;
+  }
+
+  function ranking(c) {
+    const v = vistaAhora(c), l = datos.cuentas(c, v);
+    if (!l.length) return html`<section class="cnt-sec"><p class="cnt-ayuda" style="padding:24px 20px">Aún no hay nadie en esta competición.${c.abierta ? ' Pulsa «Unirme» para empezar.' : ''}</p></section>`;
+    const max = Math.max(1, l[0].n), corrige = datos.gestiona(c) && !c.archivado;
+    const lista = gente.coloresDe(l.map((x) => x.usuario)), colores = new Map(l.map((x, i) => [x.usuario, lista[i]]));
+    const podio = l.slice(0, 3);
+    // Orden del podio: 2.º, 1.º, 3.º
+    const huecos = [podio[1], podio[0], podio[2]].map((x, i) => x && { ...x, puesto: [1, 0, 2][i] }).filter(Boolean);
+    return html`<section class="cnt-sec"><h2 class="cnt-lab">${v === 'actual' ? rotuloPeriodo(c) : 'Histórico'}</h2>
+      <div class="cnt-podio">${huecos.map((x) => { const col = colores.get(x.usuario);
+        return html`<div class="p${x.puesto}${x.n ? '' : ' cero'}">${gente.avatar(x.usuario, x.puesto ? 52 : 68, true)}<b>${x.usuario === miId() ? 'Tú' : gente.nombreDe(x.usuario)}</b>
+          <div class="cnt-escalon" style="background:${col};color:${gente.tintaSobre(col)}"><strong>${x.n}</strong><small>${PUESTO[x.puesto]}</small></div></div>`; })}</div>
+      ${l.length > 3 && html`<ol class="cnt-tabla">${l.slice(3).map((x, i) => { const col = colores.get(x.usuario);
+        return html`<li><span>${i + 4}</span>${gente.avatar(x.usuario, 32, true)}<b>${x.usuario === miId() ? 'Tú' : gente.nombreDe(x.usuario)}</b>
+          <i><i style="width:${Math.round((x.n / max) * 100)}%;background:${col}"></i></i><strong>${x.n}</strong></li>`; })}</ol>`}
+      ${corrige && html`<button class="cnt-enlace" data-a="corregir">${icono('editar', 16)}Corregir una cuenta</button>`}</section>`;
+  }
+
+  function ganadores(c) {
+    const g = est(c)?.ganadores ?? [];
+    if (c.periodo === 'ninguno' || !g.length) return '';
+    const veces = new Map();
+    for (const x of g) veces.set(x.usuario, (veces.get(x.usuario) ?? 0) + 1);
+    const top = [...veces].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const quien = c.periodo === 'dia' ? 'Ganadores de cada día' : 'Ganadores de cada noche';
+    const de = (p) => (c.periodo === 'dia' ? diaCorto(`${p}T12:00`) : `Noche del ${diaCorto(`${p}T12:00`)}`);
+    return html`<section class="cnt-sec"><h2 class="cnt-lab">${quien}</h2>
+      <p class="cnt-comp-veces">${top.map(([u, n]) => html`<span>${gente.avatar(u, 22, true)}${gente.nombreDe(u)} <b>${n}</b></span>`)}</p>
+      <ol class="cnt-tabla gana">${g.slice(0, 30).map((x) => html`<li><span>${de(x.periodo)}</span>${gente.avatar(x.usuario, 28, true)}<b>${gente.nombreDe(x.usuario)}</b><strong>${x.n}</strong></li>`)}</ol></section>`;
+  }
+
+  const menu = (e, c) => (e.autor === miId() || datos.gestiona(c)) && !c.archivado
+    ? html`<button class="cnt-b44 cnt-menu" data-entrada="${e.id}" aria-label="Opciones de esta entrada">${icono('opciones', 18)}</button>` : '';
+  const captura = (e) => e.imagen_url && html`<button class="cnt-captura" data-foto="${e.imagen_url}" aria-label="Ver imagen"><img src="${gente.miniatura(e.imagen_url, 1200)}" alt="" loading="lazy"></button>`;
+  function cronologia(c) {
+    if (!entradas) return '';
+    if (!entradas.length) return html`<section class="cnt-sec"><h2 class="cnt-lab">Cronología</h2><p class="cnt-ayuda">Cada +1 quedará apuntado aquí, con lo que se haya dicho.</p></section>`;
+    return html`<section class="cnt-sec"><h2 class="cnt-lab">Cronología</h2>
+      ${entradas.slice(0, cuantas).map((e) => { const quien = e.para ?? e.autor;
+        return html`<article class="cnt-ent"><div>${gente.avatar(quien, 36, true)}<span class="cnt-quien"><b>${gente.nombreDe(quien)}</b>
+          <span>${fecha(e.creado_en)}${e.para && e.autor !== e.para ? ` · corregido por ${gente.nombreDe(e.autor)}` : ''}${e.tipo === 'suma' && !e.periodo && c.periodo !== 'ninguno' ? ' · fuera de horario' : ''}</span></span>
+          ${e.tipo === 'suma' && html`<span class="cnt-cuanto">+1 <small>→ ${e.valor}</small></span>`}${menu(e, c)}</div>
+          ${e.texto && html`<blockquote>«${e.texto}»</blockquote>`}${captura(e)}</article>`; })}
+      ${entradas.length > cuantas && html`<button class="cnt-enlace" data-a="mas">${cuantas === CORTA ? 'Ver toda la cronología' : 'Ver más'}</button>`}</section>`;
+  }
+
+  async function cargar() {
+    const mia = ++vuelta;
+    try {
+      const l = await datos.entradas(id, cuantas + 1);
+      if (!vivo || mia !== vuelta) return;
+      entradas = l;
+      dibujar();
+    } catch (e) { console.warn(e); }
+  }
+
+  const acciones = {
+    volver: () => volver('#/contadores'),
+    sumar(c) {
+      const e = datos.apuntar(c, 'suma');
+      vibrar();
+      reciente = { e };
+      dibujar();
+      const n = $hero.querySelector('.cnt-num');
+      if (n) { n.style.transform = 'scale(1.06)'; setTimeout(() => { n.style.transform = ''; }, 220); }
+      e.promesa.then(cargar, () => { if (reciente?.e === e) reciente = null; dibujar(); });
+    },
+    quitar(c) {
+      reciente = null;
+      datos.quitarUltima(c).then((q) => { if (q !== null) { aviso('Quitado tu último +1.'); cargar(); } }, () => {});
+    },
+    nota(c) { const r = reciente; reciente = null; dibujar(); abrirNota(c, { entrada: r.e, etiqueta: '+1 apuntado', alGuardar: cargar }); },
+    async unirme(c) {
+      try { await datos.unirme(c); aviso('Ya compites. Suma con el +1.'); } catch (e) { aviso(mensaje(e)); }
+    },
+    async corregir(c) {
+      const u = await elegir({ titulo: 'Corregir la cuenta de…', oscura: true,
+        opciones: datos.cuentas(c, vistaAhora(c)).map((x) => ({ id: x.usuario, nombre: `${gente.nombreDe(x.usuario)} (${x.n})` })) });
+      if (!u) return;
+      const que = await elegir({ titulo: gente.nombreDe(u), oscura: true, opciones: [
+        { id: 'mas', nombre: 'Sumarle uno', icono: icono('mas', 18) },
+        { id: 'menos', nombre: 'Quitarle su último +1', clase: 'peligro', icono: icono('deshacer', 18) }] });
+      if (que === 'mas') datos.apuntar(c, 'suma', { para: u }).promesa.then(cargar, () => {});
+      if (que === 'menos') datos.quitarUltima(c, u, vistaAhora(c)).then((q) => q !== null && cargar(), () => {});
+    },
+    mas() { cuantas = cuantas === CORTA ? TANDA : cuantas + TANDA; cargar(); },
+    async opciones(c) {
+      const fijado = datos.fijadoEnInicio(c.id), yo = datos.participa(c);
+      const que = await elegir({ titulo: c.titulo, oscura: true, opciones: [
+        !c.archivado && { id: 'fijar', nombre: fijado ? 'Quitar del inicio' : 'Fijar en el inicio', icono: icono('inicio', 18) },
+        yo && !c.archivado && { id: 'nota', nombre: 'Añadir nota suelta', icono: icono('nota', 18) },
+        yo && c.creador !== miId() && { id: 'salir', nombre: 'Dejar de participar', icono: icono('salir', 18) },
+        datos.gestiona(c) && { id: 'archivar', nombre: c.archivado ? 'Sacar del archivo' : 'Archivar', icono: icono('archivo', 18) }].filter(Boolean) });
+      if (que === 'fijar') datos.fijarEnInicio(c.id, !fijado).then(() => aviso(fijado ? 'Ya no sale en el inicio.' : 'Fijada en el inicio.'), (e) => aviso(mensaje(e)));
+      if (que === 'nota') abrirNota(c, { alGuardar: cargar });
+      if (que === 'salir' && await confirmar('Dejar de participar', 'Tus sumas se quedan guardadas, pero dejas de salir en el ranking. Puedes volver a unirte si la competición está abierta.', 'Salir', { oscura: true })) {
+        datos.salir(c).then(() => aviso('Ya no participas.'), (e) => aviso(mensaje(e)));
+      }
+      if (que === 'archivar') datos.archivar(c.id, !c.archivado).then(() => aviso(c.archivado ? 'Vuelve a estar en la lista.' : 'Archivada.'), (e) => aviso(mensaje(e)));
+    },
+  };
+  async function entrada(c, eid) {
+    const e = entradas.find((x) => x.id === eid);
+    if (!e) return;
+    const que = await elegir({ titulo: fecha(e.creado_en), oscura: true, opciones: [
+      e.autor === miId() && { id: 'nota', nombre: e.texto || e.imagen_url ? 'Editar la nota' : 'Añadir nota o foto', icono: icono('nota', 18) },
+      { id: 'quitar', nombre: 'Eliminar', clase: 'peligro', icono: icono('deshacer', 18) }].filter(Boolean) });
+    if (que === 'nota') abrirNota(c, { entrada: e, etiqueta: e.tipo === 'suma' ? '+1' : 'Nota', alGuardar: cargar });
+    if (que === 'quitar') {
+      if (e.tipo === 'nota' && !(await confirmar('¿Seguro?', 'Se borra esta nota.', 'Sí', { oscura: true }))) return;
+      reciente = null;
+      datos.deshacer(c, { id: eid, delta: e.tipo === 'suma' ? 1 : 0, para: e.para, periodo: e.periodo }).then(cargar).catch(() => {});
+    }
+  }
+  el.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-a],[data-entrada],[data-foto],[data-vista]');
+    if (!b) return;
+    const c = datos.uno(id);
+    if (b.dataset.foto) {
+      const v = crear(html`<div class="cnt-visor" role="dialog" aria-modal="true" aria-label="Imagen"><img src="${gente.miniatura(b.dataset.foto, 1600)}" alt=""><button class="cnt-b44" aria-label="Cerrar">${icono('cerrar', 20)}</button></div>`);
+      const capa = abrirCapa(v);
+      v.addEventListener('click', () => capa.cerrar());
+      v.querySelector('button').focus();
+    } else if (b.dataset.vista) { vista = b.dataset.vista; dibujar(); }
+    else if (b.dataset.entrada) entrada(c, b.dataset.entrada);
+    else if (c || b.dataset.a === 'volver') acciones[b.dataset.a](c);
+  });
+
+  const reajustar = () => { const c = datos.uno(id); if (c) numero(c, true); };
+  addEventListener('resize', reajustar);
+  document.fonts?.addEventListener('loadingdone', reajustar);
+  // Al terminar (o empezar) la noche se vuelve a pedir el estado.
+  const pararTic = cada(30000, () => {
+    const c = datos.uno(id), a = c && est(c)?.actual;
+    if (!a) return;
+    const limite = a.en_curso ? new Date(a.hasta) : proxima(c, a);
+    if (Date.now() >= limite) datos.refrescar().catch(() => {});
+  });
+  const bajas = [datos.alCambiar(dibujar), gente.alCambiar(dibujar), datos.enDirecto(cargar)];
+  (async () => {
+    await datos.cargarCache();
+    dibujar();
+    cargar();
+    try { await datos.refrescar(); } catch (e) { console.warn(e); }
+  })();
+  return () => {
+    vivo = false;
+    pararTic();
+    removeEventListener('resize', reajustar);
+    document.fonts?.removeEventListener('loadingdone', reajustar);
+    bajas.forEach((f) => f());
+  };
+}

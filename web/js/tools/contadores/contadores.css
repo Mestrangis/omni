@@ -170,7 +170,7 @@
 .cnt-ayuda { padding: 14px 20px 8px; font-size: 12px; color: var(--ink3); }
 .cnt-edi input { margin: 0 20px; width: calc(100% - 40px); height: 52px; padding: 0 16px; background: var(--bg3); border: 0; border-radius: 0; border-bottom: 2px solid rgba(245,242,234,.3); color: var(--ink); color-scheme: dark; font: 400 16px Archivo, sans-serif; outline: none; -webkit-appearance: none; appearance: none; }
 .cnt-edi input:focus { border-color: var(--ink); }
-.cnt-tipos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 0 20px; }
+.cnt-tipos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 0 20px; }
 .cnt .cnt-tipos button { height: 72px; background: var(--bg3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 700; }
 .cnt .cnt-tipos button[aria-checked=true], .cnt .cnt-permiso button[aria-pressed=true] { background: var(--ink); color: var(--bg); opacity: 1; }
 .cnt-caras { display: flex; gap: 14px; padding: 4px 20px; overflow-x: auto; scrollbar-width: none; }
@@ -205,3 +205,43 @@
 .cnt .cnt-guardar { margin-top: 40px; height: calc(72px + var(--abajo)); padding-bottom: var(--abajo); background: var(--ink); color: var(--bg); font-size: 26px; }
 .cnt-franja:has(.cnt-accion) .cnt-der { visibility: hidden; }
 .cnt-tit { padding-top: .18em; margin-top: -.18em; } /* sitio para las tildes con interlineado corto */
+
+/* Competicion */
+.cnt-lider .avatar { flex: none; box-shadow: 0 0 0 1.5px rgba(8,8,9,.5); }
+.cnt-lider b { font-weight: 800; color: #F5F2EA; }
+.cnt-lider .cnt-periodo { flex: none; opacity: .75; }
+.cnt .cnt-mia { flex-direction: column; align-items: flex-end; }
+.cnt-mia .cnt-yo { font: 700 10px/1 system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; opacity: .8; margin-bottom: 6px; }
+.cnt-fuera small { font-size: 12px; color: rgba(245,242,234,.7); }
+.cnt .cnt-unirme { pointer-events: auto; height: 44px; padding: 0 16px; display: flex; align-items: center; gap: 6px; background: #F5F2EA; color: #0A0A0B; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.cnt-hero.corta { min-height: min(100dvh, 620px); }
+.cnt-comp-mia { display: flex; flex-direction: column; gap: 6px; }
+.cnt-comp-va { display: inline-flex; align-items: center; gap: 8px; }
+.cnt-comp-tabs { margin-top: 8px; }
+.cnt-podio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 6px; padding: 8px 20px 0; }
+.cnt-podio > div { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+.cnt-podio > div > b { font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cnt-escalon { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; padding-top: 12px; }
+.cnt-escalon strong { font: 400 40px/1 Anton, Impact, sans-serif; }
+.cnt-escalon small { font-size: 11px; font-weight: 800; letter-spacing: .1em; opacity: .8; }
+.cnt-podio .p0 .cnt-escalon { height: 132px; }
+.cnt-podio .p0 .cnt-escalon strong { font-size: 52px; }
+.cnt-podio .p1 .cnt-escalon { height: 100px; }
+.cnt-podio .p2 .cnt-escalon { height: 78px; }
+.cnt-podio .cero .cnt-escalon { opacity: .45; }
+.cnt-tabla { list-style: none; margin: 0; padding: 12px 0 0; }
+.cnt-tabla li { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 20px; }
+.cnt-tabla li:nth-child(odd) { background: #111113; }
+.cnt-tabla li > span { flex: none; min-width: 22px; font: 400 12px 'Space Mono', monospace; color: var(--ink3); }
+.cnt-tabla.gana li > span { min-width: 120px; font: 600 12px system-ui, sans-serif; }
+.cnt-tabla b { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cnt-tabla li > i { flex: 0 0 30%; height: 6px; background: rgba(245,242,234,.08); }
+.cnt-tabla li > i > i { display: block; height: 100%; }
+.cnt-tabla strong { min-width: 32px; text-align: right; font: 400 22px/1 Anton, sans-serif; }
+.cnt-comp-veces { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 0 20px 4px; font-size: 13px; color: var(--ink3); }
+.cnt-comp-veces span { display: inline-flex; align-items: center; gap: 6px; }
+.cnt-comp-veces b { color: var(--ink); }
+.cnt-horas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 8px 20px 0; }
+.cnt-horas label { display: flex; flex-direction: column; gap: 6px; }
+.cnt-horas input { width: 100%; }
+.cnt-edi .cnt-horas input { margin: 0; width: 100%; }

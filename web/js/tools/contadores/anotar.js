@@ -15,7 +15,7 @@ export function abrirNota(c, { entrada = null, etiqueta, alGuardar } = {}) {
   const l = LETRAS[c.tipografia], f = fuente(c);
   const el = crear(html`<div class="cnt cnt-nota" role="dialog" aria-modal="true" aria-label="Añadir nota">
     <div class="cnt-nota-hero">${fondo(c, 1000)}<b style="${f.titulo}font-size:${l.titulo + 1}px">${c.titulo}</b>
-      <span style="${f.numero}"><span>${c.tipo === 'contador' ? valorDe(c) : tiempoDe(c).d}</span></span></div>
+      <span style="${f.numero}"><span>${c.tipo === 'contador' || c.tipo === 'competicion' ? valorDe(c) : tiempoDe(c).d}</span></span></div>
     <form>
       <div class="cnt-nota-tit"><div><span class="cnt-lab">${etiqueta ?? 'Nota'}</span><b class="cnt-ancho">¿Qué ha pasado?</b></div>${entrada && html`<span>Opcional</span>`}</div>
       <label class="cnt-lab" for="cnt-dicho">Lo que ha dicho</label>
