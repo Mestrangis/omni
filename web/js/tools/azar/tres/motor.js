@@ -21,13 +21,7 @@ export function hayWebGL() {
 const tactil = matchMedia('(pointer: coarse)').matches;
 export const pixeles = () => Math.min(devicePixelRatio || 1, tactil ? 1.75 : 2);
 
-// Numero al azar en [0, 1) del generador criptografico.
-export function azar() {
-  const a = new Uint32Array(1);
-  crypto.getRandomValues(a);
-  return a[0] / 2 ** 32;
-}
-export const entre = (a, b) => a + (b - a) * azar();
+export { azar, entre } from './sorteo.js';
 
 // Golpe corto: Haptics en Android y vibrate en la web.
 let ultimoGolpe = 0;

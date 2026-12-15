@@ -1,121 +1,10 @@
 // Dados 3D sobre el tapete: three.js para verlos y cannon-es para que rueden, choquen entre ellos y con el marco.
 // El resultado es la cara que queda arriba segun la fisica (en el d4, el numero de la esquina de arriba).
 // Las condiciones iniciales salen del generador criptografico, asi que la tirada es justa.
-import { cargar, crearEscena, bucle, liberar, golpe, golpeFinal, entre, azar } from './motor.js';
+import { cargar, crearEscena, bucle, liberar, golpe, golpeFinal, entre } from './motor.js';
+import { forma } from './formas.js';
+import { crearMundo, lanzar, tamPara, giroAlAzar, PASO, RADIO } from './fisica.js';
 import { estilo as estiloDe, PUNTOS, SIMBOLOS, RUNAS, etiqueta } from './dados-estilos.js';
-
-const PHI = (1 + Math.sqrt(5)) / 2;
-// Radio (centro a vertice) de cada dado, en unidades del dado.
-const RADIO = { d4: 0.98, d6: 0.8, d8: 0.82, d10: 0.8, d12: 0.84, d20: 0.86 };
-
-function verticesDe(tipo) {
-  switch (tipo) {
-    case 'd4': return [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]];
-    case 'd6': return [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]];
-    case 'd8': return [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-    case 'd10': {
-      // Trapezoedro pentagonal: dos vertices polares y diez en zigzag; con esta altura las cometas son planas.
-      const c = Math.cos(Math.PI / 5), h = (1 - c) / (1 + c), v = [[0, 1, 0], [0, -1, 0]];
-      for (let k = 0; k < 10; k++) { const a = (k * Math.PI) / 5; v.push([Math.cos(a), k % 2 ? -h : h, Math.sin(a)]); }
-      return v;
-    }
-    case 'd12': {
-      const v = [], a = 1 / PHI;
-      for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) v.push([x, y, z]);
-      for (const s of [-1, 1]) for (const t of [-1, 1]) { v.push([0, s * a, t * PHI]); v.push([s * a, t * PHI, 0]); v.push([s * PHI, 0, t * a]); }
-      return v;
-    }
-    default: {
-      const v = [];
-      for (const s of [-1, 1]) for (const t of [-1, 1]) { v.push([0, s, t * PHI]); v.push([s, t * PHI, 0]); v.push([t * PHI, 0, s]); }
-      return v;
-    }
-  }
-}
-
-const resta = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const punto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const largo = (a) => Math.hypot(...a);
-const unidad = (a) => { const l = largo(a); return [a[0] / l, a[1] / l, a[2] / l]; };
-
-// Caras de la envolvente convexa: indices en sentido antihorario vistos desde fuera.
-function carasDe(V) {
-  const planos = [];
-  for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) for (let k = j + 1; k < V.length; k++) {
-    let n = cruz(resta(V[j], V[i]), resta(V[k], V[i]));
-    if (largo(n) < 1e-9) continue;
-    n = unidad(n);
-    let d = punto(n, V[i]), mas = 0, menos = 0;
-    for (const p of V) { const s = punto(n, p) - d; if (s > 1e-6) mas++; else if (s < -1e-6) menos++; }
-    if (mas && menos) continue;
-    if (mas) { n = n.map((x) => -x); d = -d; }
-    if (planos.some((p) => punto(p.n, n) > 1 - 1e-6 && Math.abs(p.d - d) < 1e-6)) continue;
-    planos.push({ n, d });
-  }
-  return planos.map(({ n, d }) => {
-    const idx = V.map((_, i) => i).filter((i) => Math.abs(punto(n, V[i]) - d) < 1e-6);
-    const c = idx.reduce((a, i) => [a[0] + V[i][0] / idx.length, a[1] + V[i][1] / idx.length, a[2] + V[i][2] / idx.length], [0, 0, 0]);
-    const e1 = unidad(resta(V[idx[0]], c)), e2 = cruz(n, e1);
-    idx.sort((a, b) => Math.atan2(punto(resta(V[a], c), e2), punto(resta(V[a], c), e1)) - Math.atan2(punto(resta(V[b], c), e2), punto(resta(V[b], c), e1)));
-    return { idx, n, c };
-  });
-}
-
-// Forma de cada tipo (una sola vez): vertices escalados, caras, valores y marco 2D de cada cara.
-const formas = new Map();
-function forma(tipo) {
-  if (formas.has(tipo)) return formas.get(tipo);
-  let V = verticesDe(tipo);
-  const rmax = Math.max(...V.map(largo));
-  V = V.map((p) => p.map((x) => (x / rmax) * RADIO[tipo]));
-  const C = carasDe(V);
-  // Valores: caras opuestas suman N + 1 (en el d10, del 0 al 9, suman 9). En el d4 cada vertice tiene su numero.
-  const N = C.length;
-  if (tipo !== 'd4') {
-    const orden = C.map((_, i) => i).sort((a, b) => C[b].n[1] - C[a].n[1] || Math.atan2(C[a].n[2], C[a].n[0]) - Math.atan2(C[b].n[2], C[b].n[0]));
-    let bajo = 1;
-    for (const i of orden) {
-      if (C[i].valor) continue;
-      C[i].valor = bajo;
-      const o = C.findIndex((f) => !f.valor && punto(f.n, C[i].n) < -0.999);
-      if (o >= 0) C[o].valor = N + 1 - bajo;
-      bajo++;
-    }
-    if (tipo === 'd10') C.forEach((f) => { f.valor -= 1; });
-  }
-  // Marco de cada cara: "arriba" hacia el vertice mas lejano (en el d6, hacia el centro de una arista).
-  for (const f of C) {
-    let u;
-    if (tipo === 'd6') { const a = V[f.idx[0]], b = V[f.idx[1]]; u = unidad(resta([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], f.c)); }
-    else { const lejos = f.idx.reduce((m, i) => (largo(resta(V[i], f.c)) > largo(resta(V[m], f.c)) + 1e-6 ? i : m), f.idx[0]); u = unidad(resta(V[lejos], f.c)); }
-    const r = cruz(u, f.n);
-    f.u = u; f.r = r;
-    f.p2 = f.idx.map((i) => { const d = resta(V[i], f.c); return [punto(d, r), punto(d, u)]; });
-    // Radio inscrito (distancia minima del centro a un lado).
-    f.rin = Math.min(...f.p2.map((p, i) => { const q = f.p2[(i + 1) % f.p2.length]; return Math.abs(p[0] * q[1] - p[1] * q[0]) / Math.hypot(q[0] - p[0], q[1] - p[1]); }));
-  }
-  const maxR = Math.max(...C.flatMap((f) => f.p2.map((p) => Math.hypot(p[0], p[1]))));
-  const v = { tipo, V, C, maxR };
-  formas.set(tipo, v);
-  return v;
-}
-
-// Que se lee en un dado con este giro (quaternion de cannon). Devuelve el valor y lo plana que esta la cara.
-function leer(tipo, q, C) {
-  const f = forma(tipo);
-  const g = (p) => q.vmult(new C.Vec3(p[0], p[1], p[2]));
-  if (tipo === 'd4') {
-    let mejor = 0, alto = -Infinity;
-    f.V.forEach((p, i) => { const y = g(p).y; if (y > alto) { alto = y; mejor = i; } });
-    const abajo = Math.min(...f.C.map((c) => g(c.n).y));
-    return { valor: mejor + 1, plano: -abajo };
-  }
-  let mejor = 0, alto = -Infinity;
-  f.C.forEach((c, i) => { const y = g(c.n).y; if (y > alto) { alto = y; mejor = i; } });
-  const valor = f.C[mejor].valor;
-  return { valor: tipo === 'd10' && valor === 0 ? 10 : valor, cara: valor, plano: alto };
-}
 
 // Textura de un tipo en un estilo: cada cara en su celda, con su numero (o puntos, o simbolo) y una mascara
 // (numeros en blanco sobre negro) para el grabado, las incrustaciones de metal y la transparencia del cristal.
@@ -230,13 +119,6 @@ function geometria(T, f) {
   return g;
 }
 
-// Cuaternion al azar uniforme (Shoemake).
-function giroAlAzar(C) {
-  const u1 = azar(), u2 = azar() * 2 * Math.PI, u3 = azar() * 2 * Math.PI;
-  const a = Math.sqrt(1 - u1), b = Math.sqrt(u1);
-  return new C.Quaternion(a * Math.sin(u2), a * Math.cos(u2), b * Math.sin(u3), b * Math.cos(u3));
-}
-
 export async function crearMesa(caja) {
   const T = await cargar();
   const C = T.CANNON;
@@ -264,25 +146,8 @@ export async function crearMesa(caja) {
   mc.fillStyle = rg; mc.fillRect(0, 0, 128, 128);
   const tMancha = new T.CanvasTexture(mancha), gMancha = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 
-  // Mundo fisico: suelo, cuatro paredes (el marco) y techo.
-  const mundo = new C.World({ gravity: new C.Vec3(0, -42, 0), allowSleep: true });
-  mundo.defaultContactMaterial.friction = 0.3;
-  const mDado = new C.Material('dado'), mMesa = new C.Material('mesa'), mPared = new C.Material('pared');
-  mundo.addContactMaterial(new C.ContactMaterial(mDado, mMesa, { friction: 0.32, restitution: 0.34 }));
-  mundo.addContactMaterial(new C.ContactMaterial(mDado, mDado, { friction: 0.18, restitution: 0.42 }));
-  mundo.addContactMaterial(new C.ContactMaterial(mDado, mPared, { friction: 0.1, restitution: 0.55 }));
-  mundo.solver.iterations = 12;
-  const plano = (mat, pos, eje, angulo) => {
-    const b = new C.Body({ mass: 0, material: mat, shape: new C.Plane() });
-    b.position.set(...pos);
-    if (eje) b.quaternion.setFromAxisAngle(new C.Vec3(...eje), angulo);
-    mundo.addBody(b);
-    return b;
-  };
-  plano(mMesa, [0, 0, 0], [1, 0, 0], -Math.PI / 2);
-  plano(mPared, [0, 9, 0], [1, 0, 0], Math.PI / 2);
-  const paredes = [plano(mPared, [0, 0, 0], [0, 1, 0], Math.PI / 2), plano(mPared, [0, 0, 0], [0, 1, 0], -Math.PI / 2), plano(mPared, [0, 0, 0]), plano(mPared, [0, 0, 0], [0, 1, 0], Math.PI)];
-  let ancho = 2.5, fondo = 1.6;
+  // Mundo fisico: suelo, cuatro paredes (el marco) y techo (comun con la simulacion de equidad).
+  const m = crearMundo(C), mundo = m.mundo;
 
   function medir() {
     const w = caja.clientWidth || 340, h = caja.clientHeight || 250;
@@ -295,12 +160,7 @@ export async function crearMesa(caja) {
     cam.updateProjectionMatrix();
     // Paredes justo dentro del marco (12 px), contando con que lo alto de los dados se ve algo mas grande.
     const vz = H * tan, vx = vz * cam.aspect, marco = (12 / h) * 2 * vz, crece = H / (H - 0.9);
-    ancho = (vx - marco) / crece - 0.05;
-    fondo = (vz - marco) / crece - 0.05;
-    paredes[0].position.set(-ancho, 0, 0);
-    paredes[1].position.set(ancho, 0, 0);
-    paredes[2].position.set(0, 0, -fondo);
-    paredes[3].position.set(0, 0, fondo);
+    m.marco((vx - marco) / crece - 0.05, (vz - marco) / crece - 0.05);
     r.render(s, cam);
   }
 
@@ -324,22 +184,13 @@ export async function crearMesa(caja) {
     dados = [];
   }
   function crearDado(tipo) {
-    const f = forma(tipo), { g, m } = piezas(tipo, estiloActual);
-    const malla = new T.Mesh(g, m);
+    const { g, m: mat } = piezas(tipo, estiloActual);
+    const malla = new T.Mesh(g, mat);
     malla.scale.setScalar(tam);
     const sombra = new T.Mesh(gMancha, new T.MeshBasicMaterial({ map: tMancha, transparent: true, depthWrite: false }));
     sombra.renderOrder = -1;
     s.add(sombra, malla);
-    const forma3 = tipo === 'd6'
-      ? new C.Box(new C.Vec3(f.V[6][0] * tam, f.V[6][1] * tam, f.V[6][2] * tam))
-      : new C.ConvexPolyhedron({ vertices: f.V.map((p) => new C.Vec3(p[0] * tam, p[1] * tam, p[2] * tam)), faces: f.C.map((c) => c.idx) });
-    const cuerpo = new C.Body({ mass: 1, material: mDado, shape: forma3, linearDamping: 0.12, angularDamping: 0.12, allowSleep: true, sleepSpeedLimit: 0.18, sleepTimeLimit: 0.3 });
-    cuerpo.addEventListener('collide', (ev) => {
-      if (!tirando) return;
-      const v = Math.abs(ev.contact.getImpactVelocityAlongNormal());
-      if (v > 4) golpe(v > 11);
-    });
-    mundo.addBody(cuerpo);
+    const cuerpo = m.cuerpo(tipo, tam, (v) => { if (tirando && v > 4) golpe(v > 11); });
     return { tipo, malla, cuerpo, sombra, r: RADIO[tipo] * tam };
   }
   const copiar = () => {
@@ -356,62 +207,38 @@ export async function crearMesa(caja) {
   function poner(tipos, idEstilo) {
     quitar();
     estiloActual = idEstilo;
-    tam = tipos.length <= 3 ? 1 : tipos.length <= 6 ? 0.86 : tipos.length <= 9 ? 0.74 : 0.64;
-    const cols = Math.max(1, Math.min(tipos.length, Math.floor((2 * ancho) / (1.9 * tam))));
+    tam = tamPara(tipos.length);
+    const cols = Math.max(1, Math.min(tipos.length, Math.floor((2 * m.ancho) / (1.9 * tam))));
     dados = tipos.map((t, i) => {
       const d = crearDado(t), fila = Math.floor(i / cols), enFila = Math.min(cols, tipos.length - fila * cols);
       d.cuerpo.position.set(((i % cols) - (enFila - 1) / 2) * 1.9 * tam, 0.9 + fila * 1.6, (fila - (Math.ceil(tipos.length / cols) - 1) / 2) * 1.8 * tam);
       d.cuerpo.quaternion.copy(giroAlAzar(C));
       return d;
     });
-    for (let i = 0; i < 600 && dados.some((d) => d.cuerpo.sleepState !== C.Body.SLEEPING); i++) mundo.step(1 / 120);
+    m.reposar(dados);
     copiar();
     r.render(s, cam);
   }
 
-  // Tirada: salen desde abajo del tapete hacia arriba con velocidad y giro al azar.
-  let tirando = false, tiempo = 0, quietos = 0, empujones = 0, alAcabar = null;
+  // Tirada: la misma fisica que la simulacion de equidad (fisica.js); aqui solo se pinta y se vibra.
+  let tirando = false, paso = null, alAcabar = null;
   const b = bucle((dt) => {
-    mundo.step(1 / 120, dt, 6);
+    const res = paso(dt);
     copiar();
     r.render(s, cam);
-    tiempo += dt;
-    const parados = dados.every((d) => d.cuerpo.sleepState === C.Body.SLEEPING || (d.cuerpo.velocity.length() < 0.06 && d.cuerpo.angularVelocity.length() < 0.12));
-    quietos = parados ? quietos + dt : 0;
-    if (quietos < 0.3 && tiempo < 9) return true;
-    // Si alguno ha quedado apoyado de canto (contra otro o contra el marco), se le da un toque.
-    const torcidos = dados.filter((d) => leer(d.tipo, d.cuerpo.quaternion, C).plano < 0.985);
-    if (torcidos.length && empujones < 4) {
-      empujones++;
-      quietos = 0;
-      for (const d of torcidos) {
-        d.cuerpo.wakeUp();
-        d.cuerpo.applyImpulse(new C.Vec3(entre(-1.5, 1.5), entre(3, 5), entre(-1.5, 1.5)));
-        d.cuerpo.angularVelocity.set(entre(-6, 6), entre(-6, 6), entre(-6, 6));
-      }
-      return true;
-    }
+    if (!res) return true;
     tirando = false;
     golpeFinal();
     const fin = alAcabar;
     alAcabar = null;
-    fin?.(dados.map((d) => ({ tipo: d.tipo, ...leer(d.tipo, d.cuerpo.quaternion, C) })));
+    fin?.(res);
     return false;
   });
 
   function tirar() {
     if (tirando) return null;
-    tirando = true; tiempo = 0; quietos = 0; empujones = 0;
-    const n = dados.length, cols = Math.max(1, Math.min(n, Math.floor((2 * ancho) / (1.5 * tam))));
-    dados.forEach((d, i) => {
-      const fila = Math.floor(i / cols), enFila = Math.min(cols, n - fila * cols);
-      const c = d.cuerpo;
-      c.wakeUp();
-      c.position.set(((i % cols) - (enFila - 1) / 2) * 1.5 * tam + entre(-0.2, 0.2), 1.6 + fila * 1.3 * tam, fondo - 0.4 + entre(-0.1, 0.1));
-      c.quaternion.copy(giroAlAzar(C));
-      c.velocity.set(entre(-3.5, 3.5), entre(1, 4), -entre(11, 16));
-      c.angularVelocity.set(entre(-18, 18), entre(-18, 18), entre(-18, 18));
-    });
+    tirando = true;
+    paso = lanzar(C, m, dados, tam);
     golpe(true);
     const p = new Promise((ok) => { alAcabar = ok; });
     b.iniciar();
@@ -424,11 +251,11 @@ export async function crearMesa(caja) {
     poner(['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd6', 'd20'], estiloActual);
     dados.forEach((d, i) => {
       d.cuerpo.wakeUp();
-      d.cuerpo.position.set((i % 4 - 1.5) * 0.9, 1.5 + Math.floor(i / 4), fondo - 0.5);
+      d.cuerpo.position.set((i % 4 - 1.5) * 0.9, 1.5 + Math.floor(i / 4), m.fondo - 0.5);
       d.cuerpo.velocity.set(i % 2 ? 2 : -2, 2, -14);
       d.cuerpo.angularVelocity.set(9, -7, 11);
     });
-    for (let i = 0; i < 360; i++) mundo.step(1 / 120);
+    for (let i = 0; i < 360; i++) mundo.step(PASO);
     copiar();
     r.render(s, cam);
     quitar();

@@ -9,7 +9,7 @@ import { icono, anverso, animar } from './carta.js';
 const TABS = [['', 'Colección'], ['descubrir', 'Descubrir'], ['pistas', 'Pistas']];
 export const cabecera = (activa) => html`<header class="cabecera"><h1>Cartas</h1>
     ${activa === 'pistas' && yo()?.es_admin && html`<span class="crt-admin">${icono('escudo', 14)}Admin</span>`}
-    <a class="cuadrado" href="#/cartas/nueva" aria-label="Nueva carta">${icono('mas', 18)}</a></header>
+    <a class="crt-rapido-ir" href="#/cartas/rapido">${icono('rayo', 15)}Modo rápido</a><a class="cuadrado" href="#/cartas/nueva" aria-label="Nueva carta">${icono('mas', 18)}</a></header>
   <nav class="crt-tabs" aria-label="Secciones">${TABS.map(([r, n]) => html`<a href="#/cartas${r && `/${r}`}" ${r === activa ? html`aria-current="page"` : ''}>${n}</a>`)}</nav>`;
 export const sub = (titulo) => html`<header class="cabecera"><button class="cuadrado" data-volver aria-label="Volver">${icono('atras', 20)}</button><h1 style="font-size:20px">${titulo}</h1></header>`;
 export const pasos = (id, valor, min, max, sufijo, nombre) => html`<div class="crt-mm"><button type="button" data-mm="${id}" data-d="-1" ${valor <= min ? 'disabled' : ''} aria-label="Menos: ${nombre}">${icono('menos', 15)}</button>

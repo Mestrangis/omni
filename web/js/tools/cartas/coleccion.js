@@ -87,7 +87,7 @@ export function montarCreadas(raiz) {
       ${l.map(([c, s]) => html`<a class="panel crt-creada r-${c.rareza}" href="#/cartas/${c.id}">${anverso(c, { ancho: 220 })}<div>
         <div class="crt-tit"><span>${gema(c.rareza)}${RAREZAS[c.rareza].nombre}</span>${c.comunitaria && html`<em>Comunitaria</em>`}</div><strong>${c.nombre}</strong>
         <p>${c.comunitaria && c.descubierta_en ? html`<b>Todos</b> la tienen` : html`<b>${s.descubierta}</b> la ${s.descubierta === 1 ? 'ha' : 'han'} descubierto <b>${s.a_medias}</b> a medias`}</p><p>${nota(c, s)}</p></div></a>`)}
-      ${!l.length && html`<p class="vacio">Todavía no has creado ninguna.</p><a class="boton principal" href="#/cartas/nueva">${icono('mas', 18)}Crear carta</a>`}`}</div>`;
+      ${!l.length && html`<p class="vacio">Todavía no has creado ninguna.</p><a class="boton principal" href="#/cartas/nueva">${icono('mas', 18)}Crear carta</a><a class="boton secundario" href="#/cartas/rapido">${icono('rayo', 16)}Modo rápido</a>`}`}</div>`;
   });
   const cargar = () => datos.creadas().then((r) => { est = r; vista.ver(); }, (x) => { error = mensaje(x); vista.ver(); });
   cargar();

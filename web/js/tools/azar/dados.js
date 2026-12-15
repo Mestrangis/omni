@@ -5,6 +5,7 @@ import { hace, aviso } from '../../core/ui.js';
 import { volver } from '../../app.js';
 import { cabecera, alAzar, icono } from './piezas.js';
 import { hayWebGL, golpe, golpeFinal } from './tres/motor.js';
+import { sortearMoneda, planGrados } from './tres/sorteo.js';
 import { TIPOS, ESTILOS, estilo as estiloDe, icono2D, caras } from './tres/dados-estilos.js';
 import { svg as caraMoneda, CANTO } from './tres/moneda-caras.js';
 
@@ -65,7 +66,7 @@ export function montar(raiz, modo) {
   async function lanzarMoneda() {
     if (tirando) return;
     tirando = true;
-    const sale = alAzar(2) ? 'X' : 'C';
+    const sale = sortearMoneda() === 'cara' ? 'C' : 'X';
     raiz.querySelectorAll('button[data-tirar]').forEach((b) => { b.disabled = true; });
     pintarSalio(null, false);
     raiz.querySelector('.az-salio .az-etq').textContent = ' ';
@@ -82,8 +83,8 @@ export function montar(raiz, modo) {
   function vueloPlano(sale) {
     return new Promise((ok) => {
       if (!plana) return ok();
-      const giro = plana.querySelector('.az-mp-giro'), ahora = ((grados % 360) + 360) % 360, esCara = ahora < 90 || ahora > 270;
-      grados += 360 * 5 + ((sale === 'C') === esCara ? 360 : 180);
+      const giro = plana.querySelector('.az-mp-giro');
+      grados = planGrados(grados, sale === 'C' ? 'cara' : 'cruz');
       plana.classList.remove('vuela'); void plana.offsetWidth; plana.classList.add('vuela');
       giro.style.transform = `rotateX(${grados - 14}deg) rotateZ(8deg)`;
       golpe(true);

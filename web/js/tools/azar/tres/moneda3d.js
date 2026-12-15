@@ -2,6 +2,7 @@
 // y cae mostrando el resultado, que se decide antes (al azar y sin sesgo) para que la animacion acabe en esa cara.
 import { cargar, crearEscena, bucle, liberar, golpe, golpeFinal, entre, azar } from './motor.js';
 import { pintar, pintarCanto } from './moneda-caras.js';
+import { planGiro, caraArriba } from './sorteo.js';
 
 const GROSOR = 0.127; // 14 px a 220 px de diametro (6 %)
 const VUELO = 1.6, ASIENTO = 0.55;
@@ -119,6 +120,8 @@ export async function crearMoneda(caja, inicial = 'cara') {
     dibujar();
     if (a.t >= VUELO + ASIENTO) {
       alto = 0; tilt = 0; giro = a.hasta % (Math.PI * 2);
+      // Seguro: la moneda queda siempre en la cara sorteada.
+      if (caraArriba(giro) !== a.resultado) giro = a.resultado === 'cara' ? 0 : Math.PI;
       dibujar();
       anim = null;
       a.listo();
@@ -135,14 +138,10 @@ export async function crearMoneda(caja, inicial = 'cara') {
     // resultado: 'cara' o 'cruz' (decidido fuera, al azar).
     lanzar(resultado) {
       if (anim) return anim.promesa;
-      const ahora = ((giro % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-      const esCara = ahora < Math.PI / 2 || ahora > Math.PI * 1.5;
-      const vueltas = 5 + (azar() < 0.5 ? 0 : 1);
-      const desde = esCara ? 0 : Math.PI;
-      const hasta = desde + vueltas * 2 * Math.PI + ((resultado === 'cara') === esCara ? 0 : Math.PI);
+      const { desde, hasta } = planGiro(giro, resultado, 5 + (azar() < 0.5 ? 0 : 1));
       let listo;
       const promesa = new Promise((ok) => { listo = ok; });
-      anim = { t: 0, desde, hasta, altura: entre(0.95, 1.2), lejos: entre(1.1, 1.4), rumbo0: rumbo, deriva: entre(-0.45, 0.45), lado: azar() < 0.5 ? -1 : 1, listo, promesa };
+      anim = { t: 0, resultado, desde, hasta, altura: entre(0.95, 1.2), lejos: entre(1.1, 1.4), rumbo0: rumbo, deriva: entre(-0.45, 0.45), lado: azar() < 0.5 ? -1 : 1, listo, promesa };
       golpe(true);
       b.iniciar();
       return promesa;

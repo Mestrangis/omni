@@ -14,6 +14,7 @@ export const RAREZAS = {
 export const ORIGENES = { creada: ['Creada por ti', 'editar'], descubierta: ['Descubierta', 'buscar'], regalada: ['Regalo', 'regalo'], comunitaria: ['Comunitaria', 'grupo'] };
 
 const P = {
+  rayo: 'M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.6z',
   buscar: 'M10.5 3a7.5 7.5 0 0 1 6 12l4.7 4.7-2.1 2.1-4.7-4.7A7.5 7.5 0 1 1 10.5 3zm0 2.6a4.9 4.9 0 1 0 0 9.8 4.9 4.9 0 1 0 0-9.8z',
   regalo: 'M12 7C10.5 3.6 6.5 2.8 6.5 5.200 6.500 7 9.500 7 12 7s5.500 0 5.500-1.800C17.500 2.800 13.500 3.600 12 7zM2.500 7.500h8.300v4.500H2.500zm10.700 0h8.300v4.500h-8.300zM4 13.200h6.800V22H6a2 2 0 0 1-2-2zm9.200 0H20V20a2 2 0 0 1-2 2h-4.800z',
   borrar: 'M9 2h6v2h5v3H4V4h5zM5.500 8.500h13L17.300 22H6.700z',

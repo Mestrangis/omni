@@ -31,12 +31,9 @@ export const MONOGRAMA = 'M50 84 V18 H36 A16 16 0 0 0 36 50 H50 M50 18 H64 A16 1
 const LLENOS = new Set(['jugadores', 'copia', 'comparte']);
 export const icono = (n, t = 20) => (TRAZOS[n] ? dibujo(TRAZOS[n], t, LLENOS.has(n)) : comun(n, t));
 
-// Entero al azar en [0, n), sin sesgo.
-export function alAzar(n) {
-  const a = new Uint32Array(1), tope = Math.floor(2 ** 32 / n) * n;
-  do crypto.getRandomValues(a); while (a[0] >= tope);
-  return a[0] % n;
-}
+// Entero al azar en [0, n), sin sesgo (generador criptografico).
+import { alAzar } from './tres/sorteo.js';
+export { alAzar };
 export function barajar(l) {
   const r = [...l];
   for (let i = r.length - 1; i > 0; i--) { const j = alAzar(i + 1); [r[i], r[j]] = [r[j], r[i]]; }

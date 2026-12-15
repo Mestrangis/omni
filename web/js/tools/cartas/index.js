@@ -23,6 +23,7 @@ export function montar(raiz, [a = '', b]) {
   mostrarBarra(!!pantalla);
   if (pantalla) return diferido(raiz, pantalla[0], (m) => m[pantalla[1]](raiz));
   if (a === 'nueva') return diferido(raiz, editar, (m) => m.montar(raiz, null));
+  if (a === 'rapido') return diferido(raiz, () => import('./rapido.js'), (m) => m.montar(raiz));
   if (b === 'editar') return diferido(raiz, editar, (m) => m.montar(raiz, a));
   return diferido(raiz, () => import('./ver.js'), (m) => m.montar(raiz, a));
 }

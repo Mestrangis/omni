@@ -48,6 +48,7 @@ export async function revelar(texto) {
 
 const cambia = async (f, d) => { const r = await llamar(f, d); await refrescar().catch(console.warn); return r; };
 export const guardar = (d) => cambia('cartas_guardar', { d });
+export const guardarSinRefrescar = (d) => llamar('cartas_guardar', { d }); // para publicar muchas seguidas
 export const borrar = (c) => cambia('cartas_borrar', { c });
 export const regalar = (c, personas) => cambia('cartas_regalar', { c, personas });
 export const quienTiene = (c) => llamar('cartas_quien_tiene', { c });
