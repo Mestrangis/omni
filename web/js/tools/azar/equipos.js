@@ -1,11 +1,12 @@
 // Equipos: eliges quien juega y cuantos equipos, y se reparten al azar.
 import { html, pintar } from '../../core/html.js';
-import { icono as comun } from '../../core/iconos.js';
 import { aviso, vibrar } from '../../core/ui.js';
 import * as gentes from '../../core/gente.js';
-import { avatar } from '../../core/gente.js';
 import { volver } from '../../app.js';
-import { cabecera, jugadores, barajar, botonPublicar, publicar, PALETA, tinta, icono } from './piezas.js';
+import { cabecera, jugadores, barajar, botonPublicar, publicar, tinta, icono, cara, ajustar, ajustarSiempre } from './piezas.js';
+
+// Colores de los equipos: los de la mesa, en este orden.
+const COLORES = ['#F2543D', '#2E6BF0', '#F5B21B', '#19B7B0', '#E2378E', '#9BD12E', '#FF7A1A', '#4CC3F5'];
 
 export function montar(raiz) {
   const j = jugadores();
@@ -14,21 +15,27 @@ export function montar(raiz) {
   function dibujar() {
     const n = j.lista().length, max = Math.max(2, Math.min(8, n));
     cuantos = Math.min(cuantos, max);
-    pintar(raiz, html`<div class="pagina az">${cabecera('Equipos')}
-      ${!equipos ? html`<p class="suave">Marca quién juega. Por defecto, los que están hoy.</p>${j.pintar()}
-        <div class="panel fila"><span class="crece"><b>Equipos</b><small>${n < 2 ? 'Elige al menos a dos' : `${n} personas, ${reparto(n, cuantos)}`}</small></span>
-          <div class="az-paso"><button class="cuadrado" data-menos aria-label="Menos equipos" ${cuantos <= 2 ? 'disabled' : ''}>${comun('menos', 18)}</button><b>${cuantos}</b>
-          <button class="cuadrado" data-mas aria-label="Más equipos" ${cuantos >= max ? 'disabled' : ''}>${comun('mas', 18)}</button></div></div>
-        <button class="boton principal" data-repartir ${n < 2 ? 'disabled' : ''}>Repartir</button>`
-      : html`<div class="az-equipos">${equipos.map((e, i) => html`<section class="panel az-equipo"><h2 style="--c:${PALETA[i % PALETA.length]};--t:${tinta(PALETA[i % PALETA.length])}"><span>${i + 1}</span>Equipo ${i + 1}</h2>
-          ${e.map((p) => html`<div class="az-miembro">${p.persona ? avatar(p.persona, 30, true) : html`<span class="avatar vivo" aria-hidden="true" style="width:30px;height:30px;font-size:12px;background:${p.color};color:${tinta(p.color)}">${[...p.texto][0]?.toLocaleUpperCase('es')}</span>`}<span>${p.texto}</span></div>`)}</section>`)}</div>
-        <div class="az-acciones"><button class="boton principal" data-repartir>${comun('reiniciar', 18)}Volver a repartir</button>
-          <div class="az-dos"><button class="boton secundario" data-copiar>${icono('copiar', 18)}Copiar</button><button class="boton secundario" data-compartir>${comun('compartir', 18)}Compartir</button></div>
-          ${botonPublicar(publicado)}<button class="boton fantasma" data-cambiar>Cambiar quién juega</button></div>`}</div>`);
+    if (!equipos) {
+      pintar(raiz, html`<div class="pagina az">${cabecera('Equipos')}
+        ${j.pintar()}
+        <section class="az-sec"><h2 class="az-etq">¿Cuántos equipos?</h2>
+          <div class="az-cuantos">${Array.from({ length: max - 1 }, (_, i) => i + 2).map((k) => html`<button type="button" data-cuantos="${k}" aria-pressed="${String(k === cuantos)}"><b>${k}</b><small>equipos</small></button>`)}</div>
+          <p class="az-texto">${n < 2 ? 'Elige al menos a dos.' : `Quedarán ${reparto(n, cuantos)}. Si sobra uno, cae en un equipo al azar.`}</p></section>
+        <div class="az-pie"><button class="az-btn oro" data-repartir ${n < 2 ? 'disabled' : ''}>${icono('otra', 20)}<span>Repartir</span></button></div></div>`);
+      return ajustar(raiz);
+    }
+    let k = 0;
+    pintar(raiz, html`<div class="pagina az">${cabecera('Equipos', html`<button class="az-cuadro" data-cambiar aria-label="Cambiar jugadores">${icono('jugadores', 18)}</button>`)}
+      ${equipos.map((e, i) => html`<section class="az-tarjeta az-equipo" style="--c:${COLORES[i % COLORES.length]};--i:${tinta(COLORES[i % COLORES.length])}">
+        <header><b>Equipo ${i + 1}</b><span>${e.length === 1 ? '1 jugador' : `${e.length} jugadores`}</span></header>
+        <div>${e.map((p, x) => html`<div class="az-jugador" style="animation-delay:${(k++ * 0.12).toFixed(2)}s">${cara(p, 38, { p: 3 })}<b>${p.texto}</b><span>${String(x + 1).padStart(2, '0')}</span></div>`)}</div></section>`)}
+      <div class="az-pie"><button class="az-btn oro" data-repartir>${icono('otra', 20)}<span>Volver a repartir</span></button>
+        <div class="az-dos"><button class="az-btn linea" data-copiar>${icono('copia', 20)}<span>Copiar</span></button><button class="az-btn linea" data-compartir>${icono('comparte', 20)}<span>Compartir</span></button></div>
+        ${botonPublicar(publicado)}</div></div>`);
   }
   const reparto = (n, k) => {
     const a = Math.floor(n / k), r = n % k;
-    return r ? `equipos de ${a} y ${a + 1}` : `equipos de ${a}`;
+    return r ? `de ${a + 1} y ${a}` : `de ${a}`;
   };
   function repartir() {
     const l = barajar(j.lista());
@@ -60,8 +67,7 @@ export function montar(raiz) {
     const t = (q) => e.target.closest(q);
     if (t('[data-volver]')) return volver('#/azar');
     if (!equipos && j.pulsar(e)) return dibujar();
-    if (t('[data-menos]')) { cuantos = Math.max(2, cuantos - 1); return dibujar(); }
-    if (t('[data-mas]')) { cuantos += 1; return dibujar(); }
+    if (t('[data-cuantos]')) { cuantos = +t('[data-cuantos]').dataset.cuantos; return dibujar(); }
     if (t('[data-repartir]')) return repartir();
     if (t('[data-cambiar]')) { equipos = null; return dibujar(); }
     if (t('[data-copiar]')) return copiar();
@@ -72,6 +78,7 @@ export function montar(raiz) {
   raiz.addEventListener('click', pulsar);
   raiz.addEventListener('submit', anadir);
   dibujar();
+  const finAjuste = ajustarSiempre(raiz);
   const q = gentes.alCambiar(() => !equipos && dibujar());
-  return () => { raiz.removeEventListener('click', pulsar); raiz.removeEventListener('submit', anadir); q(); };
+  return () => { raiz.removeEventListener('click', pulsar); raiz.removeEventListener('submit', anadir); q(); finAjuste(); };
 }

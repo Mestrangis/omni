@@ -29,6 +29,13 @@ export function montar(raiz) {
         <button class="fila" data-a="nombre">${icono('persona', 20)}<span class="crece">Nombre<small>${yo?.nombre ?? ''}</small></span>${icono('adelante', 16)}</button>
         <button class="fila" data-a="codigo">${icono('llave', 20)}<span class="crece">Cambiar código</span>${icono('adelante', 16)}</button>
       </div></section>
+      <section class="bloque"><h2 class="etiqueta">Tu color</h2>
+        <p class="suave" style="margin:0">Es el tuyo en la ruleta, los sorteos y los equipos. Los que ya tiene alguien no se pueden elegir.</p>
+        <div class="colores-perfil" role="radiogroup" aria-label="Tu color">${gente.PALETA_PERSONAS.map((c) => {
+          const de = gente.gente().find((p) => p.activo && p.id !== yo?.id && p.color === c);
+          return html`<button type="button" role="radio" data-color="${c}" aria-checked="${String(yo?.color === c)}" ${de ? 'disabled' : ''}
+            aria-label="${de ? `${c}, lo tiene ${de.nombre}` : c}" style="background:${c}">${de && html`<span style="color:${gente.tintaSobre(c)}">${gente.iniciales(de.nombre)}</span>`}</button>`;
+        })}</div></section>
       <section class="bloque"><h2 class="etiqueta">Ajustes</h2><div class="panel">
         ${claro !== null && html`<button class="fila" data-a="icono">${icono('galeria', 20)}<span class="crece">Icono de la app<small>${claro ? 'Claro' : 'Oscuro'}</small></span>${icono('adelante', 16)}</button>`}
         <a class="fila" href="#/instalar">${icono('movil', 20)}<span class="crece">Instalar en otro móvil</span>${icono('adelante', 16)}</a>
@@ -76,7 +83,11 @@ export function montar(raiz) {
       if (await confirmar('Cerrar sesión', 'Para volver a entrar necesitarás tu nombre y tu código.', 'Cerrar sesión')) salir();
     },
   };
-  const alPulsar = (e) => acciones[e.target.closest('[data-a]')?.dataset.a]?.();
+  const alPulsar = (e) => {
+    const c = e.target.closest('[data-color]');
+    if (c && !c.disabled && c.dataset.color !== gente.yo()?.color) return guardar({ color: c.dataset.color }).catch((x) => aviso(mensaje(x)));
+    acciones[e.target.closest('[data-a]')?.dataset.a]?.();
+  };
   raiz.addEventListener('click', alPulsar);
   dibujar();
   Icono?.leer().then((r) => { claro = r.claro; dibujar(); }, () => {});

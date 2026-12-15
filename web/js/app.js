@@ -58,9 +58,10 @@ async function navegar() {
   limpiar?.();
   limpiar = null;
   cerrarCapas();
-  const oscura = !!herramienta?.oscura;
+  const oscura = !!herramienta?.oscura, tono = typeof herramienta?.oscura === 'string' ? herramienta.oscura : '#0A0A0B';
   document.documentElement.classList.toggle('oscuro', oscura);
-  document.querySelector('meta[name=theme-color]').content = oscura ? '#0A0A0B' : '#FFFFFF';
+  document.documentElement.style.setProperty('--fondo-oscuro', tono);
+  document.querySelector('meta[name=theme-color]').content = oscura ? tono : '#FFFFFF';
   Barra?.setStyle({ style: oscura ? 'DARK' : 'LIGHT' }).catch(() => {});
   barra(primera);
   $barra.hidden = !dentro || PUBLICAS.has(primera);

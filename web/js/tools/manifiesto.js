@@ -6,6 +6,7 @@
 //   actividad() -> [{ id, autor, texto, fecha, enlace }]   (opcional: lo que aporta al feed)
 //   montarAdmin(el) -> funcion de limpieza                (opcional: su parte del panel de admin)
 //   escucharCambios(f) -> funcion para dejar de escuchar   (opcional: refresca el inicio en directo)
+// "oscura": true (negro) o un color de fondo para herramientas de pantallas oscuras.
 import { trazo } from '../core/iconos.js';
 
 export const HERRAMIENTAS = [
@@ -31,8 +32,10 @@ export const HERRAMIENTAS = [
     nombre: 'Azar',
     // Dado: los puntos giran al reves que el contorno para que queden huecos con nonzero.
     icono: 'M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm2 3.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 1 0 0-3.2zm8 0a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 1 0 0-3.2zm-4 4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 1 0 0-3.2zm-4 4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 1 0 0-3.2zm8 0a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 1 0 0-3.2z',
-    color: '#2D6A5A',
+    color: '#0F2E27',
     ruta: 'azar',
+    // Pantallas oscuras con el tono del tapete (barra de estado y fondo).
+    oscura: '#0F2E27',
     cargar: () => import('./azar/index.js'),
   },
   {
