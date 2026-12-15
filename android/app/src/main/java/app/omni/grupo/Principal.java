@@ -10,6 +10,8 @@ public class Principal extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(IconoPlugin.class);
+        registerPlugin(SesionPlugin.class);
+        registerPlugin(WidgetsPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // El WebView no deja bajar de 8 px: las cartas pequenas escalan el texto por debajo de eso

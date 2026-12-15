@@ -25,10 +25,18 @@ export function volver(destino) {
   else location.replace(destino);
 }
 
-function barra(primera) {
+// Barra: Inicio y Perfil siempre; en medio, las herramientas que cada uno fija en Perfil (hasta 3).
+export const BARRA_DEFECTO = ['contadores', 'cartas', 'azar'];
+export const fijadas = () => {
+  const ids = gente.yo()?.barra ?? BARRA_DEFECTO;
+  return ids.map((id) => HERRAMIENTAS.find((h) => h.id === id)).filter(Boolean).slice(0, 3);
+};
+let rutaActual = '';
+function barra(primera = rutaActual) {
+  rutaActual = primera;
   const items = [
     { ruta: '', nombre: 'Inicio', dib: icono('inicio', 22) },
-    ...HERRAMIENTAS.slice(0, 3).map((h) => ({ ruta: h.ruta, nombre: h.nombre, dib: dibujo(h.icono, 22, true) })),
+    ...fijadas().map((h) => ({ ruta: h.ruta, nombre: h.nombre, dib: dibujo(h.icono, 22, true) })),
     { ruta: 'perfil', nombre: 'Perfil', dib: icono('persona', 22) },
   ];
   pintar($barra, html`${items.map((i) => html`<a href="#/${i.ruta}" ${i.ruta === primera ? html`aria-current="page"` : ''}>${i.dib}${i.nombre}</a>`)}`);
@@ -73,6 +81,7 @@ export const mostrarBarra = (si) => { $barra.hidden = !si; };
 
 // Sesion -------------------------------------------------------------------
 let pararGente = null;
+gente.alCambiar(() => barra());
 async function entrar() {
   if (!miId() || pararGente) return;
   pararGente = gente.directo();
@@ -117,6 +126,17 @@ navigator.storage?.persist?.().catch(() => {});
 // Nada de menu del sistema ni de arrastrar enlaces o imagenes, salvo en los campos de texto.
 for (const t of ['contextmenu', 'dragstart', 'selectstart']) {
   document.addEventListener(t, (e) => { if (!(e.target.closest ? e.target : e.target.parentElement)?.closest('input, textarea')) e.preventDefault(); });
+}
+
+// Enlaces desde el widget de Contadores (app.omni.grupo://abrir/contadores/<id>).
+const deEnlace = (url) => {
+  const m = /^app\.omni\.grupo:\/\/abrir\/(contadores\/[0-9a-f-]{36})$/.exec(url ?? '');
+  return m ? `#/${m[1]}` : null;
+};
+if (nativa) {
+  AppNativa.addListener('appUrlOpen', ({ url }) => { const h = deEnlace(url); if (h && miId()) location.hash = h; });
+  const h = deEnlace((await AppNativa.getLaunchUrl().catch(() => null))?.url);
+  if (h && miId()) history.replaceState(null, '', h);
 }
 
 addEventListener('hashchange', navegar);

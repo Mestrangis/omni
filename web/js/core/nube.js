@@ -3,8 +3,26 @@ import { SUPABASE_URL, SUPABASE_CLAVE } from '../config.js';
 import { enPrimerPlano, alCambiarPlano } from './vida.js';
 
 const GUARDA = 'omni-sesion';
+// En la app de Android la sesion vive tambien en el almacen cifrado nativo, compartido con el widget de
+// Contadores: asi los dos usan siempre el ultimo token y ninguno se queda con uno ya rotado.
+// localStorage se mantiene como copia para leer el id al instante (miId).
+const Sesion = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.registerPlugin('Sesion') : null;
+const almacen = Sesion && {
+  async getItem(k) {
+    try {
+      const { valor } = await Sesion.leer({ clave: k });
+      if (valor != null) { if (localStorage.getItem(k) !== valor) localStorage.setItem(k, valor); return valor; }
+    } catch { /* sin almacen nativo: se usa la copia */ }
+    const l = localStorage.getItem(k);
+    if (l != null) Sesion.poner({ clave: k, valor: l }).catch(() => {});
+    return l;
+  },
+  async setItem(k, v) { localStorage.setItem(k, v); await Sesion.poner({ clave: k, valor: v }).catch(() => {}); },
+  async removeItem(k) { localStorage.removeItem(k); await Sesion.poner({ clave: k, valor: null }).catch(() => {}); },
+};
+if (Sesion && SUPABASE_URL) Sesion.configurar({ url: SUPABASE_URL, anon: SUPABASE_CLAVE }).catch(() => {});
 export const sb = window.supabase.createClient(SUPABASE_URL || 'http://localhost', SUPABASE_CLAVE || 'sin-configurar', {
-  auth: { storageKey: GUARDA, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  auth: { storageKey: GUARDA, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, ...(almacen ? { storage: almacen } : {}) },
 });
 
 // Sincrono, para pintar al instante aunque no haya red.

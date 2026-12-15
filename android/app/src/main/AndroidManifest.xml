@@ -33,6 +33,26 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Widgets de Contadores (ver Widgets.java). -->
+        <activity android:name=".ConfigurarWidget" android:exported="true" android:label="Elige un contador"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <receiver android:name=".WidgetPequeno" android:exported="false" android:label="@string/widget_pequeno">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_pequeno" />
+        </receiver>
+        <receiver android:name=".WidgetMediano" android:exported="false" android:label="@string/widget_mediano">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_mediano" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -45,4 +65,5 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

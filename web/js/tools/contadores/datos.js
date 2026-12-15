@@ -10,6 +10,18 @@ const oyentes = new Set();
 const emitir = () => oyentes.forEach((f) => f());
 export const alCambiar = (f) => { oyentes.add(f); return () => oyentes.delete(f); };
 
+// Los widgets de Android se actualizan con lo que ya sabe la app (sin pedir nada a la red).
+const Widgets = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.registerPlugin('Widgets') : null;
+let avisoWidgets = 0;
+function avisarWidgets() {
+  if (!Widgets || !lista) return;
+  clearTimeout(avisoWidgets);
+  avisoWidgets = setTimeout(() => {
+    const campos = ['id', 'titulo', 'tipo', 'valor', 'desde', 'hasta', 'imagen_url', 'color_fondo', 'color_numero', 'tipografia', 'creador', 'visibilidad', 'grupo_permiso'];
+    Widgets.contadores({ lista: lista.map((c) => Object.fromEntries(campos.map((k) => [k, c[k] ?? null]))) }).catch(() => {});
+  }, 400);
+}
+
 export const todos = () => lista;
 export const uno = (id) => lista?.find((c) => c.id === id) ?? null;
 export const miembrosDe = (id) => miembros.filter((m) => m.contador_id === id);
@@ -46,6 +58,7 @@ export function refrescar() {
       lista = l; miembros = m;
       cache.guardar('contadores', { lista, miembros });
       emitir();
+      avisarWidgets();
     } finally { cargando = null; }
   })();
   return cargando;
@@ -78,6 +91,7 @@ export function apuntar(c, tipo, extra = {}) {
         if (tipo === 'reinicio') { k.desde = e.creado_en; k.record_segundos = Math.max(k.record_segundos ?? 0, e.racha_segundos); }
         k.ultima_en = e.creado_en;
       }
+      avisarWidgets();
       return e;
     } catch (e) { aviso(mensaje(e)); throw e; }
     finally { pendientes.delete(id); emitir(); }
@@ -93,6 +107,7 @@ export function deshacer(c, { id, delta }) {
       const quitadas = await pedir(sb.from('contador_entradas').delete().eq('id', id).select('id'));
       const k = uno(c.id);
       if (quitadas.length && k) k.valor -= delta;
+      avisarWidgets();
     } catch (e) { aviso(mensaje(e)); throw e; }
     finally { pendientes.delete(marca); emitir(); }
   });

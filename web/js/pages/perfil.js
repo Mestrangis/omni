@@ -5,7 +5,9 @@ import { pedirDatos, confirmar, aviso, elegir, Icono } from '../core/ui.js';
 import { subir, fotoEditada } from '../core/imagenes.js';
 import { VERSION } from '../config.js';
 import * as gente from '../core/gente.js';
-import { salir } from '../app.js';
+import { salir, fijadas } from '../app.js';
+import { HERRAMIENTAS } from '../tools/manifiesto.js';
+import { dibujo } from '../core/iconos.js';
 
 const guardar = async (cambios) => {
   try { await pedir(sb.from('usuarios').update(cambios).eq('id', miId())); }
@@ -35,6 +37,12 @@ export function montar(raiz) {
           const de = gente.gente().find((p) => p.activo && p.id !== yo?.id && p.color === c);
           return html`<button type="button" role="radio" data-color="${c}" aria-checked="${String(yo?.color === c)}" ${de ? 'disabled' : ''}
             aria-label="${de ? `${c}, lo tiene ${de.nombre}` : c}" style="background:${c}">${de && html`<span style="color:${gente.tintaSobre(c)}">${gente.iniciales(de.nombre)}</span>`}</button>`;
+        })}</div></section>
+      <section class="bloque"><h2 class="etiqueta">Fijadas en la barra</h2>
+        <p class="suave" style="margin:0 0 10px">Hasta 3 herramientas entre Inicio y Perfil. Todas siguen en el inicio.</p>
+        <div class="panel">${HERRAMIENTAS.map((h) => {
+          const si = fijadas().some((f) => f.id === h.id);
+          return html`<button class="fila" data-fijar="${h.id}" role="switch" aria-checked="${String(si)}">${dibujo(h.icono, 20, true)}<span class="crece">${h.nombre}</span><span class="interruptor" aria-checked="${String(si)}" aria-hidden="true"></span></button>`;
         })}</div></section>
       <section class="bloque"><h2 class="etiqueta">Ajustes</h2><div class="panel">
         ${claro !== null && html`<button class="fila" data-a="icono">${icono('galeria', 20)}<span class="crece">Icono de la app<small>${claro ? 'Claro' : 'Oscuro'}</small></span>${icono('adelante', 16)}</button>`}
@@ -84,6 +92,13 @@ export function montar(raiz) {
     },
   };
   const alPulsar = (e) => {
+    const fj = e.target.closest('[data-fijar]');
+    if (fj) {
+      const ids = fijadas().map((h) => h.id), id = fj.dataset.fijar;
+      if (!ids.includes(id) && ids.length >= 3) return aviso('Ya hay 3 fijadas: quita una antes.');
+      const nuevas = ids.includes(id) ? ids.filter((x) => x !== id) : HERRAMIENTAS.map((h) => h.id).filter((x) => x === id || ids.includes(x));
+      return guardar({ barra: nuevas }).catch((x) => aviso(mensaje(x)));
+    }
     const c = e.target.closest('[data-color]');
     if (c && !c.disabled && c.dataset.color !== gente.yo()?.color) return guardar({ color: c.dataset.color }).catch((x) => aviso(mensaje(x)));
     acciones[e.target.closest('[data-a]')?.dataset.a]?.();
