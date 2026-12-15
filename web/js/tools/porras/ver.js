@@ -1,74 +1,144 @@
 // Una porra: apostar, ver las apuestas cuando cierra, poner el resultado y ver quien gano.
-import { html, pintar } from '../../core/html.js';
-import { icono as comun } from '../../core/iconos.js';
-import { aviso, confirmar, elegir, vibrar, fecha } from '../../core/ui.js';
+import { html, pintar, crudo } from '../../core/html.js';
+import { aviso, confirmar, elegir, vibrar } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import * as gentes from '../../core/gente.js';
-import { avatar, nombreDe, miniatura } from '../../core/gente.js';
+import { nombreDe, miniatura, colorDe } from '../../core/gente.js';
 import { volver } from '../../app.js';
 import { cada } from '../../core/vida.js';
 import * as datos from './datos.js';
-import { cabecera, icono, sello, plazo, enumerar } from './piezas.js';
+import { cabecera, icono, sello, cara, sobres, regla, ASPA, CIRCULO, cuentaAtras, cuentaLarga, cierreTexto, fechaSello, TIPOS, GANA, ESTADOS, enumerar, ajustar, ajustarSiempre } from './piezas.js';
 
-// Campo para escribir una respuesta segun el tipo.
-function entrada(p, nombre, actual) {
-  if (p.tipo === 'numero') return html`<input class="po-num" name="${nombre}" inputmode="decimal" autocomplete="off" placeholder="Escribe un número" value="${actual?.numero != null ? String(actual.numero).replace('.', ',') : ''}">`;
-  if (p.tipo === 'fecha') return html`<input class="po-num" name="${nombre}" type="date" value="${actual?.fecha ?? ''}">`;
-  return html`<div class="po-elige" role="radiogroup">${p.opciones.map((o, i) => html`<label><input type="radio" name="${nombre}" value="${i}" ${actual?.opcion === i ? 'checked' : ''}><span>${o}</span></label>`)}</div>`;
+const LETRAS = 'ABCDEFGHIJKL';
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const numTexto = (n) => (n == null ? '' : String(n).replace('.', ','));
+function leerNumero(v) {
+  const n = Number(String(v ?? '').trim().replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+  return String(v ?? '').trim() !== '' && Number.isFinite(n) && Math.abs(n) < 1e12 ? n : null;
 }
-function leerValor(p, form, nombre) {
-  const v = new FormData(form).get(nombre);
-  if (v == null || String(v).trim() === '') return null;
-  if (p.tipo === 'numero') {
-    const n = Number(String(v).trim().replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
-    return Number.isFinite(n) && Math.abs(n) < 1e12 ? n : null;
-  }
-  if (p.tipo === 'fecha') return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
-  return Number(v);
-}
-const distancia = (p, a) => p.tipo === 'opcion' ? (a.dist === 0 ? 'Acertó' : 'Falló')
-  : a.dist === 0 ? 'Exacto' : p.tipo === 'fecha' ? `a ${a.dist === 1 ? '1 día' : `${a.dist.toLocaleString('es-ES')} días`}` : `a ${a.dist.toLocaleString('es-ES', { maximumFractionDigits: 4 })}`;
 
 export function montar(raiz, id) {
-  let vivo = true, ocupado = false, recien = false, editando = false;
+  let vivo = true, ocupado = false, recien = false, editando = false, resolviendo = false;
+  const cal = {}; // calendario de cada campo de fecha: { mes, v }
+
+  // Campo para una respuesta segun el tipo.
+  function entrada(p, nombre, actual, resolver) {
+    if (p.tipo === 'numero') {
+      const campo = html`<input class="pr-casilla" name="${nombre}" inputmode="decimal" autocomplete="off" aria-label="${resolver ? 'Resultado' : 'Tu número'}" placeholder="${resolver ? 'Resultado' : 'Tu número'}" value="${numTexto(actual?.numero)}">`;
+      return resolver ? html`<div class="pr-campo-res">${campo}</div>`
+        : html`<div class="pr-numero"><button type="button" class="pr-cuadro" data-paso="-1" data-para="${nombre}" aria-label="Menos">${icono('menos')}</button>${campo}<button type="button" class="pr-cuadro" data-paso="1" data-para="${nombre}" aria-label="Más">${icono('mas')}</button></div>`;
+    }
+    if (p.tipo === 'fecha') {
+      const c = (cal[nombre] ??= { v: actual?.fecha ?? '', mes: actual?.fecha ? new Date(`${actual.fecha}T12:00`) : new Date() });
+      const y = c.mes.getFullYear(), m = c.mes.getMonth(), hoy = iso(new Date());
+      const hueco = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
+      const dias = Array.from({ length: n }, (_, i) => iso(new Date(y, m, i + 1)));
+      return html`<div class="pr-cal"><input type="hidden" name="${nombre}" value="${c.v}">
+        <div class="pr-cal-cab"><button type="button" class="pr-cuadro" data-mes="-1" data-cal="${nombre}" aria-label="Mes anterior">${icono('atras')}</button>
+          <b>${c.mes.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }).replace(/^./, (x) => x.toUpperCase())}</b>
+          <button type="button" class="pr-cuadro" data-mes="1" data-cal="${nombre}" aria-label="Mes siguiente">${icono('sigue')}</button></div>
+        <div class="pr-dias">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => html`<span>${d}</span>`)}${crudo('<span></span>'.repeat(hueco))}
+          ${dias.map((d, i) => html`<button type="button" class="${d < hoy ? 'antes' : d === hoy ? 'hoy' : ''}" data-dia="${d}" data-cal="${nombre}" aria-pressed="${String(c.v === d)}">${i + 1}${c.v === d ? CIRCULO : ''}</button>`)}</div>
+        <div class="pr-dicho"><span>${resolver ? 'Fue el' : 'Has dicho'}</span><b>${c.v ? new Date(`${c.v}T12:00`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (x) => x.toUpperCase()) : '—'}</b></div></div>`;
+    }
+    return html`<div class="pr-marcas" role="radiogroup">${p.opciones.map((o, i) => html`<label class="pr-marca"><input type="radio" name="${nombre}" value="${i}" ${actual?.opcion === i ? 'checked' : ''}><i>${LETRAS[i]}</i><b>${o}</b><span class="pr-caja">${ASPA}</span></label>`)}</div>`;
+  }
+  function leerValor(p, form, nombre) {
+    const v = new FormData(form).get(nombre);
+    if (v == null || String(v).trim() === '') return null;
+    if (p.tipo === 'numero') return leerNumero(v);
+    if (p.tipo === 'fecha') return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+    return Number(v);
+  }
+  const orden = (p) => (a, b) => p.tipo === 'numero' ? a.numero - b.numero : p.tipo === 'fecha' ? a.fecha.localeCompare(b.fecha) : a.opcion - b.opcion;
+  const valorCorto = (p, a) => p.tipo === 'fecha' ? new Date(`${a.fecha}T12:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '') : datos.texto(p, a);
+
+  // Las apuestas a la vista: regla con chinchetas (numero, fecha) o reparto por opcion.
+  function descubiertas(p, ap, real) {
+    if (!ap.length) return html`<p class="pr-vacio">Nadie apostó.</p>`;
+    if (p.tipo === 'opcion') {
+      return html`<div class="pr-reparto">${p.opciones.map((o, i) => {
+        const de = ap.filter((a) => a.opcion === i);
+        return html`<div class="${real?.opcion === i ? 'real' : ''}"><span><i class="pr-num" style="font-style:normal">${LETRAS[i]}</i>${o}<small>${de.length}</small></span>
+          ${de.length > 0 && html`<div class="pr-caras">${de.map((a) => cara(a.usuario_id, 28))}</div>`}</div>`;
+      })}</div>`;
+    }
+    return regla(p, ap, real);
+  }
 
   function dibujar() {
     if (!vivo) return;
     const p = datos.una(id);
-    if (!p) return pintar(raiz, html`<div class="pagina po">${cabecera('Porra')}<p class="vacio">${datos.todas() ? 'Esta porra no existe o no es para ti.' : 'Cargando…'}</p></div>`);
-    const e = datos.estado(p), mia = datos.miApuesta(p.id), manda = datos.gestiona(p), ap = datos.apuestasDe(p.id);
+    if (!p) return pintar(raiz, html`<div class="pagina po">${cabecera('Porra')}<div class="pr-papel"><p class="pr-vacio">${datos.todas() ? 'Esta porra no existe o no es para ti.' : 'Cargando…'}</p></div></div>`);
+    const e = datos.estado(p), mia = datos.miApuesta(p.id), manda = datos.gestiona(p), ap = [...datos.apuestasDe(p.id)].sort(orden(p));
     const quien = p.visibilidad === 'personas' ? [p.creador, ...datos.miembrosDe(p.id)].filter(Boolean) : null;
-    pintar(raiz, html`<div class="pagina po">${cabecera('Porra', manda && (e === 'abierta' || e === 'cerrada') && html`<button class="cuadrado" data-menu aria-label="Opciones">${comun('opciones', 20)}</button>`)}
-      ${p.imagen_url && html`<img class="po-imagen" src="${miniatura(p.imagen_url, 1000)}" alt="">`}
-      <div class="po-cabeza"><div class="po-arriba">${sello(e)}${quien && html`<span class="po-priv">${comun('persona', 13)}Entre ${quien.length}</span>`}</div>
-        <h2 class="po-titulo">${p.pregunta}</h2>${p.descripcion && html`<p class="po-desc">${p.descripcion}</p>`}
-        <div class="po-pie">${avatar(p.creador, 22)}<span>De ${nombreDe(p.creador)} · ${e === 'abierta' ? plazo(p.cierre) : e === 'cancelada' ? `cancelada ${fecha(p.resuelta_en).toLowerCase()}` : e === 'resuelta' ? `resuelta ${fecha(p.resuelta_en).toLowerCase()}` : plazo(p.cierre)}</span></div>
-        ${quien && html`<p class="suave">${enumerar(quien.map(nombreDe))}</p>`}</div>
-      ${e === 'resuelta' ? resuelta(p) : ''}
-      ${e === 'abierta' ? html`<section class="panel po-apuesta">
-          ${mia && !editando ? html`<div class="po-tuya"><span class="etiqueta">Tu apuesta</span><b>${datos.texto(p, mia)}</b><small class="suave">Puedes cambiarla hasta el cierre.</small>
-              <button class="boton secundario" data-editar>${comun('editar', 16)}Cambiar mi apuesta</button></div>`
-            : html`<form data-apostar><span class="etiqueta">${mia ? 'Cambiar tu apuesta' : 'Tu apuesta'}</span>${entrada(p, 'v', mia)}
-              <button class="boton principal">${mia ? 'Guardar el cambio' : 'Apostar'}</button>${mia && html`<button type="button" class="boton fantasma" data-noeditar>Dejarla como estaba</button>`}</form>`}
-        </section>
-        <div class="po-cuenta">${icono('candado', 16)}<span>${p.apuestas === 0 ? 'Nadie ha apostado todavía' : p.apuestas === 1 ? 'Ha apostado 1 persona' : `Han apostado ${p.apuestas} personas`}. Las apuestas se verán al cerrar.</span></div>` : ''}
-      ${e === 'cerrada' ? html`<div class="po-cuenta">${icono('candado', 16)}<span>Ya no se puede apostar. ${manda ? 'Cuando se sepa, pon el resultado.' : `Falta que ${nombreDe(p.creador)} ponga el resultado.`}</span></div>
-        ${manda && html`<section class="panel po-apuesta"><form data-resolver><span class="etiqueta">Resultado real</span>${entrada(p, 'r', null)}<button class="boton principal">Poner el resultado</button></form></section>`}` : ''}
-      ${(e === 'cerrada' || e === 'cancelada') && html`<section class="po-sec"><h2 class="etiqueta">${ap.length === 1 ? '1 apuesta' : `${ap.length} apuestas`}</h2>
-        <div class="panel">${[...ap].sort(orden(p)).map((a) => html`<div class="fila">${avatar(a.usuario_id, 34)}<span class="crece"><b>${nombreDe(a.usuario_id)}</b></span><span class="po-valor">${datos.texto(p, a)}</span></div>`)}
-          ${!ap.length && html`<p class="vacio">Nadie apostó.</p>`}</div></section>`}
-      ${e === 'cancelada' && html`<p class="suave" style="text-align:center">La porra se canceló y no cuenta para la clasificación.</p>`}</div>`);
+    const c = cuentaAtras(p.cierre);
+    const marca = e === 'cerrada' ? sello('cerrada', { grande: true, fecha: fechaSello(p.cierre, true) })
+      : e === 'resuelta' ? sello('resuelta', { grande: true, golpe: recien, fecha: fechaSello(p.resuelta_en, false) })
+        : e === 'cancelada' ? sello('cancelada', { grande: true, fecha: fechaSello(p.resuelta_en ?? p.cierre, false) }) : '';
+    pintar(raiz, html`<div class="pagina po">${cabecera(ESTADOS[e], manda && (e === 'abierta' || e === 'cerrada') && html`<button class="pr-cuadro" data-menu aria-label="Opciones">${icono('puntos')}</button>`)}
+      <div class="pr-papel">
+        <div class="pr-arriba"><span class="pr-num">Porra · ${TIPOS[p.tipo]}${quien ? ` · Entre ${quien.length}` : ''}</span>${marca}</div>
+        <h1 class="pr-pregunta">${p.pregunta}</h1>
+        ${p.descripcion && html`<p class="pr-desc">${p.descripcion}</p>`}
+        ${p.imagen_url && html`<img class="pr-imagen" src="${miniatura(p.imagen_url, 1000)}" alt="">`}
+        <div class="pr-datos">
+          <div class="pr-dato"><span class="pr-etq chica">Creada por</span><b>${cara(p.creador, 22)}<span>${nombreDe(p.creador)}</span></b></div>
+          <div class="pr-dato"><span class="pr-etq chica">${e === 'abierta' ? 'Cierra en' : 'Cerró'}</span><b><span class="${e === 'abierta' && c.urgente ? 'pr-urgente' : ''}">${e === 'abierta' ? cuentaLarga(p.cierre) : fechaSello(p.cierre, true).toLowerCase()}</span></b></div>
+          <div class="pr-dato"><span class="pr-etq chica">Tipo</span><b><span>${TIPOS[p.tipo]}</span></b></div>
+          <div class="pr-dato"><span class="pr-etq chica">Gana</span><b><span>${GANA[p.tipo]}</span></b></div></div>
+        ${quien && html`<p class="pr-quien">Entre ${enumerar(quien.map(nombreDe))}.</p>`}
+        <div class="pr-corte" aria-hidden="true"></div>
+        ${e === 'abierta' ? abierta(p, mia) : e === 'resuelta' ? resuelta(p, ap) : html`
+          <div class="pr-tit"><h2 class="pr-etq">Las apuestas, al descubierto · ${ap.length}</h2></div>
+          ${descubiertas(p, ap, null)}
+          ${ap.length > 0 && html`<ul class="pr-filas">${ap.map((a) => html`<li class="${a.usuario_id === miId() ? 'yo' : ''}">${cara(a.usuario_id, 30)}<span class="quien">${nombreDe(a.usuario_id)}</span><span class="valor">${valorCorto(p, a)}</span></li>`)}</ul>`}
+          ${e === 'cancelada' && html`<p class="pr-nota">La porra se canceló y no cuenta para la clasificación.</p>`}
+          ${e === 'cerrada' && !manda && html`<p class="pr-nota">Falta que ${nombreDe(p.creador)} ponga el resultado.</p>`}`}
+      </div>
+      ${manda && (e === 'cerrada' || (e === 'abierta' && resolviendo)) && html`<form class="pr-papel resolver" data-resolver>
+        <div class="pr-tit"><h2 class="pr-etq">${p.creador === miId() ? `Solo para ${nombreDe(miId())}, que la creó` : `Solo para ${nombreDe(miId())}, como admin`}</h2></div>
+        <b style="font:700 20px/1.15 var(--pr-head)">¿Qué ha pasado al final?</b>
+        ${entrada(p, 'r', null, true)}
+        <button class="pr-btn rojo">Resolver y sellar</button>
+        ${e === 'abierta' && html`<button type="button" class="pr-btn nada" data-nores>Todavía no</button>`}</form>`}
+      ${e === 'resuelta' && html`<div class="pr-botones"><a class="pr-btn linea" href="#/porras/clasificacion">Ver clasificación</a></div>`}</div>`);
+    ajustar(raiz);
+    if (recien) setTimeout(() => { recien = false; }, 2500);
   }
-  const orden = (p) => (a, b) => p.tipo === 'numero' ? a.numero - b.numero : p.tipo === 'fecha' ? a.fecha.localeCompare(b.fecha) : a.opcion - b.opcion;
 
-  function resuelta(p) {
-    const r = datos.ranking(p), gan = p.ganadores;
-    return html`<section class="po-resultado${recien ? ' recien' : ''}">
-      <div class="po-real"><span class="etiqueta">Resultado</span><b>${datos.texto(p, datos.resultado(p))}</b></div>
-      <div class="po-ganan">${gan.length ? html`<div class="po-copas">${gan.slice(0, 6).map((u) => avatar(u, gan.length > 3 ? 52 : 72, true))}</div>
-          <span>${icono('copa', 18)}${gan.length === 1 ? 'Gana' : 'Ganan'} ${enumerar(gan.map(nombreDe))}</span>` : html`<span>${r.length ? 'Nadie acertó' : 'Nadie apostó'}</span>`}</div>
-      ${r.length > 0 && html`<div class="panel po-ranking">${r.map((a) => html`<div class="fila${a.gana ? ' gana' : ''}${a.usuario_id === miId() ? ' yo' : ''}"><span class="po-puesto">${p.tipo === 'opcion' ? (a.gana ? icono('copa', 16) : '') : a.puesto}</span>${avatar(a.usuario_id, 34)}
-          <span class="crece"><b>${nombreDe(a.usuario_id)}</b><small>${datos.texto(p, a)}</small></span><span class="po-dist">${distancia(p, a)}</span></div>`)}</div>`}</section>`;
+  function abierta(p, mia) {
+    const hasta = html`<p class="pr-nota" style="text-align:center">Puedes cambiarla hasta el ${cierreTexto(p.cierre)}.</p>`;
+    return html`<div class="pr-tit"><h2 class="pr-etq">Apuestas · ${p.apuestas}</h2><span class="pr-nota">Se abren al cerrar</span></div>
+      ${p.apuestas ? sobres(p.apuestas) : html`<p class="pr-nota">Nadie ha apostado todavía.</p>`}
+      <div class="pr-corte" aria-hidden="true"></div>
+      ${mia && !editando ? html`<div class="pr-tit"><h2 class="pr-etq">Tu apuesta</h2><span class="pr-nota" style="font-weight:700;color:var(--pr-ink)">Guardada</span></div>
+          <div class="pr-tuya"><span class="pr-etq">Has dicho</span><b data-ajusta="16">${datos.texto(p, mia)}</b></div>
+          <button type="button" class="pr-btn" data-editar>Cambiar apuesta</button>${hasta}`
+        : html`<form data-apostar style="display:flex;flex-direction:column;gap:12px">
+          <div class="pr-tit"><h2 class="pr-etq">${p.tipo === 'opcion' ? 'Marca una' : 'Tu apuesta'}</h2>${mia ? html`<span class="pr-nota" style="font-weight:700">Cambiándola</span>` : html`<span class="pr-nota" style="font-weight:700;color:var(--pr-red)">Sin apostar</span>`}</div>
+          ${entrada(p, 'v', mia, false)}
+          <button class="pr-btn">${mia ? 'Guardar cambio' : 'Apostar'}</button>
+          ${mia && html`<button type="button" class="pr-btn nada" data-noeditar>Dejarla como estaba</button>`}${hasta}</form>`}`;
+  }
+
+  function resuelta(p, ap) {
+    const r = datos.ranking(p), gan = p.ganadores, real = datos.resultado(p);
+    const g1 = gan.length ? r.find((a) => a.gana) : null;
+    const dist = (a) => p.tipo === 'opcion' ? (a.dist === 0 ? 'Acertó' : '—') : a.dist === 0 ? 'Exacto'
+      : p.tipo === 'fecha' ? `±${a.dist} d` : `±${a.dist.toLocaleString('es-ES', { maximumFractionDigits: 2 })}`;
+    const sub = !g1 ? '' : gan.length > 1 ? (p.tipo === 'opcion' ? 'Acertaron.' : g1.dist === 0 ? 'Clavaron el resultado.' : 'Empate: se quedaron igual de cerca.')
+      : p.tipo === 'opcion' ? 'Acertó.' : `Dijo ${datos.texto(p, g1)}. ${g1.dist === 0 ? 'Exacto.' : `Se quedó a ${p.tipo === 'fecha' ? (g1.dist === 1 ? '1 día' : `${g1.dist} días`) : g1.dist.toLocaleString('es-ES', { maximumFractionDigits: 2 })}.`}`;
+    return html`<div class="pr-real"><span class="pr-etq">Resultado</span><b data-ajusta="16">${datos.texto(p, real)}</b></div>
+      ${gan.length ? html`<div class="pr-gana">${gan.length === 1 ? cara(gan[0], 80) : html`<span class="pr-caras">${gan.slice(0, 3).map((u) => cara(u, 56))}</span>`}
+          <div><span class="pr-etq">${gan.length === 1 ? 'Gana' : 'Ganan'}</span>
+            <span class="nombre${recien ? ' anima' : ''}" style="--c:${colorDe(gan[0])}${gan.length > 1 ? ';font-size:30px;line-height:1.05' : ''}" ${gan.length === 1 ? 'data-ajusta="24"' : ''}><span>${gan.length === 1 ? nombreDe(gan[0]) : enumerar(gan.map(nombreDe))}</span></span>
+            <small>${sub}</small></div></div>`
+        : html`<div class="pr-gana"><div><span class="pr-nadie">${ap.length ? 'Nadie acertó' : 'Nadie apostó'}</span></div></div>`}
+      ${ap.length > 0 && html`${descubiertas(p, ap, real)}
+        <div class="pr-tit"><h2 class="pr-etq">${p.tipo === 'opcion' ? 'Quién acertó' : 'Quién estuvo más cerca'}</h2></div>
+        <ol class="pr-filas${recien ? ' anima' : ''}">${r.map((a, i) => html`<li class="${a.gana ? 'gana' : ''}${a.usuario_id === miId() ? ' yo' : ''}" style="--c:${colorDe(a.usuario_id)};animation-delay:${(0.9 + i * 0.08).toFixed(2)}s">
+          <span class="pos">${p.tipo === 'opcion' ? (a.gana ? icono('hecho', 14) : '') : a.puesto}</span>${cara(a.usuario_id, 30)}<span class="quien">${nombreDe(a.usuario_id)}</span><span class="valor">${valorCorto(p, a)}</span><span class="dist">${dist(a)}</span></li>`)}</ol>`}`;
   }
 
   async function enviarApuesta(form, resolver) {
@@ -76,13 +146,13 @@ export function montar(raiz, id) {
     if (v == null) return aviso(p.tipo === 'opcion' ? 'Elige una opción.' : p.tipo === 'fecha' ? 'Elige una fecha.' : 'Escribe un número.');
     if (resolver) {
       const ap = datos.apuestasDe(p.id).length;
-      if (!(await confirmar('¿Poner este resultado?', `${datos.texto(p, { numero: v, fecha: v, opcion: v })}. ${ap ? 'Se calcula quién gana y sale en la actividad del grupo.' : 'Nadie ha apostado.'} No se puede cambiar después.`, 'Poner el resultado', { peligro: false }))) return;
+      if (!(await confirmar('¿Poner este resultado?', `${datos.texto(p, { numero: v, fecha: v, opcion: v })}. ${ap ? 'Se calcula quién gana y sale en la actividad del grupo.' : 'Nadie ha apostado.'} No se puede cambiar después.`, 'Resolver y sellar', { peligro: false }))) return;
     }
     const b = form.querySelector('button:not([type=button])');
     ocupado = true; b.disabled = true;
     try {
-      if (resolver) { await datos.resolver(p, v); recien = true; vibrar(60); }
-      else { await datos.apostar(p, v); editando = false; vibrar(20); aviso('Apuesta guardada'); }
+      if (resolver) { await datos.resolver(p, v); recien = true; resolviendo = false; vibrar(60); scrollTo({ top: 0, behavior: 'smooth' }); }
+      else { await datos.apostar(p, v); editando = false; delete cal.v; vibrar(20); aviso('Apuesta guardada'); }
       dibujar();
     } catch (x) { aviso(mensaje(x)); b.disabled = false; } finally { ocupado = false; }
   }
@@ -90,20 +160,15 @@ export function montar(raiz, id) {
     const p = datos.una(id), e = datos.estado(p);
     const r = await elegir({ titulo: p.pregunta, opciones: [
       e === 'abierta' && { id: 'resolver', nombre: 'Poner ya el resultado', icono: icono('copa', 18) },
-      { id: 'cancelar', nombre: 'Cancelar la porra', clase: 'peligro', icono: comun('cerrar', 16) }].filter(Boolean) });
+      { id: 'cancelar', nombre: 'Cancelar la porra', clase: 'peligro', icono: icono('cerrar', 16) }].filter(Boolean) });
     if (r === 'resolver') {
-      if (!(await confirmar('¿Cerrar ya la porra?', 'Si ya se sabe el resultado, puedes ponerlo antes de la fecha límite. Se deja de poder apostar.', 'Cerrar y poner resultado', { peligro: false }))) return;
-      return hojaResultado(p);
+      if (!(await confirmar('¿Cerrar ya la porra?', 'Si ya se sabe el resultado, puedes ponerlo antes de la fecha límite. Se deja de poder apostar.', 'Poner el resultado', { peligro: false }))) return;
+      resolviendo = true; dibujar();
+      return raiz.querySelector('[data-resolver]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
     if (r === 'cancelar' && await confirmar('¿Cancelar la porra?', 'Nadie gana y no cuenta para la clasificación. No se puede deshacer.', 'Cancelar la porra')) {
       try { await datos.cancelar(p); aviso('Porra cancelada'); dibujar(); } catch (x) { aviso(mensaje(x)); }
     }
-  }
-  // Cambia el recuadro de la apuesta por el del resultado.
-  function hojaResultado(p) {
-    const sec = raiz.querySelector('.po-apuesta');
-    sec.innerHTML = String(html`<form data-resolver><span class="etiqueta">Resultado real</span>${entrada(p, 'r', null)}<button class="boton principal">Poner el resultado</button><button type="button" class="boton fantasma" data-nores>Volver</button></form>`);
-    sec.querySelector('input')?.focus();
   }
 
   const pulsar = async (e) => {
@@ -111,9 +176,20 @@ export function montar(raiz, id) {
     if (t('[data-volver]')) return volver('#/porras');
     if (ocupado) return;
     if (t('[data-menu]')) return menu();
-    if (t('[data-editar]')) { editando = true; dibujar(); return raiz.querySelector('[data-apostar] input')?.focus(); }
-    if (t('[data-noeditar]')) { editando = false; return dibujar(); }
-    if (t('[data-nores]')) return dibujar();
+    if (t('[data-editar]')) { editando = true; return dibujar(); }
+    if (t('[data-noeditar]')) { editando = false; delete cal.v; return dibujar(); }
+    if (t('[data-nores]')) { resolviendo = false; delete cal.r; return dibujar(); }
+    const paso = t('[data-paso]');
+    if (paso) {
+      const inp = raiz.querySelector(`input[name="${paso.dataset.para}"]`);
+      const n = leerNumero(inp.value) ?? 0;
+      inp.value = numTexto(Math.round((n + Number(paso.dataset.paso)) * 1e4) / 1e4);
+      return vibrar(8);
+    }
+    const mes = t('[data-mes]');
+    if (mes) { const c = cal[mes.dataset.cal]; c.mes = new Date(c.mes.getFullYear(), c.mes.getMonth() + Number(mes.dataset.mes), 1); return dibujar(); }
+    const dia = t('[data-dia]');
+    if (dia) { cal[dia.dataset.cal].v = dia.dataset.dia; vibrar(8); return dibujar(); }
   };
   const enviar = (e) => {
     if (!e.target.matches('[data-apostar], [data-resolver]')) return;
@@ -122,13 +198,14 @@ export function montar(raiz, id) {
   };
   raiz.addEventListener('click', pulsar);
   raiz.addEventListener('submit', enviar);
-  // Mientras se escribe no se repinta (se perderia lo escrito).
-  const quieto = () => !raiz.contains(document.activeElement) || !document.activeElement.matches('input, textarea');
+  // Mientras se escribe o se elige no se repinta (se perderia lo puesto).
+  const quieto = () => !raiz.querySelector('[data-apostar], [data-resolver]') || (!raiz.contains(document.activeElement) && !Object.values(cal).some((c) => c.v) && !raiz.querySelector('input:checked'));
   const repintar = () => { if (quieto()) dibujar(); };
   dibujar();
+  const fin = ajustarSiempre(raiz);
   datos.cargarCache().then(repintar);
   datos.refrescar().then(repintar).catch(() => {});
-  const reloj = cada(30e3, repintar); // solo para el plazo; se para en segundo plano
+  const reloj = cada(30e3, repintar); // solo para la cuenta atras; se para en segundo plano
   const q = [datos.alCambiar(repintar), gentes.alCambiar(repintar), datos.enDirecto(() => {})];
-  return () => { vivo = false; reloj(); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('submit', enviar); q.forEach((f) => f()); };
+  return () => { vivo = false; reloj(); fin(); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('submit', enviar); q.forEach((f) => f()); };
 }

@@ -43,7 +43,7 @@ export const HERRAMIENTAS = [
     nombre: 'Porras',
     // Boleto con muescas.
     icono: 'M3 5h18v4.2a2.8 2.8 0 0 0 0 5.6V19H3v-4.2a2.8 2.8 0 0 0 0-5.6z',
-    color: '#8A5A1F',
+    color: '#1F2A44',
     ruta: 'porras',
     cargar: () => import('./porras/index.js'),
   },

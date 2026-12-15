@@ -1,43 +1,48 @@
 // Crear una porra.
 import { html, pintar } from '../../core/html.js';
-import { icono as comun } from '../../core/iconos.js';
 import { aviso } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
-import { gente, avatar } from '../../core/gente.js';
+import { gente } from '../../core/gente.js';
 import { subir, fotoEditada } from '../../core/imagenes.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
-import { cabecera, TIPOS } from './piezas.js';
+import { cabecera, icono, cara } from './piezas.js';
 
-const local = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+const TIPOS = [['numero', 'Número', 'Gana el más cercano'], ['fecha', 'Fecha', 'Gana el día más cercano'], ['opcion', 'Opciones', 'Gana quien acierte']];
+const LETRAS = 'ABCDEFGHIJKL';
+const dosCifras = (n) => String(n).padStart(2, '0');
+const dia = (d) => `${d.getFullYear()}-${dosCifras(d.getMonth() + 1)}-${dosCifras(d.getDate())}`;
 
 export function montar(raiz) {
-  const fin = new Date(Date.now() + 7 * 864e5); fin.setHours(23, 0, 0, 0);
-  const f = { pregunta: '', descripcion: '', tipo: 'numero', opciones: ['', ''], cierre: local(fin), visibilidad: 'grupo', gente: new Set() };
+  const fin = new Date(Date.now() + 7 * 864e5);
+  const f = { pregunta: '', descripcion: '', tipo: 'numero', opciones: ['', ''], dia: dia(fin), hora: '23:00', visibilidad: 'grupo', gente: new Set() };
   let foto = null, ocupado = false;
 
   function dibujar() {
     const otros = gente().filter((p) => p.activo && p.id !== miId());
     pintar(raiz, html`<div class="pagina po">${cabecera('Nueva porra')}
-      <label class="campo"><span>Pregunta</span><textarea data-k="pregunta" rows="2" maxlength="140" placeholder="¿Cuántos días dura Pablo con su novia?">${f.pregunta}</textarea></label>
-      <label class="campo"><span>Descripción <i>(opcional)</i></span><textarea data-k="descripcion" rows="3" maxlength="500" placeholder="Contexto, reglas, lo que haga falta">${f.descripcion}</textarea></label>
-      <div class="campo"><span>Imagen <i>(opcional)</i></span>
-        ${foto ? html`<div class="po-foto"><img src="${foto.url}" alt=""><button type="button" class="boton secundario" data-foto>Cambiar</button></div>`
-          : html`<button type="button" class="boton secundario" data-foto>${comun('galeria', 18)}Añadir imagen</button>`}</div>
-      <div class="campo"><span>Qué se apuesta</span><div class="po-seg po-tres" role="radiogroup">${Object.entries(TIPOS).map(([id, n]) => html`<button type="button" role="radio" data-tipo="${id}" aria-checked="${String(f.tipo === id)}">${n}</button>`)}</div>
-        <small>${f.tipo === 'numero' ? 'Gana quien más se acerque al número real.' : f.tipo === 'fecha' ? 'Gana quien más se acerque a la fecha real.' : 'Gana quien acierte la opción.'} Si hay empate, ganan todos los empatados.</small></div>
-      ${f.tipo === 'opcion' && html`<div class="campo"><span>Opciones</span><div class="po-opciones">${f.opciones.map((o, i) => html`<div class="po-op"><input data-op="${i}" maxlength="60" value="${o}" placeholder="Opción ${i + 1}" autocomplete="off">
-          ${f.opciones.length > 2 && html`<button type="button" class="cuadrado po-sin" data-quitar="${i}" aria-label="Quitar la opción">${comun('cerrar', 16)}</button>`}</div>`)}</div>
-        ${f.opciones.length < 12 && html`<button type="button" class="boton fantasma" data-anadir>${comun('mas', 16)}Añadir opción</button>`}</div>`}
-      <label class="campo"><span>Fecha límite para apostar</span><input data-k="cierre" type="datetime-local" value="${f.cierre}" min="${local(new Date())}">
-        <small>Hasta entonces nadie ve lo que apuestan los demás, solo cuánta gente ha apostado.</small></label>
-      <div class="campo"><span>Quién puede verla y apostar</span><div class="po-seg" role="radiogroup">
-        <button type="button" role="radio" data-vis="grupo" aria-checked="${String(f.visibilidad === 'grupo')}">${comun('grupo', 16)}Todo el grupo</button>
-        <button type="button" role="radio" data-vis="personas" aria-checked="${String(f.visibilidad === 'personas')}">${comun('persona', 16)}Personas concretas</button></div></div>
-      ${f.visibilidad === 'personas' && html`<div class="po-gente">${otros.map((p) => html`<button type="button" data-quien="${p.id}" aria-pressed="${String(f.gente.has(p.id))}">${avatar(p.id, 40, true)}<span>${p.nombre}</span></button>`)}</div>
-        <small class="suave">Tú la ves siempre. ${f.gente.size === 1 ? 'Y 1 persona más.' : `Y ${f.gente.size} personas más.`}</small>`}
-      <p class="error" hidden></p>
-      <button class="boton principal" data-crear>Abrir la porra</button></div>`);
+      <div class="pr-papel" style="gap:18px">
+        <span class="pr-num">Porra · Borrador</span>
+        <label class="pr-campo"><span>La pregunta</span><textarea class="pr-rayado" data-k="pregunta" rows="3" maxlength="140" placeholder="¿Cuántos días dura Pablo con su novia?">${f.pregunta}</textarea></label>
+        <label class="pr-campo"><span>Descripción · opcional</span><textarea class="pr-rayado fino" data-k="descripcion" rows="3" maxlength="500" placeholder="Contexto, reglas, lo que haga falta">${f.descripcion}</textarea></label>
+        <div class="pr-campo"><span>Imagen · opcional</span>
+          <button type="button" class="pr-foto" data-foto>${foto ? html`<img src="${foto.url}" alt="Imagen de la porra (toca para cambiarla)">` : html`${icono('galeria', 18)}Toca para añadir una imagen`}</button></div>
+        <div class="pr-campo"><span>Tipo de respuesta</span><div class="pr-tipos" role="radiogroup">${TIPOS.map(([id, n, d]) => html`<button type="button" role="radio" data-tipo="${id}" aria-checked="${String(f.tipo === id)}"><b>${n}</b><small>${d}</small></button>`)}</div>
+          <span class="pr-nota">Si hay empate, ganan todos los empatados.</span></div>
+        ${f.tipo === 'opcion' && html`<div class="pr-campo"><span>Opciones</span><div class="pr-ops">${f.opciones.map((o, i) => html`<div><i>${LETRAS[i]}</i><input class="pr-entrada" data-op="${i}" maxlength="60" value="${o}" placeholder="Opción ${i + 1}" autocomplete="off">
+            ${f.opciones.length > 2 && html`<button type="button" class="pr-cuadro" data-quitar="${i}" aria-label="Quitar la opción">${icono('cerrar', 16)}</button>`}</div>`)}</div>
+          ${f.opciones.length < 12 && html`<button type="button" class="pr-btn linea" data-anadir>${icono('mas', 16)}Añadir opción</button>`}</div>`}
+        <div class="pr-campo"><span>Cierre de apuestas</span><div class="pr-dos">
+            <input class="pr-entrada" data-k="dia" type="date" aria-label="Día de cierre" value="${f.dia}" min="${dia(new Date())}">
+            <input class="pr-entrada" data-k="hora" type="time" aria-label="Hora de cierre" value="${f.hora}"></div>
+          <span class="pr-nota">Hasta entonces cada uno apuesta una vez y puede cambiarla. Nadie ve las apuestas de los demás, solo cuántas hay.</span></div>
+        <div class="pr-campo"><span>Quién la ve y apuesta</span><div class="pr-seg" role="radiogroup">
+            <button type="button" role="radio" data-vis="grupo" aria-checked="${String(f.visibilidad === 'grupo')}">Todo el grupo</button>
+            <button type="button" role="radio" data-vis="personas" aria-checked="${String(f.visibilidad === 'personas')}">Solo algunos</button></div>
+          ${f.visibilidad === 'personas' && html`<div class="pr-elige">${otros.map((p) => html`<button type="button" data-quien="${p.id}" aria-pressed="${String(f.gente.has(p.id))}">${cara(p.id, 48)}<b>${p.nombre}</b></button>`)}</div>
+            <span class="pr-nota">Tú la ves siempre. ${f.gente.size === 1 ? 'Y 1 persona más.' : `Y ${f.gente.size} personas más.`}</span>`}</div>
+        <p class="pr-error" hidden></p></div>
+      <button class="pr-btn" data-crear>Crear porra</button></div>`);
   }
   const leer = () => {
     raiz.querySelectorAll('[data-k]').forEach((x) => { f[x.dataset.k] = x.value; });
@@ -61,11 +66,11 @@ export function montar(raiz) {
     }
     if (t('[data-crear]')) {
       leer();
-      const err = raiz.querySelector('.error'), b = t('[data-crear]');
-      const mal = (m) => { err.textContent = m; err.hidden = false; };
+      const err = raiz.querySelector('.pr-error'), b = t('[data-crear]');
+      const mal = (m) => { err.textContent = m; err.hidden = false; err.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
       if (f.pregunta.trim().length < 3) return mal('Escribe la pregunta.');
-      const cierre = new Date(f.cierre);
-      if (!f.cierre || Number.isNaN(+cierre) || cierre <= Date.now() + 6e4) return mal('La fecha límite tiene que ser futura.');
+      const cierre = new Date(`${f.dia}T${f.hora || '23:00'}`);
+      if (!f.dia || Number.isNaN(+cierre) || cierre <= Date.now() + 6e4) return mal('El cierre tiene que ser en el futuro.');
       const ops = [...new Set(f.opciones.map((o) => o.trim()).filter(Boolean))];
       if (f.tipo === 'opcion' && ops.length < 2) return mal('Pon al menos dos opciones distintas.');
       if (f.visibilidad === 'personas' && !f.gente.size) return mal('Elige al menos a una persona.');
@@ -74,7 +79,7 @@ export function montar(raiz) {
         const imagen_url = foto ? await subir(foto.blob) : null;
         const id = await datos.crear({ pregunta: f.pregunta.trim(), descripcion: f.descripcion.trim(), imagen_url, tipo: f.tipo,
           opciones: f.tipo === 'opcion' ? ops : [], cierre: cierre.toISOString(), visibilidad: f.visibilidad }, [...f.gente]);
-        aviso('Porra abierta');
+        aviso('Porra creada');
         location.replace(`#/porras/${id}`);
       } catch (x) { mal(mensaje(x)); b.disabled = false; } finally { ocupado = false; }
     }
