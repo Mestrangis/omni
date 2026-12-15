@@ -79,6 +79,8 @@ export const ENCUADRES = {
   perfil: { razon: 1, redondo: true, lado: 800, titulo: 'Foto de perfil' },
   carta: { razon: 3 / 2, lado: LADO, titulo: 'Foto de la carta' },
   franja: { razon: 390 / 148, lado: 2400, titulo: 'Fondo del contador' },
+  opcion: { razon: 1, redondo: true, lado: 600, titulo: 'Foto de la opción' },
+  porra: { razon: 3 / 2, lado: LADO, titulo: 'Imagen de la porra' },
 };
 
 // Elige una imagen y la recorta. Devuelve el archivo listo para subir, null si se cancela o 'quitar'.

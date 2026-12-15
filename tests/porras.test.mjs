@@ -1,0 +1,76 @@
+// Reglas de Azar y Porras en un Postgres en memoria: ocultacion de apuestas, cierre y resolucion.
+import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
+import { fuzzystrmatch } from '@electric-sql/pglite/contrib/fuzzystrmatch';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const db = new PGlite({ extensions: { pgcrypto, fuzzystrmatch } });
+await db.exec(`create schema auth; create schema extensions;
+  create role anon; create role authenticated; create role service_role bypassrls;
+  create table auth.users (id uuid primary key);
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
+  grant usage on schema auth, public, extensions to anon, authenticated, service_role;
+  create publication supabase_realtime;`);
+for (const f of fs.readdirSync('supabase/migrations').sort()) await db.exec(fs.readFileSync('supabase/migrations/' + f, 'utf8'));
+const U = (n) => `00000000-0000-0000-0000-00000000000${n}`;
+async function como(n, sql, p) {
+  await db.exec(`set role authenticated; select set_config('app.uid', '${U(n)}', false)`);
+  try { return (await db.query(sql, p)).rows; } finally { await db.exec('reset role'); }
+}
+const falla = (n, sql, p, re) => assert.rejects(() => como(n, sql, p), re, sql);
+for (const [n, x] of [[1, 'Marcos'], [2, 'Ana'], [3, 'Luis'], [4, 'Eva']]) {
+  await db.query('insert into auth.users values ($1)', [U(n)]);
+  await db.query('select crear_perfil($1, $2)', [U(n), x]);
+}
+const crear = (n, d, m = []) => como(n, 'select porras_crear($1, $2) as id', [JSON.stringify(d), m]).then((r) => r[0].id);
+const manana = new Date(Date.now() + 864e5).toISOString();
+const apostar = (n, p, v) => como(n, 'select porras_apostar($1, $2, $3, $4)', [p, v.numero ?? null, v.fecha ?? null, v.opcion ?? null]);
+
+// Numero: apuestas ocultas hasta el cierre
+const P = await crear(1, { pregunta: '¿Cuántos días dura?', tipo: 'numero', cierre: manana });
+await apostar(2, P, { numero: 30 }); await apostar(3, P, { numero: 50 }); await apostar(4, P, { numero: 10 }); await apostar(2, P, { numero: 40 });
+assert.equal((await como(1, 'select apuestas from porras where id = $1', [P]))[0].apuestas, 3);
+assert.deepEqual((await como(2, 'select numero from porra_apuestas')).map((r) => +r.numero), [40]);
+assert.equal((await como(1, 'select * from porra_apuestas')).length, 0);
+await falla(2, 'select porras_resolver($1, 45)', [P], /creó/);
+await falla(2, 'insert into porra_apuestas (porra_id, usuario_id, numero) values ($1, $2, 1)', [P, U(2)]);
+await falla(2, 'update porras set ganadores = $2 where id = $1', [P, [U(2)]]);
+await falla(1, 'select porras_apostar($1, null, current_date)', [P], /no vale/);
+assert.deepEqual((await como(1, 'select porras_resolver($1, 45) g', [P]))[0].g.sort(), [U(2), U(3)].sort()); // 40 y 50: empate
+assert.equal((await como(4, 'select * from porra_apuestas')).length, 3);
+await falla(4, 'select porras_apostar($1, 44)', [P], /cerrada/);
+await falla(1, 'select porras_resolver($1, 1)', [P], /resuelta/);
+
+// Fecha, opciones, personas concretas y cierre por tiempo
+const F = await crear(2, { pregunta: '¿Qué día llega?', tipo: 'fecha', cierre: manana });
+await apostar(1, F, { fecha: '2027-03-01' }); await apostar(3, F, { fecha: '2027-03-09' });
+await db.query("update porras set cierre = now() - interval '1 second' where id = $1", [F]);
+assert.equal((await como(4, 'select * from porra_apuestas where porra_id = $1', [F])).length, 2);
+await falla(4, "select porras_apostar($1, null, '2027-01-01')", [F], /cerrada/);
+assert.deepEqual((await como(1, "select porras_resolver($1, null, '2027-03-06') g", [F]))[0].g, [U(3)]);
+const O = await crear(3, { pregunta: '¿Quién llega antes?', tipo: 'opcion', opciones: ['Ana', ' Ana ', 'Luis', ''], cierre: manana, visibilidad: 'personas' }, [U(2)]);
+assert.deepEqual((await como(3, 'select opciones from porras where id = $1', [O]))[0].opciones, ['Ana', 'Luis']);
+assert.equal((await como(4, 'select * from porras where id = $1', [O])).length, 0);
+await falla(4, 'select porras_apostar($1, null, null, 0)', [O], /no es para ti/);
+await apostar(2, O, { opcion: 1 }); await falla(2, 'select porras_apostar($1, null, null, 2)', [O], /no vale/);
+assert.deepEqual((await como(1, 'select porras_resolver($1, null, null, 0) g', [O]))[0].g, []); // el admin resuelve; nadie acierta
+await falla(1, 'select porras_crear($1)', [JSON.stringify({ pregunta: 'Pasada', tipo: 'numero', cierre: new Date(Date.now() - 1000).toISOString() })], /futura/);
+const X = await crear(4, { pregunta: 'Se cancela', tipo: 'numero', cierre: manana });
+await falla(2, 'select porras_cancelar($1)', [X], /creó/); await como(4, 'select porras_cancelar($1)', [X]);
+const cl = await como(2, 'select * from porras_clasificacion()');
+assert.deepEqual(cl.map((r) => [r.usuario, r.victorias, r.jugadas]), [[U(3), 2, 2], [U(2), 1, 2], [U(1), 0, 1], [U(4), 0, 1]]);
+assert.equal((await como(2, 'select * from porras_actividad')).filter((a) => a.tipo === 'resuelta').length, 3);
+
+// Azar: listas privadas o del grupo, opciones validadas, resultados publicados
+const L = (await como(1, `insert into azar_listas (nombre, visibilidad, opciones) values ('Cenas', 'privado', '[{"texto":"Pizza","color":"#AA0000"}]') returning id`))[0].id;
+assert.equal((await como(2, 'select * from azar_listas')).length, 0);
+await como(1, "update azar_listas set visibilidad = 'grupo' where id = $1", [L]);
+assert.equal((await como(2, 'select * from azar_listas')).length, 1);
+assert.equal((await como(2, "update azar_listas set nombre = 'Mia' where id = $1 returning id", [L])).length, 0);
+await falla(1, `insert into azar_listas (nombre, opciones) values ('Mal', '[{"texto":"x","imagen_url":"https://malo.com/a.png"}]')`);
+await falla(1, `insert into azar_listas (nombre, opciones) values ('Mal', '[{"texto":""}]')`);
+await como(2, "insert into azar_resultados (tipo, texto) values ('paga', 'Paga Luis')");
+await falla(2, "insert into azar_resultados (autor, tipo, texto) values ($1, 'paga', 'Paga Luis')", [U(3)]);
+assert.equal((await como(3, 'select * from azar_resultados')).length, 1);
+console.log('Porras y Azar correcto');

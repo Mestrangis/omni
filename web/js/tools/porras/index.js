@@ -1,0 +1,45 @@
+// Entrada de la herramienta Porras (ver tools/manifiesto.js).
+import * as datos from './datos.js';
+import * as lista from './lista.js';
+import * as nueva from './nueva.js';
+import * as ver from './ver.js';
+import { miId } from '../../core/nube.js';
+import { nombreDe } from '../../core/gente.js';
+import { mostrarBarra } from '../../app.js';
+import { enumerar } from './piezas.js';
+
+await new Promise((ok) => {
+  const l = document.createElement('link');
+  l.rel = 'stylesheet';
+  l.href = new URL('./porras.css', import.meta.url);
+  l.onload = l.onerror = ok;
+  document.head.append(l);
+});
+
+export function montar(raiz, [a = '']) {
+  mostrarBarra(a === '');
+  if (a === '') return lista.montar(raiz);
+  if (a === 'clasificacion') return lista.montarClasificacion(raiz);
+  if (a === 'nueva') return nueva.montar(raiz);
+  return ver.montar(raiz, a);
+}
+
+export async function actividad() {
+  return (await datos.actividad(60)).filter((a) => a.autor).map((a) => ({
+    id: `porra:${a.id}`, autor: a.autor, fecha: a.fecha, enlace: `#/porras/${a.porra_id}`,
+    texto: a.tipo === 'creada' ? `ha abierto la porra «${a.pregunta}»`
+      : !a.ganadores.length ? `ha resuelto la porra «${a.pregunta}»: nadie acertó`
+        : `ha resuelto la porra «${a.pregunta}»: ${a.ganadores.length === 1 ? 'gana' : 'ganan'} ${enumerar(a.ganadores.map(nombreDe))}`,
+  }));
+}
+export async function resumen() {
+  await datos.refrescar();
+  const l = datos.todas() ?? [], abiertas = l.filter((p) => datos.estado(p) === 'abierta');
+  const sin = abiertas.filter((p) => !datos.miApuesta(p.id)).length;
+  const esperando = l.filter((p) => datos.estado(p) === 'cerrada' && p.creador === miId()).length;
+  return {
+    texto: abiertas.length ? (abiertas.length === 1 ? '1 abierta' : `${abiertas.length} abiertas`) : l.length ? 'Ninguna abierta' : 'Abre la primera',
+    novedad: sin ? `${sin} sin apostar` : esperando ? 'Falta resultado' : null,
+  };
+}
+export const escucharCambios = (f) => datos.enDirecto(f);

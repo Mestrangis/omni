@@ -26,4 +26,22 @@ export const HERRAMIENTAS = [
     ruta: 'cartas',
     cargar: () => import('./cartas/index.js'),
   },
+  {
+    id: 'azar',
+    nombre: 'Azar',
+    // Dado: los puntos giran al reves que el contorno para que queden huecos con nonzero.
+    icono: 'M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm2 3.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 1 0 0-3.2zm8 0a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 1 0 0-3.2zm-4 4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 1 0 0-3.2zm-4 4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 1 0 0-3.2zm8 0a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 1 0 0-3.2z',
+    color: '#2D6A5A',
+    ruta: 'azar',
+    cargar: () => import('./azar/index.js'),
+  },
+  {
+    id: 'porras',
+    nombre: 'Porras',
+    // Boleto con muescas.
+    icono: 'M3 5h18v4.2a2.8 2.8 0 0 0 0 5.6V19H3v-4.2a2.8 2.8 0 0 0 0-5.6z',
+    color: '#8A5A1F',
+    ruta: 'porras',
+    cargar: () => import('./porras/index.js'),
+  },
 ];

@@ -78,6 +78,20 @@ await carta(luis, 'Paraguas perdido', 'mitica', [['paraguas'], ['lluvia']], { co
 await carta(luis, 'La mesa del fondo', 'legendaria', [['mesa']]);
 await carta(luis, 'Cosa rara', 'comun', [['asdfgh'], ['zxcvbn']]);
 await db.query(`update cartas set creado_en = now() - interval '41 days' where creador <> $1`, [marcos]);
+
+// Azar y Porras
+await como(ana, () => db.query(`insert into azar_listas (nombre, visibilidad, opciones) values ('Dónde cenamos', 'grupo', $1)`, [JSON.stringify([{ texto: 'Pizza' }, { texto: 'Sushi', color: '#8E1B2C' }, { texto: 'Hamburguesa' }, { texto: 'Kebab' }, { texto: 'Tacos' }, { texto: 'El chino de siempre' }])]));
+await como(luis, () => db.query(`insert into azar_resultados (tipo, texto) values ('paga', 'ha sorteado quién paga entre 3 personas: paga Marcos')`));
+const porra = (uid, d, gente = []) => como(uid, () => db.query('select porras_crear($1, $2) id', [JSON.stringify({ cierre: hace(-3), ...d }), gente])).then((r) => r.rows[0].id);
+const apuesta = (uid, p, n, f, o) => como(uid, () => db.query('select porras_apostar($1, $2, $3, $4)', [p, n ?? null, f ?? null, o ?? null]));
+const p1 = await porra(marcos, { pregunta: '¿Cuántos días dura Pablo con su novia?', descripcion: 'Empezaron el sábado. Vale desde que lo anunció en el grupo.', tipo: 'numero' });
+await apuesta(ana, p1, 45); await apuesta(luis, p1, 120);
+const p2 = await porra(ana, { pregunta: '¿Quién llega antes a la cena?', tipo: 'opcion', opciones: ['Marcos', 'Ana', 'Luis'] });
+await apuesta(marcos, p2, null, null, 2); await apuesta(luis, p2, null, null, 2);
+await db.query(`update porras set cierre = now() - interval '2 hours' where id = $1`, [p2]);
+const p3 = await porra(luis, { pregunta: '¿Qué día sale por fin el viaje?', tipo: 'fecha' });
+await apuesta(marcos, p3, null, '2027-04-10'); await apuesta(ana, p3, null, '2027-04-02'); await apuesta(luis, p3, null, '2027-04-06');
+await como(luis, () => db.query(`select porras_resolver($1, null, '2027-04-05')`, [p3]));
 await db.query('select cartas_publicar_pistas()');
 await db.query('update carta_pistas set semana = semana - 7');
 await revela(marcos, 'paella'); await revela(marcos, 'Miguel fiesta'); await revela(ana, 'karaoke'); await revela(ana, 'tren estacion'); await revela(luis, 'gato');
@@ -104,7 +118,11 @@ async function rest(ruta, q, req, cuerpo) {
   const uid = deToken(req), id = (n) => `"${n.replace(/"/g, '')}"`;
   if (ruta.startsWith('rpc/')) {
     const k = Object.keys(cuerpo ?? {});
-    const r = await como(uid, () => db.query(`select ${id(ruta.slice(4))}(${k.map((x, i) => `${id(x)} => $${i + 1}`)}) as r`, k.map((x) => (typeof cuerpo[x] === 'object' ? JSON.stringify(cuerpo[x]) : cuerpo[x]))));
+    // Como PostgREST: una lista de textos va como array de Postgres, no como JSON.
+    for (const x of k) if (Array.isArray(cuerpo[x]) && cuerpo[x].length && cuerpo[x].every((v) => /^[0-9a-f-]{36}$/.test(v))) cuerpo[x] = `{${cuerpo[x].map((v) => `"${v}"`).join(',')}}`;
+    const varias = (await db.query('select bool_or(proretset) v from pg_proc where proname = $1', [ruta.slice(4)])).rows[0]?.v;
+    const llamada = `${id(ruta.slice(4))}(${k.map((x, i) => `${id(x)} => $${i + 1}`)})`;
+    const r = await como(uid, () => db.query(varias ? `select coalesce(jsonb_agg(t), '[]') as r from ${llamada} t` : `select ${llamada} as r`, k.map((x) => (cuerpo[x] === null ? null : typeof cuerpo[x] === 'object' ? JSON.stringify(cuerpo[x]) : cuerpo[x]))));
     return r.rows[0]?.r ?? null;
   }
   const t = id(ruta), p = [], donde = [];
