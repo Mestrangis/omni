@@ -16,17 +16,74 @@
             android:exported="true">
         </activity>
 
-        <!-- Los dos iconos que se pueden elegir en Perfil. El oscuro conserva el nombre que tenia la actividad en
-             las primeras versiones: asi, al actualizar, no desaparece el icono de la pantalla de inicio. -->
+        <!-- Los iconos que se pueden elegir en Perfil > Ajustes > Icono de la app (ver IconoPlugin y scripts/iconos.mjs).
+             El oscuro conserva el nombre que tenia la actividad en las primeras versiones: asi, al actualizar, no
+             desaparece el icono de la pantalla de inicio. Solo uno esta activo a la vez. -->
         <activity-alias android:name=".MainActivity" android:targetActivity=".Principal" android:enabled="true" android:exported="true"
-            android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:label="@string/title_activity_main">
+            android:icon="@mipmap/icono_oscuro" android:roundIcon="@mipmap/icono_oscuro" android:label="@string/title_activity_main">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
         <activity-alias android:name=".IconoClaro" android:targetActivity=".Principal" android:enabled="false" android:exported="true"
-            android:icon="@mipmap/ic_launcher_claro" android:roundIcon="@mipmap/ic_launcher_claro" android:label="@string/title_activity_main">
+            android:icon="@mipmap/icono_claro" android:roundIcon="@mipmap/icono_claro" android:label="@string/title_activity_main">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconoTapete" android:targetActivity=".Principal" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icono_tapete" android:roundIcon="@mipmap/icono_tapete" android:label="@string/title_activity_main">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconoBoleto" android:targetActivity=".Principal" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icono_boleto" android:roundIcon="@mipmap/icono_boleto" android:label="@string/title_activity_main">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconoCartel" android:targetActivity=".Principal" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icono_cartel" android:roundIcon="@mipmap/icono_cartel" android:label="@string/title_activity_main">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconoNacar" android:targetActivity=".Principal" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icono_nacar" android:roundIcon="@mipmap/icono_nacar" android:label="@string/title_activity_main">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconoDorado" android:targetActivity=".Principal" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icono_dorado" android:roundIcon="@mipmap/icono_dorado" android:label="@string/title_activity_main">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconoAtardecer" android:targetActivity=".Principal" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icono_atardecer" android:roundIcon="@mipmap/icono_atardecer" android:label="@string/title_activity_main">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconoNoche" android:targetActivity=".Principal" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icono_noche" android:roundIcon="@mipmap/icono_noche" android:label="@string/title_activity_main">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconoCobalto" android:targetActivity=".Principal" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icono_cobalto" android:roundIcon="@mipmap/icono_cobalto" android:label="@string/title_activity_main">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado por scripts/iconos.mjs: no editar a mano. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="18" android:translateY="18" android:scaleX="0.6" android:scaleY="0.6">
+    <path android:pathData="M-30,-30h180v180h-180z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="19.02" android:startY="-10.98" android:endX="100.98" android:endY="130.98">
+                <item android:offset="0" android:color="#FFFBEBB8" />
+                <item android:offset="0.45" android:color="#FFD9B25A" />
+                <item android:offset="1" android:color="#FFA57F30" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M-150,150L0,0M-140,150L10,0M-130,150L20,0M-120,150L30,0M-110,150L40,0M-100,150L50,0M-90,150L60,0M-80,150L70,0M-70,150L80,0M-60,150L90,0M-50,150L100,0M-40,150L110,0M-30,150L120,0M-20,150L130,0M-10,150L140,0M0,150L150,0M10,150L160,0M20,150L170,0M30,150L180,0M40,150L190,0M50,150L200,0M60,150L210,0M70,150L220,0M80,150L230,0M90,150L240,0M100,150L250,0M110,150L260,0M120,150L270,0M130,150L280,0M140,150L290,0" android:strokeColor="#14FFFFFF" android:strokeWidth="3" />
+    <path android:pathData="M-30,-30h180v180h-180z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="40.98" android:startY="-10.98" android:endX="79.02" android:endY="130.98">
+                <item android:offset="0" android:color="#47FFFFFF" />
+                <item android:offset="0.42" android:color="#00FFFFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    </group>
+</vector>

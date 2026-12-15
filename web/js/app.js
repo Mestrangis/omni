@@ -1,11 +1,12 @@
 // Arranque y enrutador (#/ruta/...).
 import { html, pintar } from './core/html.js';
-import { icono, dibujo } from './core/iconos.js';
+import { icono } from './core/iconos.js';
 import { sb, miId } from './core/nube.js';
 import * as gente from './core/gente.js';
 import * as cache from './core/cache.js';
 import { AppNativa, Barra, nativa, cerrarUltima, cerrarCapas } from './core/ui.js';
 import { HERRAMIENTAS } from './tools/manifiesto.js';
+import { baldosa } from './tools/baldosas.js';
 
 const $pantalla = document.getElementById('pantalla'), $barra = document.getElementById('barra');
 const PAGINAS = {
@@ -36,8 +37,8 @@ function barra(primera = rutaActual) {
   rutaActual = primera;
   const items = [
     { ruta: '', nombre: 'Inicio', dib: icono('inicio', 22) },
-    ...fijadas().map((h) => ({ ruta: h.ruta, nombre: h.nombre, dib: dibujo(h.icono, 22, true) })),
-    { ruta: 'perfil', nombre: 'Perfil', dib: icono('persona', 22) },
+    ...fijadas().map((h) => ({ ruta: h.ruta, nombre: h.nombre, dib: baldosa(h, 22) })),
+    { ruta: 'perfil', nombre: 'Perfil', dib: miId() ? gente.avatar(miId(), 22) : icono('persona', 22) },
   ];
   pintar($barra, html`${items.map((i) => html`<a href="#/${i.ruta}" ${i.ruta === primera ? html`aria-current="page"` : ''}>${i.dib}${i.nombre}</a>`)}`);
 }

@@ -1,13 +1,12 @@
 import { html, pintar } from '../core/html.js';
 import { icono } from '../core/iconos.js';
 import { sb, pedir, acceso, mensaje, miId } from '../core/nube.js';
-import { pedirDatos, confirmar, aviso, elegir, Icono } from '../core/ui.js';
+import { pedirDatos, confirmar, aviso, Icono } from '../core/ui.js';
 import { subir, fotoEditada } from '../core/imagenes.js';
 import { VERSION } from '../config.js';
 import * as gente from '../core/gente.js';
 import { salir, fijadas } from '../app.js';
-import { HERRAMIENTAS } from '../tools/manifiesto.js';
-import { dibujo } from '../core/iconos.js';
+import { ICONOS_APP } from '../core/iconos-app.js';
 
 const guardar = async (cambios) => {
   try { await pedir(sb.from('usuarios').update(cambios).eq('id', miId())); }
@@ -15,8 +14,14 @@ const guardar = async (cambios) => {
   await gente.refrescar();
 };
 
-export function montar(raiz) {
-  let subiendo = false, claro = null; // claro: que icono esta puesto (solo en la app de Android)
+export function montar(raiz, partes = []) {
+  // Subpantallas de Ajustes: #/perfil/barra y #/perfil/icono.
+  if (partes[0] === 'barra' || partes[0] === 'icono') {
+    let fin = null, vivo = true;
+    import('./ajustes.js').then((m) => { if (vivo) fin = m.montar(raiz, partes[0]); });
+    return () => { vivo = false; fin?.(); };
+  }
+  let subiendo = false, icono_ = null; // que icono esta puesto (solo en la app de Android)
   function dibujar() {
     const yo = gente.yo();
     pintar(raiz, html`<div class="pagina">
@@ -38,14 +43,9 @@ export function montar(raiz) {
           return html`<button type="button" role="radio" data-color="${c}" aria-checked="${String(yo?.color === c)}" ${de ? 'disabled' : ''}
             aria-label="${de ? `${c}, lo tiene ${de.nombre}` : c}" style="background:${c}">${de && html`<span style="color:${gente.tintaSobre(c)}">${gente.iniciales(de.nombre)}</span>`}</button>`;
         })}</div></section>
-      <section class="bloque"><h2 class="etiqueta">Fijadas en la barra</h2>
-        <p class="suave" style="margin:0 0 10px">Hasta 3 herramientas entre Inicio y Perfil. Todas siguen en el inicio.</p>
-        <div class="panel">${HERRAMIENTAS.map((h) => {
-          const si = fijadas().some((f) => f.id === h.id);
-          return html`<button class="fila" data-fijar="${h.id}" role="switch" aria-checked="${String(si)}">${dibujo(h.icono, 20, true)}<span class="crece">${h.nombre}</span><span class="interruptor" aria-checked="${String(si)}" aria-hidden="true"></span></button>`;
-        })}</div></section>
       <section class="bloque"><h2 class="etiqueta">Ajustes</h2><div class="panel">
-        ${claro !== null && html`<button class="fila" data-a="icono">${icono('galeria', 20)}<span class="crece">Icono de la app<small>${claro ? 'Claro' : 'Oscuro'}</small></span>${icono('adelante', 16)}</button>`}
+        <a class="fila" href="#/perfil/barra">${icono('barra', 20)}<span class="crece">Fijadas en la barra<small>${fijadas().map((h) => h.nombre).join(', ') || 'Ninguna'}</small></span>${icono('adelante', 16)}</a>
+        ${icono_ !== null && html`<a class="fila" href="#/perfil/icono">${icono('galeria', 20)}<span class="crece">Icono de la app<small>${ICONOS_APP.find((v) => v.id === icono_)?.nombre ?? 'Oscuro'}</small></span>${icono('adelante', 16)}</a>`}
         <a class="fila" href="#/instalar">${icono('movil', 20)}<span class="crece">Instalar en otro móvil</span>${icono('adelante', 16)}</a>
         ${yo?.es_admin && html`<a class="fila" href="#/admin">${icono('escudo', 20)}<span class="crece">Panel de admin<small>${gente.gente().length === 1 ? '1 persona' : `${gente.gente().length} personas`}</small></span>${icono('adelante', 16)}</a>`}
       </div></section>
@@ -80,32 +80,18 @@ export function montar(raiz) {
         alEnviar: (d) => acceso('cambiar_codigo', d) });
       if (ok) aviso('Código cambiado.');
     },
-    async icono() {
-      const que = await elegir({ titulo: 'Icono de la app', texto: 'Al cambiarlo se cierra la app: vuelve a abrirla. El icono nuevo puede tardar unos segundos en verse. Si el acceso directo desaparece de la pantalla de inicio, vuelve a ponerlo desde la lista de aplicaciones.',
-        opciones: [['oscuro', 'Oscuro'], ['claro', 'Claro']].map(([id, n]) => ({ id, nombre: `${n}${(id === 'claro') === claro ? ' (el de ahora)' : ''}` })) });
-      if (!que || (que === 'claro') === claro) return;
-      try { ({ claro } = await Icono.poner({ claro: que === 'claro' })); dibujar(); }
-      catch (e) { aviso(mensaje(e)); }
-    },
     async salir() {
       if (await confirmar('Cerrar sesión', 'Para volver a entrar necesitarás tu nombre y tu código.', 'Cerrar sesión')) salir();
     },
   };
   const alPulsar = (e) => {
-    const fj = e.target.closest('[data-fijar]');
-    if (fj) {
-      const ids = fijadas().map((h) => h.id), id = fj.dataset.fijar;
-      if (!ids.includes(id) && ids.length >= 3) return aviso('Ya hay 3 fijadas: quita una antes.');
-      const nuevas = ids.includes(id) ? ids.filter((x) => x !== id) : HERRAMIENTAS.map((h) => h.id).filter((x) => x === id || ids.includes(x));
-      return guardar({ barra: nuevas }).catch((x) => aviso(mensaje(x)));
-    }
     const c = e.target.closest('[data-color]');
     if (c && !c.disabled && c.dataset.color !== gente.yo()?.color) return guardar({ color: c.dataset.color }).catch((x) => aviso(mensaje(x)));
     acciones[e.target.closest('[data-a]')?.dataset.a]?.();
   };
   raiz.addEventListener('click', alPulsar);
   dibujar();
-  Icono?.leer().then((r) => { claro = r.claro; dibujar(); }, () => {});
+  Icono?.leer().then((r) => { icono_ = r.nombre ?? (r.claro ? 'claro' : 'oscuro'); dibujar(); }, () => {});
   const baja = gente.alCambiar(dibujar);
   return () => { baja(); raiz.removeEventListener('click', alPulsar); };
 }

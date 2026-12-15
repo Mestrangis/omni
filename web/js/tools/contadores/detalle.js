@@ -179,9 +179,12 @@ export function montar(raiz, id) {
     },
     mas() { cuantas = cuantas === CORTA ? TANDA : cuantas + TANDA; cargar(); },
     async opciones(c) {
+      const fijado = datos.fijadoEnInicio(c.id);
       const que = await elegir({ titulo: c.titulo, oscura: true, opciones: [
+        !c.archivado && { id: 'fijar', nombre: fijado ? 'Quitar del inicio' : 'Fijar en el inicio', icono: icono('inicio', 18) },
         datos.puedeSumar(c) && !c.archivado && { id: 'nota', nombre: 'Añadir nota suelta', icono: icono('nota', 18) },
         datos.gestiona(c) && { id: 'archivar', nombre: c.archivado ? 'Sacar del archivo' : 'Archivar', icono: icono('archivo', 18) }].filter(Boolean) });
+      if (que === 'fijar') datos.fijarEnInicio(c.id, !fijado).then(() => aviso(fijado ? 'Ya no sale en el inicio.' : 'Fijado en el inicio.'), (e) => aviso(mensaje(e)));
       if (que === 'nota') abrirNota(c, { alGuardar: cargar });
       if (que === 'archivar') datos.archivar(c.id, !c.archivado).then(() => aviso(c.archivado ? 'Vuelve a estar en la lista.' : 'Archivado.'), (e) => aviso(mensaje(e)));
     },

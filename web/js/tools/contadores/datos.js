@@ -1,7 +1,7 @@
 // Datos de Contadores: cache local, sumas optimistas y cambios en directo.
 import { sb, pedir, miId, escuchar, mensaje } from '../../core/nube.js';
 import * as cache from '../../core/cache.js';
-import { yo, nombreDe, persona } from '../../core/gente.js';
+import { yo, nombreDe, persona, refrescar as refrescarGente } from '../../core/gente.js';
 import { aviso } from '../../core/ui.js';
 
 let lista = null, miembros = [], cargando = null, cola = Promise.resolve();
@@ -41,6 +41,15 @@ export function procedencia(c, n = miembrosDe(c.id).length) {
   if (c.visibilidad === 'privado') return { texto: 'Tuyo · privado', icono: 'privado' };
   return esMio(c) ? { texto: `Compartido con ${n}`, icono: 'persona' }
     : { texto: `Compartido por ${nombreDe(c.creador)}`, icono: 'persona' };
+}
+// Contadores fijados en el inicio de cada persona (en su perfil, igual en todos sus dispositivos).
+export const fijadosEnInicio = () => yo()?.inicio_contadores ?? [];
+export const fijadoEnInicio = (id) => fijadosEnInicio().includes(id);
+export async function fijarEnInicio(id, si) {
+  const ahora = fijadosEnInicio().filter((x) => x !== id && (!lista || lista.some((c) => c.id === x)));
+  if (si && ahora.length >= 12) throw new Error('Como mucho 12 fijados en el inicio.');
+  await pedir(sb.from('usuarios').update({ inicio_contadores: si ? [...ahora, id] : ahora }).eq('id', miId()));
+  await refrescarGente();
 }
 export const sujeto = (c) => persona(c.sujeto_usuario)?.nombre ?? c.sujeto_texto ?? null;
 
