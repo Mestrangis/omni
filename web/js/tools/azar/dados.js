@@ -8,14 +8,16 @@ import { hayWebGL, golpe, golpeFinal } from './tres/motor.js';
 import { sortearMoneda, planGrados } from './tres/sorteo.js';
 import { TIPOS, ESTILOS, estilo as estiloDe, icono2D, caras } from './tres/dados-estilos.js';
 import { svg as caraMoneda, CANTO } from './tres/moneda-caras.js';
+import { escuchar, permitir, pidePermiso, haySensor, esIOS } from './tres/agitar.js';
+import { enPrimerPlano, alCambiarPlano } from '../../core/vida.js';
 
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 const MAX = 10;
 // Preferencias y ultimas tiradas: se guardan en este movil.
 const CLAVE = 'azar-dados';
 function leerPref() {
-  try { return { cuenta: { d6: 2 }, estilo: 'marfil', ultimas: [], monedas: [], ...JSON.parse(localStorage.getItem(CLAVE)) }; }
-  catch { return { cuenta: { d6: 2 }, estilo: 'marfil', ultimas: [], monedas: [] }; }
+  try { return { cuenta: { d6: 2 }, estilo: 'marfil', ultimas: [], monedas: [], agitar: true, ...JSON.parse(localStorage.getItem(CLAVE)) }; }
+  catch { return { cuenta: { d6: 2 }, estilo: 'marfil', ultimas: [], monedas: [], agitar: true }; }
 }
 const guardarPref = (p) => { try { localStorage.setItem(CLAVE, JSON.stringify(p)); } catch { /* sin espacio */ } };
 
@@ -98,6 +100,7 @@ export function montar(raiz, modo) {
     pintar(raiz, html`<div class="pagina az az-dym">${cabecera('Dados y moneda')}${modos('dados')}
       <div class="az-vista-tirada">
         <div class="az-que"><span class="az-etq">Qué tiras</span><b class="az-formula"></b></div>
+        <button type="button" class="az-agitar" role="switch" aria-checked="${String(!!pref.agitar)}" data-agitar hidden><span class="az-interr"></span>Agitar para mover</button>
         <div class="az-tipos"></div>
         <div class="az-tapete" data-tirar role="button" aria-label="Tirar los dados"><div class="az-plano"></div><span class="az-rodando" aria-live="polite"></span></div>
         <div class="az-estilos-sec"><span class="az-etq">Estilo</span><div class="az-estilos" role="radiogroup" aria-label="Estilo de los dados"></div></div>
@@ -110,6 +113,7 @@ export function montar(raiz, modo) {
         if (!vivo) return m.destruir();
         motor = m;
         motor.poner(lista(pref.cuenta), pref.estilo);
+        sensor.preparar();
       }).catch((e) => { console.warn(e); pintarPlano(false); });
     } else pintarPlano(false);
   }
@@ -185,8 +189,65 @@ export function montar(raiz, modo) {
       <div class="az-pie"><button class="az-btn oro" data-repetir>${icono('otra', 22)}<span>Repetir tirada</span></button><button class="az-btn linea" data-cambiar><span>Cambiar dados</span></button></div>`);
   }
 
+  // ---------------------------------------------------------------- Agitar para mover
+  // El sensor solo escucha con los dados en pantalla y la app delante; si no hay sensor (o en iPhone no se da
+  // permiso), el interruptor no aparece. Mover los dados asi no es una tirada: ni resultado ni historial.
+  const sensor = (() => {
+    // Se escucha aunque falte el permiso: si no lo hay, simplemente no llegan lecturas.
+    let parar = null, hay = false, pedido = false, denegado = false, sondeo = 0;
+    const visibleInterruptor = () => hay || (esIOS && pidePermiso && !denegado);
+    function pintarInterruptor() {
+      const b = raiz.querySelector('[data-agitar]');
+      if (!b) return;
+      b.hidden = !visibleInterruptor();
+      b.setAttribute('aria-checked', String(!!pref.agitar));
+    }
+    function alMover(x) {
+      if (tirando || !motor) return;
+      // Un meneo fuerte con el resultado delante devuelve a la mesa.
+      if (vista === 'resultado') { if (x.meneo > 14) mostrarVista('tirada'); return; }
+      motor.mover(x);
+    }
+    function encender() {
+      if (parar || !vivo || !motor || !pref.agitar || denegado || !enPrimerPlano()) return;
+      parar = escuchar(alMover, () => { hay = true; pintarInterruptor(); });
+    }
+    function apagar() { parar?.(); parar = null; clearTimeout(sondeo); motor?.soltar?.(); }
+    return {
+      preparar() {
+        pintarInterruptor();
+        if (!haySensor) return;
+        if (pref.agitar) return encender();
+        // Apagado: se escucha un momento solo para saber si hay sensor y mostrar el interruptor.
+        if (!esIOS) {
+          const p = escuchar(() => {}, () => { hay = true; pintarInterruptor(); p(); });
+          sondeo = setTimeout(p, 2500);
+        }
+      },
+      // En iPhone el permiso se pide dentro del toque (sin esperas antes de llamar a permitir()).
+      pedir() {
+        if (hay || pedido || !pidePermiso || !pref.agitar) return;
+        pedido = true;
+        permitir().then((ok) => { denegado = !ok; if (!ok) apagar(); pintarInterruptor(); encender(); });
+      },
+      cambiar() {
+        pref.agitar = !pref.agitar;
+        guardarPref(pref);
+        pintarInterruptor();
+        if (pref.agitar) { this.pedir(); encender(); } else apagar();
+      },
+      plano(v) { if (v) encender(); else apagar(); },
+      apagar,
+    };
+  })();
+  const bajaPlano = alCambiarPlano((v) => sensor.plano(v));
+
   const pulsar = (e) => {
     const t = (q) => e.target.closest(q);
+    if (modo === 'dados') {
+      if (t('[data-agitar]')) return sensor.cambiar();
+      sensor.pedir();
+    }
     if (t('[data-volver]')) return vista === 'resultado' ? mostrarVista('tirada') : volver('#/azar');
     if (t('[data-modo]') && t('[data-modo]').dataset.modo !== modo) return location.replace(`#/azar/${t('[data-modo]').dataset.modo}`);
     if (tirando) return;
@@ -209,6 +270,8 @@ export function montar(raiz, modo) {
     vivo = false;
     clearTimeout(tm);
     raiz.removeEventListener('click', pulsar);
+    sensor.apagar();
+    bajaPlano();
     motor?.destruir();
     motor = null;
   };

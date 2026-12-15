@@ -49,9 +49,9 @@ export function crearMundo(C) {
     return b;
   };
   plano(mMesa, [0, 0, 0], [1, 0, 0], -Math.PI / 2);
-  plano(mPared, [0, 9, 0], [1, 0, 0], Math.PI / 2);
+  const techo = plano(mPared, [0, 9, 0], [1, 0, 0], Math.PI / 2);
   const paredes = [plano(mPared, [0, 0, 0], [0, 1, 0], Math.PI / 2), plano(mPared, [0, 0, 0], [0, 1, 0], -Math.PI / 2), plano(mPared, [0, 0, 0]), plano(mPared, [0, 0, 0], [0, 1, 0], Math.PI)];
-  const m = { mundo, ancho: 2.5, fondo: 1.6 };
+  const m = { mundo, techo, ancho: 2.5, fondo: 1.6 };
   // Marco interior del tapete (medio ancho y medio fondo, en unidades del mundo).
   m.marco = (ancho, fondo) => {
     m.ancho = ancho; m.fondo = fondo;

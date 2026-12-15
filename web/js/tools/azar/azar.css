@@ -335,3 +335,12 @@
 @media (prefers-reduced-motion: reduce) {
   .az *, .az *::before, .az *::after { animation: none !important; transition-duration: .01ms !important; }
 }
+
+/* Agitar para mover: interruptor discreto bajo "Que tiras" */
+.az-agitar { align-self: flex-end; margin: -8px 0 -6px; min-height: 32px; display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; color: var(--az-muted); font: 500 11px/1 var(--az-ui); text-transform: uppercase; letter-spacing: .12em; cursor: pointer; }
+.az-agitar[hidden] { display: none; }
+.az-interr { position: relative; width: 26px; height: 14px; border-radius: 7px; background: rgba(169,189,181,.28); transition: background .15s; }
+.az-interr::after { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--az-muted); transition: transform .15s, background .15s; }
+.az-agitar[aria-checked=true] { color: var(--az-brass-l); }
+.az-agitar[aria-checked=true] .az-interr { background: var(--az-brass-d); }
+.az-agitar[aria-checked=true] .az-interr::after { transform: translateX(12px); background: var(--az-brass-l); }

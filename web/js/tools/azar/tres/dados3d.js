@@ -190,7 +190,7 @@ export async function crearMesa(caja) {
     const sombra = new T.Mesh(gMancha, new T.MeshBasicMaterial({ map: tMancha, transparent: true, depthWrite: false }));
     sombra.renderOrder = -1;
     s.add(sombra, malla);
-    const cuerpo = m.cuerpo(tipo, tam, (v) => { if (tirando && v > 4) golpe(v > 11); });
+    const cuerpo = m.cuerpo(tipo, tam, (v) => { if ((tirando && v > 4) || (libre.activo && v > 7)) golpe(v > 13); });
     return { tipo, malla, cuerpo, sombra, r: RADIO[tipo] * tam };
   }
   const copiar = () => {
@@ -205,6 +205,8 @@ export async function crearMesa(caja) {
 
   // Pone los dados elegidos quietos sobre el tapete (simulado de golpe, sin animar).
   function poner(tipos, idEstilo) {
+    libre.parar();
+    mesaPlana();
     quitar();
     estiloActual = idEstilo;
     tam = tamPara(tipos.length);
@@ -238,6 +240,9 @@ export async function crearMesa(caja) {
   function tirar() {
     if (tirando) return null;
     tirando = true;
+    // La tirada siempre con la gravedad de la mesa quieta (la misma que la simulacion de equidad).
+    libre.parar();
+    mesaPlana();
     paso = lanzar(C, m, dados, tam);
     golpe(true);
     const p = new Promise((ok) => { alAcabar = ok; });
@@ -261,6 +266,51 @@ export async function crearMesa(caja) {
     quitar();
   }
 
+  // Gravedad y friccion de siempre (las de la simulacion de equidad).
+  function mesaPlana() { mundo.gravity.set(0, -42, 0); mundo.frictionGravity = null; m.techo.position.y = 9; }
+  // Agitar para mover: la gravedad la pone el movil (agitar.js). No es una tirada: no hay resultado ni se apunta;
+  // los dados se mueven mientras haga falta y el bucle se para en cuanto se quedan quietos.
+  let ref = [0, -42, 0], alfa = 0;
+  const friccion = new C.Vec3();
+  const VMAX = 34, eje = new C.Vec3();
+  const libre = bucle((dt) => {
+    if (tirando || !dados.length) return false;
+    for (const d of dados) {
+      const c = d.cuerpo, p = c.position, v = c.velocity;
+      // Girar el movil de golpe empuja los dados hacia el lado contrario (fuerza de Euler de una bandeja que gira).
+      if (Math.abs(alfa) > 1.5) { eje.set(-alfa * p.z, 0, alfa * p.x); c.applyForce(eje.scale(c.mass, eje)); }
+      const rapidez = v.length();
+      if (rapidez > VMAX) v.scale(VMAX / rapidez, v);
+    }
+    mundo.step(PASO, dt, 6);
+    copiar();
+    r.render(s, cam);
+    return !dados.every((d) => d.cuerpo.sleepState === C.Body.SLEEPING);
+  });
+  function mover({ g, alfa: a }) {
+    if (tirando || !dados.length) return;
+    mundo.gravity.set(g[0], g[1], g[2]);
+    // Con la friccion de las tiradas, en cannon-es un dado apoyado no resbala ni con el movil a 45 grados.
+    // Medido con fisica.js: con esta, el d6 aguanta a 10 grados y resbala hacia los 20-30, el d20 y el d4 algo
+    // antes (como en un tapete). Depende del peso que aprieta contra la mesa: si se levanta el movil, menos.
+    friccion.set(0, Math.max(0, -g[1]) / 250, 0);
+    mundo.frictionGravity = friccion;
+    // Techo bajo: un meneo hacia arriba los levanta un poco, sin que se acerquen a la camara.
+    m.techo.position.y = 2.6 * tam + 0.6;
+    alfa = a;
+    // Solo se despiertan si la gravedad cambia de verdad (unos 3 grados) o se gira de golpe: asi, con el movil
+    // quieto, el bucle se para y no gasta bateria.
+    // Tambien si alguno se quedo dormido pegado al techo (con el movil boca abajo) y ahora la gravedad tira hacia abajo.
+    const enElAire = g[1] < -10 && dados.some((d) => d.cuerpo.sleepState === C.Body.SLEEPING && d.cuerpo.position.y > m.techo.position.y - d.r * 1.3);
+    if (enElAire || Math.hypot(g[0] - ref[0], g[1] - ref[1], g[2] - ref[2]) > 2.5 || Math.abs(a) > 3) {
+      ref = [...g];
+      for (const d of dados) d.cuerpo.wakeUp();
+      if (!libre.activo) libre.iniciar();
+    }
+  }
+  // Al dejar de escuchar, la mesa vuelve a estar plana (sin mover los dados).
+  function soltar() { alfa = 0; ref = [0, -42, 0]; if (!tirando) mesaPlana(); }
+
   const ro = new ResizeObserver(() => { medir(); if (!tirando) { copiar(); r.render(s, cam); } });
   ro.observe(caja);
   medir();
@@ -273,9 +323,11 @@ export async function crearMesa(caja) {
   return {
     poner,
     tirar,
+    mover,
+    soltar,
     get tirando() { return tirando; },
     destruir() {
-      b.fin(); precalentar.fin(); ro.disconnect();
+      b.fin(); libre.fin(); precalentar.fin(); ro.disconnect();
       quitar();
       for (const g of cacheG.values()) g.dispose();
       gMancha.dispose(); tMancha.dispose();
