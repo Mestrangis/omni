@@ -6,9 +6,59 @@ import * as gente from '../core/gente.js';
 import * as cache from '../core/cache.js';
 import { HERRAMIENTAS } from '../tools/manifiesto.js';
 import { volver } from '../app.js';
+import * as tutorial from '../core/tutorial.js';
 
-export function montar(raiz) {
-  let aj = null, vivo = true;
+// Editor de los textos de un tutorial (#/admin/tutoriales/<id>). Las ilustraciones van con la app; los textos, aqui.
+function montarTutorial(raiz, id) {
+  let t = null, vivo = true, ocupado = false;
+  function dibujar() {
+    if (!vivo) return;
+    pintar(raiz, html`<div class="pagina"><header class="cabecera"><button class="cuadrado" data-a="volver" aria-label="Volver">${icono('atras', 20)}</button><h1 style="font-size:20px">${t?.nombre ?? 'Tutorial'}</h1></header>
+      ${!t ? html`<p class="vacio">Cargando…</p>` : html`<form class="tut-editor" novalidate>
+        ${t.pantallas.map((p, k) => html`<section class="panel"><h2 class="etiqueta">Pantalla ${k + 1}${p.solo === 'rapido' ? ' · solo en el modo rápido' : ''}</h2>
+          <label class="campo"><span>Título</span><input name="titulo-${p.id}" value="${p.titulo}" maxlength="60" required autocomplete="off"></label>
+          <label class="campo"><span>Texto</span><textarea name="texto-${p.id}" maxlength="400" rows="4" required>${p.texto}</textarea></label></section>`)}
+        <p class="error" role="alert" hidden></p>
+        <button class="boton principal" ${ocupado ? 'disabled' : ''}>Guardar textos</button>
+        <button type="button" class="boton secundario" data-a="probar">Ver cómo queda</button>
+        <button type="button" class="boton fantasma" data-a="restaurar">Volver a los textos originales</button></form>`}</div>`);
+  }
+  const guardar = async (textos) => {
+    ocupado = true;
+    try {
+      const pantallas = await pedir(sb.rpc('tutorial_guardar', { t: id, textos }));
+      t = { ...t, pantallas };
+      tutorial.cambiarTextos(id, t);
+      aviso(textos ? 'Textos guardados.' : 'Textos originales recuperados.');
+    } finally { ocupado = false; dibujar(); }
+  };
+  const alPulsar = async (e) => {
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    if (a === 'volver') return volver('#/admin');
+    if (!t || ocupado) return;
+    if (a === 'probar') return tutorial.abrir(id, { modo: 'rapido' });
+    if (a === 'restaurar' && (await confirmar('Textos originales', 'Se pierden los cambios que hayas hecho en este tutorial.', 'Restaurar'))) guardar(null).catch((x) => aviso(mensaje(x)));
+  };
+  const alEnviar = (e) => {
+    e.preventDefault();
+    if (!t || ocupado) return;
+    const f = new FormData(e.target), err = e.target.querySelector('.error');
+    const textos = t.pantallas.map((p) => ({ id: p.id, titulo: String(f.get(`titulo-${p.id}`)).trim(), texto: String(f.get(`texto-${p.id}`)).trim() }));
+    const mal = textos.findIndex((x) => !x.titulo || !x.texto);
+    err.hidden = mal < 0;
+    if (mal >= 0) { err.textContent = `A la pantalla ${mal + 1} le falta el título o el texto.`; return; }
+    guardar(textos).catch((x) => { err.hidden = false; err.textContent = mensaje(x); });
+  };
+  raiz.addEventListener('click', alPulsar);
+  raiz.addEventListener('submit', alEnviar);
+  dibujar();
+  tutorial.todos().then((l) => { t = l.find((x) => x.id === id) ?? null; if (!t) return void location.replace('#/admin'); dibujar(); }).catch((x) => aviso(mensaje(x)));
+  return () => { vivo = false; raiz.removeEventListener('click', alPulsar); raiz.removeEventListener('submit', alEnviar); };
+}
+
+export function montar(raiz, [sub, id] = []) {
+  if (sub === 'tutoriales' && id) return montarTutorial(raiz, id);
+  let aj = null, vivo = true, tutos = null;
   const bajas = [];
   // Cada herramienta pinta aqui su parte; sobrevive a los repintados de esta pagina.
   const extras = document.createElement('div');
@@ -28,6 +78,9 @@ export function montar(raiz) {
       </div></section>
       <section class="bloque"><h2 class="etiqueta">Imágenes</h2><div class="panel">
         <button class="fila" data-a="imagenes">${icono('galeria', 20)}<span class="crece">Cuenta de Cloudinary<small>${!aj ? 'Cargando…' : aj.imagenes_nube ? `${aj.imagenes_nube} · ${aj.imagenes_preset ?? 'sin preset'}` : 'Sin configurar: no se pueden subir fotos'}</small></span>${icono('editar', 16)}</button>
+      </div></section>
+      <section class="bloque"><h2 class="etiqueta">Tutoriales</h2><div class="panel">
+        ${!tutos ? html`<p class="vacio">Cargando…</p>` : tutos.map((t) => html`<a class="fila" href="#/admin/tutoriales/${t.id}">${icono('editar', 20)}<span class="crece">${t.nombre}<small>${t.pantallas.length} pantallas · textos que ve todo el grupo</small></span>${icono('adelante', 16)}</a>`)}
       </div></section>
       <section class="bloque"><h2 class="etiqueta">Usuarios · ${l.length}</h2><div class="panel">
         ${l.map((p) => html`<button class="fila" data-u="${p.id}" ${p.id === yo?.id ? 'disabled' : ''}>${gente.avatar(p.id, 40)}<span class="crece"><b>${p.nombre}</b><small>${!p.activo ? 'Desactivado' : p.ultima_vez ? hace(p.ultima_vez) : 'Nunca ha entrado'}</small></span>${p.id === yo?.id ? html`<small>Tú</small>` : icono('opciones', 20)}</button>`)}
@@ -83,6 +136,7 @@ export function montar(raiz) {
   raiz.addEventListener('click', alPulsar);
   dibujar();
   pedir(sb.from('ajustes').select('*').single()).then((a) => { aj = a; dibujar(); }).catch((e) => aviso(mensaje(e)));
+  tutorial.todos().then((l) => { tutos = l; dibujar(); }).catch((e) => aviso(mensaje(e)));
   for (const h of HERRAMIENTAS) {
     const el = extras.appendChild(document.createElement('div'));
     el.style.display = 'contents';

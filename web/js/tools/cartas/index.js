@@ -4,6 +4,10 @@ import { diferido } from '../../core/diferido.js';
 import { RAREZAS } from './carta.js';
 import { miId } from '../../core/nube.js';
 import { mostrarBarra } from '../../app.js';
+import * as tutorial from '../../core/tutorial.js';
+
+tutorial.registrar('cartas', () => import('./tutorial.js').then((m) => m.tutorialDescubrir));
+tutorial.registrar('cartas-crear', () => import('./tutorial.js').then((m) => m.tutorialCrear));
 
 await new Promise((ok) => {
   const l = document.createElement('link');
@@ -21,6 +25,9 @@ const PANTALLAS = {
 export function montar(raiz, [a = '', b]) {
   const pantalla = PANTALLAS[a];
   mostrarBarra(!!pantalla);
+  if (pantalla && a !== 'ajustes') tutorial.primeraVez('cartas');
+  if (a === 'nueva' || (b === 'editar' && a)) tutorial.primeraVez('cartas-crear');
+  if (a === 'rapido') tutorial.primeraVez('cartas-crear', { modo: 'rapido' });
   if (pantalla) return diferido(raiz, pantalla[0], (m) => m[pantalla[1]](raiz));
   if (a === 'nueva') return diferido(raiz, editar, (m) => m.montar(raiz, null));
   if (a === 'rapido') return diferido(raiz, () => import('./rapido.js'), (m) => m.montar(raiz));

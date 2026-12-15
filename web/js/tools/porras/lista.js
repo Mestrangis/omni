@@ -8,6 +8,7 @@ import { volver } from '../../app.js';
 import { cada } from '../../core/vida.js';
 import * as datos from './datos.js';
 import { cabecera, icono, sello, cara, cuentaAtras, palotes, fechaSello, TIPOS, ajustarSiempre, ajustar } from './piezas.js';
+import { boton } from '../../core/tutorial.js';
 
 const SECCIONES = [['abierta', 'Abiertas'], ['cerrada', 'Esperando resultado'], ['resuelta', 'Resueltas'], ['cancelada', 'Canceladas']];
 const POCAS = 5;
@@ -21,7 +22,7 @@ export function montar(raiz) {
     const de = (e) => l?.filter((p) => datos.estado(p) === e) ?? [];
     pintar(raiz, html`<div class="pagina po">
       <header class="pr-cab"><a class="pr-cuadro" href="#/" aria-label="Volver al inicio">${icono('atras')}</a><span class="pr-hueco"></span>
-        <a class="pr-cuadro" href="#/porras/clasificacion" aria-label="Cuadro de honor">${icono('copa')}</a>
+        ${boton('porras', '', 'pr-cuadro')}<a class="pr-cuadro" href="#/porras/clasificacion" aria-label="Cuadro de honor">${icono('copa')}</a>
         <a class="pr-cuadro lleno pr-press" href="#/porras/nueva" aria-label="Nueva porra">${icono('mas')}</a></header>
       <div style="display:flex;flex-direction:column;gap:4px"><h1 class="pr-titulo">Porras</h1><span class="pr-lema">Solo por honor. Gana quien acierte o quien más se acerque.</span></div>
       ${SECCIONES.map(([e, n]) => {

@@ -8,6 +8,7 @@ import * as datos from './datos.js';
 import { icono, gema, RAREZAS, cuando } from './carta.js';
 import { pasos, sub } from './piezas.js';
 import { volver } from '../../app.js';
+import { boton } from '../../core/tutorial.js';
 
 const aCampo = (f) => { const d = new Date(f); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 const simple = (t) => datos.palabrasDe(t).join(' ');
@@ -38,7 +39,7 @@ export function montar(raiz, id) {
     s.claves_necesarias ??= s.claves.length;
     while (s.estadisticas.length < 4) s.estadisticas.push({ nombre: '', valor: '' });
     let blob = null, ocupado = false, tocada = false;
-    pintar(raiz, html`<form class="pagina crt-pag crt-form" novalidate><header class="crt-cab"><button type="button" data-cancelar>Cancelar</button><h1>${de ? 'Editar carta' : 'Nueva carta'}</h1><button>Guardar</button></header>
+    pintar(raiz, html`<form class="pagina crt-pag crt-form" novalidate><header class="crt-cab"><button type="button" data-cancelar>Cancelar</button><h1 class="crt-cab-t">${de ? 'Editar carta' : 'Nueva carta'}${boton('cartas-crear', '', 'chico')}</h1><button>Guardar</button></header>
       ${!de && html`<a class="crt-rapido-ir ancho" href="#/cartas/rapido">${icono('rayo', 15)}Modo rápido: muchas cartas seguidas con el teclado</a>`}
       <div class="crt-grupo"><button type="button" class="crt-fotazo" data-foto="galeria">Foto de la carta</button><div class="${hayCamara ? 'crt-dos' : ''}">${hayCamara && html`<button type="button" class="boton secundario" data-foto="camara">${icono('camara', 18)}Cámara</button>`}<button type="button" class="boton secundario" data-foto="galeria">${icono('galeria', 18)}Galería</button></div></div>
       <label class="campo"><span>Nombre</span><input data-c="nombre" maxlength="40" value="${s.nombre}" autocomplete="off"></label>

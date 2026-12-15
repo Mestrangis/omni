@@ -7,6 +7,7 @@ import { mensaje } from '../../core/nube.js';
 import * as datos from './datos.js';
 import { icono, gema, anverso, RAREZAS, cuando } from './carta.js';
 import { volver } from '../../app.js';
+import { boton } from '../../core/tutorial.js';
 import * as R from './rapido-datos.js';
 
 const PASOS = ['nombre', 'descripcion', 'rareza', 'estadisticas', 'claves', 'necesarias', 'comunitaria', 'lugar', 'fecha'];
@@ -36,7 +37,7 @@ export function montar(raiz) {
 
   pintar(raiz, html`<div class="pagina crt-pag crt-rapido">
     <header class="cabecera"><button class="cuadrado" data-salir aria-label="Volver">${icono('atras', 20)}</button><h1 style="font-size:20px">Modo rápido</h1>
-      <span class="crt-r-progreso" aria-live="polite"></span><button class="boton secundario crt-r-revisar" data-revisar hidden>Revisar</button></header>
+      <span class="crt-r-progreso" aria-live="polite"></span>${boton('cartas-crear', 'rapido')}<button class="boton secundario crt-r-revisar" data-revisar hidden>Revisar</button></header>
     <div class="crt-r-tira" role="list" aria-label="Borradores"></div>
     <div class="crt-r-cuerpo"></div>
     <p class="crt-r-leyenda" aria-label="Atajos"><span><kbd>Enter</kbd> siguiente campo</span><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> guardar y siguiente</span><span><kbd>Esc</kbd> saltar imagen</span>

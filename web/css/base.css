@@ -235,3 +235,31 @@ html.editando body { position: relative; }
 .ini-pista small { font-size: 13px; color: rgba(42,36,64,.7); }
 .ini-pista span { display: inline-flex; align-items: center; gap: 2px; margin-top: 4px; font-weight: 500; font-size: 13px; }
 .ini-act { min-height: 58px; }
+
+/* Tutoriales (core/tutorial.js). Cada herramienta pone su piel con una clase en .tut y sus variables --tut-*. */
+.tut-ayuda { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid currentColor; background: transparent; color: inherit; font: 700 16px/1 var(--font-ui); display: grid; place-items: center; cursor: pointer; opacity: .75; }
+.tut-ayuda:hover, .tut-ayuda:focus-visible { opacity: 1; }
+.tut { --tut-fondo: #fff; --tut-tinta: var(--c-ink); --tut-tinta-2: var(--c-ink-2); --tut-acento: var(--c-ink); --tut-sobre-acento: #fff; --tut-ilus: var(--c-bg); --tut-radio: 18px; --tut-titulo: 600 21px/1.2 var(--font-ui);
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: calc(var(--arriba) + 12px) 12px calc(var(--abajo) + 12px); background: rgba(10,10,12,.55); animation: tut-entra .22s ease; }
+.tut-caja { width: 100%; max-width: 420px; max-height: 100%; display: flex; flex-direction: column; background: var(--tut-fondo); color: var(--tut-tinta); border-radius: var(--tut-radio); box-shadow: var(--sh-3); overflow: hidden; }
+.tut-cab { display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 0 18px; font-size: 13px; color: var(--tut-tinta-2); }
+.tut-saltar { border: 0; background: none; color: inherit; font: inherit; font-weight: 600; padding: 10px; min-height: 44px; cursor: pointer; }
+.tut-ventana { overflow: hidden; touch-action: pan-y; flex: 1 1 auto; min-height: 0; }
+.tut-tira { display: flex; transition: transform .32s cubic-bezier(.2,.8,.2,1); }
+.tut-pant { flex: 0 0 100%; min-width: 0; padding: 6px 18px 4px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; max-height: calc(100dvh - 160px); }
+.tut-ilus { position: relative; height: 200px; flex: none; border-radius: calc(var(--tut-radio) - 6px); background: var(--tut-ilus); overflow: hidden; display: grid; place-items: center; }
+.tut-texto h2 { margin: 0 0 6px; font: var(--tut-titulo); }
+.tut-texto p { margin: 0; color: var(--tut-tinta-2); font-size: 15px; line-height: 1.45; }
+.tut-pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px 18px; }
+.tut-puntos { display: flex; gap: 2px; }
+.tut-puntos button { width: 22px; height: 30px; border: 0; padding: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.tut-puntos button::after { content: ''; width: 7px; height: 7px; border-radius: 4px; background: var(--tut-tinta); opacity: .22; transition: width .2s, opacity .2s; }
+.tut-puntos button[aria-selected=true]::after { width: 18px; opacity: 1; background: var(--tut-acento); }
+.tut-sig { border: 0; border-radius: 999px; min-height: 46px; padding: 0 22px; background: var(--tut-acento); color: var(--tut-sobre-acento); font: 600 15px var(--font-ui); cursor: pointer; }
+/* Las animaciones de las ilustraciones solo corren en la pantalla visible. */
+.tut-pant:not(.activa) * { animation-play-state: paused !important; }
+@keyframes tut-entra { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tut, .tut * { animation: none !important; transition: none !important; } }
+.tut-editor { display: flex; flex-direction: column; gap: 12px; }
+.tut-editor .panel { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.tut-editor textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--c-line); border-radius: var(--r-ui); background: #fff; resize: vertical; line-height: 1.4; }
