@@ -93,7 +93,7 @@ export function montar(raiz) {
       ${(feed?.length > 0 || !feed) && html`<section class="bloque"><h2 class="etiqueta">Actividad</h2><div class="panel">
         ${feed?.slice(0, cuantas).map((a) => {
           const h = HERRAMIENTAS.find((x) => x.id === a.herramienta);
-          return html`<a class="fila ini-act" href="${a.enlace}">${gente.avatar(a.autor, 34)}<span class="crece"><span><b>${gente.nombreDe(a.autor)}</b> ${a.texto}</span><small>${hace(a.fecha)}</small></span>${h && baldosa(h, 24)}</a>`;
+          return html`<a class="fila ini-act" href="${a.enlace}">${gente.avatar(a.autor, 34)}<span class="crece"><span><b>${gente.nombreDe(a.autor)}</b> ${a.texto}</span><small>${a.detalle ? `${a.detalle} · ` : ''}${hace(a.fecha)}</small></span>${h && baldosa(h, 24)}</a>`;
         })}
         ${!feed && html`<p class="vacio">${fallo ? 'No se ha podido cargar. Se intentará otra vez al recuperar la conexión.' : 'Cargando…'}</p>`}
       </div>${feed?.length > cuantas && html`<button class="boton fantasma" data-mas>Ver más</button>`}</section>`}
@@ -151,7 +151,7 @@ export function montar(raiz) {
     fallo = bien.length < r.length;
     if (bien.length) {
       feed = bien.flat().sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
-      if (!fallo) cache.guardar('inicio2', { feed });
+      if (!fallo) cache.guardar('inicio3', { feed });
     }
     dibujar();
   }
@@ -166,7 +166,9 @@ export function montar(raiz) {
   }
 
   (async () => {
-    const [g, gp] = await Promise.all([cache.leer('inicio2'), cache.leer('inicio-pista')]);
+    // 'inicio2' guardaba textos de la version anterior (con nombres de cartas): se descarta.
+    cache.guardar('inicio2', null);
+    const [g, gp] = await Promise.all([cache.leer('inicio3'), cache.leer('inicio-pista')]);
     if (g) ({ feed } = g);
     if (gp) pista = gp;
     [cnt, por] = await Promise.all([import('../tools/contadores/datos.js'), import('../tools/porras/datos.js')]);
