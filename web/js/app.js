@@ -6,6 +6,7 @@ import * as gente from './core/gente.js';
 import * as cache from './core/cache.js';
 import { AppNativa, nativa, cerrarUltima, cerrarCapas } from './core/ui.js';
 import * as tema from './core/tema.js';
+import * as actualizar from './core/actualizar.js';
 
 tema.aplicar(null); // antes de pintar nada, para que no destelle en claro
 import { HERRAMIENTAS } from './tools/manifiesto.js';
@@ -143,3 +144,4 @@ addEventListener('hashchange', navegar);
 await gente.cargarCache();
 navegar();
 entrar();
+actualizar.arrancar();

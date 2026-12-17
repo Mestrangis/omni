@@ -18,7 +18,8 @@ const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // alMover({ g: [x, y, z], alfa, meneo }) a cada lectura: g, la gravedad efectiva en unidades del mundo
 // (x a la derecha de la pantalla, y hacia quien mira, z hacia abajo de la pantalla); alfa, la aceleracion de giro
-// en torno al eje que sale de la pantalla (rad/s2); meneo, lo fuerte que se sacude ahora (m/s2 sin gravedad).
+// en torno al eje que sale de la pantalla (rad/s2); meneo, lo fuerte que se sacude ahora (m/s2 sin gravedad);
+// empuje, la aceleracion del movil sin gravedad vista desde los dados (como g, sin suavizar): un tiron los lanza.
 // alHay() la primera vez que llega una lectura de verdad (asi se sabe que hay sensor). Devuelve como parar.
 export function escuchar(alMover, alHay) {
   if (!Movimiento) return () => {};
@@ -42,8 +43,18 @@ export function escuchar(alMover, alHay) {
     const t = e.timeStamp || performance.now(), w = ((e.rotationRate?.alpha ?? 0) * Math.PI) / 180;
     if (w0 !== null && t > t0) alfa += (limitar((w - w0) / ((t - t0) / 1000), -80, 80) - alfa) * 0.5;
     w0 = w; t0 = t;
-    const m = e.acceleration?.x != null ? Math.hypot(e.acceleration.x, e.acceleration.y, e.acceleration.z) : Math.abs(Math.hypot(a.x, a.y, a.z) - 9.81);
-    alMover({ g, alfa, meneo: m });
+    const l = e.acceleration;
+    let empuje = [0, 0, 0], m;
+    if (l?.x != null) {
+      const lx = l.x * signo, ly = l.y * signo, lz = l.z * signo;
+      empuje = [-(lx * c + ly * s) * ESCALA, -lz * ESCALA, (-lx * s + ly * c) * ESCALA];
+      m = Math.hypot(l.x, l.y, l.z);
+    } else {
+      // Sin aceleracion "limpia": se estima quitando la gravedad suavizada.
+      empuje = nueva.map((v, i) => v - g[i]);
+      m = Math.abs(Math.hypot(a.x, a.y, a.z) - 9.81);
+    }
+    alMover({ g, alfa, meneo: m, empuje });
   };
   addEventListener('devicemotion', leer);
   return () => removeEventListener('devicemotion', leer);

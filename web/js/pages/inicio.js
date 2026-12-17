@@ -5,7 +5,7 @@ import { icono } from '../core/iconos.js';
 import { HERRAMIENTAS } from '../tools/manifiesto.js';
 import { baldosa } from '../tools/baldosas.js';
 import { vibrar, aviso } from '../core/ui.js';
-import { hayActualizacion, APK } from '../core/versiones.js';
+import * as act from '../core/actualizar.js';
 import { iconoApp } from '../core/iconos-app.js';
 import { miniatura } from '../core/gente.js';
 import * as gente from '../core/gente.js';
@@ -38,7 +38,7 @@ const cuando = (f) => {
 };
 
 export function montar(raiz) {
-  let vivo = true, nueva = null, todas = false, pista = null, salas = [];
+  let vivo = true, todas = false, pista = null, salas = [];
   let cnt = null, por = null, jue = null; // modulos de datos de Contadores, Porras y Juegos
   const bajas = [];
 
@@ -73,7 +73,7 @@ export function montar(raiz) {
         <a href="#/perfil" aria-label="Tu perfil">${gente.avatar(yo?.id, 36)}</a></header>
       <div class="ini-hoy"><span>${DIAS[hoy.getDay()]} ${hoy.getDate()} de ${MESES[hoy.getMonth()]}</span><h1>Hoy en el grupo</h1>
         ${resumen && html`<p>${resumen}</p>`}</div>
-      ${nueva && html`<a class="panel fila" href="${APK}" target="_blank" rel="noopener">${icono('bajar', 20)}<span class="crece"><b>Hay una versión nueva</b><small>Toca para descargar la ${nueva}</small></span></a>`}
+      ${act.estado.apk && avisoApk()}
 
       ${salas.map((s) => html`<a class="panel fila ini-sala" href="#/juegos/sala/${s.id}">${gente.avatar(s.creador, 40)}<span class="crece"><b>${gente.nombreDe(s.creador)} te espera en una sala</b><small>¿Quién es más probable que…? · ${s.dentro.length} dentro</small></span><span class="ini-entrar">Entrar</span></a>`)}
 
@@ -119,8 +119,21 @@ export function montar(raiz) {
       <div><small>${num}</small><b>${p.pregunta}</b><span class="${mia ? 'hecha' : ''}">${mia ? 'Has apostado' : 'Sin apostar'}</span></div></a>`;
   }
 
+  // Version nueva que necesita APK: se descarga aqui mismo y se abre el instalador.
+  function avisoApk() {
+    const s = act.estado, pct = s.progreso === null ? null : Math.round(s.progreso * 100);
+    if (s.bajando) return html`<div class="panel ini-apk" role="status"><div class="fila">${icono('bajar', 20)}<span class="crece"><b>Descargando la ${s.apk}</b><small>${pct === null ? 'Un momento…' : `${pct} %`}</small></span></div>
+      <div class="ini-apk-barra"><i style="width:${pct ?? 30}%"></i></div></div>`;
+    if (s.falta === 'permiso') return html`<div class="panel ini-apk"><div class="fila">${icono('escudo', 20)}<span class="crece"><b>Falta un permiso</b>
+      <small>Android pide permitir que Putedex instale actualizaciones. En la pantalla que se abre, activa «Permitir de esta fuente» y vuelve.</small></span></div>
+      <button class="boton principal" data-permiso>Abrir el ajuste</button></div>`;
+    return html`<button class="panel fila" data-apk>${icono('bajar', 20)}<span class="crece"><b>Hay una versión nueva de la app</b><small>${s.error ? `${s.error} Toca para reintentar.` : `Toca para instalar la ${s.apk}`}</small></span></button>`;
+  }
+
   function alPulsar(e) {
     const t = (q) => e.target.closest(q);
+    if (t('[data-apk]')) return act.actualizarApk();
+    if (t('[data-permiso]')) return act.darPermiso();
     if (t('[data-todas]')) { todas = true; return dibujar(); }
     if (t('[data-usar]')) return usar(t('[data-usar]').dataset.usar);
     const s = t('[data-sumar]');
@@ -164,9 +177,8 @@ export function montar(raiz) {
     bajas.push(() => clearTimeout(t), cnt.enDirecto(pronto), por.enDirecto(pronto), jue.enDirecto(pronto));
     refrescar();
     cargarPista();
-    nueva = await hayActualizacion();
-    if (nueva) dibujar();
+
   })().catch((e) => { console.warn(e); aviso('No se ha podido cargar el inicio.'); });
-  bajas.push(gente.alCambiar(dibujar));
+  bajas.push(gente.alCambiar(dibujar), act.alCambiar(dibujar));
   return () => { vivo = false; raiz.removeEventListener('click', alPulsar); bajas.forEach((f) => f()); };
 }

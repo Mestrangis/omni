@@ -8,10 +8,17 @@ import * as cache from './cache.js';
 const LADO = 1600;
 // Codigos con los que el plugin de camara dice que se ha cancelado.
 const CANCELADO = new Set(['OS-PLUG-CAMR-0006', 'OS-PLUG-CAMR-0020']);
-export async function comprimir(archivo, lado = LADO, calidad = 0.84) {
-  let img;
-  try { img = await createImageBitmap(archivo, { imageOrientation: 'from-image' }); }
+// Abre la imagen ya girada segun su EXIF. Si createImageBitmap no puede (Safari antiguo, HEIC en algunos
+// navegadores), se prueba con un <img>, que en Safari tambien lee HEIC y aplica la orientacion.
+async function abrir(archivo) {
+  try { return await createImageBitmap(archivo, { imageOrientation: 'from-image' }); } catch { /* se prueba con <img> */ }
+  const url = URL.createObjectURL(archivo), img = new Image();
+  try { img.src = url; await img.decode(); return img; }
   catch { throw new Error('Ese archivo no se puede abrir como imagen.'); }
+  finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+}
+export async function comprimir(archivo, lado = LADO, calidad = 0.84) {
+  const img = await abrir(archivo);
   const k = Math.min(1, lado / Math.max(img.width, img.height));
   const c = document.createElement('canvas');
   c.width = Math.round(img.width * k);
@@ -20,7 +27,7 @@ export async function comprimir(archivo, lado = LADO, calidad = 0.84) {
   x.fillStyle = '#fff';
   x.fillRect(0, 0, c.width, c.height);
   x.drawImage(img, 0, 0, c.width, c.height);
-  img.close();
+  img.close?.();
   return aArchivo(c, calidad);
 }
 const aArchivo = (lienzo, calidad) => new Promise((ok, mal) =>
@@ -63,15 +70,30 @@ export async function pedirImagen(camara = false) {
     const b = await (await fetch(r.webPath)).blob();
     return new File([b], camara ? 'Foto de la cámara' : 'Imagen de la galería', { type: b.type });
   }
-  return new Promise((ok) => {
-    const i = document.createElement('input');
-    i.type = 'file';
-    i.accept = 'image/*';
-    if (camara) i.capture = 'environment';
-    i.onchange = () => ok(i.files[0] ?? null);
-    i.oncancel = () => ok(null);
-    i.click();
-  });
+  return selector(camara);
+}
+
+// Selector de archivos de la web. En iPhone fallaba a la primera: un <input> creado al vuelo y fuera de la pagina
+// puede perderse antes de que llegue "change", y abrirlo despues de una espera (al cerrar la hoja de opciones)
+// ya no cuenta como toque del usuario. Por eso hay uno solo, dentro de la pagina, se vacia antes de cada uso
+// (elegir la misma foto otra vez tambien avisa) y se abre dentro del toque (ver "alPulsar" en elegir()).
+let entrada = null, pendiente = null;
+const resolver = (f) => { const p = pendiente; pendiente = null; p?.(f); };
+function selector(camara) {
+  if (!entrada) {
+    entrada = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', tabIndex: -1 });
+    entrada.setAttribute('aria-hidden', 'true');
+    entrada.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
+    entrada.addEventListener('change', () => resolver(entrada.files?.[0] ?? null));
+    entrada.addEventListener('cancel', () => resolver(null));
+    document.body.append(entrada);
+  }
+  resolver(null);
+  entrada.value = '';
+  if (camara) entrada.setAttribute('capture', 'environment'); else entrada.removeAttribute('capture');
+  const p = new Promise((ok) => { pendiente = ok; });
+  entrada.click();
+  return p;
 }
 
 // Formato con el que se ve cada foto en la app.
@@ -87,14 +109,17 @@ export const ENCUADRES = {
 // origen: 'camara' o 'galeria'; sin el, lo pregunta.
 export async function fotoEditada(encuadre, { origen, quitar = false, oscura = false } = {}) {
   const e = ENCUADRES[encuadre];
+  let abierto = null;
+  // En la web, el selector se abre en el mismo toque que elige la opcion.
+  const abrirYa = (camara) => (Camara ? undefined : () => { abierto = selector(camara); });
   if (!origen) {
     origen = !hayCamara && !quitar ? 'galeria' : await elegir({ titulo: e.titulo, oscura, opciones: [
-      { id: 'galeria', nombre: 'Elegir de la galería', icono: icono('galeria', 18) },
-      hayCamara && { id: 'camara', nombre: 'Hacer una foto', icono: icono('camara', 18) },
+      { id: 'galeria', nombre: 'Elegir de la galería', icono: icono('galeria', 18), alPulsar: abrirYa(false) },
+      hayCamara && { id: 'camara', nombre: 'Hacer una foto', icono: icono('camara', 18), alPulsar: abrirYa(true) },
       quitar && { id: 'quitar', nombre: 'Quitar la foto', clase: 'peligro', icono: icono('cerrar', 16) }].filter(Boolean) });
     if (!origen || origen === 'quitar') return origen;
   }
-  const archivo = await pedirImagen(origen === 'camara');
+  const archivo = await (abierto ?? pedirImagen(origen === 'camara'));
   // Se reduce antes de editar: las fotos de 50 MP no caben en la memoria de muchos moviles.
   return archivo && editar(await comprimir(archivo, 2800, 0.95), e);
 }

@@ -46,6 +46,7 @@ export const cerrarCapas = () => { while (cerrarUltima()); };
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarUltima(); });
 
 // Hoja inferior con opciones. Devuelve el id elegido o null.
+// "alPulsar" de una opcion se llama dentro del mismo toque (p. ej. para abrir el selector de archivos en iPhone).
 export function elegir({ titulo, texto, opciones, oscura = false }) {
   return new Promise((ok) => {
     let elegido = null;
@@ -56,7 +57,7 @@ export function elegir({ titulo, texto, opciones, oscura = false }) {
     const capa = abrirCapa(el, () => ok(elegido));
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-id]');
-      if (b) elegido = b.dataset.id;
+      if (b) { elegido = b.dataset.id; opciones.find((o) => o.id === elegido)?.alPulsar?.(); }
       if (b || e.target === el || e.target.closest('[data-cerrar]')) capa.cerrar();
     });
     el.querySelector('button').focus({ preventScroll: true });

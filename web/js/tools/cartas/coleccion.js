@@ -41,7 +41,7 @@ export function montar(raiz) {
     return html`<div class="pagina crt-pag">${cabecera('')}
       <section class="panel crt-prog"><div><span>${!e.total ? 'Aún no hay cartas' : faltan ? `${faltan} por descubrir` : 'Las tienes todas'}</span><span class="crt-num">${e.cartas.length} / ${e.total}</span></div>
         <div class="crt-via"><i style="width:${e.total ? (e.cartas.length / e.total) * 100 : 0}%"></i></div>
-        ${e.casi.length > 0 && html`<div><a class="crt-ir" href="#/cartas/casi">${e.casi.length === 1 ? '1 casi encontrada' : `${e.casi.length} casi encontradas`}${icono('adelante', 12)}</a></div>`}</section>
+        ${e.casi.length > 0 && html`<div><a class="crt-ir" href="#/cartas/casi${e.casi.length === 1 ? `/${e.casi[0].id}` : ''}">${e.casi.length === 1 ? '1 casi encontrada' : `${e.casi.length} casi encontradas`}${icono('adelante', 12)}</a></div>`}</section>
       <div class="crt-chips" role="group" aria-label="Filtro">${FILTROS.map(([id, n, i]) => html`<button data-f="${id}" aria-pressed="${String(filtro === id)}">${i && icono(i, 14)}${n}</button>`)}</div>
       <div class="crt-tit"><h2 class="etiqueta">${filtro === 'todas' ? 'Tu colección' : FILTROS.find((f) => f[0] === filtro)[1]} · ${l.length}</h2><a class="crt-ir" href="#/cartas/creadas">Mis cartas creadas${icono('adelante', 12)}</a></div>
       ${l.length ? html`<div class="crt-rejilla">${l.map((c) => html`<a href="#/cartas/${c.id}">${anverso(c, { ancho: 480 })}<span>${c.nombre}</span>
@@ -53,14 +53,38 @@ export function montar(raiz) {
   return () => { raiz.removeEventListener('click', pulsar); vista.fin(); };
 }
 
-export function montarCasi(raiz) {
+export function montarCasi(raiz, id = null) {
+  if (id) return montarUnaCasi(raiz, id);
   const vista = conEstado(raiz, (e, fallo) => html`<div class="pagina crt-pag">${sub('Casi encontradas')}
     <p class="suave">Cartas de las que acertaste parte de las claves. El progreso no se acumula: hay que acertarlas en la misma búsqueda.</p>
     ${!e ? cargando(fallo) : !e.casi.length ? html`<p class="vacio">No tienes ninguna a medias.</p>`
-      : html`<div class="crt-medias">${e.casi.map((c) => html`<article class="panel">${velada(c)}<p>con <b>${c.palabras}</b><small>${hace(c.fecha)}</small></p>
+      : html`<div class="crt-medias">${e.casi.map((c) => html`<article class="panel"><a class="crt-velada-ir" href="#/cartas/casi/${c.id}" aria-label="Ver esta carta a medias">${velada(c)}</a><p>con <b>${c.palabras}</b><small>${hace(c.fecha)}</small></p>
         <button class="boton secundario" data-r="${c.id}">${icono('reiniciar', 16)}Reintentar</button></article>`)}</div>`}</div>`);
   const pulsar = (ev) => {
     if (ev.target.closest('[data-volver]')) return volver('#/cartas');
+    const b = ev.target.closest('[data-r]');
+    if (!b) return;
+    datos.busqueda.texto = datos.todo().casi.find((c) => c.id === b.dataset.r).palabras;
+    datos.busqueda.resultado = null;
+    location.hash = '#/cartas/descubrir';
+  };
+  raiz.addEventListener('click', pulsar);
+  return () => { raiz.removeEventListener('click', pulsar); vista.fin(); };
+}
+
+// Una carta a medias, en grande: su fraccion, las palabras que usaste y reintentar.
+function montarUnaCasi(raiz, id) {
+  const vista = conEstado(raiz, (e, fallo) => {
+    const c = e?.casi.find((x) => x.id === id);
+    return html`<div class="pagina crt-pag">${sub('Casi encontrada')}
+    ${!e ? cargando(fallo) : !c ? html`<p class="vacio">Esta carta ya no está a medias: o la tienes o ha desaparecido.</p>` : html`
+      <div class="crt-casi-una">${velada(c)}</div>
+      <div class="panel crt-casi-dato"><span class="etiqueta">Usaste</span><b>${c.palabras}</b><small>${hace(c.fecha)} · ${c.aciertos} de ${c.necesarias} ${c.necesarias === 1 ? 'clave' : 'claves'} · ${RAREZAS[c.rareza].nombre}</small></div>
+      <p class="suave">Hay que acertar todas las claves en la misma búsqueda. Prueba otras palabras junto a las que ya acertaste.</p>
+      <button class="boton principal" data-r="${c.id}">${icono('reiniciar', 16)}Reintentar con estas palabras</button>`}</div>`;
+  });
+  const pulsar = (ev) => {
+    if (ev.target.closest('[data-volver]')) return volver('#/cartas/casi');
     const b = ev.target.closest('[data-r]');
     if (!b) return;
     datos.busqueda.texto = datos.todo().casi.find((c) => c.id === b.dataset.r).palabras;

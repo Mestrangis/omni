@@ -41,6 +41,15 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
           rm "$KEYSTORE_FILE"
+      - name: Paquete web y manifiesto de actualizacion (decide si hace falta APK nuevo)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # La release anterior a esta (la mas reciente publicada que no sea esta) y su manifiesto, si lo tiene.
+          PREVIA=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" -q "[.[] | select(.draft | not) | select(.tag_name != \"$TAG\")][0].tag_name" || true)
+          rm -f previa.json
+          [ -n "$PREVIA" ] && gh release download "$PREVIA" -p actualizacion.json -O previa.json || true
+          node scripts/actualizacion.mjs "$VERSION_NAME" "$VERSION_CODE" "$TAG" previa.json
       - name: Adjuntar a la release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -48,4 +57,6 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk putedex.apk
           # Las versiones anteriores a la 1.3 buscan este nombre para avisar de que hay una nueva.
           cp putedex.apk omni.apk
-          gh release upload "$TAG" putedex.apk omni.apk --clobber
+          # El manifiesto, lo ultimo: las apps solo lo ven cuando ya estan el APK y el paquete web.
+          gh release upload "$TAG" putedex.apk omni.apk web.zip --clobber
+          gh release upload "$TAG" actualizacion.json --clobber

@@ -288,3 +288,12 @@ html.noche body { background: radial-gradient(70% 320px at 50% 0, rgba(70,74,84,
 .noche .ini-pista { color: #EDE9F5; background: linear-gradient(135deg, #2A2830 0%, #2E2836 30%, #23302F 58%, #302B26 85%, #27272B 100%); box-shadow: inset 0 0 0 1px var(--c-line); }
 .noche .ini-pista small { color: rgba(237,233,245,.65); }
 .noche .vista-barra { background: var(--c-surface); }
+
+/* Actualizaciones de la app (core/actualizar.js) */
+.ini-apk { display: flex; flex-direction: column; }
+.ini-apk > .boton { margin: 0 16px 14px; width: auto; }
+.ini-apk-barra { height: 4px; margin: 0 16px 14px; border-radius: 999px; background: var(--c-bg-2); overflow: hidden; }
+.ini-apk-barra i { display: block; height: 100%; background: var(--c-ink); transition: width .2s linear; }
+.act-lista { position: fixed; z-index: 75; left: 50%; transform: translateX(-50%); top: calc(var(--arriba) + 10px); padding: 9px 14px; border: 0; border-radius: 999px;
+  background: var(--c-ink); color: var(--c-sobre-ink); font-size: 13px; font-weight: 500; box-shadow: var(--sh-2); animation: sube .2s ease; white-space: nowrap; }
+.oscuro .act-lista { background: #F5F2EA; color: #0A0A0B; }

@@ -55,14 +55,14 @@ export function montar(raiz) {
     if (r?.resultado === 'casi') {
       const n = r.parciales.length;
       pintar($res, html`<div role="status"><h2>Vas por buen camino</h2><p class="suave" style="margin-top:6px">Has acertado parte de las claves de ${n === 1 ? 'una carta' : `${n} cartas`}. Prueba otras palabras, todas a la vez.</p></div>
-        <div class="crt-medias">${r.parciales.map(velada)}</div><a class="crt-ir" style="align-self:center;margin:0" href="#/cartas/casi">${icono('hecho', 14)}Guardadas en Casi encontradas</a>`);
+        <div class="crt-medias">${r.parciales.map((c) => html`<a class="crt-velada-ir" href="#/cartas/casi/${c.id}" aria-label="Ver esta carta a medias">${velada(c)}</a>`)}</div><a class="crt-ir" style="align-self:center;margin:0" href="#/cartas/casi">${icono('hecho', 14)}Guardadas en Casi encontradas</a>`);
     } else if (r?.resultado === 'nada') {
       pintar($res, html`<div class="crt-nada" role="status"><div class="crt-caja"><div class="crt r-dorso"><div class="crt-int crt-hueco">?</div></div></div><h2>No hay nada ${b.salio === b.texto && 'más '}con estas palabras</h2>
         <p class="suave">O lo habéis llamado de otra forma, o todavía no existe. Si lo has visto, hazle tú la carta.</p>
         <div class="crt-dos"><a class="boton principal" href="#/cartas/nueva">${icono('mas', 16)}Crear esta carta</a><button class="boton secundario" data-otras>Otras palabras</button></div></div>`);
     } else {
-      pintar($res, html`${e?.casi.length > 0 && html`<div class="crt-tit"><h2 class="etiqueta">Casi encontradas</h2><a class="crt-ir" href="#/cartas/casi">${e.casi.length === 1 ? 'Verla' : `Ver las ${e.casi.length}`}${icono('adelante', 12)}</a></div>
-          <div class="crt-tira">${e.casi.slice(0, 4).map(velada)}</div>`}
+      pintar($res, html`${e?.casi.length > 0 && html`<div class="crt-tit"><h2 class="etiqueta">Casi encontradas</h2>${e.casi.length > 4 && html`<a class="crt-ir" href="#/cartas/casi">Ver las ${e.casi.length}${icono('adelante', 12)}</a>`}</div>
+          <div class="crt-tira">${e.casi.slice(0, 4).map((c) => html`<a class="crt-velada-ir" href="#/cartas/casi/${c.id}" aria-label="Ver esta carta a medias">${velada(c)}</a>`)}</div>`}
         ${pistas.length > 0 && html`<div class="crt-tit"><h2 class="etiqueta">Pistas de ahora</h2><a class="crt-ir" href="#/cartas/pistas">Tablón${icono('adelante', 12)}</a></div>
           <div class="crt-palabras">${pistas.map((p) => html`<span>${p.descubierta ? html`<s>${p.palabra}</s>` : p.palabra}</span>`)}</div>`}`);
     }

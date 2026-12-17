@@ -270,9 +270,12 @@ export async function crearMesa(caja) {
   function mesaPlana() { mundo.gravity.set(0, -42, 0); mundo.frictionGravity = null; m.techo.position.y = 9; }
   // Agitar para mover: la gravedad la pone el movil (agitar.js). No es una tirada: no hay resultado ni se apunta;
   // los dados se mueven mientras haga falta y el bucle se para en cuanto se quedan quietos.
-  let ref = [0, -42, 0], alfa = 0;
+  // Sensibilidad (Ajustes de Dados): suave, normal o bestia. Multiplica la inclinacion, los tirones y los saltos.
+  const FUERZAS = { suave: 1, normal: 1.8, bestia: 3 };
+  let ref = [0, -42, 0], alfa = 0, k = FUERZAS.bestia, ultimoTiron = 0;
   const friccion = new C.Vec3();
-  const VMAX = 34, eje = new C.Vec3();
+  const eje = new C.Vec3(), imp = new C.Vec3();
+  const vmax = () => 30 + 22 * k;
   const libre = bucle((dt) => {
     if (tirando || !dados.length) return false;
     for (const d of dados) {
@@ -280,29 +283,53 @@ export async function crearMesa(caja) {
       // Girar el movil de golpe empuja los dados hacia el lado contrario (fuerza de Euler de una bandeja que gira).
       if (Math.abs(alfa) > 1.5) { eje.set(-alfa * p.z, 0, alfa * p.x); c.applyForce(eje.scale(c.mass, eje)); }
       const rapidez = v.length();
-      if (rapidez > VMAX) v.scale(VMAX / rapidez, v);
+      if (rapidez > vmax()) v.scale(vmax() / rapidez, v);
     }
     mundo.step(PASO, dt, 6);
     copiar();
     r.render(s, cam);
     return !dados.every((d) => d.cuerpo.sleepState === C.Body.SLEEPING);
   });
-  function mover({ g, alfa: a }) {
+  function mover({ g, alfa: a, meneo = 0, empuje = [0, 0, 0], fuerza }) {
     if (tirando || !dados.length) return;
+    if (fuerza) k = FUERZAS[fuerza] ?? k;
+    // Inclinar: la parte horizontal de la gravedad, multiplicada (resbalan mas rapido).
+    const lim = (v) => Math.max(-260, Math.min(260, v));
+    g = [lim(g[0] * (0.6 + 0.6 * k)), g[1], lim(g[2] * (0.6 + 0.6 * k))];
     mundo.gravity.set(g[0], g[1], g[2]);
     // Con la friccion de las tiradas, en cannon-es un dado apoyado no resbala ni con el movil a 45 grados.
     // Medido con fisica.js: con esta, el d6 aguanta a 10 grados y resbala hacia los 20-30, el d20 y el d4 algo
     // antes (como en un tapete). Depende del peso que aprieta contra la mesa: si se levanta el movil, menos.
-    friccion.set(0, Math.max(0, -g[1]) / 250, 0);
+    friccion.set(0, Math.max(0, -g[1]) / (250 * k), 0);
     mundo.frictionGravity = friccion;
-    // Techo bajo: un meneo hacia arriba los levanta un poco, sin que se acerquen a la camara.
-    m.techo.position.y = 2.6 * tam + 0.6;
-    alfa = a;
+    // Techo: con mas fuerza, mas sitio para volar (sin llegar a la camara).
+    m.techo.position.y = (2.6 + 0.9 * k) * tam + 0.6;
+    alfa = a * (0.7 + 0.5 * k);
+    // Tiron: el movil acelera y los dados, por inercia, salen hacia el otro lado (empuje ya va en ese sentido).
+    // Un meneo fuerte ademas los hace saltar y dar vueltas, y chocan contra los bordes del tapete.
+    const fuerte = Math.hypot(...empuje), ahora = performance.now();
+    let tiron = false;
+    if (fuerte > 6 && ahora - ultimoTiron > 45) {
+      ultimoTiron = ahora;
+      tiron = true;
+      const f = 0.05 * k;
+      for (const d of dados) {
+        const c = d.cuerpo, h = 0.75 + Math.random() * 0.5;
+        imp.set(empuje[0] * f * h, Math.max(0, empuje[1]) * f * 0.6, empuje[2] * f * h);
+        if (meneo > 10) imp.y += Math.min(meneo, 45) * 0.16 * k * h;
+        c.wakeUp();
+        c.applyImpulse(imp.scale(c.mass, imp));
+        if (meneo > 8) {
+          const giro = Math.min(meneo, 45) * 0.55 * k;
+          c.angularVelocity.set(c.angularVelocity.x + (Math.random() - 0.5) * giro, c.angularVelocity.y + (Math.random() - 0.5) * giro, c.angularVelocity.z + (Math.random() - 0.5) * giro);
+        }
+      }
+    }
     // Solo se despiertan si la gravedad cambia de verdad (unos 3 grados) o se gira de golpe: asi, con el movil
     // quieto, el bucle se para y no gasta bateria.
     // Tambien si alguno se quedo dormido pegado al techo (con el movil boca abajo) y ahora la gravedad tira hacia abajo.
     const enElAire = g[1] < -10 && dados.some((d) => d.cuerpo.sleepState === C.Body.SLEEPING && d.cuerpo.position.y > m.techo.position.y - d.r * 1.3);
-    if (enElAire || Math.hypot(g[0] - ref[0], g[1] - ref[1], g[2] - ref[2]) > 2.5 || Math.abs(a) > 3) {
+    if (tiron || enElAire || Math.hypot(g[0] - ref[0], g[1] - ref[1], g[2] - ref[2]) > 2.5 || Math.abs(a) > 3) {
       ref = [...g];
       for (const d of dados) d.cuerpo.wakeUp();
       if (!libre.activo) libre.iniciar();
