@@ -71,7 +71,4 @@ assert.equal((await uno(`select competicion_fin('noche', 1080, 480, 'Europe/Madr
 await db.query(`update contador_entradas set periodo = '2026-12-01', periodo_fin = '2026-12-02T07:00:00Z' where contador_id = $1 and tipo in ('suma', 'resta')`, [K]);
 const g = (await como(4, 'select competiciones_estado() e'))[0].e[K].ganadores;
 assert.deepEqual(g.map((x) => [x.periodo, x.usuario, x.n]), [['2026-12-01', U(3), 3]]);
-const act = await como(4, `select tipo, autor, valor, periodo_tipo from contadores_actividad where contador_id = $1 and tipo = 'gana'`, [K]);
-assert.deepEqual(act, [{ tipo: 'gana', autor: U(3), valor: 3, periodo_tipo: 'noche' }]);
-assert.equal((await como(4, `select count(*)::int n from contadores_actividad where contador_id = $1 and tipo = 'suma'`, [K]))[0].n, 0);
 console.log('Competiciones correcto');

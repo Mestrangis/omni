@@ -69,8 +69,14 @@ const valor = (p, v) => ({ [p.tipo]: v });
 export async function apostar(p, v) { await pedir(sb.rpc('porras_apostar', { p: p.id, ...valor(p, v) })); await refrescar(); }
 export async function resolver(p, v) { await pedir(sb.rpc('porras_resolver', { p: p.id, ...valor(p, v) })); await refrescar(); }
 export async function cancelar(p) { await pedir(sb.rpc('porras_cancelar', { p: p.id })); await refrescar(); }
+// Editar: si cambia el tipo o las opciones y ya hay apuestas, devuelve { estado: 'hay_apuestas', apuestas } sin tocar nada.
+export async function editar(id, d, borrarApuestas = false) {
+  const r = await pedir(sb.rpc('porras_editar', { p: id, d, borrar_apuestas: borrarApuestas }));
+  if (r?.estado === 'guardada') await refrescar();
+  return r;
+}
+export async function borrar(p) { await pedir(sb.rpc('porras_borrar', { p: p.id })); await refrescar(); }
 export const clasificacion = () => pedir(sb.rpc('porras_clasificacion'));
-export const actividad = (n) => pedir(sb.from('porras_actividad').select('*').order('fecha', { ascending: false }).limit(n));
 
 // Lo que se ve de una respuesta.
 export function texto(p, a) {

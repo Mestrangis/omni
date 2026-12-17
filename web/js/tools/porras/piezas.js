@@ -6,6 +6,7 @@ import { persona, colorDe, tintaSobre, iniciales, miniatura, nombreDe } from '..
 
 export const ACENTO = '#1F2A44';
 export const TRAZOS = {
+  papelera: 'M9 2h6v2h5v3H4V4h5zM5.5 8.5h13L17.3 22H6.7z',
   boleto: 'M3 5h18v4.2a2.8 2.8 0 0 0 0 5.6V19H3v-4.2a2.8 2.8 0 0 0 0-5.6zm6.5 2.6v1.8h1.8V7.6zm0 3.5v1.8h1.8v-1.8zm0 3.5v1.8h1.8v-1.8z',
   copa: 'M6 2.5h12V9a6 6 0 0 1-4.8 5.9V18h-2.4v-3.1A6 6 0 0 1 6 9zM3 5h3v5.5A3.5 3.5 0 0 1 3 7zm18 0h-3v5.5A3.5 3.5 0 0 0 21 7zM7 19h10v3H7z',
   atras: 'M15.5 3.5 7 12l8.5 8.5 2.1-2.1L11.2 12l6.4-6.4z',

@@ -7,6 +7,7 @@ import * as datos from './datos.js';
 import { icono, anverso, velada, gema, RAREZAS, ORIGENES } from './carta.js';
 import { cabecera, sub } from './piezas.js';
 import { volver } from '../../app.js';
+import { brillar } from './brillo.js';
 
 const FILTROS = [['todas', 'Todas'], ['creada', 'Creadas', 'editar'], ['descubierta', 'Descubiertas', 'buscar'], ['regalada', 'Regaladas', 'regalo'], ['comunitaria', 'Comunitarias', 'grupo']];
 let filtro = 'todas';
@@ -25,7 +26,7 @@ export function conEstado(raiz, dibujar) {
     const s = String(dibujar(datos.todo(), fallo));
     if (s !== antes) { antes = s; const x = raiz.querySelector('.crt-chips')?.scrollLeft; raiz.innerHTML = s; if (x) raiz.querySelector('.crt-chips').scrollLeft = x; }
   };
-  const bajas = [datos.alCambiar(ver), gente.alCambiar(ver), datos.enDirecto(() => {})];
+  const bajas = [datos.alCambiar(ver), gente.alCambiar(ver), datos.enDirecto(() => {}), brillar(raiz)];
   ver();
   datos.cargarCache().then(ver);
   datos.refrescar().then(() => { fallo = null; ver(); }, (e) => { fallo = mensaje(e); ver(); });

@@ -2,11 +2,9 @@
 //
 // El modulo de "cargar" exporta:
 //   montar(raiz, partes) -> funcion de limpieza   (partes = trozos de la ruta tras la de la herramienta)
-//   resumen()   -> { texto, novedad }             (opcional: lo que dice su ficha en el inicio)
-//   actividad() -> [{ id, autor, texto, fecha, enlace }]   (opcional: lo que aporta al feed)
 //   montarAdmin(el) -> funcion de limpieza                (opcional: su parte del panel de admin)
-//   escucharCambios(f) -> funcion para dejar de escuchar   (opcional: refresca el inicio en directo)
 // "oscura": true (negro) o un color de fondo para herramientas de pantallas oscuras.
+// "propio": la herramienta tiene su estilo y no lleva el modo oscuro general.
 import { trazo } from '../core/iconos.js';
 
 export const HERRAMIENTAS = [
@@ -40,6 +38,7 @@ export const HERRAMIENTAS = [
   },
   {
     id: 'porras',
+    propio: true, // papel y boletos: no lleva el modo oscuro general
     nombre: 'Porras',
     // Boleto con muescas.
     icono: 'M3 5h18v4.2a2.8 2.8 0 0 0 0 5.6V19H3v-4.2a2.8 2.8 0 0 0 0-5.6z',

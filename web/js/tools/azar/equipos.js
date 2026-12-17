@@ -3,14 +3,14 @@ import { html, pintar } from '../../core/html.js';
 import { aviso, vibrar } from '../../core/ui.js';
 import * as gentes from '../../core/gente.js';
 import { volver } from '../../app.js';
-import { cabecera, jugadores, barajar, botonPublicar, publicar, tinta, icono, cara, ajustar, ajustarSiempre } from './piezas.js';
+import { cabecera, jugadores, barajar, tinta, icono, cara, ajustar, ajustarSiempre } from './piezas.js';
 
 // Colores de los equipos: los de la mesa, en este orden.
 const COLORES = ['#F2543D', '#2E6BF0', '#F5B21B', '#19B7B0', '#E2378E', '#9BD12E', '#FF7A1A', '#4CC3F5'];
 
 export function montar(raiz) {
   const j = jugadores();
-  let cuantos = 2, equipos = null, publicado = false;
+  let cuantos = 2, equipos = null;
 
   function dibujar() {
     const n = j.lista().length, max = Math.max(2, Math.min(8, n));
@@ -30,8 +30,7 @@ export function montar(raiz) {
         <header><b>Equipo ${i + 1}</b><span>${e.length === 1 ? '1 jugador' : `${e.length} jugadores`}</span></header>
         <div>${e.map((p, x) => html`<div class="az-jugador" style="animation-delay:${(k++ * 0.12).toFixed(2)}s">${cara(p, 38, { p: 3 })}<b>${p.texto}</b><span>${String(x + 1).padStart(2, '0')}</span></div>`)}</div></section>`)}
       <div class="az-pie"><button class="az-btn oro" data-repartir>${icono('otra', 20)}<span>Volver a repartir</span></button>
-        <div class="az-dos"><button class="az-btn linea" data-copiar>${icono('copia', 20)}<span>Copiar</span></button><button class="az-btn linea" data-compartir>${icono('comparte', 20)}<span>Compartir</span></button></div>
-        ${botonPublicar(publicado)}</div></div>`);
+        <div class="az-dos"><button class="az-btn linea" data-copiar>${icono('copia', 20)}<span>Copiar</span></button><button class="az-btn linea" data-compartir>${icono('comparte', 20)}<span>Compartir</span></button></div></div></div>`);
   }
   const reparto = (n, k) => {
     const a = Math.floor(n / k), r = n % k;
@@ -44,7 +43,6 @@ export function montar(raiz) {
     // Se empieza a repartir por un equipo al azar para que el que tiene uno mas no sea siempre el primero.
     l.forEach((p, i) => equipos[i % cuantos].push(p));
     equipos = barajar(equipos);
-    publicado = false;
     vibrar(30);
     dibujar();
   }
@@ -72,7 +70,6 @@ export function montar(raiz) {
     if (t('[data-cambiar]')) { equipos = null; return dibujar(); }
     if (t('[data-copiar]')) return copiar();
     if (t('[data-compartir]')) return compartir();
-    if (t('[data-publicar]')) publicado = await publicar(t('[data-publicar]'), 'equipos', `ha hecho ${equipos.length} equipos. ${texto().replace(/\n/g, '. ')}`) || publicado;
   };
   const anadir = (e) => { if (e.target.matches('[data-anade]')) { e.preventDefault(); if (j.anadir(e.target)) { dibujar(); raiz.querySelector('[data-anade] input')?.focus(); } } };
   raiz.addEventListener('click', pulsar);

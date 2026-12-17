@@ -8,22 +8,29 @@ import * as datos from './datos.js';
 import { icono } from './carta.js';
 import { cabecera, hojaPalabra } from './piezas.js';
 
+// "hoy a las 12:00", "mañana a las 12:00" o "el 3 de enero a las 12:00".
+function cuando(f) {
+  const d = new Date(f), hoy = new Date(), dia = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const hora = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }), n = Math.round((dia(d) - dia(hoy)) / 864e5);
+  return `${n === 0 ? 'hoy' : n === 1 ? 'mañana' : `el ${d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}`} a las ${hora}`;
+}
+
 export function montar(raiz) {
   let t = null, vivo = true, fallo = null;
   function dibujar() {
     if (!vivo) return;
-    const admin = gente.yo()?.es_admin, dias = datos.todo()?.reglas.antiguedad ?? 30;
+    const admin = gente.yo()?.es_admin, dias = datos.todo()?.reglas.antiguedad ?? 3;
     const palabra = (p) => (p.descubierta ? html`<s>${p.palabra}</s>` : p.palabra);
-    const ahora = t?.pistas.filter((p) => p.semana === t.semana) ?? [], otras = t?.pistas.filter((p) => p.semana !== t.semana) ?? [];
+    const ahora = t?.pistas.filter((p) => p.turno === t.turno) ?? [], otras = t?.pistas.filter((p) => p.turno !== t.turno) ?? [];
     pintar(raiz, html`<div class="pagina crt-pag">${cabecera('pistas')}
-      <div><h2>Pistas de la semana</h2><p class="suave" style="margin-top:6px">Palabras sueltas de cartas que nadie ha descubierto en ${dias === 1 ? 'un día' : `${dias} días`}. No se dice de qué carta son. Cambian el lunes.</p></div>
+      <div><h2>Pistas de ahora</h2><p class="suave" style="margin-top:6px">Palabras sueltas de cartas que nadie ha descubierto en ${dias === 1 ? 'un día' : `${dias} días`}. No se dice de qué carta son. ${t ? `Cambian ${cuando(t.proxima)}.` : ''}</p></div>
       ${!t && html`<p class="vacio">${fallo ?? 'Cargando…'}</p>`}
-      ${t && !ahora.length && html`<p class="panel vacio">Esta semana no hay pistas: no quedan cartas sin descubrir tan antiguas.</p>`}
+      ${t && !ahora.length && html`<p class="panel vacio">Ahora no hay pistas: no quedan cartas sin descubrir tan antiguas.</p>`}
       ${ahora.map((p) => html`<div class="panel crt-pista">${admin ? html`<button data-p="${p.id}">${palabra(p)}</button>` : html`<span>${palabra(p)}</span>`}
         ${admin && p.avisos > 0 && html`<button class="crt-rojo" style="border:0;min-height:44px" data-p="${p.id}">${icono('aviso', 14)}${p.avisos} ${p.avisos === 1 ? 'aviso' : 'avisos'}</button>`}
         ${p.descubierta ? html`<span class="crt-aviso">${gente.avatar(p.por, 24)}</span>`
           : html`<button class="crt-aviso" data-aviso="${p.id}" aria-pressed="${String(p.avisada)}">${icono('aviso', 14)}${p.avisada ? 'Avisado' : '¿Sin sentido?'}</button>`}</div>`)}
-      ${otras.length > 0 && html`<h2 class="etiqueta">Semanas anteriores</h2><div class="crt-palabras">${otras.map((p) => {
+      ${otras.length > 0 && html`<h2 class="etiqueta">Pistas anteriores</h2><div class="crt-palabras">${otras.map((p) => {
         const dentro = html`${palabra(p)}${p.descubierta && gente.avatar(p.por, 20)}${admin && p.avisos > 0 && html`<span style="color:var(--c-peligro)">${p.avisos}</span>`}`;
         return admin ? html`<button data-p="${p.id}">${dentro}</button>` : html`<span>${dentro}</span>`;
       })}</div>`}</div>`);

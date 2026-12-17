@@ -4,7 +4,10 @@ import { icono } from './core/iconos.js';
 import { sb, miId } from './core/nube.js';
 import * as gente from './core/gente.js';
 import * as cache from './core/cache.js';
-import { AppNativa, Barra, nativa, cerrarUltima, cerrarCapas } from './core/ui.js';
+import { AppNativa, nativa, cerrarUltima, cerrarCapas } from './core/ui.js';
+import * as tema from './core/tema.js';
+
+tema.aplicar(null); // antes de pintar nada, para que no destelle en claro
 import { HERRAMIENTAS } from './tools/manifiesto.js';
 import { baldosa } from './tools/baldosas.js';
 
@@ -67,11 +70,7 @@ async function navegar() {
   limpiar?.();
   limpiar = null;
   cerrarCapas();
-  const oscura = !!herramienta?.oscura, tono = typeof herramienta?.oscura === 'string' ? herramienta.oscura : '#0A0A0B';
-  document.documentElement.classList.toggle('oscuro', oscura);
-  document.documentElement.style.setProperty('--fondo-oscuro', tono);
-  document.querySelector('meta[name=theme-color]').content = oscura ? tono : '#FFFFFF';
-  Barra?.setStyle({ style: oscura ? 'DARK' : 'LIGHT' }).catch(() => {});
+  tema.aplicar(herramienta ?? null);
   barra(primera);
   $barra.hidden = !dentro || PUBLICAS.has(primera);
   $pantalla.replaceChildren();

@@ -9,9 +9,9 @@ import { sub, pasos, hojaPalabra } from './piezas.js';
 import { volver } from '../../app.js';
 
 const REGLAS = [['palabras', 'Palabras por búsqueda', 'Máximo que se puede escribir en el buscador.', 1, 20],
-  ['busquedas', 'Búsquedas por hora', 'Por persona, para que no se pruebe a lo loco.', 1, 200],
-  ['pistas', 'Pistas por semana', 'Palabras nuevas en el tablón cada lunes.', 0, 20],
-  ['antiguedad', 'Antigüedad para dar pistas', 'Solo de cartas que nadie ha descubierto en este tiempo.', 0, 365, 'd']];
+  ['pistas', 'Palabras por tanda', 'Cuántas pistas salen en cada tanda. Una por carta como mucho.', 0, 20],
+  ['rotacion', 'Cada cuántas horas cambian', 'Las pistas cambian cada tanto tiempo, contando desde las 12:00. Con 24, cada día a mediodía.', 1, 168, 'h'],
+  ['antiguedad', 'Días para entrar en las pistas', 'Una carta puede salir como pista cuando lleva este tiempo creada y nadie la ha descubierto.', 0, 365, 'd']];
 const quedan = (f) => { const n = Math.ceil((new Date(f) - Date.now()) / 864e5); return n === 1 ? 'queda 1 día' : `quedan ${n} días`; };
 
 export function montar(raiz) {
@@ -60,7 +60,7 @@ export function montarAdmin(el) {
   const n = (c, uno, varios) => `${c} ${c === 1 ? uno : varios}`;
   const dibujar = () => vivo && pintar(el, html`<section class="bloque"><h2 class="etiqueta">Cartas${a?.sospechosas.length > 0 && ` · ${n(a.sospechosas.length, 'palabra sospechosa', 'palabras sospechosas')}`}</h2><div class="panel">
     ${a?.sospechosas.map((p) => html`<button class="fila" data-s="${p.id}"><span style="color:var(--c-peligro)">${icono('aviso', 20)}</span><span class="crece"><b>«${p.palabra}»</b><small>${n(p.avisos, 'aviso', 'avisos')} · en el tablón de pistas</small></span>${icono('adelante', 16)}</button>`)}
-    <a class="fila" href="#/cartas/ajustes">${icono('cartas', 20)}<span class="crece">Ajustes del juego<small>${a ? `${a.reglas.palabras} palabras · ${a.reglas.busquedas} búsquedas/h · ${a.reglas.pistas} pistas/semana · ${a.reglas.antiguedad} días${a.castigos.length ? ` · ${n(a.castigos.length, 'castigo', 'castigos')}` : ''}` : 'Cargando…'}</small></span>${icono('adelante', 16)}</a></div></section>`);
+    <a class="fila" href="#/cartas/ajustes">${icono('cartas', 20)}<span class="crece">Ajustes del juego<small>${a ? `${a.reglas.palabras} palabras · ${a.reglas.pistas} pistas cada ${a.reglas.rotacion} h · ${a.reglas.antiguedad} días${a.castigos.length ? ` · ${n(a.castigos.length, 'castigo', 'castigos')}` : ''}` : 'Cargando…'}</small></span>${icono('adelante', 16)}</a></div></section>`);
   const cargar = () => datos.admin.estado().then((x) => { a = x; dibujar(); }).catch((x) => vivo && aviso(mensaje(x)));
   el.addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (b) hojaPalabra(a.sospechosas.find((p) => p.id === b.dataset.s), cargar); });
   dibujar(); cargar();

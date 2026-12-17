@@ -81,7 +81,6 @@ await db.query(`update cartas set creado_en = now() - interval '41 days' where c
 
 // Azar y Porras
 await como(ana, () => db.query(`insert into azar_listas (nombre, visibilidad, opciones) values ('Dónde cenamos', 'grupo', $1)`, [JSON.stringify([{ texto: 'Pizza' }, { texto: 'Sushi', color: '#8E1B2C' }, { texto: 'Hamburguesa' }, { texto: 'Kebab' }, { texto: 'Tacos' }, { texto: 'El chino de siempre' }])]));
-await como(luis, () => db.query(`insert into azar_resultados (tipo, texto) values ('paga', 'ha sorteado quién paga entre 3 personas: paga Marcos')`));
 const porra = (uid, d, gente = []) => como(uid, () => db.query('select porras_crear($1, $2) id', [JSON.stringify({ cierre: hace(-3), ...d }), gente])).then((r) => r.rows[0].id);
 const apuesta = (uid, p, n, f, o) => como(uid, () => db.query('select porras_apostar($1, $2, $3, $4)', [p, n ?? null, f ?? null, o ?? null]));
 const p1 = await porra(marcos, { pregunta: '¿Cuántos días dura Pablo con su novia?', descripcion: 'Empezaron el sábado. Vale desde que lo anunció en el grupo.', tipo: 'numero' });
@@ -93,7 +92,7 @@ const p3 = await porra(luis, { pregunta: '¿Qué día sale por fin el viaje?', t
 await apuesta(marcos, p3, null, '2027-04-10'); await apuesta(ana, p3, null, '2027-04-02'); await apuesta(luis, p3, null, '2027-04-06');
 await como(luis, () => db.query(`select porras_resolver($1, null, '2027-04-05')`, [p3]));
 await db.query('select cartas_publicar_pistas()');
-await db.query('update carta_pistas set semana = semana - 7');
+await db.query("update carta_pistas set turno = turno - interval '1 day'");
 await revela(marcos, 'paella'); await revela(marcos, 'Miguel fiesta'); await revela(ana, 'karaoke'); await revela(ana, 'tren estacion'); await revela(luis, 'gato');
 await db.query('select cartas_publicar_pistas()');
 await db.query(`insert into carta_avisos select p.id, u.id from carta_pistas p join cartas c on c.id = p.carta_id, usuarios u where c.nombre = 'Cosa rara'`);

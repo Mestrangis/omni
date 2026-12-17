@@ -1,7 +1,8 @@
 import { html, pintar } from '../core/html.js';
 import { icono } from '../core/iconos.js';
 import { sb, pedir, acceso, mensaje, miId } from '../core/nube.js';
-import { pedirDatos, confirmar, aviso, Icono } from '../core/ui.js';
+import { pedirDatos, confirmar, aviso, elegir, Icono } from '../core/ui.js';
+import * as tema from '../core/tema.js';
 import { subir, fotoEditada } from '../core/imagenes.js';
 import { VERSION } from '../config.js';
 import * as gente from '../core/gente.js';
@@ -44,6 +45,7 @@ export function montar(raiz, partes = []) {
             aria-label="${de ? `${c}, lo tiene ${de.nombre}` : c}" style="background:${c}">${de && html`<span style="color:${gente.tintaSobre(c)}">${gente.iniciales(de.nombre)}</span>`}</button>`;
         })}</div></section>
       <section class="bloque"><h2 class="etiqueta">Ajustes</h2><div class="panel">
+        <button class="fila" data-a="tema">${icono('ver', 20)}<span class="crece">Apariencia<small>${tema.MODOS.find(([m]) => m === tema.modo())[1]}</small></span>${icono('adelante', 16)}</button>
         <a class="fila" href="#/perfil/barra">${icono('barra', 20)}<span class="crece">Fijadas en la barra<small>${fijadas().map((h) => h.nombre).join(', ') || 'Ninguna'}</small></span>${icono('adelante', 16)}</a>
         ${icono_ !== null && html`<a class="fila" href="#/perfil/icono">${icono('galeria', 20)}<span class="crece">Icono de la app<small>${ICONOS_APP.find((v) => v.id === icono_)?.nombre ?? 'Oscuro'}</small></span>${icono('adelante', 16)}</a>`}
         <a class="fila" href="#/instalar">${icono('movil', 20)}<span class="crece">Instalar en otro móvil</span>${icono('adelante', 16)}</a>
@@ -83,6 +85,11 @@ export function montar(raiz, partes = []) {
     async salir() {
       if (await confirmar('Cerrar sesión', 'Para volver a entrar necesitarás tu nombre y tu código.', 'Cerrar sesión')) salir();
     },
+  };
+  acciones.tema = async () => {
+    const m = await elegir({ titulo: 'Apariencia', texto: 'Afecta a este dispositivo. Contadores, Azar, Juegos y Porras mantienen su estilo.',
+      opciones: tema.MODOS.map(([id, nombre]) => ({ id, nombre: id === tema.modo() ? `${nombre} (ahora)` : nombre })) });
+    if (m) { tema.poner(m); dibujar(); }
   };
   const alPulsar = (e) => {
     const c = e.target.closest('[data-color]');

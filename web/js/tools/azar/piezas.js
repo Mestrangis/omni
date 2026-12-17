@@ -1,9 +1,8 @@
-// Lo comun de Azar: iconos, sorteo justo, cabeceras, eleccion de quien juega y publicar en el grupo.
+// Lo comun de Azar: iconos, sorteo justo, cabeceras y eleccion de quien juega.
 import { html } from '../../core/html.js';
 import { dibujo, icono as comun } from '../../core/iconos.js';
 import { gente, persona, nombreDe, miniatura, colorDe, coloresDe, tintaSobre, iniciales, PALETA_PERSONAS } from '../../core/gente.js';
 import { aviso } from '../../core/ui.js';
-import { mensaje } from '../../core/nube.js';
 import * as datos from './datos.js';
 
 export const ACENTO = '#C9A55C';
@@ -115,11 +114,4 @@ export function jugadores() {
   return st;
 }
 
-// Boton de publicar: no es automatico, solo si quien tira quiere.
-export const botonPublicar = (hecho, clase = 'linea') => html`<button class="az-btn ${clase}" data-publicar ${hecho ? 'disabled' : ''}><span>${hecho ? 'Publicado' : 'Publicar en la actividad'}</span></button>`;
-export async function publicar(boton, tipo, texto) {
-  boton.disabled = true;
-  try { await datos.publicar(tipo, texto); boton.innerHTML = '<span>Publicado</span>'; return true; }
-  catch (e) { aviso(mensaje(e)); boton.disabled = false; return false; }
-}
 export const enumerar = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`);

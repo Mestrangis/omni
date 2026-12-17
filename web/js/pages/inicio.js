@@ -1,17 +1,17 @@
 // Inicio "Hoy en el grupo": fecha y resumen, lanzador de herramientas (por uso), contadores fijados con +1,
-// porras que cierran pronto o esperan resultado, pista de cartas de la semana y actividad. Lo que no tiene nada no sale.
+// salas de Juegos que te esperan, porras que cierran pronto o esperan resultado y pistas de cartas. Lo que no tiene nada no sale.
 import { html, pintar, crudo } from '../core/html.js';
 import { icono } from '../core/iconos.js';
 import { HERRAMIENTAS } from '../tools/manifiesto.js';
 import { baldosa } from '../tools/baldosas.js';
-import { hace, vibrar, aviso } from '../core/ui.js';
+import { vibrar, aviso } from '../core/ui.js';
 import { hayActualizacion, APK } from '../core/versiones.js';
 import { iconoApp } from '../core/iconos-app.js';
 import { miniatura } from '../core/gente.js';
 import * as gente from '../core/gente.js';
 import * as cache from '../core/cache.js';
 
-const PASO = 15, POR_FILA = 4, VISIBLES = 8;
+const POR_FILA = 4, VISIBLES = 8;
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIA = 864e5;
@@ -38,8 +38,8 @@ const cuando = (f) => {
 };
 
 export function montar(raiz) {
-  let vivo = true, feed = null, cuantas = PASO, nueva = null, fallo = false, todas = false, pista = null;
-  let cnt = null, por = null; // modulos de datos de Contadores y Porras
+  let vivo = true, nueva = null, todas = false, pista = null, salas = [];
+  let cnt = null, por = null, jue = null; // modulos de datos de Contadores, Porras y Juegos
   const bajas = [];
 
   function contadoresFijados() {
@@ -58,12 +58,10 @@ export function montar(raiz) {
   function dibujar() {
     if (!vivo) return;
     const yo = gente.yo(), hoy = new Date();
-    const ayer = new Date(); ayer.setDate(ayer.getDate() - 1); ayer.setHours(0, 0, 0, 0);
-    const movimientos = (feed ?? []).filter((a) => new Date(a.fecha) >= ayer && a.autor !== yo?.id).length;
     const finHoy = new Date(); finHoy.setHours(23, 59, 59, 999);
     const cierranHoy = (por?.todas() ?? []).filter((p) => por.estado(p) === 'abierta' && new Date(p.cierre) <= finHoy).length;
-    const resumen = [cierranHoy && (cierranHoy === 1 ? '1 porra cierra hoy' : `${cierranHoy} porras cierran hoy`),
-      feed && (movimientos === 1 ? '1 movimiento desde ayer' : movimientos ? `${movimientos} movimientos desde ayer` : 'Sin movimientos desde ayer')].filter(Boolean).join(' · ');
+    const resumen = [salas.length && (salas.length === 1 ? 'Te esperan en una sala' : `Te esperan en ${salas.length} salas`),
+      cierranHoy && (cierranHoy === 1 ? '1 porra cierra hoy' : `${cierranHoy} porras cierran hoy`)].filter(Boolean).join(' · ');
 
     const lanz = porUso(), sobran = lanz.length > VISIBLES && !todas;
     const visibles = sobran ? lanz.slice(0, VISIBLES - 1) : lanz;
@@ -77,6 +75,8 @@ export function montar(raiz) {
         ${resumen && html`<p>${resumen}</p>`}</div>
       ${nueva && html`<a class="panel fila" href="${APK}" target="_blank" rel="noopener">${icono('bajar', 20)}<span class="crece"><b>Hay una versión nueva</b><small>Toca para descargar la ${nueva}</small></span></a>`}
 
+      ${salas.map((s) => html`<a class="panel fila ini-sala" href="#/juegos/sala/${s.id}">${gente.avatar(s.creador, 40)}<span class="crece"><b>${gente.nombreDe(s.creador)} te espera en una sala</b><small>¿Quién es más probable que…? · ${s.dentro.length} dentro</small></span><span class="ini-entrar">Entrar</span></a>`)}
+
       <section class="bloque"><h2 class="etiqueta">Herramientas</h2>
         <div class="ini-lanzador" style="--cols:${POR_FILA}">${visibles.map((h) => html`<a href="#/${h.ruta}" data-usar="${h.id}">${baldosa(h, 60)}<span>${h.nombre}</span></a>`)}
           ${sobran && html`<button type="button" data-todas><span class="ini-todas">${icono('mas', 22)}</span><span>Todas</span></button>`}</div></section>
@@ -87,16 +87,9 @@ export function montar(raiz) {
       ${porras.length > 0 && html`<section class="bloque"><div class="ini-tit"><h2 class="etiqueta">Porras</h2><a href="#/porras">Ver todas${icono('adelante', 12)}</a></div>
         <div class="ini-porras">${porras.map(({ p, n }) => boleto(p, n))}</div></section>`}
 
-      ${pistas.length > 0 && html`<section class="bloque"><h2 class="etiqueta">Pista de cartas de la semana</h2>
+      ${pistas.length > 0 && html`<section class="bloque"><h2 class="etiqueta">Pistas de cartas</h2>
         <a class="ini-pista" href="#/cartas/pistas"><b>${pistas.slice(0, 3).join(' · ')}</b><small>De cartas que nadie ha descubierto</small><span>Ir al tablón${icono('adelante', 12)}</span></a></section>`}
 
-      ${(feed?.length > 0 || !feed) && html`<section class="bloque"><h2 class="etiqueta">Actividad</h2><div class="panel">
-        ${feed?.slice(0, cuantas).map((a) => {
-          const h = HERRAMIENTAS.find((x) => x.id === a.herramienta);
-          return html`<a class="fila ini-act" href="${a.enlace}">${gente.avatar(a.autor, 34)}<span class="crece"><span><b>${gente.nombreDe(a.autor)}</b> ${a.texto}</span><small>${a.detalle ? `${a.detalle} · ` : ''}${hace(a.fecha)}</small></span>${h && baldosa(h, 24)}</a>`;
-        })}
-        ${!feed && html`<p class="vacio">${fallo ? 'No se ha podido cargar. Se intentará otra vez al recuperar la conexión.' : 'Cargando…'}</p>`}
-      </div>${feed?.length > cuantas && html`<button class="boton fantasma" data-mas>Ver más</button>`}</section>`}
     </div>`);
   }
 
@@ -128,7 +121,6 @@ export function montar(raiz) {
 
   function alPulsar(e) {
     const t = (q) => e.target.closest(q);
-    if (t('[data-mas]')) { cuantas += PASO; return dibujar(); }
     if (t('[data-todas]')) { todas = true; return dibujar(); }
     if (t('[data-usar]')) return usar(t('[data-usar]').dataset.usar);
     const s = t('[data-sumar]');
@@ -142,47 +134,34 @@ export function montar(raiz) {
   raiz.addEventListener('click', alPulsar);
 
   async function refrescar() {
-    const r = await Promise.allSettled(HERRAMIENTAS.map(async (h) => {
-      const m = await h.cargar();
-      await m.resumen?.();
-      return ((await m.actividad?.()) ?? []).map((a) => ({ ...a, herramienta: h.id }));
-    }));
-    const bien = r.filter((x) => x.status === 'fulfilled').map((x) => x.value);
-    fallo = bien.length < r.length;
-    if (bien.length) {
-      feed = bien.flat().sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
-      if (!fallo) cache.guardar('inicio3', { feed });
-    }
+    await Promise.allSettled([cnt.refrescar(), por.refrescar(), jue.invitaciones().then((l) => { salas = l; })]);
     dibujar();
   }
   async function cargarPista() {
     try {
       const m = await import('../tools/cartas/datos.js');
       const t = await m.tablon();
-      pista = { palabras: t.pistas.filter((p) => p.semana === t.semana && !p.descubierta).map((p) => p.palabra) };
+      pista = { palabras: t.pistas.filter((p) => p.turno === t.turno && !p.descubierta).map((p) => p.palabra) };
       cache.guardar('inicio-pista', pista);
       dibujar();
     } catch { /* sin pista */ }
   }
 
   (async () => {
-    // 'inicio2' guardaba textos de la version anterior (con nombres de cartas): se descarta.
+    // La actividad ya no existe: fuera lo que quedara guardado de ella.
     cache.guardar('inicio2', null);
-    const [g, gp] = await Promise.all([cache.leer('inicio3'), cache.leer('inicio-pista')]);
-    if (g) ({ feed } = g);
+    cache.guardar('inicio3', null);
+    const gp = await cache.leer('inicio-pista');
     if (gp) pista = gp;
-    [cnt, por] = await Promise.all([import('../tools/contadores/datos.js'), import('../tools/porras/datos.js')]);
+    [cnt, por, jue] = await Promise.all([import('../tools/contadores/datos.js'), import('../tools/porras/datos.js'), import('../tools/juegos/datos.js')]);
     await Promise.all([cnt.cargarCache(), por.cargarCache()]).catch(() => {});
     if (!vivo) return;
     bajas.push(cnt.alCambiar(dibujar), por.alCambiar(dibujar));
     dibujar();
-    // Las entradas de las herramientas se cargan a la vez; los avisos de cambios se agrupan en un solo refresco.
-    const mods = await Promise.all(HERRAMIENTAS.map((h) => h.cargar().catch(() => null)));
-    if (!vivo) return;
+    // En directo mientras el inicio esta delante; los avisos de cambios se agrupan en un solo refresco.
     let t = 0;
     const pronto = () => { clearTimeout(t); t = setTimeout(() => { if (vivo) refrescar(); }, 400); };
-    bajas.push(() => clearTimeout(t));
-    for (const m of mods) if (m?.escucharCambios) bajas.push(m.escucharCambios(pronto));
+    bajas.push(() => clearTimeout(t), cnt.enDirecto(pronto), por.enDirecto(pronto), jue.enDirecto(pronto));
     refrescar();
     cargarPista();
     nueva = await hayActualizacion();

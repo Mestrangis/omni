@@ -41,7 +41,6 @@ export const busqueda = { texto: '', resultado: null };
 export const palabrasDe = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
 export async function revelar(texto) {
   const r = await llamar('cartas_revelar', { texto });
-  if (estado) { estado.quedan = r.quedan; estado.espera = r.espera; emitir(); }
   refrescar().catch(console.warn);
   return r;
 }
@@ -54,9 +53,9 @@ export const regalar = (c, personas) => cambia('cartas_regalar', { c, personas }
 export const quienTiene = (c) => llamar('cartas_quien_tiene', { c });
 export const paraEditar = (c) => llamar('cartas_para_editar', { c });
 export const creadas = () => llamar('cartas_creadas');
+export const calor = (texto) => llamar('cartas_calor', { texto });
 export const tablon = () => llamar('cartas_tablon');
 export const avisar = (pista, si) => llamar('cartas_avisar', { pista, si });
-export const actividad = (cuantas) => llamar('cartas_actividad', { cuantas });
 export const admin = {
   estado: () => llamar('cartas_admin'),
   ajustes: (d) => cambia('cartas_admin_ajustes', { d }),

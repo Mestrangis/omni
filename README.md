@@ -9,7 +9,7 @@ Caja de herramientas del grupo. HTML, CSS y JavaScript sin framework; Supabase (
 
 ## Añadir una herramienta
 
-1. Crea `web/js/tools/<nombre>/index.js` con `montar(raiz, partes)`, que devuelve una función de limpieza. Opcionales: `resumen()`, `actividad()`, `escucharCambios(f)` y `montarAdmin(el)`.
+1. Crea `web/js/tools/<nombre>/index.js` con `montar(raiz, partes)`, que devuelve una función de limpieza. Opcional: `montarAdmin(el)`.
 2. Regístrala en `web/js/tools/manifiesto.js` (id, nombre, icono, color, ruta).
 3. Si guarda datos, añade una migración en `supabase/migrations/` con su RLS.
 

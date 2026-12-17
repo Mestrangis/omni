@@ -3,7 +3,7 @@ import { html, pintar, crudo } from '../../core/html.js';
 import { vibrar } from '../../core/ui.js';
 import * as gentes from '../../core/gente.js';
 import { volver } from '../../app.js';
-import { cabecera, jugadores, barajar, botonPublicar, publicar, cara, tinta, MONOGRAMA, ajustar, ajustarSiempre } from './piezas.js';
+import { cabecera, jugadores, barajar, cara, tinta, MONOGRAMA, ajustar, ajustarSiempre } from './piezas.js';
 
 // Fichas de laton repartidas por la mesa en el momento final: [izquierda %, arriba px, tamano, giro].
 const FICHAS = [[7, 120, 34, -20], [82, 160, 28, 15], [15, 520, 26, 30], [77, 470, 38, -8], [38, 90, 22, 0]];
@@ -11,13 +11,13 @@ const ficha = ([x, y, t, g]) => html`<span class="az-ficha-laton" style="--t:${t
 
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 const TEXTOS = {
-  paga: { titulo: '¿Quién paga?', verbo: 'Le toca pagar', empezar: 'A ver quién paga', publica: (n, k) => `ha sorteado quién paga entre ${k}: paga ${n}` },
-  va: { titulo: '¿Quién va?', verbo: 'Le toca ir', empezar: 'A ver quién va', publica: (n, k) => `ha sorteado quién va entre ${k}: va ${n}` },
+  paga: { titulo: '¿Quién paga?', verbo: 'Le toca pagar', empezar: 'A ver quién paga' },
+  va: { titulo: '¿Quién va?', verbo: 'Le toca ir', empezar: 'A ver quién va' },
 };
 
 export function montar(raiz, modo) {
   const T = TEXTOS[modo], j = jugadores();
-  let fase = 'elegir', ronda = null, publicado = false, vivo = true, tm = 0;
+  let fase = 'elegir', ronda = null, vivo = true, tm = 0;
 
   const modos = html`<div class="az-seg" role="group" aria-label="Qué se sortea">${Object.entries(TEXTOS).map(([m, x]) => html`<button type="button" data-modo="${m}" aria-pressed="${String(m === modo)}">${x.titulo}</button>`)}</div>`;
 
@@ -40,8 +40,7 @@ export function montar(raiz, modo) {
           <span class="az-etq" style="margin-top:8px">${T.verbo}</span>
           <span class="az-nombre" data-ajusta="36">${g.texto}</span>
           <div class="az-libraron"><span>Se libraron</span><span class="az-pila">${ronda.lista.filter((p) => p.id !== g.id).slice(0, 10).map((p) => cara(p, 24))}</span></div></div>
-        <div class="az-botones">${botonPublicar(publicado, 'oro')}
-          <button class="az-btn linea" data-otra><span>Otra ronda</span></button>
+        <div class="az-botones"><button class="az-btn oro" data-otra><span>Otra ronda</span></button>
           <button class="az-btn nada" data-cambiar><span>Cambiar quién juega</span></button></div></div>`}</div>`);
     ajustar(raiz);
   }
@@ -50,7 +49,7 @@ export function montar(raiz, modo) {
     const lista = j.lista();
     if (lista.length < 2) return;
     ronda = { lista, orden: barajar(lista), fuera: new Set() };
-    fase = 'jugando'; publicado = false;
+    fase = 'jugando';
     dibujar();
     const n = lista.length, paso = quieto.matches ? 220 : Math.max(380, Math.min(900, 5200 / n));
     const siguiente = (k) => {
@@ -76,10 +75,6 @@ export function montar(raiz, modo) {
     if (fase === 'elegir' && j.pulsar(e)) return dibujar();
     if (t('[data-empezar]') || t('[data-otra]')) return empezar();
     if (t('[data-cambiar]')) { fase = 'elegir'; return dibujar(); }
-    if (t('[data-publicar]')) {
-      const nombres = ronda.lista.length;
-      publicado = await publicar(t('[data-publicar]'), modo, T.publica(ronda.orden.at(-1).texto, `${nombres} personas`)) || publicado;
-    }
   };
   const anadir = (e) => { if (e.target.matches('[data-anade]')) { e.preventDefault(); if (j.anadir(e.target)) { dibujar(); raiz.querySelector('[data-anade] input')?.focus(); } } };
   raiz.addEventListener('click', pulsar);

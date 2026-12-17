@@ -1,4 +1,4 @@
-// Datos de Azar: listas (cache local y en directo), presentes de hoy y resultados publicados.
+// Datos de Azar: listas (cache local y en directo), y presentes de hoy.
 import { sb, pedir, miId, escuchar } from '../../core/nube.js';
 import * as cache from '../../core/cache.js';
 import { gente, yo } from '../../core/gente.js';
@@ -30,7 +30,7 @@ const miradas = new Set();
 let parar = null;
 export function enDirecto(f) {
   miradas.add(f);
-  parar ??= escuchar('azar', ['azar_listas', 'azar_resultados'], async () => {
+  parar ??= escuchar('azar', ['azar_listas'], async () => {
     await refrescar().catch(console.warn);
     miradas.forEach((g) => g());
   });
@@ -47,8 +47,6 @@ export async function borrar(id) {
   listas = listas?.filter((l) => l.id !== id) ?? null;
   emitir();
 }
-export const publicar = (tipo, texto) => pedir(sb.from('azar_resultados').insert({ tipo, texto: texto.slice(0, 400) }));
-export const actividad = (n) => pedir(sb.from('azar_resultados').select('*').order('creado_en', { ascending: false }).limit(n));
 
 // Quien esta hoy: se guarda en este movil y vale solo para el dia de hoy.
 const CLAVE = 'azar-presentes', hoy = () => new Date().toLocaleDateString('sv');

@@ -82,9 +82,8 @@ await falla(3, 'insert into contador_miembros values ($1, $2, $3)', [C(2), U(3),
 await como(2, guardar, g(C(3), { visibilidad: 'privado' }));
 await como(2, ap, [C(3), 'suma', 's']);
 assert.equal((await como(1, 'select id from contadores where id = $1', [C(3)])).length, 0);
-const act = 'select id from contadores_actividad where contador_id = $1';
+const act = 'select id from contador_entradas where contador_id = $1';
 assert.equal((await como(1, act, [C(3)])).length, 0);
-assert.equal((await como(2, act, [C(3)])).length, 2);
 
 // Tiempo desde: rachas y record
 const hace = d => new Date(Date.now() - d * 864e5).toISOString();

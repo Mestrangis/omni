@@ -60,7 +60,6 @@ const X = await crear(4, { pregunta: 'Se cancela', tipo: 'numero', cierre: manan
 await falla(2, 'select porras_cancelar($1)', [X], /creó/); await como(4, 'select porras_cancelar($1)', [X]);
 const cl = await como(2, 'select * from porras_clasificacion()');
 assert.deepEqual(cl.map((r) => [r.usuario, r.victorias, r.jugadas]), [[U(3), 2, 2], [U(2), 1, 2], [U(1), 0, 1], [U(4), 0, 1]]);
-assert.equal((await como(2, 'select * from porras_actividad')).filter((a) => a.tipo === 'resuelta').length, 3);
 
 // Azar: listas privadas o del grupo, opciones validadas, resultados publicados
 const L = (await como(1, `insert into azar_listas (nombre, visibilidad, opciones) values ('Cenas', 'privado', '[{"texto":"Pizza","color":"#AA0000"}]') returning id`))[0].id;
@@ -70,7 +69,4 @@ assert.equal((await como(2, 'select * from azar_listas')).length, 1);
 assert.equal((await como(2, "update azar_listas set nombre = 'Mia' where id = $1 returning id", [L])).length, 0);
 await falla(1, `insert into azar_listas (nombre, opciones) values ('Mal', '[{"texto":"x","imagen_url":"https://malo.com/a.png"}]')`);
 await falla(1, `insert into azar_listas (nombre, opciones) values ('Mal', '[{"texto":""}]')`);
-await como(2, "insert into azar_resultados (tipo, texto) values ('paga', 'Paga Luis')");
-await falla(2, "insert into azar_resultados (autor, tipo, texto) values ($1, 'paga', 'Paga Luis')", [U(3)]);
-assert.equal((await como(3, 'select * from azar_resultados')).length, 1);
 console.log('Porras y Azar correcto');

@@ -76,7 +76,7 @@ export function montar(raiz, id) {
     const marca = e === 'cerrada' ? sello('cerrada', { grande: true, fecha: fechaSello(p.cierre, true) })
       : e === 'resuelta' ? sello('resuelta', { grande: true, golpe: recien, fecha: fechaSello(p.resuelta_en, false) })
         : e === 'cancelada' ? sello('cancelada', { grande: true, fecha: fechaSello(p.resuelta_en ?? p.cierre, false) }) : '';
-    pintar(raiz, html`<div class="pagina po">${cabecera(ESTADOS[e], manda && (e === 'abierta' || e === 'cerrada') && html`<button class="pr-cuadro" data-menu aria-label="Opciones">${icono('puntos')}</button>`)}
+    pintar(raiz, html`<div class="pagina po">${cabecera(ESTADOS[e], manda && html`<button class="pr-cuadro" data-menu aria-label="Opciones">${icono('puntos')}</button>`)}
       <div class="pr-papel">
         <div class="pr-arriba"><span class="pr-num">Porra · ${TIPOS[p.tipo]}${quien ? ` · Entre ${quien.length}` : ''}</span>${marca}</div>
         <h1 class="pr-pregunta">${p.pregunta}</h1>
@@ -146,7 +146,7 @@ export function montar(raiz, id) {
     if (v == null) return aviso(p.tipo === 'opcion' ? 'Elige una opción.' : p.tipo === 'fecha' ? 'Elige una fecha.' : 'Escribe un número.');
     if (resolver) {
       const ap = datos.apuestasDe(p.id).length;
-      if (!(await confirmar('¿Poner este resultado?', `${datos.texto(p, { numero: v, fecha: v, opcion: v })}. ${ap ? 'Se calcula quién gana y sale en la actividad del grupo.' : 'Nadie ha apostado.'} No se puede cambiar después.`, 'Resolver y sellar', { peligro: false }))) return;
+      if (!(await confirmar('¿Poner este resultado?', `${datos.texto(p, { numero: v, fecha: v, opcion: v })}. ${ap ? 'Se calcula quién gana y suma en el Cuadro de honor.' : 'Nadie ha apostado.'} No se puede cambiar después.`, 'Resolver y sellar', { peligro: false }))) return;
     }
     const b = form.querySelector('button:not([type=button])');
     ocupado = true; b.disabled = true;
@@ -159,8 +159,17 @@ export function montar(raiz, id) {
   async function menu() {
     const p = datos.una(id), e = datos.estado(p);
     const r = await elegir({ titulo: p.pregunta, opciones: [
+      { id: 'editar', nombre: 'Editar la porra', icono: icono('editar', 18) },
       e === 'abierta' && { id: 'resolver', nombre: 'Poner ya el resultado', icono: icono('copa', 18) },
-      { id: 'cancelar', nombre: 'Cancelar la porra', clase: 'peligro', icono: icono('cerrar', 16) }].filter(Boolean) });
+      (e === 'abierta' || e === 'cerrada') && { id: 'cancelar', nombre: 'Cancelar la porra', icono: icono('cerrar', 16) },
+      { id: 'borrar', nombre: 'Borrar la porra', clase: 'peligro', icono: icono('papelera', 16) }].filter(Boolean) });
+    if (r === 'editar') return void (location.hash = `#/porras/${id}/editar`);
+    if (r === 'borrar') {
+      const n = p.apuestas;
+      if (!(await confirmar('¿Borrar la porra?', `Desaparece para todos${n ? `, con ${n === 1 ? 'su apuesta' : `sus ${n} apuestas`}` : ''}${e === 'resuelta' ? ', y deja de contar en el Cuadro de honor' : ''}. No se puede deshacer.`, 'Borrar la porra'))) return;
+      try { await datos.borrar(p); aviso('Porra borrada'); location.replace('#/porras'); } catch (x) { aviso(mensaje(x)); }
+      return;
+    }
     if (r === 'resolver') {
       if (!(await confirmar('¿Cerrar ya la porra?', 'Si ya se sabe el resultado, puedes ponerlo antes de la fecha límite. Se deja de poder apostar.', 'Poner el resultado', { peligro: false }))) return;
       resolviendo = true; dibujar();

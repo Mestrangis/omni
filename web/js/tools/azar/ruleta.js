@@ -6,7 +6,7 @@ import * as gentes from '../../core/gente.js';
 import { miniatura, gente, iniciales } from '../../core/gente.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
-import { cabecera, colores, tinta, alAzar, dePersona, sinRepetir, cara, botonPublicar, publicar, icono, ajustar, ajustarSiempre } from './piezas.js';
+import { cabecera, colores, tinta, alAzar, dePersona, sinRepetir, cara, icono, ajustar, ajustarSiempre } from './piezas.js';
 
 const DSP = "'Big Shoulders Display', 'Arial Narrow', sans-serif";
 const AGUJA = crudo('<svg class="az-aguja" viewBox="0 0 34 44" aria-hidden="true"><path d="M17 44 3 10a14 14 0 1 1 28 0z" fill="#F3EBDD"/><circle cx="17" cy="10" r="4" fill="#C9A55C"/></svg>');
@@ -29,7 +29,7 @@ let rapidas = ''; // se recuerdan mientras la app este abierta
 const leerAspecto = () => { try { return localStorage.getItem('azar-ruleta-aspecto') === 'fotos' ? 'fotos' : 'colores'; } catch { return 'colores'; } };
 
 export function montar(raiz, fuenteInicial) {
-  let fuente = fuenteInicial ?? 'grupo', fuera = new Set(), giro = 0, girando = false, ganador = null, publicado = false, vivo = true, raf = 0, tiradas = 0, hoja = false;
+  let fuente = fuenteInicial ?? 'grupo', fuera = new Set(), giro = 0, girando = false, ganador = null, vivo = true, raf = 0, tiradas = 0, hoja = false;
   let $lienzo = null, aspecto = leerAspecto();
   // Fotos solo cuando se sortean personas (o una lista con imagenes); con opciones de texto, solo Colores.
   const conFotos = () => fuente === 'grupo' || (fuente !== 'rapida' && todas().some((o) => o.imagen));
@@ -83,7 +83,7 @@ export function montar(raiz, fuenteInicial) {
           <div><span class="az-etq">${fuente === 'grupo' ? 'Le toca a' : 'Ha salido'}</span><span class="az-nombre" data-ajusta="30">${g.texto}</span>
             <small>Tirada ${tiradas} · 1 de ${ops.length}</small></div></div>
         ${ops.length > 2 && html`<button class="az-btn tinta" data-quitar><span data-ajusta="13">Quitar a ${g.texto} y volver a girar</span></button>`}
-        <div class="az-dos">${botonPublicar(publicado, 'borde')}<button class="az-btn suelto" data-otra><span>Otra vez</span></button></div>
+        <button class="az-btn suelto" data-otra><span>Otra vez</span></button>
       </section>`;
   }
 
@@ -216,7 +216,7 @@ export function montar(raiz, fuenteInicial) {
     const destino = -(i + u) * s, base = giro;
     const delta = ((destino - base) % TAU + TAU) % TAU + TAU * (quieto.matches ? 1 : 5 + alAzar(3));
     const dura = quieto.matches ? 1200 : 4800 + Math.random() * 1400, t0 = performance.now();
-    girando = true; ganador = ops[i]; publicado = false; hoja = false; tiradas += 1;
+    girando = true; ganador = ops[i]; hoja = false; tiradas += 1;
     dibujar();
     let ultimo = Math.floor(((-giro % TAU) + TAU) % TAU / s);
     const $aguja = raiz.querySelector('.az-aguja');
@@ -251,7 +251,6 @@ export function montar(raiz, fuenteInicial) {
     dibujar();
   }
 
-  const textoPublicar = () => `ha girado la ruleta (${nombreFuente()}) y ha salido ${ganador.texto}`;
   const pulsar = async (e) => {
     const t = (q) => e.target.closest(q);
     if (t('[data-volver]')) return volver('#/azar');
@@ -273,7 +272,6 @@ export function montar(raiz, fuenteInicial) {
     }
     if (t('[data-quitar]') && ganador) { fuera.add(ganador.id); ganador = null; hoja = false; dibujar(); return setTimeout(girar, 250); }
     if (t('[data-reponer]')) { fuera = new Set(); ganador = null; return dibujar(); }
-    if (t('[data-publicar]') && ganador) publicado = await publicar(t('[data-publicar]'), 'ruleta', textoPublicar()) || publicado;
   };
   const escribir = (e) => {
     if (!e.target.matches('[data-rapidas]')) return;

@@ -38,7 +38,7 @@ const descubrir = {
     <div class="crt-nombre"><i style="width:50%"></i>${gema('epica')}</div><div class="crt-borron"></div><i></i><i style="width:86%"></i>
     <div class="crt-fraccion"><b>2/3</b><small>Épica</small></div></div></div></div></div>
     <div class="tutc-casi">${busca('miguel fuego')}<span class="tutc-guarda">${icono('hecho', 13)}Casi encontradas</span></div></div>`,
-  pistas: () => html`<div class="tutc-tablon"><small>Pistas del lunes</small>${['timate', 'chupito', 'disfraz', 'mitchell'].map((t, k) => html`<span style="--k:${k}">${t}</span>`)}
+  pistas: () => html`<div class="tutc-tablon"><small>Pistas de hoy</small>${['timate', 'chupito', 'disfraz', 'mitchell'].map((t, k) => html`<span style="--k:${k}">${t}</span>`)}
     <div class="tutc-grupo">${[0, 1, 2, 3, 4].map((k) => html`<i style="--k:${k}"></i>`)}</div></div>`,
 };
 

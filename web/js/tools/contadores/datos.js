@@ -206,5 +206,3 @@ export const rachas = (id) =>
   pedir(sb.from('contador_entradas').select('*').eq('contador_id', id).eq('tipo', 'reinicio').order('creado_en', { ascending: false }));
 export const estadisticas = (id) =>
   pedir(sb.rpc('contador_estadisticas', { c: id, zona: Intl.DateTimeFormat().resolvedOptions().timeZone }));
-export const actividad = (cuantas) =>
-  pedir(sb.from('contadores_actividad').select('*').order('creado_en', { ascending: false }).limit(cuantas));

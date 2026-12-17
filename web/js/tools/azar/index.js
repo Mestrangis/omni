@@ -1,5 +1,4 @@
 // Entrada de la herramienta Azar (ver tools/manifiesto.js).
-import * as datos from './datos.js';
 import { diferido } from '../../core/diferido.js';
 import { mostrarBarra } from '../../app.js';
 
@@ -25,12 +24,3 @@ export function montar(raiz, [a = '', b]) {
   return () => {};
 }
 
-export async function actividad() {
-  return (await datos.actividad(60)).map((r) => ({ id: `azar:${r.id}`, autor: r.autor, fecha: r.creado_en, enlace: '#/azar', texto: r.texto }));
-}
-export async function resumen() {
-  await datos.refrescar().catch(() => {});
-  const n = datos.presentes().length;
-  return { texto: n === 1 ? '1 presente hoy' : `${n} presentes hoy`, novedad: null };
-}
-export const escucharCambios = (f) => datos.enDirecto(f);

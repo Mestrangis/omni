@@ -25,7 +25,7 @@ const falla = (re, ...a) => assert.rejects(() => rpc(...a), re);
 const sql = async (q, p) => (await db.query(q, p)).rows;
 const alta = async (n, x) => { await sql('insert into auth.users values ($1)', [U(n)]); await sql('select crear_perfil($1, $2)', [U(n), x]); };
 for (const [n, x] of [[1, 'Marcos'], [2, 'Ana'], [3, 'Luis']]) await alta(n, x);
-await rpc(1, 'cartas_admin_ajustes', { palabras: 6, busquedas: 200, pistas: 3, antiguedad: 30 });
+await rpc(1, 'cartas_admin_ajustes', { palabras: 6, pistas: 3, antiguedad: 30, rotacion: 24 });
 const carta = (n, claves, o = {}) => ({ id: C(n), nombre: `Carta ${n}`, descripcion: 'x', foto_url: 'https://res.cloudinary.com/a/x.jpg', rareza: 'epica',
   estadisticas: [{ nombre: 'Fuego', valor: 100 }], fecha: '2026-11-02T00:30:00Z', lugar: 'Aquí', comunitaria: false, claves, ...o });
 const revela = (n, t) => rpc(n, 'cartas_revelar', t);
@@ -92,12 +92,6 @@ assert.equal((await rpc(2, 'cartas_estado')).cartas.find((k) => k.id === C(5)).o
 await alta(4, 'Nueva');
 assert.deepEqual((await rpc(4, 'cartas_estado')).cartas.map((k) => k.id), [C(5)]);
 
-// Actividad sin datos de lo que no se tiene
-const act = await rpc(4, 'cartas_actividad', 50);
-assert.ok(act.some((a) => a.tipo === 'comunitaria' && a.nombre === 'Carta 5'));
-assert.ok(act.some((a) => a.tipo === 'descubierta' && a.autor === U(2) && a.rareza === 'mitica' && !('nombre' in a) && !('carta_id' in a)));
-assert.equal(act.some((a) => a.id.includes(C(1)) && 'nombre' in a), false);
-
 // Pistas: solo antiguas y sin descubrir; los regalos no cuentan; una por carta
 await rpc(2, 'cartas_guardar', carta(6, [['asdfgh', 'qwerty'], ['zxcvb']]));
 await rpc(2, 'cartas_guardar', carta(7, [['reciente']]));
@@ -106,6 +100,19 @@ await sql('select cartas_publicar_pistas()'); await sql('select cartas_publicar_
 assert.deepEqual((await sql('select carta_id from carta_pistas order by 1')).map((p) => p.carta_id), [C(4), C(6)]);
 let t = await rpc(3, 'cartas_tablon');
 assert.equal(JSON.stringify(t).includes(C(4)) || 'avisos' in t.pistas[0], false);
+assert.equal(t.pistas.length, 2, 'el tablon no repite la tanda del turno');
+
+// Frio / caliente: solo nivel, si hay clave y si hay carta; nada de ninguna carta
+const calor = (x) => rpc(3, 'cartas_calor', x);
+let k = await calor('nada que ver');
+assert.deepEqual(k, { nivel: 0, claves: false, segura: false });
+k = await calor('asd'); assert.equal(k.nivel, 0.15); assert.equal(k.claves, false);
+assert.equal((await calor('asx')).nivel, 0);
+assert.equal((await calor('asd ')).nivel, 0, 'la palabra a medias solo cuenta mientras se escribe');
+assert.equal((await calor('asdfgh ')).nivel, 0.4); assert.equal((await calor('asdfgh')).nivel, 0.55);
+k = await calor('qwerty'); assert.equal(k.claves, true); assert.equal(k.segura, false);
+k = await calor('qwerty zxcvb'); assert.deepEqual(k, { nivel: 1, claves: true, segura: true });
+assert.deepEqual(Object.keys(await calor('qwerty zx')).sort(), ['claves', 'nivel', 'segura']);
 const [{ id: p6 }] = await sql('select id from carta_pistas where carta_id = $1', [C(6)]);
 await rpc(3, 'cartas_avisar', p6, true); await rpc(3, 'cartas_avisar', p6, true); await rpc(1, 'cartas_avisar', p6, true);
 
@@ -125,11 +132,10 @@ await rpc(2, 'cartas_regalar', C(7), [U(3)]); await falla(/más gente/, 2, 'cart
 await rpc(1, 'cartas_admin_borrar', p6);
 assert.equal((await sql('select 1 from cartas where id = $1', [C(6)])).length, 0);
 
-// Limite por hora, por persona
-await rpc(1, 'cartas_admin_ajustes', { palabras: 2, busquedas: 2, pistas: 3, antiguedad: 30 });
+// Sin limite de busquedas; solo el de palabras
+await rpc(1, 'cartas_admin_ajustes', { palabras: 2, pistas: 3, antiguedad: 30, rotacion: 24 });
 await falla(/2 palabras/, 4, 'cartas_revelar', 'uno dos tres');
-assert.equal((await revela(4, 'nada')).quedan, 1); await revela(4, 'nada');
-r = await revela(4, 'rotonda'); assert.equal(r.resultado, 'limite'); assert.ok(r.espera > 3500);
+for (let i = 0; i < 15; i++) assert.equal((await revela(4, 'nada')).resultado, 'nada');
 await sql('update usuarios set activo = false where id = $1', [U(3)]);
 await falla(/permiso/, 3, 'cartas_estado');
 // Borrar a quien descubrio no la vuelve "sin descubrir"
