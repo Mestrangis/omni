@@ -47,4 +47,14 @@ export const HERRAMIENTAS = [
     ruta: 'porras',
     cargar: () => import('./porras/index.js'),
   },
+  {
+    id: 'juegos',
+    nombre: 'Juegos',
+    // Bocadillo de conversacion.
+    icono: 'M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8.2L6 22v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z',
+    color: '#5B2338',
+    ruta: 'juegos',
+    oscura: '#0F2E27',
+    cargar: () => import('./juegos/index.js'),
+  },
 ];
