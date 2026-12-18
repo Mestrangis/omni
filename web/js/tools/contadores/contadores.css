@@ -44,7 +44,6 @@
 .cnt-pie span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cnt-der { position: relative; align-self: flex-end; flex: none; text-align: right; }
 .cnt-num { display: flex; align-items: flex-end; justify-content: flex-end; white-space: nowrap; font-variant-numeric: tabular-nums; transform-origin: 100% 100%; }
-.cnt button.cnt-num { pointer-events: auto; min-width: 88px; min-height: 80px; }
 .cnt-num [data-num], .cnt-mide { line-height: .82; display: inline-block; }
 .cnt-num small { font-size: 16px; letter-spacing: 0; margin-left: 4px; }
 .cnt-num small.cuenta { font-size: 22px; font-style: italic; margin-left: 6px; }

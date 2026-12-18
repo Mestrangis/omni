@@ -22,11 +22,11 @@ export function pieDe(c, personas) {
   return p;
 }
 
-// modo: '' (vista previa), 'ver' (se abre) o 'sumar' (se abre y el numero suma)
+// modo: '' (vista previa), 'ver' (se abre) o 'sumar' (se abre y, deslizando, suma)
 export function franja(c, { modo = '', gemela = false, personas } = {}) {
   const l = LETRAS[c.tipografia], f = fuente(c), pie = pieDe(c, personas);
   return html`<section class="cnt-franja${gemela ? ' gemela' : ''}" data-id="${c.id}">
-    ${modo === 'sumar' && html`<div class="cnt-detras" aria-hidden="true">${icono('nota', 22)}<b>+1 y nota</b></div>`}
+    ${modo === 'sumar' && html`<div class="cnt-detras" aria-hidden="true">${icono('mas', 22)}<b>+1</b></div>`}
     <div class="cnt-capa">${fondo(c, anchoPara(Math.min(innerWidth, 620)))}
       ${modo && html`<a class="cnt-abrir" draggable="false" href="#/contadores/${c.id}" aria-label="Abrir ${c.titulo}"></a>`}
       <div class="cnt-cont">
@@ -36,7 +36,7 @@ export function franja(c, { modo = '', gemela = false, personas } = {}) {
           ${c.tipo === 'competicion' ? cabeza(c, pie) : html`<div class="cnt-pie">${pie.icono && icono(pie.icono, 13)}<span>${pie.texto}</span></div>`}
         </div>
         <div class="cnt-der">${c.tipo === 'competicion' ? miCuenta(c, modo) : c.tipo === 'contador'
-          ? html`<${modo === 'sumar' ? 'button' : 'div'} class="cnt-num" style="${f.numero}" ${modo === 'sumar' ? html`aria-label="Sumar uno a ${c.titulo}"` : ''}><span data-num></span></${modo === 'sumar' ? 'button' : 'div'}>`
+          ? html`<div class="cnt-num" style="${f.numero}"><span data-num></span></div>`
           : html`<div class="cnt-num" style="${f.numero}"><span class="cnt-mide"><span data-num></span><small class="${c.tipo}">${c.tipo === 'tiempo' ? 'D' : 'días'}</small></span></div>
             <div class="cnt-reloj${c.tipo === 'tiempo' ? ' mono' : ''}" data-reloj></div>`}</div>
       </div>
@@ -54,8 +54,7 @@ function miCuenta(c, modo) {
     return c.abierta && !c.archivado ? html`<button class="cnt-unirme" data-unirme="${c.id}">${icono('mas', 16)}Unirme</button>`
       : html`<div class="cnt-num cnt-fuera"><small>No participas</small></div>`;
   }
-  const f = fuente(c), boton = modo === 'sumar';
-  return html`<${boton ? 'button' : 'div'} class="cnt-num cnt-mia" style="${f.numero}" ${boton ? html`aria-label="Sumarme uno en ${c.titulo}"` : ''}><span class="cnt-yo">Tú</span><span data-num></span></${boton ? 'button' : 'div'}>`;
+  return html`<div class="cnt-num cnt-mia" style="${fuente(c).numero}"><span class="cnt-yo">Tú</span><span data-num></span></div>`;
 }
 
 // Pone el numero (o el tiempo) sin repintar la franja. Devuelve si ha cambiado.

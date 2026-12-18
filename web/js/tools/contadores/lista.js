@@ -1,4 +1,4 @@
-// Lista de franjas y sus gestos: tocar el numero, deslizar y mantener pulsado.
+// Lista de franjas y sus gestos: tocar abre el detalle, deslizar a la derecha suma y mantener pulsado resta o anota.
 import { html, pintar, crear } from '../../core/html.js';
 import { icono } from '../../core/iconos.js';
 import { vibrar, aviso } from '../../core/ui.js';
@@ -89,12 +89,12 @@ export function montar(raiz, archivados) {
     el.append(barra);
     tBarra = setTimeout(quitarBarra, BARRA);
   }
-  function sumar(id, conNota) {
+  function sumar(id) {
     const c = datos.uno(id);
     const e = datos.apuntar(c, 'suma');
     vibrar();
     golpe(c);
-    if (conNota) { quitarBarra(); abrirNota(c, { entrada: e, etiqueta: '+1 apuntado' }); } else ponerBarra(c, e, '+1');
+    ponerBarra(c, e, '+1');
   }
 
   // Modo accion (mantener pulsado) ----------------------------------------
@@ -123,7 +123,7 @@ export function montar(raiz, archivados) {
     const sec = e.target.closest('.cnt-franja');
     if (!sec?.querySelector('.cnt-detras') || accion || !e.isPrimary || e.button) return;
     gesto = { sec, x: e.clientX, y: e.clientY, id: e.pointerId, capa: sec.querySelector('.cnt-capa'), dx: 0, arrastra: false };
-    if (e.target.closest('button.cnt-num')) gesto.t = setTimeout(() => { const s = gesto?.sec; soltar(); if (s) { tragar = true; abrirAccion(s); } }, MANTENER);
+    if (!e.target.closest('button')) gesto.t = setTimeout(() => { const s = gesto?.sec; soltar(); if (s) { tragar = true; abrirAccion(s); } }, MANTENER);
   }
   function mueve(e) {
     if (!gesto || e.pointerId !== gesto.id) return;
@@ -152,7 +152,7 @@ export function montar(raiz, archivados) {
     if (!gesto || e.pointerId !== gesto.id) return;
     const { sec, dx, arrastra } = gesto;
     soltar();
-    if (arrastra && dx > sec.clientWidth / 3) sumar(sec.dataset.id, true);
+    if (arrastra && dx > sec.clientWidth / 3) sumar(sec.dataset.id);
   }
   $lista.addEventListener('pointerdown', abajo);
   $lista.addEventListener('pointermove', mueve);
@@ -167,9 +167,7 @@ export function montar(raiz, archivados) {
     const f = e.target.closest('[data-filtro]');
     if (f) { filtro = f.dataset.filtro; scrollTo(0, 0); return dibujar(); }
     const u = e.target.closest('[data-unirme]');
-    if (u) { const c = datos.uno(u.dataset.unirme); u.disabled = true; datos.unirme(c).then(() => aviso(`Ya compites en «${c.titulo}».`), (x) => { u.disabled = false; aviso(mensaje(x)); }); return; }
-    const n = e.target.closest('button.cnt-num');
-    if (n) sumar(n.closest('.cnt-franja').dataset.id, false);
+    if (u) { const c = datos.uno(u.dataset.unirme); u.disabled = true; datos.unirme(c).then(() => aviso(`Ya compites en «${c.titulo}».`), (x) => { u.disabled = false; aviso(mensaje(x)); }); }
   }, true);
 
   const reajustar = () => { for (const [id, h] of hechas) { const c = datos.uno(id); if (c) ponerNumero(h.sec, c, true); } };
