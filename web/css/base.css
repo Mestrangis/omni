@@ -290,10 +290,17 @@ html.noche body { background: radial-gradient(70% 320px at 50% 0, rgba(70,74,84,
 .noche .vista-barra { background: var(--c-surface); }
 
 /* Actualizaciones de la app (core/actualizar.js) */
-.ini-apk { display: flex; flex-direction: column; }
-.ini-apk > .boton { margin: 0 16px 14px; width: auto; }
-.ini-apk-barra { height: 4px; margin: 0 16px 14px; border-radius: 999px; background: var(--c-bg-2); overflow: hidden; }
-.ini-apk-barra i { display: block; height: 100%; background: var(--c-ink); transition: width .2s linear; }
-.act-lista { position: fixed; z-index: 75; left: 50%; transform: translateX(-50%); top: calc(var(--arriba) + 10px); padding: 9px 14px; border: 0; border-radius: 999px;
-  background: var(--c-ink); color: var(--c-sobre-ink); font-size: 13px; font-weight: 500; box-shadow: var(--sh-2); animation: sube .2s ease; white-space: nowrap; }
-.oscuro .act-lista { background: #F5F2EA; color: #0A0A0B; }
+.act { position: fixed; z-index: 90; left: 50%; transform: translateX(-50%); bottom: calc(var(--barra) + 10px); width: min(calc(100% - 24px), 460px);
+  display: flex; align-items: center; gap: 10px; padding: 12px 10px 12px 16px; border-radius: var(--r-panel); background: var(--c-ink); color: var(--c-sobre-ink);
+  box-shadow: var(--sh-3); animation: sube .2s ease; touch-action: manipulation; }
+.act-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.act-txt b { font-size: 14px; font-weight: 600; }
+.act-txt small { font-size: 12.5px; line-height: 1.35; opacity: .78; }
+.act-web { align-self: flex-start; margin-top: 3px; font-size: 12.5px; color: inherit; opacity: .9; }
+.act-barra { display: block; height: 4px; margin-top: 5px; border-radius: 999px; background: rgba(255,255,255,.18); overflow: hidden; }
+.act-barra i { display: block; height: 100%; background: currentColor; transition: width .2s linear; }
+.act-boton { flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--c-sobre-ink); color: var(--c-ink); font: 600 14px var(--font-ui); }
+.act-cerrar { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: inherit; opacity: .7; }
+.oscuro .act { background: #F5F2EA; color: #0A0A0B; }
+.oscuro .act-boton { background: #0A0A0B; color: #F5F2EA; }
+.oscuro .act-barra { background: rgba(0,0,0,.15); }

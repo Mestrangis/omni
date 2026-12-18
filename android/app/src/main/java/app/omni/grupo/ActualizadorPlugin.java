@@ -153,8 +153,10 @@ public class ActualizadorPlugin extends Plugin {
         Context c = getContext();
         SharedPreferences p = prefs(c);
         p.edit().putBoolean("probando", false).remove("anterior").apply();
-        String activa = p.getString("activa", null), lista = p.getString("lista", null);
+        // Que conservar se mira en la cola, despues de cualquier descarga pendiente: si se mirase ahora,
+        // una version que se esta bajando se borraria nada mas terminar (y el aviso no haria nada).
         hilo.execute(() -> {
+            String activa = p.getString("activa", null), lista = p.getString("lista", null);
             File[] hay = carpeta(c).listFiles();
             if (hay != null) for (File f : hay) if (!f.getName().equals(activa) && !f.getName().equals(lista)) borrar(f);
         });
@@ -208,7 +210,11 @@ public class ActualizadorPlugin extends Plugin {
         Context c = getContext();
         SharedPreferences p = prefs(c);
         String lista = p.getString("lista", null);
-        if (lista == null || !carpetaDe(c, lista).isDirectory()) { call.reject("No hay ninguna versión lista"); return; }
+        if (lista == null || !carpetaDe(c, lista).isDirectory()) {
+            p.edit().remove("lista").apply();
+            call.reject("La versión nueva no está descargada", "SIN_VERSION");
+            return;
+        }
         p.edit().putString("anterior", p.getString("activa", null)).putString("activa", lista).remove("lista").putBoolean("probando", true).apply();
         call.resolve();
         servir(getBridge(), lista);
