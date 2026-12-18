@@ -1,9 +1,9 @@
 // Buscador de cartas y lo que sale de cada busqueda.
-import { html, pintar } from '../../core/html.js';
+import { crear, html, pintar } from '../../core/html.js';
 import { mensaje } from '../../core/nube.js';
 import { aviso, vibrar } from '../../core/ui.js';
 import * as datos from './datos.js';
-import { icono, velada } from './carta.js';
+import { icono, silueta, velada } from './carta.js';
 import { cabecera } from './piezas.js';
 import { revelado } from './revelar.js';
 
@@ -13,12 +13,13 @@ export function montar(raiz) {
   pintar(raiz, html`<div class="pagina crt-pag">${cabecera('descubrir')}<div data-intro></div>
     <form class="panel crt-busca"><label>${icono('buscar', 20)}<input type="text" aria-label="Palabras para buscar" placeholder="Quién, qué, dónde…" maxlength="200" autocomplete="off" autocapitalize="none" enterkeyhint="search" value="${b.texto}"><button type="button" data-limpiar aria-label="Borrar lo escrito">${icono('cerrar', 12)}</button></label>
       <div class="crt-uso" role="note" hidden>Las cartas suelen necesitar varias palabras: prueba a añadir quién, qué o dónde.</div>
-      <div class="crt-calor" aria-hidden="true"><i></i></div>
+      <div class="crt-cands" aria-hidden="true"></div>
       <div class="crt-cuenta"></div><button class="boton principal" data-revelar>${icono('destello', 18)}<span>Revelar</span></button></form>
     <div data-res style="display:contents"></div></div>`);
   const $ = (q) => raiz.querySelector(q), $in = $('.crt-busca input'), $res = $('[data-res]');
 
-  // Frio o caliente: lo calcula el servidor con la mejor carta que aun no tienes. Solo llega el nivel.
+  // Frio o caliente por carta: el servidor da las tres cartas que no tienes que mas se parecen a lo escrito
+  // (solo id, rareza y nivel). Se quedan pintadas entre respuesta y respuesta para que no parpadeen.
   const TEMPLES = [[0, 'Frío'], [0.2, 'Templado'], [0.45, 'Caliente'], [0.7, 'Muy caliente'], [1, 'Carta segura']];
   function pedirCalor() {
     clearTimeout(espera);
@@ -28,20 +29,47 @@ export function montar(raiz) {
       try {
         const r = await datos.calor(texto);
         if (!vivo || n !== pide) return;
-        if (r.segura && !calor?.segura) vibrar(15);
+        if (r.segura && !calor?.segura) vibrar([15, 60, 25]);
         calor = r; cuenta();
       } catch (x) { console.warn(x); }
-    }, 300);
+    }, 250);
+  }
+  // Mueve cada carta a su sitio nuevo desde donde estaba (FLIP); las nuevas entran y las que salen se van.
+  function candidatas(lista) {
+    const caja = $('.crt-cands'), antes = new Map();
+    for (const el of caja.children) if (!el.classList.contains('sale')) antes.set(el.dataset.id, el.getBoundingClientRect().left);
+    const quedan = new Set(lista.map((c) => c.id));
+    for (const el of [...caja.children]) {
+      if (quedan.has(el.dataset.id) || el.classList.contains('sale')) continue;
+      el.classList.add('sale'); el.style.left = `${el.offsetLeft}px`; el.style.width = `${el.offsetWidth}px`;
+      setTimeout(() => el.remove(), 260);
+    }
+    for (const c of lista) {
+      let el = [...caja.children].find((x) => x.dataset.id === c.id && !x.classList.contains('sale'));
+      if (!el) el = crear(html`<div class="crt-cand entra" data-id="${c.id}">${silueta(c.rareza)}<div class="crt-cand-barra"><i></i></div><small></small></div>`);
+      el.style.setProperty('--p', c.nivel);
+      el.dataset.nivel = c.nivel >= 1 ? 'tope' : c.nivel >= 0.45 ? 'caliente' : 'frio';
+      el.querySelector('small').textContent = `${Math.round(c.nivel * 100)} %`;
+      caja.append(el);
+    }
+    for (const el of caja.children) {
+      const x = antes.get(el.dataset.id);
+      if (x == null || el.classList.contains('sale')) continue;
+      const dx = x - el.getBoundingClientRect().left;
+      if (!dx) continue;
+      el.style.transition = 'none'; el.style.transform = `translateX(${dx}px)`;
+      el.getBoundingClientRect();
+      el.style.transition = ''; el.style.transform = '';
+    }
+    requestAnimationFrame(() => caja.querySelectorAll('.entra').forEach((el) => el.classList.remove('entra')));
   }
   function cuenta() {
     const e = datos.todo(), max = e?.reglas.palabras ?? 6, n = datos.palabrasDe(b.texto).length;
-    const nivel = n && n <= max ? calor?.nivel ?? 0 : 0, temple = TEMPLES.filter(([d]) => nivel >= d).pop()[1];
+    const vale = n && n <= max, lista = vale ? calor?.cartas ?? [] : [];
+    const nivel = lista[0]?.nivel ?? 0, temple = TEMPLES.filter(([d]) => nivel >= d).pop()[1];
     pintar($('.crt-cuenta'), html`<span class="${n > max ? 'mal' : ''}">${n} de ${max} ${max === 1 ? 'palabra' : 'palabras'}</span>
-      <span role="status">${n > max ? 'Sobran palabras' : n ? temple : ''}</span>`);
-    const barra = $('.crt-calor i');
-    barra.style.width = `${nivel * 100}%`;
-    barra.style.backgroundSize = `${100 / Math.max(nivel, 0.02)}% 100%`;
-    $('.crt-calor').dataset.nivel = nivel >= 1 ? 'tope' : nivel >= 0.45 ? 'caliente' : 'frio';
+      <span role="status">${n > max ? 'Sobran palabras' : n && calor ? temple : ''}</span>`);
+    candidatas(lista);
     $('.crt-uso').hidden = n !== 1;
     const boton = $('[data-revelar]');
     boton.disabled = ocupado || !n || n > max || !calor?.claves;
@@ -50,7 +78,7 @@ export function montar(raiz) {
   }
   function resto() {
     const r = b.resultado, e = datos.todo();
-    pintar($('[data-intro]'), r ? '' : html`<h2>¿Qué habéis visto?</h2><p class="suave" style="margin-top:6px">Escribe quién, qué, dónde… La barra te dice si vas bien; Revelar se enciende cuando aciertas alguna clave.</p>`);
+    pintar($('[data-intro]'), r ? '' : html`<h2>¿Qué habéis visto?</h2><p class="suave" style="margin-top:6px">Escribe quién, qué, dónde… Debajo verás las cartas a las que más te acercas, cada una con su barra; Revelar se enciende cuando aciertas alguna clave.</p>`);
     $('[data-intro]').hidden = !!r;
     if (r?.resultado === 'casi') {
       const n = r.parciales.length;
@@ -85,7 +113,7 @@ export function montar(raiz) {
       resto();
     } catch (x) { aviso(mensaje(x)); }
     // El texto se queda: la barra se recalcula por si quedan mas cartas con esas palabras.
-    finally { ocupado = false; if (vivo) { $('[data-revelar] span').textContent = 'Revelar'; calor = null; cuenta(); pedirCalor(); } }
+    finally { ocupado = false; if (vivo) { $('[data-revelar] span').textContent = 'Revelar'; cuenta(); pedirCalor(); } }
   });
   const pulsar = (ev) => {
     if (!ev.target.closest('[data-limpiar],[data-otras]')) return;

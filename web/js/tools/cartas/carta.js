@@ -95,6 +95,8 @@ export function reverso(c, est) {
 }
 export const dorso = () => html`<div class="crt-caja"><div class="crt r-dorso"><div class="crt-int crt-dorso"><div>${gema('mitica')}<b>PUTEDEX</b><small>Cartas del grupo</small></div></div><i class="crt-brillo"></i></div></div>`;
 // Lo unico que se sabe de una carta a medias: rareza y fraccion.
+// Una carta que aun no tienes, sin nada: solo su marco de rareza y la silueta.
+export const silueta = (rareza) => marco(rareza, html`<div class="crt-nombre"><i style="width:50%"></i>${gema(rareza)}</div><div class="crt-borron"></div><i></i><i style="width:86%"></i><i style="width:60%"></i>`, { clase: 'crt-velada' });
 export const velada = (p) => marco(p.rareza, html`<div class="crt-nombre"><i style="width:50%"></i>${gema(p.rareza)}</div><div class="crt-borron"></div><i></i><i style="width:86%"></i><i style="width:60%"></i>
   <div class="crt-fraccion"><b>${p.aciertos}/${p.necesarias}</b><small>${RAREZAS[p.rareza].nombre}</small></div>`, { clase: 'crt-velada' });
 

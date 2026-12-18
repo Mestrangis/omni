@@ -102,17 +102,39 @@ let t = await rpc(3, 'cartas_tablon');
 assert.equal(JSON.stringify(t).includes(C(4)) || 'avisos' in t.pistas[0], false);
 assert.equal(t.pistas.length, 2, 'el tablon no repite la tanda del turno');
 
-// Frio / caliente: solo nivel, si hay clave y si hay carta; nada de ninguna carta
+// Frio / caliente por carta: id, rareza y nivel de las tres mejores; nada mas
+await rpc(1, 'cartas_guardar', carta(9, [['miguelon'], ['en llamas', 'fuegote'], ['plaza mayor']], { claves_necesarias: 2, rareza: 'rara' }));
+await rpc(1, 'cartas_guardar', carta('a', [['miguel angel'], ['plazuela']], { claves_necesarias: 2 }));
 const calor = (x) => rpc(3, 'cartas_calor', x);
+const nivel = async (x, n) => (await calor(x)).cartas.find((c) => c.id === C(n))?.nivel ?? 0;
 let k = await calor('nada que ver');
-assert.deepEqual(k, { nivel: 0, claves: false, segura: false });
-k = await calor('asd'); assert.equal(k.nivel, 0.15); assert.equal(k.claves, false);
-assert.equal((await calor('asx')).nivel, 0);
-assert.equal((await calor('asd ')).nivel, 0, 'la palabra a medias solo cuenta mientras se escribe');
-assert.equal((await calor('asdfgh ')).nivel, 0.4); assert.equal((await calor('asdfgh')).nivel, 0.55);
-k = await calor('qwerty'); assert.equal(k.claves, true); assert.equal(k.segura, false);
-k = await calor('qwerty zxcvb'); assert.deepEqual(k, { nivel: 1, claves: true, segura: true });
-assert.deepEqual(Object.keys(await calor('qwerty zx')).sort(), ['claves', 'nivel', 'segura']);
+assert.deepEqual(k, { cartas: [], claves: false, segura: false });
+k = await calor('qwerty');
+assert.deepEqual(k.cartas, [{ id: C(6), rareza: 'epica', nivel: 0.5 }]); assert.equal(k.claves, true); assert.equal(k.segura, false);
+assert.deepEqual(Object.keys(k).sort(), ['cartas', 'claves', 'segura']);
+assert.equal(JSON.stringify(k).includes('qwerty') || JSON.stringify(k).includes('zxcvb'), false, 'no sale ninguna clave');
+k = await calor('qwerty zxcvb'); assert.equal(k.cartas[0].nivel, 1); assert.equal(k.segura, true);
+// Letra a letra sube; el espacio, el orden y las palabras de mas no bajan nada
+assert.equal(await nivel('z', 6), 0.1); assert.equal(await nivel('zx', 6), 0.2); assert.equal(await nivel('zxc', 6), 0.3);
+assert.equal(await nivel('zxc ', 6), 0.3); assert.equal(await nivel('zxc perro gato', 6), 0.3); assert.equal(await nivel('perro zxc', 6), 0.3);
+assert.equal(await nivel('zxq', 6), 0, 'si se desvia, esa palabra no suma'); assert.equal((await calor('zxq')).cartas.length, 0);
+assert.equal(await nivel('zxcvb qwe', 6), 0.75); assert.equal(await nivel('qwe zxcvb', 6), 0.75);
+// Palabras de cartas distintas: cada carta con lo suyo
+k = await calor('miguelon plazuela');
+assert.equal(await nivel('miguelon plazuela', 9), 0.5); assert.equal(await nivel('miguelon plazuela', 'a'), 0.5, 'miguelon no es el principio de miguel angel'); assert.equal(await nivel('miguel plazuela', 'a'), 0.77);
+assert.equal(k.claves, true); assert.equal(k.segura, false);
+assert.equal(await nivel('mig', 9), 0.19); assert.equal(await nivel('mig', 'a'), 0.14);
+// Variantes de dos palabras, por orden
+assert.equal(await nivel('en', 9), 0.13); assert.equal(await nivel('en ll', 9), 0.25); assert.equal(await nivel('en llamas', 9), 0.5);
+assert.equal(await nivel('miguelon en llamas', 9), 1); assert.equal(await nivel('en llamas casa miguelon', 9), 1);
+assert.equal(await nivel('llamas en', 9), 0.38, 'desordenada solo cuenta lo que encaja');
+// Erratas y plurales como siempre
+assert.equal(await nivel('migelon', 9), 0.5); assert.equal(await nivel('plazas mayores', 9), 0.5);
+// Solo las tres mejores y nunca las que ya tienes
+await rpc(1, 'cartas_guardar', carta('b', [['zebra']])); await rpc(1, 'cartas_guardar', carta('c', [['zeta']]));
+assert.equal((await calor('z')).cartas.length, 3);
+assert.equal((await rpc(1, 'cartas_calor', 'miguelon')).cartas.some((c) => c.id === C(9)), false);
+for (const n of [9, 'a', 'b', 'c']) await rpc(1, 'cartas_borrar', C(n));
 const [{ id: p6 }] = await sql('select id from carta_pistas where carta_id = $1', [C(6)]);
 await rpc(3, 'cartas_avisar', p6, true); await rpc(3, 'cartas_avisar', p6, true); await rpc(1, 'cartas_avisar', p6, true);
 
