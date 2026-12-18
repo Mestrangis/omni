@@ -6,6 +6,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+// FOTO: ms que tarda cada foto en llegar.
+const FOTO = +(process.env.FOTO ?? 0);
+
 const [web = 'web', cartas = '600', veces = '5'] = process.argv.slice(2);
 const PUERTO = 5181, CPU = 4, ESPERA = 150, BASE = `http://localhost:${PUERTO}`;
 const CHROME = process.env.CHROME ?? ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((f) => fs.existsSync(f));
@@ -41,7 +44,7 @@ try {
       const w = +(/w_(\d+)/.exec(m.params.request.url)?.[1] ?? 1000);
       fotos.push(w);
       const c = [...jpeg.keys()].find((k) => k >= w) ?? 1600;
-      pedir('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'image/jpeg' }, { name: 'Cache-Control', value: 'max-age=9999' }], body: jpeg.get(c) }).catch(() => {});
+      setTimeout(() => pedir('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'image/jpeg' }, { name: 'Cache-Control', value: 'max-age=9999' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body: jpeg.get(c) }).catch(() => {}), FOTO);
     }
   });
   const evaluar = async (f, ...a) => {
@@ -54,7 +57,7 @@ try {
   const ir = async (url) => { const carga = new Promise((ok) => { const f = (e) => { if (JSON.parse(e.data).method === 'Page.loadEventFired') { ws.removeEventListener('message', f); ok(); } }; ws.addEventListener('message', f); }); await pedir('Page.navigate', { url }); await carga; };
   await ir(`${BASE}/manifest.webmanifest`);
   // Fotos de mentira, con detalle, del ancho que se pide.
-  for (const w of [160, 240, 320, 480, 640, 1000, 1600]) {
+  for (const w of [24, 160, 240, 320, 480, 640, 1000, 1600]) {
     jpeg.set(w, await evaluar((w) => {
       const c = document.createElement('canvas'); c.width = w; c.height = (w * 2) / 3;
       const x = c.getContext('2d');
@@ -74,6 +77,14 @@ try {
   await pedir('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
     const M = window.__m = { bloqueo: 0, nuevos: 0 };
     try { new PerformanceObserver((l) => l.getEntries().forEach((e) => { M.bloqueo += Math.max(0, e.duration - 50); })).observe({ type: 'longtask', buffered: true }); } catch {}
+    // Todas las fotos que se ven, puestas y decodificadas.
+    const fotos = () => {
+      const l = [...document.querySelectorAll('.crt-rejilla .crt-foto')].filter((x) => { const b = x.getBoundingClientRect(); return b.width && b.top < innerHeight && b.bottom > 0; });
+      if (l.length > 2 && l.every((x) => { const i = x.querySelector('img'); return i?.complete && i.naturalWidth > 24; })) { M.fotos = performance.now(); return; }
+      requestAnimationFrame(fotos);
+    };
+    window.__mirar = fotos;
+    if (location.hash === '#/cartas') fotos();
     const BUSCA = { inicio: '.ini-lanzador a', completo: '.ini-cnt', rejilla: '.crt-rejilla a .crt' };
     const ver = () => { for (const k in BUSCA) if (!(k in M) && document.querySelector(BUSCA[k])) { M[k] = 0; requestAnimationFrame(() => setTimeout(() => { M[k] = performance.now(); })); } };
     new MutationObserver((l) => { for (const m of l) for (const x of m.addedNodes) if (x.nodeType === 1) M.nuevos += 1 + x.getElementsByTagName('*').length; ver(); }).observe(document, { childList: true, subtree: true });
@@ -109,7 +120,9 @@ try {
       await freno(1); await limpiar(frio); await freno(CPU);
       const { m } = await abrir('#/cartas', 'rejilla', 'coleccion');
       anotar(`Coleccion, ${sufijo}: cartas a la vista (ms)`, m.rejilla);
+      anotar(`Coleccion, ${sufijo}: fotos a la vista (ms)`, m.fotos);
       anotar(`Coleccion, ${sufijo}: interfaz bloqueada (ms)`, m.bloqueo);
+      anotar(`Coleccion, ${sufijo}: fotos pedidas a la red`, fotos.length);
       anotar(`Coleccion, ${sufijo}: datos bajados (KB)`, bytes / 1024);
       anotar(`Coleccion, ${sufijo}: elementos en la pagina`, m.dom);
       anotar(`Coleccion, ${sufijo}: ancho de las miniaturas (px)`, Math.max(0, ...fotos));
@@ -118,11 +131,13 @@ try {
     await freno(1); await limpiar(false); await freno(CPU);
     await abrir('#/', 'completo', 'inicio');
     anotar('Del inicio a la coleccion (ms)', await evaluar(async () => {
-      const t = performance.now();
+      const t = window.__t = performance.now();
       document.querySelector('.ini-lanzador a[href="#/cartas"]').click();
+      window.__mirar();
       while (!window.__m.rejilla) await new Promise((ok) => setTimeout(ok, 5));
       return window.__m.rejilla - t;
     }));
+    anotar('Del inicio a la coleccion: fotos a la vista (ms)', await evaluar(async () => { while (!window.__m.fotos) await new Promise((ok) => setTimeout(ok, 5)); return window.__m.fotos - window.__t; }));
     await quieto();
     // Cambia un dato de una carta en el servidor y la app se entera.
     const [tarda, nuevos] = await evaluar(async (token, base) => {
@@ -144,6 +159,20 @@ try {
       while (performance.now() - t0 < 3000) { scrollBy(0, 60); const x = await new Promise(requestAnimationFrame); const a = performance.now(); peor = Math.max(peor, a - t); t = a; n++; }
       return [n / 3, peor];
     });
+    // Como en la mano: el sensor de inclinacion manda lecturas sin parar mientras se baja y se sube.
+    const [fps2, trabajo] = await evaluar(async () => {
+      const n0 = performance.now(); let n = 0, g = 0, baja = -1, js = 0;
+      const reloj = setInterval(() => { g++; dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 40 + 15 * Math.sin(g / 20), gamma: 15 * Math.cos(g / 17) })); }, 16);
+      while (performance.now() - n0 < 3000) { if (scrollY <= 0) baja = 1; else if (scrollY + innerHeight >= document.documentElement.scrollHeight - 5) baja = -1; scrollBy(0, 12 * baja); await new Promise(requestAnimationFrame); n++; }
+      clearInterval(reloj);
+      let quietos = 0; const t1 = performance.now();
+      const otro = setInterval(() => { g++; dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 40 + 15 * Math.sin(g / 20), gamma: 15 * Math.cos(g / 17) })); }, 16);
+      while (performance.now() - t1 < 2000) { await new Promise(requestAnimationFrame); quietos++; }
+      clearInterval(otro);
+      return [n / 3, quietos / 2];
+    });
+    anotar('Con el sensor de inclinacion, moviendose: cuadros por segundo', fps2);
+    anotar('Con el sensor de inclinacion, quieta: cuadros por segundo', trabajo);
     anotar('Bajando por la coleccion: cuadros por segundo', fps);
     anotar('Bajando por la coleccion: peor cuadro (ms)', peor);
   }

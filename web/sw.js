@@ -26,6 +26,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || VERSION === 'desarrollo') return;
   const url = new URL(e.request.url);
+  // Las de las cartas (fetch desde js/tools/cartas/fotos.js) se guardan alli, en la misma cache.
+  if (url.hostname === 'res.cloudinary.com' && !e.request.destination) return;
   if (url.hostname === 'res.cloudinary.com') return e.respondWith(foto(e.request));
   if (url.origin !== location.origin || !url.href.startsWith(self.registration.scope)) return;
   e.respondWith((async () => {
@@ -37,7 +39,7 @@ self.addEventListener('fetch', (e) => {
 });
 async function foto(pet) {
   const c = await caches.open(FOTOS);
-  const ya = await c.match(pet);
+  const ya = await c.match(pet, { ignoreVary: true });
   // Una foto guardada desde un <img> normal (opaca) no sirve para un canvas, que la pide con CORS.
   if (ya && !(pet.mode === 'cors' && ya.type === 'opaque')) return ya;
   const r = await fetch(pet);

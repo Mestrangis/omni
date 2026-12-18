@@ -115,7 +115,15 @@ await sql('delete from carta_pistas where true'); await sql('update cartas set d
 t = await rpc(3, 'cartas_tablon');
 assert.deepEqual([t.todas, t.pistas.length], [true, 0]);
 await sql('rollback');
+// Cada uno ve solo las de cartas que no tiene: 1 creo una; 2 creo la otra y la de 1 se la regalaron
+for (const [n, ve] of [[1, 1], [2, 0]]) { const x = await rpc(n, 'cartas_tablon'); assert.deepEqual([x.pistas.length, x.ya_tienes], [ve, !ve]); }
+await sql('begin');
+await sql(`insert into carta_coleccion (usuario, carta_id, origen) select $1, id, 'regalada' from cartas on conflict do nothing`, [U(3)]);
 t = await rpc(3, 'cartas_tablon');
+assert.deepEqual([t.ya_tienes, t.pistas.length], [true, 0]);
+await sql('rollback');
+t = await rpc(3, 'cartas_tablon');
+assert.equal(t.ya_tienes, false);
 
 // Frio / caliente por carta: id, rareza y nivel de las tres mejores; nada mas
 await rpc(1, 'cartas_guardar', carta(9, [['miguelon'], ['en llamas', 'fuegote'], ['plaza mayor']], { claves_necesarias: 2, rareza: 'rara' }));

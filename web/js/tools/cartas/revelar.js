@@ -1,8 +1,9 @@
 // El sobre y el revelado: se corta, la carta sube de espaldas, se carga, se gira y brilla.
 import { html, crear, pintar } from '../../core/html.js';
 import { abrirCapa, vibrar } from '../../core/ui.js';
-import { avatar, gente } from '../../core/gente.js';
+import { avatar, gente, miniatura } from '../../core/gente.js';
 import * as datos from './datos.js';
+import { traer } from './fotos.js';
 import { icono, anverso, dorso, animar, RAREZAS } from './carta.js';
 
 // Borde dentado del sobre: por arriba en la tira, por abajo en la bolsa.
@@ -28,7 +29,8 @@ export function revelado(r, texto) {
   const capa = abrirCapa(el, () => { relojes.forEach(clearTimeout); parar?.(); });
   const $centro = el.querySelector('.crt-centro'), $texto = el.querySelector('.crt-texto'), $sobre = el.querySelector('.crt-sobre');
   $sobre.focus({ preventScroll: true });
-  const previa = crear(anverso(c, { viva: true, ancho: 1000 })); // empieza a bajar la foto ya
+  const previa = crear(anverso(c, { viva: true, ancho: 1000 }));
+  traer(miniatura(c.foto_url, 1000)); // empieza a bajar la foto ya
 
   // Deslizar sigue al dedo; un toque (o Intro) tambien lo abre.
   $sobre.addEventListener('pointerdown', (e) => { x0 = e.clientX; $sobre.setPointerCapture(e.pointerId); });

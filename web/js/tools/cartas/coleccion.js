@@ -1,16 +1,17 @@
 // Tu coleccion, las cartas a medias y las que has creado.
-import { html, pintar } from '../../core/html.js';
-import { hace, fecha } from '../../core/ui.js';
+import { html, pintar, crear } from '../../core/html.js';
+import { hace, abrirCapa } from '../../core/ui.js';
 import { mensaje } from '../../core/nube.js';
 import * as gente from '../../core/gente.js';
 import * as datos from './datos.js';
-import { icono, anverso, velada, gema, fotoDe, RAREZAS, ORIGENES } from './carta.js';
-import { anchoPara } from '../../core/gente.js';
+import { icono, anverso, velada, gema, anchoFoto, anchoRejilla, RAREZAS, ORIGENES } from './carta.js';
+import { adelantar, guardarTodas } from './fotos.js';
 import { cabecera, sub, casiPulsables, palabrasCasi } from './piezas.js';
 import { atras, irAPestana } from '../../core/rutas.js';
 import { brillar } from './brillo.js';
-import { hueco, porLotes, precargar } from '../../core/lista.js';
+import { hueco, porLotes } from '../../core/lista.js';
 
+const ANCHO_CREADA = 72; // .crt-creada .crt-caja
 const FILTROS = [['todas', 'Todas'], ['creada', 'Creadas', 'editar'], ['descubierta', 'Descubiertas', 'buscar'], ['regalada', 'Regaladas', 'regalo'], ['comunitaria', 'Comunitarias', 'grupo']];
 // Orden: [id, nombre, valor, descendente de entrada]. Los empates, por numero de carta.
 const PESO = Object.keys(RAREZAS);
@@ -24,7 +25,11 @@ const ORDENES = [
 ];
 // La ultima eleccion se recuerda en este dispositivo.
 const GUARDA = 'cartas-coleccion';
-const pref = { origen: 'todas', rareza: 'todas', orden: 'conseguida', desc: true };
+const DE_ENTRADA = { origen: 'todas', rareza: 'todas', orden: 'conseguida', desc: true }, pref = { ...DE_ENTRADA };
+const deEntrada = () => pref.orden === DE_ENTRADA.orden && pref.desc === DE_ENTRADA.desc;
+const nombreOrigen = () => FILTROS.find(([id]) => id === pref.origen)[1];
+const trazo = (d) => html`<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const flecha = (baja) => trazo(baja ? 'M12 4v15M6 13l6 6 6-6' : 'M12 20V5M6 11l6-6 6 6'), FILTRAR = trazo('M4 7h16M7 12h10M10 17h4');
 try {
   const g = JSON.parse(localStorage.getItem(GUARDA)) ?? {};
   if (FILTROS.some(([id]) => id === g.origen)) pref.origen = g.origen;
@@ -70,55 +75,76 @@ export const cargando = (fallo) => html`<p class="vacio">${fallo ?? 'Cargando…
 const enRejilla = (c) => html`<a href="#/cartas/${c.id}">${anverso(c)}<span>${c.nombre}</span>
   <small>${icono(ORIGENES[c.origen][1], 12)}${c.origen === 'regalada' ? `Regalo de ${gente.nombreDe(c.de)}` : ORIGENES[c.origen][0]}</small></a>`;
 
+// Desde el inicio: las primeras fotos, ya en memoria para cuando se abra.
+export const preparar = () => adelantar(elegidas(datos.todo()?.cartas ?? []).slice(0, 4).map((c) => c.foto_url), anchoRejilla());
+
 export function montar(raiz) {
   pintar(raiz, html`<div class="pagina crt-pag">${cabecera('')}
     <section class="panel crt-prog" hidden></section>
-    <div class="crt-chips" role="group" aria-label="Filtrar por origen" hidden>${FILTROS.map(([id, n, i]) => html`<button data-f="${id}">${i && icono(i, 14)}${n}</button>`)}</div>
-    <div class="crt-chips" role="group" aria-label="Filtrar por rareza" hidden>${[['todas', 'Cualquier rareza'], ...PESO.map((r) => [r, RAREZAS[r].nombre])].map(([id, n]) => html`<button data-rareza="${id}">${id !== 'todas' && gema(id)}${n}</button>`)}</div>
-    <div class="crt-orden" hidden><label><span>Ordenar por</span><select data-orden>${ORDENES.map(([id, n]) => html`<option value="${id}">${n}</option>`)}</select></label><button type="button" data-sentido></button></div>
     <div class="crt-tit" hidden><h2 class="etiqueta"></h2><a class="crt-ir" href="#/cartas/creadas">Mis cartas creadas${icono('adelante', 12)}</a></div>
+    <button class="crt-filtros" aria-haspopup="dialog" hidden></button>
     <div class="crt-rejilla" hidden></div><p class="vacio"></p></div>`);
   const $ = (q) => raiz.querySelector(q), $rejilla = $('.crt-rejilla'), $vacio = $('.vacio');
-  const prog = hueco($('.crt-prog')), sentido = hueco($('[data-sentido]')), titulo = hueco($('.crt-tit h2'));
-  const controles = raiz.querySelectorAll('.crt-prog, .crt-chips, .crt-orden, .crt-tit');
-  const rejilla = porLotes($rejilla, { plantilla: enRejilla, alCrecer: (l) => precargar(l.map((c) => fotoDe(c))) });
-  let primera = true;
+  const prog = hueco($('.crt-prog')), boton = hueco($('.crt-filtros')), titulo = hueco($('.crt-tit h2'));
+  const controles = raiz.querySelectorAll('.crt-prog, .crt-filtros, .crt-tit');
+  const rejilla = porLotes($rejilla, { plantilla: enRejilla, lote: 6 });
+  let primera = true, bajadas = null;
+  // El boton dice que hay puesto; el punto, si algo no esta como de entrada.
   function mandos() {
-    raiz.querySelectorAll('[data-f]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === pref.origen)));
-    raiz.querySelectorAll('[data-rareza]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rareza === pref.rareza)));
-    $('[data-orden]').value = pref.orden;
-    $('[data-sentido]').setAttribute('aria-label', `Orden ${pref.desc ? 'descendente' : 'ascendente'}. Cambiar`);
-    sentido(html`${pref.desc ? 'Desc.' : 'Asc.'}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="${pref.desc ? 'M12 4v15M6 13l6 6 6-6' : 'M12 20V5M6 11l6-6 6 6'}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+    const orden = ORDENES.find(([id]) => id === pref.orden);
+    const puesto = [pref.origen !== 'todas' && nombreOrigen(), pref.rareza !== 'todas' && RAREZAS[pref.rareza].nombre, deEntrada() ? null : `${orden[1]}, ${pref.desc ? 'descendente' : 'ascendente'}`].filter(Boolean);
+    boton(html`${FILTRAR}<span>Filtros</span>${puesto.length > 0 && html`<i aria-hidden="true">${puesto.length}</i>`}<small>${puesto.join(' · ')}</small>`);
+    $('.crt-filtros').classList.toggle('activo', !!puesto.length);
   }
   mandos();
-  let otra = false; // filtro u orden recien cambiados
+  let hoja = null, otra = false; // filtro u orden recien cambiados
   const vista = conEstado(raiz, (e, fallo) => {
     if (!e) { $vacio.textContent = fallo ?? 'Cargando…'; return; }
-    if (primera) { primera = false; controles.forEach((x) => { x.hidden = false; }); }
-    const l = elegidas(e.cartas), filtrada = pref.origen !== 'todas' || pref.rareza !== 'todas', faltan = Math.max(0, e.total - e.cartas.length);
+    const l = elegidas(e.cartas);
+    if (primera) adelantar(l.slice(0, 4).map((c) => c.foto_url), anchoRejilla());
+    const filtrada = pref.origen !== 'todas' || pref.rareza !== 'todas', faltan = Math.max(0, e.total - e.cartas.length);
     prog(html`<div><span>${!e.total ? 'Aún no hay cartas' : faltan ? `${faltan} por descubrir` : 'Las tienes todas'}</span><span class="crt-num">${e.cartas.length} / ${e.total}</span></div>
       <div class="crt-via"><i style="width:${e.total ? (e.cartas.length / e.total) * 100 : 0}%"></i></div>
       ${e.casi.length > 0 && html`<div><a class="crt-ir" href="#/cartas/casi">${e.casi.length === 1 ? '1 casi encontrada' : `${e.casi.length} casi encontradas`}${icono('adelante', 12)}</a></div>`}`);
-    titulo(html`${pref.origen === 'todas' ? 'Tu colección' : FILTROS.find((f) => f[0] === pref.origen)[1]} · ${l.length}`);
+    titulo(html`${pref.origen === 'todas' ? 'Tu colección' : nombreOrigen()} · ${l.length}`);
     $rejilla.hidden = !l.length; $vacio.hidden = !!l.length;
     $vacio.textContent = filtrada ? 'No hay ninguna con estos filtros.' : 'Todavía no tienes cartas. Prueba palabras en Descubrir o crea la primera con el botón de arriba.';
     rejilla.poner(l, otra);
+    if (primera) { primera = false; controles.forEach((x) => { x.hidden = false; }); }
+    if (e.cartas !== bajadas) { bajadas = e.cartas; guardarTodas(e.cartas.map((c) => c.foto_url), anchoRejilla()); }
   });
   const cambiar = (cambios) => { Object.assign(pref, cambios); guardar(); mandos(); otra = true; vista.ver(); otra = false; };
-  const pulsar = (ev) => {
-    const b = ev.target.closest('[data-f],[data-rareza],[data-sentido]');
-    if (!b) return;
-    if (b.dataset.f) cambiar({ origen: b.dataset.f });
-    else if (b.dataset.rareza) cambiar({ rareza: b.dataset.rareza });
-    else cambiar({ desc: !pref.desc });
-  };
-  const elegir = (ev) => {
-    const o = ev.target.matches('[data-orden]') && ORDENES.find(([id]) => id === ev.target.value);
-    if (o) cambiar({ orden: o[0], desc: o[3] });
-  };
+  const pulsar = (ev) => { if (ev.target.closest('.crt-filtros')) hoja = hojaFiltros(cambiar, () => { hoja = null; }); };
   raiz.addEventListener('click', pulsar);
-  raiz.addEventListener('change', elegir);
-  return () => { raiz.removeEventListener('click', pulsar); raiz.removeEventListener('change', elegir); rejilla.fin(); vista.fin(); };
+  return () => { raiz.removeEventListener('click', pulsar); hoja?.cerrar(); rejilla.fin(); vista.fin(); };
+}
+// Rareza, origen y orden. Se aplican al momento, con la hoja abierta.
+function hojaFiltros(cambiar, alCerrar) {
+  const opcion = (grupo, id, dentro) => html`<button data-g="${grupo}" data-v="${id}">${dentro}</button>`;
+  const el = crear(html`<div class="velo"><section class="hoja crt-hoja-filtros" role="dialog" aria-modal="true" aria-label="Filtros"><h2>Filtros</h2>
+    <h3 class="etiqueta">Rareza</h3><div class="crt-chips" role="group" aria-label="Rareza">${opcion('rareza', 'todas', 'Todas')}${PESO.map((r) => opcion('rareza', r, html`${gema(r)}${RAREZAS[r].nombre}`))}</div>
+    <h3 class="etiqueta">Origen</h3><div class="crt-chips" role="group" aria-label="Origen">${FILTROS.map(([id, n, i]) => opcion('origen', id, html`${i && icono(i, 14)}${n}`))}</div>
+    <h3 class="etiqueta">Ordenar por</h3><div class="crt-chips" role="group" aria-label="Ordenar por">${ORDENES.map(([id, n]) => opcion('orden', id, n))}</div>
+    <div class="crt-chips" role="group" aria-label="Sentido">${opcion('desc', '', html`${flecha(false)}Ascendente`)}${opcion('desc', '1', html`${flecha(true)}Descendente`)}</div>
+    <div class="crt-dos"><button class="boton secundario" data-quitar>Restablecer</button><button class="boton principal" data-listo>Listo</button></div></section></div>`);
+  const capa = abrirCapa(el, alCerrar);
+  const marcar = () => {
+    el.querySelectorAll('[data-g]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === (b.dataset.g === 'desc' ? (pref.desc ? '1' : '') : pref[b.dataset.g]))));
+    el.querySelector('[data-quitar]').disabled = deEntrada() && pref.origen === 'todas' && pref.rareza === 'todas';
+  };
+  marcar();
+  el.querySelector('[data-listo]').focus({ preventScroll: true });
+  el.addEventListener('click', (e) => {
+    if (e.target === el || e.target.closest('[data-listo]')) return capa.cerrar();
+    const b = e.target.closest('[data-g]');
+    if (e.target.closest('[data-quitar]')) cambiar({ ...DE_ENTRADA });
+    else if (b) {
+      const { g, v } = b.dataset;
+      cambiar(g === 'desc' ? { desc: !!v } : g === 'orden' ? { orden: v, desc: ORDENES.find(([id]) => id === v)[3] } : { [g]: v });
+    } else return;
+    marcar();
+  });
+  return capa;
 }
 
 export function montarCasi(raiz, id = null) {
@@ -163,8 +189,8 @@ export function montarCreadas(raiz) {
   let est = null, error = null;
   const tienen = (s) => s.la_tienen ?? 0; // sin contarme, por cualquier via
   const p = pantallaLista(raiz, sub('Mis cartas creadas'), 'crt-creadas', {
-    clave: ([c]) => c.id, alCrecer: (l) => precargar(l.map(([c]) => fotoDe(c, anchoPara(62)))),
-    plantilla: ([c, s]) => html`<a class="panel crt-creada r-${c.rareza}" href="#/cartas/${c.id}">${anverso(c, { ancho: anchoPara(62) })}<div>
+    clave: ([c]) => c.id,
+    plantilla: ([c, s]) => html`<a class="panel crt-creada r-${c.rareza}" href="#/cartas/${c.id}">${anverso(c, { ancho: anchoFoto(ANCHO_CREADA) })}<div>
         <div class="crt-tit"><span>${gema(c.rareza)}${RAREZAS[c.rareza].nombre}</span>${c.comunitaria && html`<em>Comunitaria</em>`}</div><strong>${c.nombre}</strong>
         <p>${tienen(s) === 1 ? 'La tiene' : 'La tienen'} <b>${tienen(s)}</b> · <b>${s.a_medias}</b> a medias</p>
         ${!c.descubierta_en && s.dias_para_pistas === 0 && html`<small>Puede salir en pistas</small>`}</div></a>` });

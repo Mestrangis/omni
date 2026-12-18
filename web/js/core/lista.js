@@ -17,8 +17,7 @@ export function hueco(el) {
 // al volver a poner la lista solo se crean los nuevos o los que han cambiado, y el resto se mueve de sitio.
 //   plantilla(x): su HTML (un solo elemento raiz). clave(x): su identificador.
 //   alCrear(nodos): los que se acaban de poner en la pagina (para ajustar textos).
-//   alCrecer(siguientes): se llama al anadir un lote con los que vendran despues (para precargar sus fotos).
-export function porLotes(el, { plantilla, clave = (x) => x.id, lote = 12, paso = 4, margen = 1200, alCrecer, alCrear } = {}) {
+export function porLotes(el, { plantilla, clave = (x) => x.id, lote = 12, paso = 4, margen = 1200, alCrear } = {}) {
   const hechos = new Map(); // clave -> { nodo, molde }
   const fin = crear('<i class="lote-fin" aria-hidden="true"></i>');
   let lista = [], n = lote;
@@ -28,7 +27,6 @@ export function porLotes(el, { plantilla, clave = (x) => x.id, lote = 12, paso =
     if (n >= lista.length) return;
     n += paso;
     dibujar();
-    alCrecer?.(lista.slice(n, n + lote));
     // El aviso solo llega al entrar: si el final sigue cerca, se vuelve a mirar.
     vista.unobserve(fin); vista.observe(fin);
   }
@@ -57,16 +55,5 @@ export function porLotes(el, { plantilla, clave = (x) => x.id, lote = 12, paso =
   };
 }
 
-// Pide fotos por adelantado, sin prisa y sin repetir. Con el ahorro de datos puesto, no.
-const pedidas = new Set();
-export function precargar(urls) {
-  if (navigator.connection?.saveData) return;
-  for (const u of urls) {
-    if (!u || pedidas.has(u)) continue;
-    pedidas.add(u);
-    const i = new Image();
-    i.decoding = 'async'; i.fetchPriority = 'low'; i.src = u;
-  }
-}
 // Cuando la interfaz este libre.
 export const enCalma = (f) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 2500 }) : setTimeout(f, 400));

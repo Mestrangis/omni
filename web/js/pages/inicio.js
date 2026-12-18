@@ -78,8 +78,8 @@ export function montar(raiz) {
         <div class="ini-contadores">${fijados.map((c) => filaContador(c))}</div></section>`}`);
     b.porras(html`${porras.length > 0 && html`<section class="bloque"><div class="ini-tit"><h2 class="etiqueta">Porras</h2><a href="#/porras">Ver todas${icono('adelante', 12)}</a></div>
         <div class="ini-porras">${porras.map(({ p, n }) => boleto(p, n))}</div></section>`}`);
-    b.pistas(html`${pistas.length > 0 && html`<section class="bloque"><h2 class="etiqueta">Pistas de cartas</h2>
-        <a class="ini-pista" href="#/cartas/pistas"><b>${pistas.slice(0, 3).join(' · ')}</b><small>De cartas que nadie ha descubierto</small><span>Ir al tablón${icono('adelante', 12)}</span></a></section>`}`);
+    b.pistas(html`${(pistas.length > 0 || pista?.yaTienes) && html`<section class="bloque"><h2 class="etiqueta">Pistas de cartas</h2>
+        <a class="ini-pista" href="#/cartas/pistas">${pistas.length > 0 ? html`<b>${pistas.slice(0, 3).join(' · ')}</b><small>De cartas que nadie ha descubierto y que no tienes</small>` : html`<small>Ya tienes todas las cartas de las pistas de hoy</small>`}<span>Ir al tablón${icono('adelante', 12)}</span></a></section>`}`);
   }
 
   function filaContador(c) {
@@ -139,7 +139,7 @@ export function montar(raiz) {
     try {
       const m = await import('../tools/cartas/datos.js');
       const t = await m.tablon();
-      pista = { palabras: t.pistas.filter((p) => p.turno === t.turno && !p.descubierta).map((p) => p.palabra) };
+      pista = { palabras: t.pistas.filter((p) => p.turno === t.turno && !p.descubierta).map((p) => p.palabra), yaTienes: t.ya_tienes };
       cache.guardar('inicio-pista', pista);
       dibujar();
     } catch { /* sin pista */ }
@@ -162,7 +162,7 @@ export function montar(raiz) {
     llega.finally(() => enCalma(() => {
       if (!vivo) return;
       cargarPista();
-      Promise.all([import('../tools/cartas/datos.js').then((m) => m.cargarCache()), import('../tools/cartas/index.js'), import('../tools/cartas/coleccion.js')]).catch(() => {});
+      Promise.all([import('../tools/cartas/datos.js').then((m) => m.cargarCache()), import('../tools/cartas/index.js'), import('../tools/cartas/coleccion.js')]).then(([, , m]) => m.preparar()).catch(() => {});
     }));
   })().catch((e) => { console.warn(e); aviso('No se ha podido cargar el inicio.'); });
   bajas.push(gente.alCambiar(dibujar));

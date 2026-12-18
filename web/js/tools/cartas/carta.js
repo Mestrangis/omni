@@ -1,7 +1,8 @@
 // La carta: anverso, reverso, dorso y "a medias". Mide 300 x 419 y se escala al ancho de su caja.
-import { html, crear, crudo } from '../../core/html.js';
+import { html, crear } from '../../core/html.js';
 import { dibujo, icono as comun } from '../../core/iconos.js';
-import { avatar, miniatura, nombreDe, anchoPara } from '../../core/gente.js';
+import { avatar, nombreDe } from '../../core/gente.js';
+import { foto } from './fotos.js';
 import { alCambiarPlano } from '../../core/vida.js';
 
 export const RAREZAS = {
@@ -44,12 +45,22 @@ export const cuando = (f, conHora = true) => {
 
 // Texto con sitio fijo: baja la letra hasta un minimo y, si aun asi no cabe, corta con puntos suspensivos.
 // Tamanos en unidades de la carta (--u).
-const porAjustar = new Set();
+// Lo que salio se recuerda: la misma carta no se vuelve a medir al pintarla otra vez (las medidas van con la carta, no con la pantalla).
+const porAjustar = new Set(), medidos = new Map();
+const firma = (el) => `${el.className.replace(' corta', '')}|${el.dataset.max}|${el.dataset.min}|${el.dataset.hueco}|${el.textContent}`;
+const recordar = (el, n, lineas) => { if (medidos.size > 2000) medidos.clear(); medidos.set(firma(el), { n, lineas }); };
 // Todos a la vez: primero se ponen los tamanos y luego se mide, para no recalcular la pagina por cada texto.
 const encajar = () => {
   let van = [...porAjustar].filter((el) => el.isConnected).map((el) => ({ el, t: el.firstElementChild, n: +el.dataset.max, min: +el.dataset.min }));
   porAjustar.clear();
-  const cortas = [];
+  van = van.filter(({ el }) => {
+    const m = medidos.get(firma(el));
+    if (!m) return true;
+    el.style.setProperty('--t', m.n);
+    if (m.lineas) { el.style.setProperty('--lineas', m.lineas); el.classList.add('corta'); }
+    return false;
+  });
+  const cortas = [], todos = van;
   for (const { el, n } of van) { el.classList.remove('corta'); el.style.setProperty('--t', n); }
   while (van.length) {
     const no = van.filter(({ el, t }) => el.clientHeight && !(t.offsetHeight <= el.clientHeight + 1 && t.scrollWidth <= el.clientWidth + 1));
@@ -59,23 +70,26 @@ const encajar = () => {
   }
   const lineas = cortas.map(({ el, t }) => Math.max(1, Math.floor((el.clientHeight + 1) / parseFloat(getComputedStyle(t).lineHeight))));
   cortas.forEach(({ el }, i) => { el.style.setProperty('--lineas', lineas[i]); el.classList.add('corta'); });
+  for (const x of todos) if (x.el.clientHeight) recordar(x.el, x.n, cortas.includes(x) ? x.el.style.getPropertyValue('--lineas') : 0);
 };
 customElements.define('crt-texto', class extends HTMLElement {
   connectedCallback() { if (!porAjustar.size) queueMicrotask(encajar); porAjustar.add(this); }
 });
 // Al llegar las fuentes cambian las medidas.
-document.fonts?.addEventListener('loadingdone', () => { document.querySelectorAll('crt-texto').forEach((e) => porAjustar.add(e)); encajar(); });
-const texto = (t, clase, max, min) => html`<crt-texto class="${clase}" data-max="${max}" data-min="${min}" style="--t:${max}"><span>${t}</span></crt-texto>`;
+document.fonts?.addEventListener('loadingdone', () => { medidos.clear(); document.querySelectorAll('crt-texto').forEach((e) => porAjustar.add(e)); encajar(); });
+// hueco: lo que cambia el sitio que le queda al texto.
+const texto = (t, clase, max, min, hueco = '') => html`<crt-texto class="${clase}" data-hueco="${hueco}" data-max="${max}" data-min="${min}" style="--t:${max}"><span>${t}</span></crt-texto>`;
 
-// Foto de la carta cuando la carta mide "css" px de ancho (la foto ocupa el 86 %). En la rejilla, dos por fila.
-export const anchoRejilla = () => anchoPara((Math.min(innerWidth, 560) / 2 - 28) * 0.86);
-export const fotoDe = (c, ancho = anchoRejilla()) => miniatura(c.foto_url, ancho);
+// Px reales de la foto cuando la carta mide "css" px de ancho (la foto ocupa el 86 %).
+export const anchoFoto = (css) => Math.round(css * 0.86 * (devicePixelRatio || 1));
+// En la rejilla: dos por fila, o tres desde 560 px (ver .crt-rejilla).
+export const anchoRejilla = () => anchoFoto(innerWidth < 560 ? (innerWidth - 56) / 2 : 488 / 3);
 // En grande, mientras llega la foto buena se ve la miniatura de la lista, que ya suele estar descargada.
 export function anverso(c, { viva = false, ancho = anchoRejilla() } = {}) {
   return marco(c.rareza, html`<div class="crt-nombre">${texto(c.nombre, 'una', 16, 12)}${gema(c.rareza)}</div>
-    <div class="crt-foto"${viva && html` style="background-image:url('${crudo(fotoDe(c))}')"`}><img src="${fotoDe(c, ancho)}" alt="" ${viva ? '' : html`loading="lazy"`} decoding="async" draggable="false">${viva && html`<i class="crt-lamfoto"></i>`}</div>
+    <div class="crt-foto">${c.foto_url && foto(c.foto_url, ancho, viva && anchoRejilla())}${viva && html`<i class="crt-lamfoto"></i>`}</div>
     <div class="crt-linea"><span class="crt-rareza">${RAREZAS[c.rareza].nombre}</span><span>${c.comunitaria ? 'Comunitaria' : cuando(c.fecha, false)}</span></div>
-    ${texto(c.descripcion, 'lore', 12.5, 9.5)}
+    ${texto(c.descripcion, 'lore', 12.5, 9.5, c.estadisticas.length > 0 ? 'stats' : '')}
     ${c.estadisticas.length > 0 && html`<div class="crt-stats">${c.estadisticas.map((e) => html`<span><small>${e.nombre}</small><b>${e.valor}</b></span>`)}</div>`}
     <div class="crt-pie"><span>${[numero(c), c.lugar].filter(Boolean).join(' · ')}</span><span>PUTEDEX</span></div>`, { viva });
 }
