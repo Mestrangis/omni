@@ -9,6 +9,7 @@ import { cada } from '../../core/vida.js';
 import * as datos from './datos.js';
 import { cabecera, icono, sello, cara, cuentaAtras, palotes, fechaSello, TIPOS, ajustarSiempre, ajustar } from './piezas.js';
 import { boton } from '../../core/tutorial.js';
+import { botonVolver } from '../../core/volver.js';
 import { hueco, porLotes } from '../../core/lista.js';
 
 const SECCIONES = [['abierta', 'Abiertas'], ['cerrada', 'Esperando resultado'], ['resuelta', 'Resueltas'], ['cancelada', 'Canceladas']];
@@ -18,10 +19,10 @@ export function montar(raiz) {
   let vivo = true, fallo = false;
   const todas = new Set();
   pintar(raiz, html`<div class="pagina po">
-      <header class="pr-cab"><a class="pr-cuadro" data-atras href="#/" aria-label="Volver al inicio">${icono('atras')}</a><span class="pr-hueco"></span>
+      <header class="pr-cab">${botonVolver()}<h1 class="pr-titulo">Porras</h1>
         ${boton('porras', '', 'pr-cuadro')}<a class="pr-cuadro" href="#/porras/clasificacion" aria-label="Cuadro de honor">${icono('copa')}</a>
-        <a class="pr-cuadro lleno pr-press" href="#/porras/nueva" aria-label="Nueva porra">${icono('mas')}</a></header>
-      <div style="display:flex;flex-direction:column;gap:4px"><h1 class="pr-titulo">Porras</h1><span class="pr-lema">Solo por honor. Gana quien acierte o quien más se acerque.</span></div>
+        <a class="pr-mas pr-press" href="#/porras/nueva" aria-label="Nueva porra">${icono('mas')}</a></header>
+      <span class="pr-lema">Solo por honor. Gana quien acierte o quien más se acerque.</span>
       ${SECCIONES.map(() => html`<section class="pr-sec" hidden><div class="pr-tit"></div><div class="pr-lista"></div></section>`)}<div data-vacia></div></div>`);
   // Cada seccion repinta solo los boletos que cambian.
   const secciones = [...raiz.querySelectorAll('.pr-sec')].map((sec) => ({ sec, tit: hueco(sec.firstElementChild),
@@ -66,6 +67,7 @@ export function montar(raiz) {
         <div class="pr-pie">${cara(p.creador, 22)}<span class="n">${p.apuestas === 1 ? '1 apuesta' : `${p.apuestas} apuestas`}</span>${estado}</div></div></a>`;
   }
   const pulsar = (e) => {
+    if (e.target.closest('[data-volver]')) return volver('#/');
     const b = e.target.closest('[data-todas]');
     if (b) { todas.add(b.dataset.todas); dibujar(); }
   };

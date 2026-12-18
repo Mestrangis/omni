@@ -1,26 +1,32 @@
 // Buscador de cartas y lo que sale de cada busqueda.
-import { crear, html, pintar } from '../../core/html.js';
+import { crear, crudo, html, pintar } from '../../core/html.js';
 import { mensaje } from '../../core/nube.js';
 import { aviso, vibrar } from '../../core/ui.js';
 import * as datos from './datos.js';
-import { icono, silueta, velada } from './carta.js';
+import { icono, gema, velada, RAREZAS } from './carta.js';
 import { cabecera, casiPulsables } from './piezas.js';
 import { revelado } from './revelar.js';
+import { hueco } from '../../core/lista.js';
+
+// Como de cerca esta: el 100 % es una carta segura y enciende el boton en dorado.
+const temple = (n) => (n >= 1 ? 'Carta segura' : n > 0.55 ? 'Caliente' : n >= 0.3 ? 'Templado' : 'Frío');
 
 export function montar(raiz) {
   const b = datos.busqueda;
   let vivo = true, ocupado = false, pistas = [], calor = null, pide = 0, espera = 0;
-  pintar(raiz, html`<div class="pagina crt-pag">${cabecera('descubrir')}<div data-intro></div>
-    <form class="panel crt-busca"><label>${icono('buscar', 20)}<input type="text" aria-label="Palabras para buscar" placeholder="Quién, qué, dónde…" maxlength="200" autocomplete="off" autocapitalize="none" enterkeyhint="search" value="${b.texto}"><button type="button" data-limpiar aria-label="Borrar lo escrito">${icono('cerrar', 12)}</button></label>
-      <div class="crt-uso" role="note" hidden>Las cartas suelen necesitar varias palabras: prueba a añadir quién, qué o dónde.</div>
-      <div class="crt-cands" aria-hidden="true"></div>
-      <div class="crt-cuenta"></div><button class="boton principal" data-revelar>${icono('destello', 18)}<span>Revelar</span></button></form>
-    <div data-res style="display:contents"></div></div>`);
-  const $ = (q) => raiz.querySelector(q), $in = $('.crt-busca input'), $res = $('[data-res]');
+  pintar(raiz, html`<div class="pagina crt-pag">${cabecera('descubrir')}
+    <form class="panel crt-busca"><label>${icono('buscar', 20)}<textarea rows="2" aria-label="Palabras para buscar" placeholder="Palabras sueltas…" maxlength="200" autocomplete="off" autocapitalize="none" enterkeyhint="search">${b.texto}</textarea><button type="button" data-limpiar aria-label="Borrar lo escrito">${icono('cerrar', 12)}</button></label>
+      <div class="crt-cuenta"></div>
+      <div class="crt-uso" role="status" hidden>${crudo('<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 1 4 12.700V17H8v-2.300A7 7 0 0 1 12 2zM8.500 18.500h7V20h-7zm1.500 2.500h4v1.500h-4z"/></svg>')}<span><b>Prueba con varias palabras.</b> Las cartas tienen varias claves y hay que acertarlas a la vez.</span></div>
+      <button class="boton crt-rev" data-revelar>${icono('destello', 18)}<span>Revelar</span><i class="crt-linea" aria-hidden="true"></i></button></form>
+    <div data-res style="display:contents"></div>
+    <section class="crt-cerca"><div class="crt-tit"><h2 class="etiqueta">Te estás acercando a</h2><a class="crt-ir" href="#/cartas/casi">Casi encontradas${icono('adelante', 12)}</a></div>
+      <div class="panel"><div class="crt-cands"></div><p class="crt-lejos"></p></div></section>
+    <div data-pistas style="display:contents"></div></div>`);
+  const $ = (q) => raiz.querySelector(q), $in = $('.crt-busca textarea'), $res = $('[data-res]');
 
   // Frio o caliente por carta: el servidor da las tres cartas que no tienes que mas se parecen a lo escrito
   // (solo id, rareza y nivel). Se quedan pintadas entre respuesta y respuesta para que no parpadeen.
-  const TEMPLES = [[0, 'Frío'], [0.2, 'Templado'], [0.45, 'Caliente'], [0.7, 'Muy caliente'], [1, 'Carta segura']];
   function pedirCalor() {
     clearTimeout(espera);
     const texto = b.texto, n = ++pide;
@@ -37,27 +43,29 @@ export function montar(raiz) {
   // Mueve cada carta a su sitio nuevo desde donde estaba (FLIP); las nuevas entran y las que salen se van.
   function candidatas(lista) {
     const caja = $('.crt-cands'), antes = new Map();
-    for (const el of caja.children) if (!el.classList.contains('sale')) antes.set(el.dataset.id, el.getBoundingClientRect().left);
+    for (const el of caja.children) if (!el.classList.contains('sale')) antes.set(el.dataset.id, el.getBoundingClientRect().top);
     const quedan = new Set(lista.map((c) => c.id));
     for (const el of [...caja.children]) {
       if (quedan.has(el.dataset.id) || el.classList.contains('sale')) continue;
-      el.classList.add('sale'); el.style.left = `${el.offsetLeft}px`; el.style.width = `${el.offsetWidth}px`;
+      el.classList.add('sale'); el.style.top = `${el.offsetTop}px`;
       setTimeout(() => el.remove(), 260);
     }
     for (const c of lista) {
       let el = [...caja.children].find((x) => x.dataset.id === c.id && !x.classList.contains('sale'));
-      if (!el) el = crear(html`<div class="crt-cand entra" data-id="${c.id}">${silueta(c.rareza)}<div class="crt-cand-barra"><i></i></div><small></small></div>`);
+      if (!el) el = crear(html`<div class="crt-cand entra r-${c.rareza}" data-id="${c.id}"><div>${gema(c.rareza)}<b>${RAREZAS[c.rareza].nombre}</b><em></em></div><div class="crt-cand-barra" role="meter" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>`);
+      const t = temple(c.nivel), m = el.querySelector('[role=meter]'), pct = Math.round(c.nivel * 100);
       el.style.setProperty('--p', c.nivel);
-      el.dataset.nivel = c.nivel >= 1 ? 'tope' : c.nivel >= 0.45 ? 'caliente' : 'frio';
-      el.querySelector('small').textContent = `${Math.round(c.nivel * 100)} %`;
+      el.dataset.nivel = c.nivel > 0.55 ? 'caliente' : c.nivel >= 0.3 ? 'templado' : 'frio';
+      el.querySelector('em').textContent = t;
+      m.setAttribute('aria-valuenow', pct); m.setAttribute('aria-valuetext', t); m.setAttribute('aria-label', `Carta ${RAREZAS[c.rareza].nombre.toLowerCase()}`);
       caja.append(el);
     }
     for (const el of caja.children) {
-      const x = antes.get(el.dataset.id);
-      if (x == null || el.classList.contains('sale')) continue;
-      const dx = x - el.getBoundingClientRect().left;
-      if (!dx) continue;
-      el.style.transition = 'none'; el.style.transform = `translateX(${dx}px)`;
+      const y = antes.get(el.dataset.id);
+      if (y == null || el.classList.contains('sale')) continue;
+      const dy = y - el.getBoundingClientRect().top;
+      if (!dy) continue;
+      el.style.transition = 'none'; el.style.transform = `translateY(${dy}px)`;
       el.getBoundingClientRect();
       el.style.transition = ''; el.style.transform = '';
     }
@@ -66,20 +74,24 @@ export function montar(raiz) {
   function cuenta() {
     const e = datos.todo(), max = e?.reglas.palabras ?? 6, n = datos.palabrasDe(b.texto).length;
     const vale = n && n <= max, lista = vale ? calor?.cartas ?? [] : [];
-    const nivel = lista[0]?.nivel ?? 0, temple = TEMPLES.filter(([d]) => nivel >= d).pop()[1];
-    pintar($('.crt-cuenta'), html`<span class="${n > max ? 'mal' : ''}">${n} de ${max} ${max === 1 ? 'palabra' : 'palabras'}</span>
-      <span role="status">${n > max ? 'Sobran palabras' : n && calor ? temple : ''}</span>`);
+    pintar($('.crt-cuenta'), html`<span class="crt-tramos" aria-hidden="true">${Array.from({ length: max }, (_, i) => html`<i class="${i < n ? 'si' : ''}"></i>`)}</span>
+      <span class="num${n > max ? ' mal' : ''}" aria-label="${n} de ${max} palabras">${n} / ${max}</span>${n > max && html`<span class="mal" role="status">Sobran palabras</span>`}`);
     candidatas(lista);
+    const lejos = $('.crt-lejos');
+    lejos.hidden = lista.length > 0;
+    lejos.textContent = n && vale && calor ? 'Con esas palabras no te acercas a ninguna carta que te falte.' : 'Escribe quién, qué o dónde y aquí verás a qué cartas te acercas.';
     $('.crt-uso').hidden = n !== 1;
     const boton = $('[data-revelar]');
     boton.disabled = ocupado || !n || n > max || !calor?.claves;
     boton.classList.toggle('cargado', !boton.disabled && !!calor?.segura);
+    boton.style.setProperty('--p', lista[0]?.nivel ?? 0);
     $('[data-limpiar]').hidden = !b.texto;
   }
+  const ponerPistas = hueco($('[data-pistas]'));
   function resto() {
-    const r = b.resultado, e = datos.todo();
-    pintar($('[data-intro]'), r ? '' : html`<h2>¿Qué habéis visto?</h2><p class="suave" style="margin-top:6px">Escribe quién, qué, dónde… Debajo verás las cartas a las que más te acercas, cada una con su barra; Revelar se enciende cuando aciertas alguna clave.</p>`);
-    $('[data-intro]').hidden = !!r;
+    const r = b.resultado;
+    ponerPistas(pistas.length ? html`<div class="crt-tit"><h2 class="etiqueta">Pista de hoy</h2><a class="crt-ir" href="#/cartas/pistas">Tablón${icono('adelante', 12)}</a></div>
+      <div class="crt-palabras">${pistas.map((p) => html`<span>${p.descubierta ? html`<s>${p.palabra}</s>` : p.palabra}</span>`)}</div>` : '');
     if (r?.resultado === 'casi') {
       const n = r.parciales.length;
       pintar($res, html`<div role="status"><h2>Vas por buen camino</h2><p class="suave" style="margin-top:6px">Has acertado parte de las claves de ${n === 1 ? 'una carta' : `${n} cartas`}. Prueba otras palabras, todas a la vez.</p></div>
@@ -88,16 +100,13 @@ export function montar(raiz) {
       pintar($res, html`<div class="crt-nada" role="status"><div class="crt-caja"><div class="crt r-dorso"><div class="crt-int crt-hueco">?</div></div></div><h2>No hay nada ${b.salio === b.texto && 'más '}con estas palabras</h2>
         <p class="suave">O lo habéis llamado de otra forma, o todavía no existe. Si lo has visto, hazle tú la carta.</p>
         <div class="crt-dos"><a class="boton principal" href="#/cartas/nueva">${icono('mas', 16)}Crear esta carta</a><button class="boton secundario" data-otras>Otras palabras</button></div></div>`);
-    } else {
-      pintar($res, html`${e?.casi.length > 0 && html`<div class="crt-tit"><h2 class="etiqueta">Casi encontradas</h2>${e.casi.length > 4 && html`<a class="crt-ir" href="#/cartas/casi">Ver las ${e.casi.length}${icono('adelante', 12)}</a>`}</div>
-          <div class="crt-tira">${e.casi.slice(0, 4).map((c) => html`<a class="crt-velada-ir" href="#/cartas/casi/${c.id}" data-casi="${c.id}" aria-label="Buscar sus palabras">${velada(c)}</a>`)}</div>`}
-        ${pistas.length > 0 && html`<div class="crt-tit"><h2 class="etiqueta">Pistas de ahora</h2><a class="crt-ir" href="#/cartas/pistas">Tablón${icono('adelante', 12)}</a></div>
-          <div class="crt-palabras">${pistas.map((p) => html`<span>${p.descubierta ? html`<s>${p.palabra}</s>` : p.palabra}</span>`)}</div>`}`);
-    }
+    } else pintar($res, '');
   }
-  const todo = () => { if (vivo) { cuenta(); if (!b.resultado) resto(); } };
+  const todo = () => { if (vivo) { cuenta(); resto(); } };
 
   $in.addEventListener('input', () => { b.texto = $in.value; if (b.resultado) { b.resultado = null; resto(); } cuenta(); pedirCalor(); });
+  // Intro busca; el campo tiene dos lineas solo para que quepan las palabras.
+  $in.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); $('form').requestSubmit(); } });
   $('form').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     if ($('[data-revelar]').disabled) return;

@@ -15,7 +15,7 @@ export function montar(raiz) {
     if (!vivo) return;
     const p = quien();
     if (!palabra || eligiendo) {
-      pintar(raiz, html`<div class="pagina az jg">${cabecera('¿Quién soy?')}
+      pintar(raiz, html`<div class="pagina az jg">${cabecera(eligiendo ? '¿Quién juega?' : '¿Quién soy?', '', eligiendo ? '¿Quién soy?' : 'Juegos')}
         <p class="az-texto">Sale una palabra del bote. Enséñasela a todos menos a quien tiene que adivinarla, y que pregunte hasta dar con ella.</p>
         <button type="button" class="az-agitar jg-interr" role="switch" aria-checked="${String(turnos)}" data-turnos><span class="az-interr"></span>Por turnos: elegir quién juega</button>
         ${turnos && j.pintar('¿Quién juega? En este orden')}

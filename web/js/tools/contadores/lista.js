@@ -9,6 +9,8 @@ import { fuente } from './estilo.js';
 import { franja, ponerNumero } from './franja.js';
 import { abrirNota } from './anotar.js';
 import { cada } from '../../core/vida.js';
+import { volver } from '../../app.js';
+import { botonVolver } from '../../core/volver.js';
 
 const FILTROS = [['todos', 'Todos'], ['mio', 'Míos'], ['compartido', 'Compartidos'], ['grupo', 'Del grupo']];
 const MANTENER = 450, BARRA = 5000;
@@ -33,8 +35,8 @@ export function montar(raiz, archivados) {
     const lista = datos.todos()?.filter((c) => c.archivado === archivados) ?? null;
     const guardados = datos.todos()?.filter((c) => c.archivado).length ?? 0;
     const cuantos = (f) => lista?.filter((c) => f === 'todos' || datos.origen(c) === f).length ?? 0;
-    pintar($cab, html`<div><a class="cnt-b44" data-atras href="${archivados ? '#/contadores' : '#/'}" aria-label="Volver">${icono('atras', 22)}</a>
-      <h1 class="cnt-ancho">${archivados ? 'Archivados' : 'Contadores'}</h1>
+    pintar($cab, html`<div class="${archivados ? 'dentro' : ''}">${botonVolver(archivados ? 'Contadores' : '')}
+      <h1>${archivados ? 'Archivados' : 'Contadores'}</h1>
       ${!archivados && html`<a class="cnt-b44 cnt-nuevo" href="#/contadores/nuevo" aria-label="Nuevo marcador">${icono('mas', 20)}</a>`}</div>
       <nav class="cnt-tabs" aria-label="Filtro">${FILTROS.map(([id, n]) => html`<button data-filtro="${id}" aria-pressed="${String(filtro === id)}">${n}<span>${cuantos(id)}</span></button>`)}</nav>`);
 
@@ -161,6 +163,7 @@ export function montar(raiz, archivados) {
   $lista.addEventListener('contextmenu', (e) => { if (e.target.closest('.cnt-franja')) e.preventDefault(); });
   $lista.addEventListener('dragstart', (e) => e.preventDefault());
   el.addEventListener('click', (e) => {
+    if (e.target.closest('[data-volver]')) return volver(archivados ? '#/contadores' : '#/');
     // Un click de teclado (detail 0) nunca viene de un gesto.
     if (tragar && e.detail && !accion?.contains(e.target)) { tragar = false; e.preventDefault(); e.stopPropagation(); return; }
     tragar = false;

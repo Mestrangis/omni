@@ -10,6 +10,7 @@ import { LETRAS, TIPOS, fuente, tiempoDe } from './estilo.js';
 import { fondo, ponerNumero } from './franja.js';
 import { cada } from '../../core/vida.js';
 import { abrirNota } from './anotar.js';
+import { botonVolver } from '../../core/volver.js';
 import { volver } from '../../app.js';
 
 const CORTA = 5, TANDA = 50;
@@ -33,7 +34,7 @@ export function montar(raiz, id) {
     const c = datos.uno(id);
     if (!c) {
       $hero.innerHTML = moldeHero = '';
-      pintar($resto, html`<header class="cnt-cab"><div><button class="cnt-b44" data-a="volver" aria-label="Volver">${icono('atras', 22)}</button></div></header>
+      pintar($resto, html`<header class="cnt-cab"><div>${botonVolver('Contadores', html`data-a="volver"`)}</div></header>
         <div class="cnt-vacio"><span>${datos.todos() ? 'Este marcador ya no existe o no está compartido contigo.' : 'Cargando…'}</span></div>`);
       moldeResto = '';
       return;
@@ -54,7 +55,7 @@ export function montar(raiz, id) {
     const l = LETRAS[c.tipografia], f = fuente(c), suma = datos.puedeSumar(c) && !c.archivado;
     const deQuien = datos.sujeto(c), ult = d.entradas?.[0], rec = diasDe(c.record_segundos);
     return html`<section class="cnt-hero">${fondo(c, 1600)}
-      <header><button class="cnt-b44" data-a="volver" aria-label="Volver a la lista">${icono('atras', 22)}</button><div>
+      <header>${botonVolver('Contadores', html`data-a="volver"`)}<div>
         ${datos.gestiona(c) && html`<a class="cnt-b44" href="#/contadores/${c.id}/editar" aria-label="Editar marcador">${icono('editar', 20)}</a>`}
         ${(suma || datos.gestiona(c)) && html`<button class="cnt-b44" data-a="opciones" aria-label="Más opciones">${icono('opciones', 20)}</button>`}</div></header>
       <div class="cnt-heroe">

@@ -1,6 +1,7 @@
 // Modo rapido de Cartas: muchas cartas seguidas con el teclado, a partir de un monton de imagenes o de una hoja.
 // Cola de borradores (guardados solos en IndexedDB), recorte con teclado, vista previa en directo, subidas en
 // segundo plano y revision final antes de publicar. Las reglas son las de siempre: el servidor vuelve a comprobarlo todo.
+import { botonVolver } from '../../core/volver.js';
 import { html, pintar, crear } from '../../core/html.js';
 import { aviso, confirmar, abrirCapa } from '../../core/ui.js';
 import { mensaje } from '../../core/nube.js';
@@ -36,7 +37,7 @@ export function montar(raiz) {
   const $ = (q) => raiz.querySelector(q);
 
   pintar(raiz, html`<div class="pagina crt-pag crt-rapido">
-    <header class="cabecera"><button class="cuadrado" data-salir aria-label="Volver">${icono('atras', 20)}</button><h1 style="font-size:20px">Modo rápido</h1>
+    <header class="cabecera">${botonVolver('Cartas', html`data-salir`)}<h1 style="font-size:20px">Modo rápido</h1>
       <span class="crt-r-progreso" aria-live="polite"></span>${boton('cartas-crear', 'rapido')}<button class="boton secundario crt-r-revisar" data-revisar hidden>Revisar</button></header>
     <div class="crt-r-tira" role="list" aria-label="Borradores"></div>
     <div class="crt-r-cuerpo"></div>

@@ -1,4 +1,5 @@
-// Orden de las herramientas en el inicio, de cada persona: por uso (las mas usadas primero) o el que haya puesto a mano.
+// El inicio de cada persona: orden de las herramientas y de sus tarjetas (y cuales oculta).
+// Las herramientas van por uso (las mas usadas primero) o el que haya puesto a mano.
 // Se guarda en su cuenta (herramientas_orden); aqui queda una copia para pintar al instante.
 import { sb, pedir, miId } from './nube.js';
 import { HERRAMIENTAS } from '../tools/manifiesto.js';
@@ -36,22 +37,30 @@ export function lista() {
   }).map((x) => x.h);
 }
 
+// Tarjetas del inicio. Las herramientas se mueven pero no se ocultan: son la unica forma de llegar a ellas.
+export const BLOQUES = ['herramientas', 'toca', 'contadores', 'pista', 'cartas'];
+export function bloques() {
+  const g = leer().inicio, orden = (g?.orden ?? []).filter((b) => BLOQUES.includes(b));
+  return { orden: [...new Set([...orden, ...BLOQUES])], ocultos: (g?.ocultos ?? []).filter((b) => BLOQUES.includes(b) && b !== 'herramientas') };
+}
+
 let cambios = 0, enCurso = null;
+const foto = () => JSON.stringify([lista().map((h) => h.id), aMano(), bloques()]);
 // Manda los usos pendientes y trae lo de la cuenta. Devuelve si cambia algo.
 export function sincronizar() {
   enCurso ??= (async () => {
-    const antes = JSON.stringify(lista().map((h) => h.id)) + aMano(), v = cambios, { pend } = leer();
+    const antes = foto(), v = cambios, { pend } = leer();
     if (Object.keys(pend).length) {
       await pedir(sb.rpc('herramientas_usar', { nuevos: pend }));
       const g = leer();
       for (const [k, n] of Object.entries(pend)) { g.usos[k] = (g.usos[k] ?? 0) + n; g.pend[k] -= n; if (!(g.pend[k] > 0)) delete g.pend[k]; }
       escribir(g);
     }
-    const f = (await pedir(sb.from('herramientas_orden').select('usos, orden').eq('usuario', miId())))[0];
+    const f = (await pedir(sb.from('herramientas_orden').select('usos, orden, inicio').eq('usuario', miId())))[0];
     const g = leer();
     // Si se ha reordenado mientras tanto, manda lo de aqui.
-    if (f) escribir({ ...g, usos: f.usos, orden: v === cambios ? f.orden : g.orden });
-    return JSON.stringify(lista().map((h) => h.id)) + aMano() !== antes;
+    if (f) escribir({ ...g, usos: f.usos, ...(v === cambios && { orden: f.orden, inicio: f.inicio }) });
+    return foto() !== antes;
   })().finally(() => { enCurso = null; });
   return enCurso;
 }
@@ -62,4 +71,11 @@ export async function ordenar(ids) {
   escribir({ ...g, orden: ids });
   try { await pedir(sb.rpc('herramientas_ordenar', { nuevo: ids })); }
   catch (e) { cambios++; escribir({ ...leer(), orden: antes }); throw e; }
+}
+export async function guardarBloques(inicio) {
+  cambios++;
+  const antes = leer().inicio ?? null;
+  escribir({ ...leer(), inicio });
+  try { await pedir(sb.rpc('inicio_guardar', { nuevo: inicio })); }
+  catch (e) { cambios++; escribir({ ...leer(), inicio: antes }); throw e; }
 }

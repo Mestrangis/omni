@@ -24,7 +24,7 @@ const seguir = (f) => {
   modulos.add(f);
   for (const [, r] of fs.readFileSync(path.join('_site', f), 'utf8').matchAll(/^\s*(?:import|export)\b[^'"\n]*?from\s+['"](\.[^'"]+)['"]/gm)) seguir(path.posix.join(path.posix.dirname(f), r));
 };
-['js/app.js', 'js/pages/inicio.js', 'js/tools/contadores/datos.js', 'js/tools/porras/datos.js', 'js/tools/juegos/datos.js'].forEach(seguir);
+['js/app.js', 'js/pages/inicio.js', 'js/tools/contadores/datos.js', 'js/tools/porras/datos.js', 'js/tools/cartas/datos.js'].forEach(seguir);
 modulos.delete('js/app.js');
 poner('_site/index.html', [['<script type="module" src="js/app.js"></script>', `<script type="module" src="js/app.js"></script>\n${[...modulos].map((f) => `<link rel="modulepreload" href="${f}">`).join('\n')}`]]);
 const archivos = fs.readdirSync('_site', { recursive: true, withFileTypes: true }).filter((f) => f.isFile())

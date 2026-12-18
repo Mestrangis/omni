@@ -1,4 +1,5 @@
 // Lo comun de Azar: iconos, sorteo justo, cabeceras y eleccion de quien juega.
+import { botonVolver } from '../../core/volver.js';
 import { html } from '../../core/html.js';
 import { dibujo, icono as comun } from '../../core/iconos.js';
 import { gente, persona, nombreDe, miniatura, colorDe, coloresDe, tintaSobre, iniciales, PALETA_PERSONAS } from '../../core/gente.js';
@@ -52,7 +53,7 @@ export function colores(items) {
 }
 export const tinta = tintaSobre;
 
-export const cabecera = (titulo, extra = '') => html`<header class="az-cab"><button class="az-cuadro" data-volver aria-label="Volver">${icono('atras', 18)}</button><h1><span data-ajusta="18">${titulo}</span></h1>${extra}</header>`;
+export const cabecera = (titulo, extra = '', donde = 'Azar') => html`<header class="az-cab dentro">${botonVolver(donde)}<h1><span data-ajusta="18">${titulo}</span></h1>${extra}</header>`;
 
 // Una persona del grupo o alguien de fuera, como opcion de un sorteo.
 export const dePersona = (id) => ({ id, texto: nombreDe(id), imagen: miniatura(persona(id)?.foto_url, 240) ?? null, color: colorDe(id), persona: id });

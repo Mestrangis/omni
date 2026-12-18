@@ -1,4 +1,5 @@
 // Portada de Azar: las herramientas, las listas y quien esta hoy.
+import { botonVolver } from '../../core/volver.js';
 import { html, pintar, crudo } from '../../core/html.js';
 import { gente } from '../../core/gente.js';
 import * as gentes from '../../core/gente.js';
@@ -23,9 +24,10 @@ export function montar(raiz) {
     const hoy = sinRepetir(datos.presentes().map(dePersona)), todos = gente().filter((p) => p.activo).length, l = datos.todas();
     const colHoy = hoy.length >= 2 ? hoy.map((o) => o.color) : PALETA.slice(0, 7);
     pintar(raiz, html`<div class="pagina az">
-      <div class="az-arriba"><button class="az-cuadro" data-volver aria-label="Volver al inicio">${icono('atras', 18)}</button>
+      <header class="az-cab">${botonVolver()}<h1>Azar</h1><button type="button" class="az-listas" data-listas>${icono('lista', 16)}Listas</button></header>
+      <i class="az-raya" aria-hidden="true"></i>
+      <div class="az-arriba"><p class="az-texto">Que decida la suerte, y que no se queje nadie.</p>
         <a class="az-hoy" href="#/azar/hoy" aria-label="Quién está hoy: ${hoy.length}"><span class="az-pila">${hoy.slice(0, 5).map((o) => cara(o, 26))}</span><span>Hoy · ${hoy.length}</span></a></div>
-      <div class="az-titulo"><h1>Azar</h1><p>Que decida la suerte, y que no se queje nadie.</p></div>
       <a class="az-tarjeta az-estrella" href="#/azar/ruleta">${ruedaSvg(colHoy)}
         <div><span class="az-etq">La estrella</span><span><b>Ruleta</b><small>Gira entre los que estáis hoy o con cualquier lista.</small></span></div></a>
       <div class="az-rejilla">
@@ -38,14 +40,17 @@ export function montar(raiz) {
         <a class="az-tarjeta az-juego" href="#/azar/moneda" style="--raya:#C9A55C"><div><span class="az-moneda-ico">${crudo(`<svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true"><path d="${MONOGRAMA}" fill="none" stroke="#8F7136" stroke-width="10"/></svg>`)}</span></div>
           <div><b>Moneda</b><small>Cara o cruz</small></div></a>
       </div>
-      <section class="az-sec" style="margin-top:4px;gap:10px"><div class="az-tit"><h2 class="az-etq">Listas guardadas</h2><a href="#/azar/listas/nueva">${icono('mas', 14)}Nueva</a></div>
+      <section class="az-sec" id="az-listas" style="margin-top:4px;gap:10px"><div class="az-tit"><h2 class="az-etq">Listas guardadas</h2><a href="#/azar/listas/nueva">${icono('mas', 14)}Nueva</a></div>
         <div class="az-filas">
           <a href="#/azar/hoy">${barras(colHoy)}<span class="crece"><b>El grupo<span class="az-insignia">Auto</span></b><small>Los que estáis hoy · ${hoy.length === 1 ? '1 persona' : `${hoy.length} personas`} de ${todos}</small></span>${icono('sigue', 14)}</a>
           ${(l ?? []).map((x) => html`<a href="#/azar/listas/${x.id}">${barras(colores(x.opciones))}<span class="crece"><b>${x.nombre}</b><small>${x.opciones.length === 1 ? '1 opción' : `${x.opciones.length} opciones`} · ${x.visibilidad === 'grupo' ? 'del grupo' : 'privada'}</small></span>${icono('sigue', 14)}</a>`)}
           ${!l && html`<p class="az-texto" style="padding:14px 2px;border-top:1px solid var(--az-line)">Cargando…</p>`}
         </div></section></div>`);
   }
-  const pulsar = (e) => { if (e.target.closest('[data-volver]')) volver('#/'); };
+  const pulsar = (e) => {
+    if (e.target.closest('[data-volver]')) return volver('#/');
+    if (e.target.closest('[data-listas]')) raiz.querySelector('#az-listas')?.scrollIntoView({ behavior: 'smooth' });
+  };
   raiz.addEventListener('click', pulsar);
   dibujar();
   datos.cargarCache().then(dibujar);

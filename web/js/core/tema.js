@@ -16,8 +16,9 @@ export function aplicar(h = herramienta) {
   const tono = typeof h?.oscura === 'string' ? h.oscura : '#0A0A0B';
   raiz.classList.toggle('oscuro', oscura);
   raiz.classList.toggle('noche', noche);
-  raiz.style.setProperty('--fondo-oscuro', tono);
-  document.querySelector('meta[name=theme-color]').content = oscura ? tono : noche ? '#17181B' : '#FFFFFF';
+  raiz.classList.toggle('propio', !!h?.propio);
+  raiz.style.setProperty('--fondo-oscuro', h?.propio || tono);
+  document.querySelector('meta[name=theme-color]').content = h?.propio || (oscura ? tono : noche ? '#17181B' : '#FFFFFF');
   Barra?.setStyle({ style: oscura || noche ? 'DARK' : 'LIGHT' }).catch(() => {});
 }
 export function poner(m) {

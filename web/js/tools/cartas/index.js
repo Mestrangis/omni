@@ -1,6 +1,6 @@
 // Entrada de la herramienta Cartas (ver tools/manifiesto.js).
 import { diferido } from '../../core/diferido.js';
-import { mostrarBarra } from '../../app.js';
+import { volver } from '../../core/rutas.js';
 import * as tutorial from '../../core/tutorial.js';
 import { deslizarPestanas, RUTAS } from './deslizar.js';
 
@@ -22,13 +22,14 @@ const PANTALLAS = {
 };
 export function montar(raiz, [a = '', b]) {
   const pantalla = PANTALLAS[a];
-  mostrarBarra(!!pantalla && !(a === 'casi' && b));
   if (pantalla && a !== 'ajustes') tutorial.primeraVez('cartas');
   if (a === 'nueva' || (b === 'editar' && a)) tutorial.primeraVez('cartas-crear');
   if (a === 'rapido') tutorial.primeraVez('cartas-crear', { modo: 'rapido' });
   if (pantalla && RUTAS.includes(a)) {
     const fin = diferido(raiz, pantalla[0], (m) => m[pantalla[1]](raiz)), quitar = deslizarPestanas(raiz, RUTAS.indexOf(a));
-    return () => { quitar(); fin(); };
+    const pulsar = (e) => { if (e.target.closest('[data-volver]')) volver('#/'); };
+    raiz.addEventListener('click', pulsar);
+    return () => { raiz.removeEventListener('click', pulsar); quitar(); fin(); };
   }
   if (a === 'casi' && b) return diferido(raiz, coleccion, (m) => m.montarCasi(raiz, b));
   if (pantalla) return diferido(raiz, pantalla[0], (m) => m[pantalla[1]](raiz));

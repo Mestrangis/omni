@@ -6,14 +6,21 @@ import { nombreDe, yo } from '../../core/gente.js';
 import * as datos from './datos.js';
 import { icono, anverso, animar } from './carta.js';
 import { boton } from '../../core/tutorial.js';
-import { reemplazar } from '../../core/rutas.js';
+import { anterior } from '../../core/rutas.js';
+import { botonVolver, cabeceraDentro } from '../../core/volver.js';
 
 const TABS = [['', 'Colección'], ['descubrir', 'Descubrir'], ['pistas', 'Pistas']];
-export const cabecera = (activa) => html`<header class="cabecera"><h1>Cartas</h1>
-    ${activa === 'pistas' && yo()?.es_admin && html`<span class="crt-admin">${icono('escudo', 14)}Admin</span>`}
-    ${boton('cartas')}<a class="crt-rapido-ir" href="#/cartas/rapido">${icono('rayo', 15)}Modo rápido</a><a class="cuadrado" href="#/cartas/nueva" aria-label="Nueva carta">${icono('mas', 18)}</a></header>
+export const cabecera = (activa) => html`<header class="cabecera crt-cabeza">${botonVolver()}<h1>Cartas</h1>
+    ${activa === 'pistas' && yo()?.es_admin && html`<span class="crt-admin" role="img" aria-label="Admin">${icono('escudo', 14)}</span>`}
+    ${boton('cartas')}<a class="cuadrado" href="#/cartas/rapido" aria-label="Modo rápido: crear varias cartas">${icono('rayo', 18)}</a><a class="cuadrado" href="#/cartas/nueva" aria-label="Nueva carta">${icono('mas', 18)}</a></header>
   <nav class="crt-tabs" aria-label="Secciones">${TABS.map(([r, n]) => html`<a href="#/cartas${r && `/${r}`}" data-pestana="#/cartas" ${r === activa ? html`aria-current="page"` : ''}>${n}</a>`)}</nav>`;
-export const sub = (titulo) => html`<header class="cabecera"><button class="cuadrado" data-volver aria-label="Volver">${icono('atras', 20)}</button><h1 style="font-size:20px">${titulo}</h1></header>`;
+// Pantallas de dentro: se vuelve a la anterior de Cartas, y el boton dice cual es.
+const NOMBRES = { casi: 'Casi encontradas', descubrir: 'Descubrir', pistas: 'Pistas', creadas: 'Mis cartas creadas', rapido: 'Modo rápido', ajustes: 'Ajustes del juego' };
+export const deDonde = () => {
+  const [a, b] = (anterior('#/cartas') ?? '#/cartas').split('/').slice(2);
+  return !a ? 'Cartas' : a === 'casi' && b ? 'Casi encontrada' : NOMBRES[a] ?? 'Carta';
+};
+export const sub = (titulo, nombre = deDonde()) => cabeceraDentro(nombre, titulo);
 export const pasos = (id, valor, min, max, sufijo, nombre) => html`<div class="crt-mm"><button type="button" data-mm="${id}" data-d="-1" ${valor <= min ? 'disabled' : ''} aria-label="Menos: ${nombre}">${icono('menos', 15)}</button>
   <output>${valor}${sufijo && html` <small>${sufijo}</small>`}</output><button type="button" data-mm="${id}" data-d="1" ${valor >= max ? 'disabled' : ''} aria-label="Más: ${nombre}">${icono('mas', 15)}</button></div>`;
 
@@ -21,8 +28,7 @@ export const pasos = (id, valor, min, max, sufijo, nombre) => html`<div class="c
 // abre su detalle velado. Los elementos llevan data-casi="<id>".
 export function casiPulsables(raiz, alTocar) {
   let t = 0, largo = false, x0 = 0, y0 = 0;
-  // Desde la lista, el detalle la sustituye: atras vuelve a la pestana, no a la lista.
-  const detalle = (id) => { const h = `#/cartas/casi/${id}`; if (location.hash === '#/cartas/casi') reemplazar(h); else location.hash = h; };
+  const detalle = (id) => { location.hash = `#/cartas/casi/${id}`; };
   const parar = () => { clearTimeout(t); t = 0; };
   const abajo = (e) => {
     const a = e.target.closest('[data-casi]');

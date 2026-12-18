@@ -1,5 +1,6 @@
 // Lo comun de Porras: boleto de papel, sellos, caras con el color personal, la regla de chinchetas y los palotes.
 import { html, crudo } from '../../core/html.js';
+import { botonVolver } from '../../core/volver.js';
 import { dibujo, icono as comun } from '../../core/iconos.js';
 import { diaCorto, hora } from '../../core/ui.js';
 import { persona, colorDe, tintaSobre, iniciales, miniatura, nombreDe } from '../../core/gente.js';
@@ -21,7 +22,7 @@ export const icono = (n, t = 18) => (TRAZOS[n] ? dibujo(TRAZOS[n], t, true) : co
 export const enumerar = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`);
 
 // Cabecera: volver, el estado en letras de maquina y botones a la derecha.
-export const cabecera = (estado, extra = '') => html`<header class="pr-cab"><button class="pr-cuadro" data-volver aria-label="Volver">${icono('atras')}</button><span class="pr-etq">${estado}</span>${extra}</header>`;
+export const cabecera = (estado, extra = '', donde = 'Porras') => html`<header class="pr-cab">${botonVolver(donde)}<span class="pr-etq">${estado}</span>${extra}</header>`;
 
 export const ESTADOS = { abierta: 'Abierta', cerrada: 'Esperando resultado', resuelta: 'Resuelta', cancelada: 'Cancelada' };
 export const TIPOS = { numero: 'Número', fecha: 'Fecha', opcion: 'Opciones' };

@@ -4,7 +4,7 @@
 //   montar(raiz, partes) -> funcion de limpieza   (partes = trozos de la ruta tras la de la herramienta)
 //   montarAdmin(el) -> funcion de limpieza                (opcional: su parte del panel de admin)
 // "oscura": true (negro) o un color de fondo para herramientas de pantallas oscuras.
-// "propio": la herramienta tiene su estilo y no lleva el modo oscuro general.
+// "propio" (color de fondo): la herramienta tiene su estilo y no lleva el modo oscuro general.
 import { trazo } from '../core/iconos.js';
 
 export const HERRAMIENTAS = [
@@ -38,7 +38,7 @@ export const HERRAMIENTAS = [
   },
   {
     id: 'porras',
-    propio: true, // papel y boletos: no lleva el modo oscuro general
+    propio: '#E5D9C2', // papel y boletos sobre carton: no lleva el modo oscuro general
     nombre: 'Porras',
     // Boleto con muescas.
     icono: 'M3 5h18v4.2a2.8 2.8 0 0 0 0 5.6V19H3v-4.2a2.8 2.8 0 0 0 0-5.6z',
@@ -51,9 +51,9 @@ export const HERRAMIENTAS = [
     nombre: 'Juegos',
     // Bocadillo de conversacion.
     icono: 'M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8.2L6 22v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z',
-    color: '#5B2338',
+    color: '#EFE8DA',
     ruta: 'juegos',
-    oscura: '#0F2E27',
+    propio: '#EFE8DA', // carton, tinta y mostaza: no lleva el modo oscuro general
     cargar: () => import('./juegos/index.js'),
   },
 ];

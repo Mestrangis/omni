@@ -41,6 +41,10 @@
 .pr-cab .pr-etq { flex: 1; font-size: 13px; }
 .pr-hueco { flex: 1; }
 .pr-cuadro { width: 40px; height: 40px; flex: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 6px; border: 1.5px solid var(--pr-ink); background: var(--pr-paper); color: var(--pr-ink); }
+.po .volver { border-radius: 6px; border: 1.5px solid var(--pr-ink); background: var(--pr-paper); color: var(--pr-ink); box-shadow: none; }
+.pr-cab { margin: 0 4px; }
+.pr-cab .pr-titulo { flex: 1; min-width: 0; font-size: 30px; line-height: 1; }
+.pr-mas { width: 42px; height: 42px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--pr-red); color: #FBF6EA !important; box-shadow: 0 2px 0 var(--pr-red-d); }
 .pr-cuadro.lleno { background: var(--pr-ink); color: var(--pr-paper); box-shadow: 0 2px 0 var(--pr-ink-d); }
 .pr-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; box-sizing: border-box; padding: 0 16px; border: 0; border-radius: 6px; background: var(--pr-ink); color: var(--pr-paper); box-shadow: 0 2px 0 var(--pr-ink-d); font: 700 18px/1 var(--pr-head); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; transition: transform .12s; }
 .pr-btn:active { transform: translateY(2px); }

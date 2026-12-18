@@ -1,6 +1,5 @@
 // Entrada de la herramienta Azar (ver tools/manifiesto.js).
 import { diferido } from '../../core/diferido.js';
-import { mostrarBarra } from '../../app.js';
 import { reemplazar } from '../../core/rutas.js';
 
 await new Promise((ok) => {
@@ -12,7 +11,6 @@ await new Promise((ok) => {
 });
 
 export function montar(raiz, [a = '', b]) {
-  mostrarBarra(a === '');
   const abrir = (cargar, f) => diferido(raiz, cargar, f);
   if (a === '') return abrir(() => import('./portada.js'), (m) => m.montar(raiz));
   if (a === 'hoy') return abrir(() => import('./portada.js'), (m) => m.montarHoy(raiz));

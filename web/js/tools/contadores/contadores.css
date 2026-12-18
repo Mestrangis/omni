@@ -9,16 +9,19 @@
 .cnt-lab { display: block; margin: 0; font-size: 11px; font-weight: 700; line-height: 1.4; letter-spacing: .18em; text-transform: uppercase; color: var(--ink3); }
 
 /* Lista */
-.cnt-cab { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: calc(var(--arriba) + 12px) 12px 0 6px; }
-.cnt-cab > div { display: flex; align-items: center; gap: 4px; min-height: 44px; }
-.cnt-cab h1 { flex: 1; font-size: 34px; letter-spacing: .005em; }
-.cnt .cnt-nuevo { background: var(--ink); color: var(--bg); }
-.cnt-tabs { display: flex; gap: 16px; padding-left: 14px; margin-top: 20px; overflow-x: auto; scrollbar-width: none; }
+.cnt .volver { border-radius: 999px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.1); color: #fff; box-shadow: none; }
+.cnt-cab { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: calc(var(--arriba) + 24px) 20px 0; }
+.cnt-cab > div { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+.cnt-cab > .dentro { flex-wrap: wrap; row-gap: 14px; }
+.cnt-cab > .dentro h1 { flex: 1 0 100%; }
+.cnt-cab h1 { flex: 1; min-width: 0; font: 700 24px/1 Arimo, 'Helvetica Neue', Arial, sans-serif; letter-spacing: -.02em; }
+.cnt .cnt-nuevo { width: 40px; height: 40px; border-radius: 999px; background: #fff; color: #111214; }
+.cnt-tabs { display: flex; gap: 16px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
 .cnt-tabs::-webkit-scrollbar { display: none; }
 .cnt .cnt-tabs button { flex: none; height: 44px; border-bottom: 2px solid transparent; color: var(--ink3); font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
 .cnt .cnt-tabs button[aria-pressed=true] { color: var(--ink); border-color: var(--ink); }
 .cnt-tabs span { letter-spacing: 0; font-weight: 500; opacity: .7; }
-.cnt-lista { padding-bottom: calc(var(--barra) + 12px); }
+.cnt-lista { padding-bottom: calc(var(--abajo) + 24px); }
 .cnt-vacio { padding: 48px 20px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; color: var(--ink2); }
 .cnt-vacio b { font-size: 26px; color: var(--ink); }
 .cnt .cnt-enlace { width: 100%; height: 64px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink2); }
@@ -66,8 +69,8 @@
 .cnt-hero { position: relative; min-height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
 .cnt-hero > .cnt-velo { background: linear-gradient(180deg, rgba(8,8,9,.45) 0%, rgba(8,8,9,.05) 30%, rgba(8,8,9,.5) 60%, rgba(8,8,9,.92) 100%); }
 .cnt-hero > .cnt-velo.foto { background: linear-gradient(180deg, rgba(8,8,9,.6) 0%, rgba(8,8,9,.15) 30%, rgba(8,8,9,.55) 58%, rgba(8,8,9,.94) 100%); }
-.cnt-hero > header { position: relative; display: flex; justify-content: space-between; padding: calc(var(--arriba) + 8px) 8px 0 6px; }
-.cnt-hero > header div { display: flex; }
+.cnt-hero > header { position: relative; display: flex; justify-content: space-between; padding: calc(var(--arriba) + 24px) 20px 0; }
+.cnt-hero > header div { display: flex; margin-right: -10px; }
 .cnt-heroe { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: 24px 20px; gap: 14px; }
 .cnt-heroe .cnt-tipo { font-size: 11px; gap: 8px; white-space: normal; }
 .cnt-heroe h1 { overflow-wrap: anywhere; letter-spacing: 0; }

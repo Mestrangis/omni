@@ -179,6 +179,8 @@ export function montar(raiz, modo) {
   }
   function mostrarVista(v) {
     vista = v;
+    const atras = raiz.querySelector('.volver'), donde = v === 'resultado' ? 'Dados' : 'Azar';
+    if (atras) { atras.querySelector('span').textContent = donde; atras.setAttribute('aria-label', `Volver a ${donde}`); }
     raiz.querySelector('.az-vista-tirada').hidden = v !== 'tirada';
     raiz.querySelector('.az-vista-resultado').hidden = v !== 'resultado';
     if (v === 'resultado') scrollTo(0, 0);

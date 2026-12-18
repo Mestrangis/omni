@@ -2,8 +2,9 @@
 import { vibrar } from './ui.js';
 
 const ESPERA = 380, HOLGURA = 9;
+// asa (opcional): por donde se coge al momento, sin esperar; el resto del elemento no arrastra.
 // caja: contenedor fijo. selector: los elementos que se mueven (todos hermanos). alSoltar(desde, hasta).
-export function reordenable(caja, selector, alSoltar) {
+export function reordenable(caja, selector, alSoltar, { asa } = {}) {
   let toque = null, a = null, frenar = false;
   const olvidar = () => { clearTimeout(toque?.t); toque = null; };
   function empezar() {
@@ -20,15 +21,16 @@ export function reordenable(caja, selector, alSoltar) {
   const bajar = (e) => {
     frenar = false;
     const el = e.target.closest(selector);
-    if (!el || !e.isPrimary || e.button || a) return;
+    if (!el || !e.isPrimary || e.button || a || (asa && !e.target.closest(asa))) return;
     olvidar();
-    toque = { el, id: e.pointerId, x: e.clientX, y: e.clientY, t: setTimeout(empezar, ESPERA) };
+    toque = { el, id: e.pointerId, x: e.clientX, y: e.clientY, t: asa ? 0 : setTimeout(empezar, ESPERA) };
+    if (asa) { e.preventDefault(); empezar(); }
   };
   const mover = (e) => {
     if (toque && Math.hypot(e.clientX - toque.x, e.clientY - toque.y) > HOLGURA) olvidar();
     if (!a || e.pointerId !== a.id) return;
     const dx = e.clientX - a.x, dy = e.clientY - a.y, yo = a.sitios[a.desde], px = yo.x + dx, py = yo.y + dy;
-    a.el.style.transform = `translate(${dx}px, ${dy}px) scale(1.08)`;
+    a.el.style.transform = `translate(${dx}px, ${dy}px) scale(${asa ? 1.01 : 1.08})`;
     const d = a.sitios.map((s) => Math.hypot(s.x - px, s.y - py)), hasta = d.indexOf(Math.min(...d));
     if (hasta === a.hasta) return;
     a.hasta = hasta;

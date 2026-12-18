@@ -30,9 +30,11 @@ export function volver(destino) {
 }
 
 const dentro = (h, base) => h === base || h?.startsWith(`${base}/`);
+// La pantalla de la que se viene, si es de la misma herramienta.
+export const anterior = (base) => (pila.length > 1 && dentro(pila.at(-2), base) ? pila.at(-2) : null);
 // Atras desde un detalle: a lo que habia antes si es de la misma herramienta (la pestana de la que viniste).
 export function atras(base, defecto) {
-  if (pila.length > 1 && dentro(pila.at(-2), base)) history.back();
+  if (anterior(base)) history.back();
   else reemplazar(defecto);
 }
 

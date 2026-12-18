@@ -4,6 +4,7 @@ import { aviso } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import { nombreDe, alCambiar } from '../../core/gente.js';
 import { volver } from '../../app.js';
+import { botonVolver } from '../../core/volver.js';
 import * as datos from './datos.js';
 import { icono, caraDe } from './piezas.js';
 
@@ -13,8 +14,8 @@ export function montar(raiz) {
     if (!vivo) return;
     const fuera = inv, dentro = mias.filter((s) => !fuera.includes(s));
     pintar(raiz, html`<div class="pagina az jg">
-      <div class="az-arriba"><button class="az-cuadro" data-volver aria-label="Volver al inicio">${icono('atras', 18)}</button></div>
-      <div class="az-titulo"><h1>Juegos</h1><p>Para cuando la conversación decae.</p></div>
+      <header class="az-cab">${botonVolver()}<h1>Juegos</h1></header>
+      <p class="az-texto">Para cuando la conversación decae.</p>
       ${[...fuera, ...dentro].map((s) => html`<a class="jg-aviso" href="#/juegos/sala/${s.id}">${caraDe(s.creador, 40, { p: 2 })}
         <span class="crece"><b>${fuera.includes(s) ? `${nombreDe(s.creador)} te espera en una sala` : 'Sigues en una sala'}</b><small>¿Quién es más probable que…? · ${s.dentro.length} dentro · código ${s.codigo}</small></span>
         <span class="jg-entrar">${fuera.includes(s) ? 'Entrar' : 'Volver'}</span></a>`)}

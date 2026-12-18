@@ -1,144 +1,182 @@
-// Inicio "Hoy en el grupo": fecha y resumen, lanzador de herramientas (por uso o en el orden de cada uno), contadores fijados con +1,
-// salas de Juegos que te esperan, porras que cierran pronto o esperan resultado y pistas de cartas. Lo que no tiene nada no sale.
-import { html, pintar, crudo } from '../core/html.js';
+// Inicio: escritorio de tarjetas, solo con lo de cada uno. Saludo, herramientas, "Te toca" (porras sin apostar o por resolver
+// y competiciones en marcha), contadores fijados, la pista de hoy y sus cartas. Cada uno ordena y oculta las suyas.
+import { html, pintar, crear, crudo } from '../core/html.js';
 import { icono } from '../core/iconos.js';
 import { baldosa } from '../tools/baldosas.js';
-import { vibrar, aviso } from '../core/ui.js';
-import { iconoApp } from '../core/iconos-app.js';
-import { miniatura } from '../core/gente.js';
+import { vibrar, aviso, elegir, abrirCapa } from '../core/ui.js';
+import { HERRAMIENTAS } from '../tools/manifiesto.js';
 import * as gente from '../core/gente.js';
 import * as cache from '../core/cache.js';
 import { hueco, enCalma } from '../core/lista.js';
+import { cada } from '../core/vida.js';
 import * as orden from '../core/orden.js';
 import { reordenable } from '../core/arrastrar.js';
-import { mensaje } from '../core/nube.js';
+import { mensaje, miId } from '../core/nube.js';
 
-const POR_FILA = 4, VISIBLES = 8;
+const POR_FILA = 4, VISIBLES = 8, FILAS = 5;
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const DIA = 864e5;
-
-const cuando = (f) => {
-  const d = new Date(f), hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-  const n = Math.floor((new Date(d).setHours(0, 0, 0, 0) - hoy) / DIA);
-  const h = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-  return n <= 0 ? `hoy ${h}` : n === 1 ? `mañana ${h}` : n < 7 ? `${DIAS[d.getDay()].toLowerCase()} ${h}` : `${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`;
+const NOMBRES = {
+  herramientas: ['Herramientas', 'Siempre visibles'], toca: ['Te toca', 'Porras y competiciones pendientes'], contadores: ['Contadores fijados', 'Se fijan desde las opciones de cada contador'],
+  pista: ['Pista de hoy', 'La del tablón de Cartas'], cartas: ['Tus cartas', 'Las que tienes y las casi encontradas'],
 };
+const CHINCHETA = crudo('<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.5 2 22 9.500l-2.200 1-3.600 3.600.3 4.400L15 20 4 9l1.500-1.500 4.400.3 3.600-3.600zM8.600 14.200l1.400 1.400-5.500 5.500-1.400-1.400z"/></svg>');
+const LAPIZ = crudo('<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path opacity=".35" d="M15.500 3.500l5 5L9 20H4v-5z"/><path d="M15.500 3.500l1.600-1.600a1.400 1.400 0 0 1 2 0l3 3a1.400 1.400 0 0 1 0 2L20.500 8.500zM4 15l5 5H4z"/></svg>');
+const ASA = crudo('<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 7h16v2H4zm0 4h16v2H4zm0 4h16v2H4z"/></svg>');
+const herramienta = (id) => HERRAMIENTAS.find((h) => h.id === id);
+
+function queda(cierre) {
+  const m = Math.max(1, Math.floor((new Date(cierre) - Date.now()) / 6e4)), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  return d ? `${d} d${h % 24 ? ` ${h % 24} h` : ''}` : h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`;
+}
 
 // Los datos de las herramientas se piden a la vez que esta pagina, sin esperar a pintarla.
-const modulos = Promise.all([import('../tools/contadores/datos.js'), import('../tools/porras/datos.js'), import('../tools/juegos/datos.js')]);
-const guardado = Promise.all([cache.leer('inicio-pista'), modulos.then(([c, p]) => Promise.all([c.cargarCache(), p.cargarCache()]))]);
+const modulos = Promise.all([import('../tools/contadores/datos.js'), import('../tools/porras/datos.js'), import('../tools/cartas/datos.js')]);
+const guardado = Promise.all([cache.leer('inicio-pista'), modulos.then(([c, p, k]) => Promise.all([c.cargarCache(), p.cargarCache(), k.cargarCache()]))]);
 modulos.catch(() => {}); guardado.catch(() => {});
 
 export function montar(raiz) {
-  let arrastre = null;
-  let vivo = true, todas = false, pista = null, salas = [];
-  let cnt = null, por = null, jue = null; // modulos de datos de Contadores, Porras y Juegos
+  let arrastre = null, vivo = true, todas = false, todoToca = false, pista = null;
+  let cnt = null, por = null, car = null; // modulos de datos de Contadores, Porras y Cartas
   const bajas = [];
 
-  function contadoresFijados() {
-    if (!cnt) return [];
-    return cnt.fijadosEnInicio().map((id) => cnt.uno(id)).filter((c) => c && !c.archivado);
-  }
-  function porrasDestacadas() {
-    if (!por) return [];
-    const l = por.todas() ?? [], ahora = Date.now();
-    const numero = new Map([...l].sort((a, b) => new Date(a.creado_en) - new Date(b.creado_en)).map((p, i) => [p.id, i + 1]));
-    const abiertas = l.filter((p) => por.estado(p) === 'abierta' && new Date(p.cierre) - ahora < 7 * DIA).sort((a, b) => new Date(a.cierre) - new Date(b.cierre));
-    const esperan = l.filter((p) => por.estado(p) === 'cerrada').sort((a, b) => new Date(a.cierre) - new Date(b.cierre));
-    return [...abiertas.slice(0, 6), ...esperan.slice(0, 4)].map((p) => ({ p, n: numero.get(p.id) }));
-  }
+  pintar(raiz, html`<div class="pagina inicio"><header class="ini-cab"></header><div class="ini-rejilla">${orden.BLOQUES.map((k) => html`<div class="ini-hueco" data-b="${k}"></div>`)}</div>
+    <button type="button" class="ini-editar" data-editar>${LAPIZ}Editar inicio</button></div>`);
+  const $rejilla = raiz.querySelector('.ini-rejilla'), cabecera = hueco(raiz.querySelector('.ini-cab'));
+  // Cada tarjeta se repinta solo si cambia lo suyo.
+  const cajas = Object.fromEntries([...raiz.querySelectorAll('[data-b]')].map((el) => [el.dataset.b, { el, pon: hueco(el) }]));
 
-  // Cada bloque se repinta solo si cambia lo suyo.
-  pintar(raiz, html`<div class="pagina inicio">${['cabecera', 'hoy', 'salas', 'lanzador', 'contadores', 'porras', 'pistas'].map((k) => html`<div class="ini-hueco" data-b="${k}"></div>`)}</div>`);
-  const b = Object.fromEntries([...raiz.querySelectorAll('[data-b]')].map((el) => [el.dataset.b, hueco(el)]));
+  // Lo que me toca a mi: las porras que veo y no he apostado, las mias sin resultado y las competiciones en marcha donde estoy.
+  function pendientes() {
+    const l = por?.todas() ?? [], cuando = (a, b) => new Date(a.cierre) - new Date(b.cierre);
+    const numero = new Map([...l].sort((a, b) => new Date(a.creado_en) - new Date(b.creado_en)).map((p, i) => [p.id, `Nº ${String(i + 1).padStart(3, '0')}`]));
+    return [
+      ...l.filter((p) => por.estado(p) === 'abierta' && !por.miApuesta(p.id)).sort(cuando).map((p) => html`<div class="ini-fila">${baldosa(herramienta('porras'), 28)}
+        <a href="#/porras/${p.id}"><b>${p.pregunta}</b><small class="${new Date(p.cierre) - Date.now() < 864e5 ? 'rojo' : ''}">Cierra en ${queda(p.cierre)} · no has apostado</small></a><span class="oscuro" aria-hidden="true">Apostar</span></div>`),
+      ...l.filter((p) => por.estado(p) === 'cerrada' && p.creador === miId()).sort(cuando).map((p) => html`<div class="ini-fila">${baldosa(herramienta('porras'), 28)}
+        <a href="#/porras/${p.id}"><b>${numero.get(p.id)} · ${p.pregunta}</b><small>Es tuya: falta el resultado</small></a><span aria-hidden="true">Resolver</span></div>`),
+      ...(cnt?.todos() ?? []).filter((c) => cnt.esCompeticion(c) && !c.archivado && cnt.participa(c) && cnt.vistaDe(c) === 'actual').map((c) => html`<div class="ini-fila">${baldosa(herramienta('contadores'), 28)}
+        <a href="#/contadores/${c.id}"><b>${c.titulo}</b><small>${cnt.nombrePeriodo(c, true)} · llevas ${cnt.valorDe(c).toLocaleString('es-ES')}</small></a><button type="button" data-sumar="${c.id}" aria-label="Sumarte 1 en ${c.titulo}">+1</button></div>`),
+    ];
+  }
+  const fijados = () => cnt?.fijadosEnInicio().map((id) => cnt.uno(id)).filter((c) => c && !c.archivado) ?? [];
+
+  const DIBUJAR = {
+    herramientas() {
+      const l = orden.lista(), sobran = l.length > VISIBLES && !todas;
+      return html`<nav class="ini-lanzador" aria-label="Herramientas" style="--cols:${POR_FILA}">${(sobran ? l.slice(0, VISIBLES - 1) : l).map((h) => html`<a href="#/${h.ruta}" data-herramienta>${baldosa(h, 62)}<span>${h.nombre}</span></a>`)}
+        ${sobran && html`<button type="button" data-todas><span class="ini-todas">${icono('mas', 22)}</span><span>Todas</span></button>`}</nav>`;
+    },
+    toca() {
+      if (!por?.todas() || !cnt?.todos()) return ''; // aun no se sabe
+      const l = pendientes(), ver = todoToca ? l : l.slice(0, FILAS);
+      if (!l.length) return html`<section class="ini-tarjeta ancha ini-nada"><span>${icono('hecho', 18)}</span><div><b>Nada pendiente</b><small>Tus porras y competiciones saldrán aquí.</small></div></section>`;
+      return html`<section class="ini-tarjeta ancha ini-toca"><header><h2>Te toca</h2><span>${l.length}</span></header>${ver}
+        ${l.length > ver.length && html`<button type="button" class="ini-mas" data-mas>Ver ${l.length - ver.length} más</button>`}</section>`;
+    },
+    contadores() {
+      if (!cnt?.todos()) return '';
+      const l = fijados();
+      if (!l.length) return html`<section class="ini-fija">${CHINCHETA}<b>Fija un contador y súmale desde aquí</b><button type="button" data-elegir>Elegir</button></section>`;
+      return html`${l.map(contador)}`;
+    },
+    pista() {
+      if (!pista) return '';
+      const l = pista.palabras, p = l[0] ?? '';
+      return html`<a class="ini-tarjeta cuadra ini-pista" href="#/cartas/pistas"><span class="ini-rot">Pista de hoy</span>
+        ${p ? html`<b class="${p.length > 9 ? 'largo' : ''}">${p}</b><small>De una carta que nadie ha encontrado${l.length > 1 && ` · y ${l.length - 1} más`}</small>`
+          : html`<small>${pista.yaTienes ? 'Ya tienes todas las cartas de las pistas de hoy' : 'Ahora no hay pistas'}</small>`}</a>`;
+    },
+    cartas() {
+      const e = car?.todo();
+      if (!e) return '';
+      const n = e.cartas.length, total = Math.max(n, e.maximo), vuelta = 2 * Math.PI * 34, casi = e.casi.length;
+      return html`<section class="ini-tarjeta cuadra ini-cartas"><span class="ini-rot">Tus cartas · de ${total}</span>
+        ${crudo(`<svg class="aro" viewBox="0 0 84 84" role="img" aria-label="${n} de ${total}"><circle cx="42" cy="42" r="34" fill="none" stroke="var(--c-line-2)" stroke-width="6"/>${n ? `<circle cx="42" cy="42" r="34" fill="none" stroke="var(--c-ink)" stroke-width="6" stroke-dasharray="${(vuelta * n / total).toFixed(1)} ${vuelta.toFixed(1)}" transform="rotate(-90 42 42)"/>` : ''}<text x="42" y="48" text-anchor="middle">${n}</text></svg>`)}
+        ${casi ? html`<a href="#/cartas/casi">${casi === 1 ? '1 casi encontrada' : `${casi} casi encontradas`} ›</a>` : html`<a href="#/cartas/descubrir">Ir a Descubrir ›</a>`}</section>`;
+    },
+  };
+  function contador(c) {
+    const img = c.imagen_url ? gente.miniatura(c.imagen_url, gente.anchoPara(Math.min(innerWidth, 560) / 2)) : null;
+    const suma = (c.tipo === 'contador' || c.tipo === 'competicion'), puede = suma && cnt.puedeSumar(c);
+    let valor, unidad = '';
+    if (suma) valor = cnt.valorDe(c).toLocaleString('es-ES');
+    else {
+      const d = Math.floor(Math.max(0, c.tipo === 'cuenta' ? new Date(c.hasta) - Date.now() : Date.now() - new Date(c.desde)) / 864e5);
+      valor = d.toLocaleString('es-ES'); unidad = d === 1 ? 'día' : 'días';
+    }
+    return html`<article class="ini-tarjeta cuadra ini-cnt"><i style="${img ? `background-image:url("${img}")` : `background-color:${c.color_fondo ?? '#3A2A22'}`}"></i>
+      <a href="#/contadores/${c.id}"><span class="ini-rot">${c.titulo}</span><b class="${valor.length > 5 ? 'largo' : ''}">${valor}${unidad && html`<small>${unidad}</small>`}</b></a>
+      ${puede && html`<button type="button" data-sumar="${c.id}" aria-label="Sumar 1 a ${c.titulo}">+1</button>`}</article>`;
+  }
 
   function dibujar() {
     if (!vivo) return;
-    const yo = gente.yo(), hoy = new Date();
-    const finHoy = new Date(); finHoy.setHours(23, 59, 59, 999);
-    const cierranHoy = (por?.todas() ?? []).filter((p) => por.estado(p) === 'abierta' && new Date(p.cierre) <= finHoy).length;
-    const resumen = [salas.length && (salas.length === 1 ? 'Te esperan en una sala' : `Te esperan en ${salas.length} salas`),
-      cierranHoy && (cierranHoy === 1 ? '1 porra cierra hoy' : `${cierranHoy} porras cierran hoy`)].filter(Boolean).join(' · ');
-
-    const lanz = orden.lista(), sobran = lanz.length > VISIBLES && !todas;
-    const visibles = sobran ? lanz.slice(0, VISIBLES - 1) : lanz;
-    const fijados = contadoresFijados(), porras = porrasDestacadas();
-    const pistas = pista?.palabras ?? [];
-
-    b.cabecera(html`<header class="ini-cab"><span class="ini-logo">${crudo(iconoApp('oscuro', 32))}</span><b>Putedex</b>
-        <a href="#/perfil" aria-label="Tu perfil">${gente.avatar(yo?.id, 36)}</a></header>`);
-    b.hoy(html`<div class="ini-hoy"><span>${DIAS[hoy.getDay()]} ${hoy.getDate()} de ${MESES[hoy.getMonth()]}</span><h1>Hoy en el grupo</h1>
-        ${resumen && html`<p>${resumen}</p>`}</div>`);
-    b.salas(html`${salas.map((s) => html`<a class="panel fila ini-sala" href="#/juegos/sala/${s.id}">${gente.avatar(s.creador, 40)}<span class="crece"><b>${gente.nombreDe(s.creador)} te espera en una sala</b><small>¿Quién es más probable que…? · ${s.dentro.length} dentro</small></span><span class="ini-entrar">Entrar</span></a>`)}`);
-    if (!arrastre?.activo) b.lanzador(html`<section class="bloque"><div class="ini-tit"><h2 class="etiqueta">Herramientas</h2>${orden.aMano() && html`<button type="button" data-por-uso>Ordenar por uso</button>`}</div>
-        <div class="ini-lanzador" style="--cols:${POR_FILA}">${visibles.map((h) => html`<a href="#/${h.ruta}" data-herramienta>${baldosa(h, 60)}<span>${h.nombre}</span></a>`)}
-          ${sobran && html`<button type="button" data-todas><span class="ini-todas">${icono('mas', 22)}</span><span>Todas</span></button>`}</div></section>`);
-    b.contadores(html`${fijados.length > 0 && html`<section class="bloque"><div class="ini-tit"><h2 class="etiqueta">Contadores fijados</h2><a href="#/contadores">Todos${icono('adelante', 12)}</a></div>
-        <div class="ini-contadores">${fijados.map((c) => filaContador(c))}</div></section>`}`);
-    b.porras(html`${porras.length > 0 && html`<section class="bloque"><div class="ini-tit"><h2 class="etiqueta">Porras</h2><a href="#/porras">Ver todas${icono('adelante', 12)}</a></div>
-        <div class="ini-porras">${porras.map(({ p, n }) => boleto(p, n))}</div></section>`}`);
-    b.pistas(html`${(pistas.length > 0 || pista?.yaTienes) && html`<section class="bloque"><h2 class="etiqueta">Pistas de cartas</h2>
-        <a class="ini-pista" href="#/cartas/pistas">${pistas.length > 0 ? html`<b>${pistas.slice(0, 3).join(' · ')}</b><small>De cartas que nadie ha descubierto y que no tienes</small>` : html`<small>Ya tienes todas las cartas de las pistas de hoy</small>`}<span>Ir al tablón${icono('adelante', 12)}</span></a></section>`}`);
+    const yo = gente.yo(), hoy = new Date(), { orden: sitio, ocultos } = orden.bloques();
+    cabecera(html`<div><span>${DIAS[hoy.getDay()]} ${hoy.getDate()} de ${MESES[hoy.getMonth()]}</span><h1>Hola${yo && `, ${yo.nombre}`}</h1></div>
+      <a href="#/perfil" aria-label="Tu perfil">${gente.avatar(yo?.id, 44)}</a>`);
+    if (!arrastre?.activo) {
+      if ([...$rejilla.children].some((el, i) => el.dataset.b !== sitio[i])) $rejilla.append(...sitio.map((k) => cajas[k].el));
+      cajas.herramientas.pon(DIBUJAR.herramientas());
+    }
+    for (const k of sitio) if (k !== 'herramientas') cajas[k].pon(ocultos.includes(k) ? '' : DIBUJAR[k]());
   }
 
-  function filaContador(c) {
-    const img = c.imagen_url ? miniatura(c.imagen_url, gente.anchoPara(Math.min(innerWidth, 560))) : null;
-    const fondo = img ? `background-image:url("${img}")` : `background:${c.color_fondo ?? '#3A2A22'}`;
-    const sumar = (c.tipo === 'contador' || c.tipo === 'competicion') && cnt.puedeSumar(c);
-    let valor, unidad = '';
-    if (c.tipo === 'contador' || c.tipo === 'competicion') valor = cnt.valorDe(c).toLocaleString('es-ES');
-    else {
-      const s = Math.max(0, Math.floor((c.tipo === 'cuenta' ? new Date(c.hasta) - Date.now() : Date.now() - new Date(c.desde)) / 1000));
-      const d = Math.floor(s / 86400);
-      valor = d.toLocaleString('es-ES'); unidad = d === 1 ? 'día' : 'días';
-    }
-    return html`<div class="ini-cnt"><div class="ini-cnt-img" style="${fondo}"></div><div class="ini-cnt-velo"></div>
-      <a href="#/contadores/${c.id}"><span>${c.titulo}</span><b>${valor}${unidad && html`<small>${unidad}</small>`}</b></a>
-      ${sumar ? html`<button type="button" data-sumar="${c.id}" aria-label="Sumar 1 a ${c.titulo}">+1</button>` : c.tipo === 'tiempo' || c.tipo === 'cuenta' ? html`<em>en directo</em>` : ''}</div>`;
+  const guardar = (promesa) => { dibujar(); promesa.catch((e) => { aviso(mensaje(e)); dibujar(); }); };
+  const mover = (l, desde, hasta) => { const n = [...l], [x] = n.splice(desde, 1); n.splice(hasta, 0, x); return n; };
+
+  // Mostrar, ocultar y ordenar las tarjetas. Se aplica al momento y se guarda en su cuenta.
+  function editar() {
+    const el = crear(html`<div class="velo"><section class="hoja" role="dialog" aria-modal="true" aria-label="Editar inicio"><h2>Editar inicio</h2>
+      <p>Arrastra para cambiar el orden y apaga lo que no quieras ver. Solo cambia el tuyo.</p><div data-filas></div>
+      <button type="button" class="boton secundario" data-por-uso>Ordenar las herramientas por uso</button><button type="button" class="boton principal" data-listo>Listo</button></section></div>`);
+    const $filas = el.querySelector('[data-filas]'), filas = hueco($filas);
+    let coger = null;
+    const ver = () => {
+      const { orden: sitio, ocultos } = orden.bloques();
+      filas(html`<div class="ini-orden">${sitio.map((k) => html`<div data-fila="${k}" class="${ocultos.includes(k) ? 'oculto' : ''}"><span class="asa" role="img" aria-label="Arrastra para mover ${NOMBRES[k][0]}">${ASA}</span>
+        <span class="crece"><b>${NOMBRES[k][0]}</b><small>${NOMBRES[k][1]}</small></span>
+        ${k !== 'herramientas' && html`<button type="button" class="interruptor" role="switch" aria-checked="${String(!ocultos.includes(k))}" aria-label="Mostrar ${NOMBRES[k][0]}" data-ver="${k}"></button>`}</div>`)}</div>`);
+      el.querySelector('[data-por-uso]').hidden = !orden.aMano();
+    };
+    const poner = (nuevo) => { const p = orden.guardarBloques(nuevo); ver(); guardar(p); p.catch(ver); };
+    const capa = abrirCapa(el, () => coger?.fin());
+    ver();
+    coger = reordenable($filas, '[data-fila]', (desde, hasta) => { const b = orden.bloques(); poner({ ...b, orden: mover(b.orden, desde, hasta) }); }, { asa: '.asa' });
+    el.addEventListener('click', (e) => {
+      if (e.target === el || e.target.closest('[data-listo]')) return capa.cerrar();
+      if (e.target.closest('[data-por-uso]')) { const p = orden.ordenar(null); ver(); return guardar(p); }
+      const k = e.target.closest('[data-ver]')?.dataset.ver;
+      if (!k) return;
+      const b = orden.bloques();
+      poner({ ...b, ocultos: b.ocultos.includes(k) ? b.ocultos.filter((x) => x !== k) : [...b.ocultos, k] });
+      el.querySelector(`[data-ver="${k}"]`).focus({ preventScroll: true });
+    });
   }
-  function boleto(p, n) {
-    const abierta = por.estado(p) === 'abierta', mia = por.miApuesta(p.id), pronto = new Date(p.cierre) - Date.now() < DIA;
-    const num = `Nº ${String(n).padStart(3, '0')}`;
-    if (!abierta) {
-      return html`<a class="ini-boleto cerrada" href="#/porras/${p.id}"><span class="ini-sello">Cerrada</span>
-        <div><small>${num}</small><b>${p.pregunta}</b><span>Espera resultado de ${gente.nombreDe(p.creador) || 'quien la creó'}</span></div></a>`;
-    }
-    return html`<a class="ini-boleto" href="#/porras/${p.id}"><div class="ini-talon"><small>Cierra</small><b class="${pronto ? 'rojo' : ''}">${cuando(p.cierre)}</b></div>
-      <div><small>${num}</small><b>${p.pregunta}</b><span class="${mia ? 'hecha' : ''}">${mia ? 'Has apostado' : 'Sin apostar'}</span></div></a>`;
+  async function elegirContador() {
+    const l = (cnt.todos() ?? []).filter((c) => !c.archivado);
+    if (!l.length) { location.hash = '#/contadores/nuevo'; return; }
+    const id = await elegir({ titulo: 'Fijar un contador', texto: 'Para fijar más, usa las opciones de cada contador.', opciones: l.map((c) => ({ id: c.id, nombre: c.titulo })) });
+    if (id) cnt.fijarEnInicio(id, true).catch((e) => aviso(mensaje(e)));
   }
 
   function alPulsar(e) {
     const t = (q) => e.target.closest(q);
     if (t('[data-todas]')) { todas = true; return dibujar(); }
-    if (t('[data-por-uso]')) { const p = orden.ordenar(null); dibujar(); return void p.catch((x) => { aviso(mensaje(x)); dibujar(); }); }
-    const s = t('[data-sumar]');
-    if (s && cnt) {
-      const c = cnt.uno(s.dataset.sumar);
-      if (!c) return;
-      vibrar(12);
-      cnt.apuntar(c, 'suma').promesa.catch(() => {});
-    }
+    if (t('[data-mas]')) { todoToca = true; return dibujar(); }
+    if (t('[data-editar]')) return editar();
+    if (t('[data-elegir]')) return elegirContador();
+    const c = t('[data-sumar]') && cnt?.uno(t('[data-sumar]').dataset.sumar);
+    if (c) { vibrar(12); cnt.apuntar(c, 'suma').promesa.catch(() => {}); }
   }
   raiz.addEventListener('click', alPulsar);
   // Manteniendo pulsada una herramienta se cambia de sitio; desde entonces se respeta ese orden.
-  arrastre = reordenable(raiz.querySelector('[data-b="lanzador"]'), '[data-herramienta]', (desde, hasta) => {
-    const ids = orden.lista().map((h) => h.id), [x] = ids.splice(desde, 1);
-    ids.splice(hasta, 0, x);
-    const p = orden.ordenar(ids);
-    dibujar();
-    p.catch((e) => { aviso(mensaje(e)); dibujar(); });
-  });
-  dibujar(); // cabecera y herramientas, sin esperar a nada
+  arrastre = reordenable(cajas.herramientas.el, '[data-herramienta]', (desde, hasta) => guardar(orden.ordenar(mover(orden.lista().map((h) => h.id), desde, hasta))));
+  dibujar(); // saludo y herramientas, sin esperar a nada
 
-  async function refrescar() {
-    // A la vez, y cada uno se pinta en cuanto llega (contadores y porras avisan solos).
-    await Promise.allSettled([cnt.refrescar(), por.refrescar(), jue.invitaciones().then((l) => { salas = l; dibujar(); })]);
-  }
   async function cargarPista() {
     try {
-      const m = await import('../tools/cartas/datos.js');
-      const t = await m.tablon();
+      const t = await car.tablon();
       pista = { palabras: t.pistas.filter((p) => p.turno === t.turno && !p.descubierta).map((p) => p.palabra), yaTienes: t.ya_tienes };
       cache.guardar('inicio-pista', pista);
       dibujar();
@@ -146,23 +184,24 @@ export function montar(raiz) {
   }
 
   (async () => {
-    [cnt, por, jue] = await modulos;
+    [cnt, por, car] = await modulos;
     if (!vivo) return;
-    bajas.push(cnt.alCambiar(dibujar), por.alCambiar(dibujar));
+    bajas.push(cnt.alCambiar(dibujar), por.alCambiar(dibujar), car.alCambiar(dibujar), cada(30e3, dibujar)); // cada 30 s, la cuenta atras
     dibujar();
     // En directo mientras el inicio esta delante; los avisos de cambios se agrupan en un solo refresco.
+    const refrescar = () => Promise.allSettled([cnt.refrescar(), por.refrescar()]);
     let t = 0;
     const pronto = () => { clearTimeout(t); t = setTimeout(() => { if (vivo) refrescar(); }, 400); };
-    bajas.push(() => clearTimeout(t), cnt.enDirecto(pronto), por.enDirecto(pronto), jue.enDirecto(pronto));
-    // Lo nuevo se pide ya; lo guardado se pinta en cuanto se lee. Lo que no se ve al abrir, despues:
-    // las pistas y dejar la coleccion lista para abrirla al instante.
+    bajas.push(() => clearTimeout(t), cnt.enDirecto(pronto), por.enDirecto(pronto));
+    // Lo nuevo se pide ya; lo guardado se pinta en cuanto se lee. Cartas va despues, y se deja la coleccion lista para abrirla al instante.
     const llega = refrescar();
     orden.sincronizar().then((cambia) => { if (cambia) dibujar(); }, () => {});
     guardado.then(([gp]) => { pista ??= gp ?? null; dibujar(); }, () => {});
     llega.finally(() => enCalma(() => {
       if (!vivo) return;
       cargarPista();
-      Promise.all([import('../tools/cartas/datos.js').then((m) => m.cargarCache()), import('../tools/cartas/index.js'), import('../tools/cartas/coleccion.js')]).then(([, , m]) => m.preparar()).catch(() => {});
+      car.refrescar().catch(() => {});
+      Promise.all([import('../tools/cartas/coleccion.js'), car.cargarCache(), import('../tools/cartas/index.js')]).then(([m]) => m.preparar()).catch(() => {});
     }));
   })().catch((e) => { console.warn(e); aviso('No se ha podido cargar el inicio.'); });
   bajas.push(gente.alCambiar(dibujar));

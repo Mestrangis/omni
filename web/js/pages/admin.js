@@ -6,6 +6,7 @@ import * as gente from '../core/gente.js';
 import * as cache from '../core/cache.js';
 import { HERRAMIENTAS } from '../tools/manifiesto.js';
 import { volver } from '../app.js';
+import { cabeceraDentro } from '../core/volver.js';
 import * as tutorial from '../core/tutorial.js';
 import { reemplazar } from '../core/rutas.js';
 
@@ -14,7 +15,7 @@ function montarTutorial(raiz, id) {
   let t = null, vivo = true, ocupado = false;
   function dibujar() {
     if (!vivo) return;
-    pintar(raiz, html`<div class="pagina"><header class="cabecera"><button class="cuadrado" data-a="volver" aria-label="Volver">${icono('atras', 20)}</button><h1 style="font-size:20px">${t?.nombre ?? 'Tutorial'}</h1></header>
+    pintar(raiz, html`<div class="pagina">${cabeceraDentro('Panel de admin', t?.nombre ?? 'Tutorial', '', html`data-a="volver"`)}
       ${!t ? html`<p class="vacio">Cargando…</p>` : html`<form class="tut-editor" novalidate>
         ${t.pantallas.map((p, k) => html`<section class="panel"><h2 class="etiqueta">Pantalla ${k + 1}${p.solo === 'rapido' ? ' · solo en el modo rápido' : ''}</h2>
           <label class="campo"><span>Título</span><input name="titulo-${p.id}" value="${p.titulo}" maxlength="60" required autocomplete="off"></label>
@@ -70,7 +71,7 @@ export function montar(raiz, [sub, id] = []) {
     if (yo && !yo.es_admin) return void reemplazar('#/');
     const l = gente.gente();
     pintar(raiz, html`<div class="pagina">
-      <header class="cabecera"><button class="cuadrado" data-a="volver" aria-label="Volver">${icono('atras', 20)}</button><h1>Panel de admin</h1></header>
+      ${cabeceraDentro('Perfil', 'Panel de admin', '', html`data-a="volver"`)}
       <div data-extras style="display:contents"></div>
       <section class="bloque"><h2 class="etiqueta">Entrada al grupo</h2><div class="panel">
         <button class="fila" data-a="clave">${icono('llave', 20)}<span class="crece">Clave del grupo<small>${aj?.clave_grupo ?? 'Cargando…'}</small></span>${icono('editar', 16)}</button>

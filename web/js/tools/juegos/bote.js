@@ -8,7 +8,7 @@ import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { hueco, porLotes } from '../../core/lista.js';
 import { icono, cabecera, tono as etiquetaTono, ajustar } from './piezas.js';
-import { reemplazar } from '../../core/rutas.js';
+import { pila, reemplazar } from '../../core/rutas.js';
 
 const NOMBRE = { palabras: 'Palabras', preguntas: 'Preguntas' };
 const seg = (bote, base) => html`<div class="az-seg" role="tablist">${['palabras', 'preguntas'].map((b) => html`<a href="#/juegos/${base}/${b}" data-pestana="#/juegos/${base}" ${b === bote ? html`aria-current="page"` : ''}>${NOMBRE[b]}</a>`)}</div>`;
@@ -92,8 +92,9 @@ function distancia(a, b) {
 const limite = (n) => (n <= 5 ? 1 : n <= 14 ? 2 : 3);
 
 export function montarAdmin(raiz, bote) {
+  const deAdmin = pila.at(-2) === '#/admin';
   let vivo = true, l = null, filtro = '', fundiendo = null, paresDe = null, todos = [], filtrado = '';
-  pintar(raiz, html`<div class="pagina az jg">${cabecera('Revisar el bote')}${seg(bote, 'revisar')}<div class="jg-hueco"></div>
+  pintar(raiz, html`<div class="pagina az jg">${cabecera('Revisar el bote', '', deAdmin ? 'Panel de admin' : 'Los botes')}${seg(bote, 'revisar')}<div class="jg-hueco"></div>
     <section class="az-sec" style="gap:8px"><h2 class="az-etq"></h2>
       <input class="az-campo" data-filtro placeholder="Buscar" aria-label="Buscar en el bote" autocomplete="off">
       <p class="az-texto">Cargando…</p><div class="jg-lista admin"></div></section></div>`);
@@ -119,7 +120,7 @@ export function montarAdmin(raiz, bote) {
     try { l = (await datos.todas(bote)).map((e) => ({ ...e, n: normal(e.texto) })); dibujar(); } catch (e) { if (vivo) aviso(mensaje(e)); }
   };
   const pulsar = async (e) => {
-    if (e.target.closest('[data-volver]')) return volver('#/juegos/bote/' + bote);
+    if (e.target.closest('[data-volver]')) return volver(deAdmin ? '#/admin' : '#/juegos/bote/' + bote);
     if (e.target.closest('[data-cancelar]')) { fundiendo = null; return dibujar(); }
     const b = e.target.closest('[data-e]');
     if (!b) return;

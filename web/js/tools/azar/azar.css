@@ -35,9 +35,16 @@
 
 /* Cabecera */
 .az-cab { display: flex; align-items: center; gap: 12px; min-height: 40px; }
-.az-cab h1 { flex: 1; min-width: 0; margin: 0; font: 800 30px/1 var(--az-dsp); text-transform: uppercase; letter-spacing: .01em; color: var(--az-ivory); }
+.az-cab h1 { flex: 1; min-width: 0; margin: 0; font: 800 34px/1 var(--az-dsp); text-transform: uppercase; letter-spacing: .01em; color: var(--az-ivory); }
 .az-cuadro { width: 40px; height: 40px; flex: none; border-radius: 12px; border: 1px solid var(--az-line); background: rgba(0,0,0,.18); color: var(--az-ivory); display: flex; align-items: center; justify-content: center; padding: 0; }
 .az-cuadro:active { transform: scale(.95); }
+
+.az .volver { border-radius: 12px; border: 1px solid var(--az-line-brass); background: rgba(0,0,0,.18); color: var(--az-ivory); box-shadow: none; }
+.az-cab.dentro { flex-wrap: wrap; row-gap: 14px; }
+.az-cab.dentro > h1 { order: 3; flex: 1 0 100%; }
+.az-cab.dentro > .volver + h1 + * { margin-left: auto; }
+.az-listas { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; flex: none; border-radius: 12px; border: 1px solid var(--az-line-brass); background: rgba(0,0,0,.18); color: var(--az-brass); font: 500 13.5px/1 var(--az-ui); }
+.az-raya { display: block; height: 2px; margin-top: -4px; background: linear-gradient(90deg, #C9A55C, transparent); }
 
 /* Botones: una sola accion principal en laton por pantalla */
 .az-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-width: 0; height: 56px; padding: 0 18px; border-radius: 12px; border: 0; cursor: pointer;
@@ -90,8 +97,8 @@
 .az-sec { display: flex; flex-direction: column; gap: 12px; }
 
 /* Portada */
-.az-arriba { display: flex; align-items: center; justify-content: space-between; }
-.az-hoy { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px 0 6px; border-radius: 999px; border: 1px solid var(--az-line); background: rgba(0,0,0,.18); font: 500 13px/1 var(--az-ui); }
+.az-arriba { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.az-hoy { flex: none; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px 0 6px; border-radius: 999px; border: 1px solid var(--az-line); background: rgba(0,0,0,.18); font: 500 13px/1 var(--az-ui); }
 .az-titulo h1 { margin: 0; font: 900 84px/.82 var(--az-dsp); text-transform: uppercase; color: var(--az-ivory); }
 .az-titulo p { margin: 6px 0 0; color: var(--az-muted); }
 .az-estrella { position: relative; display: block; height: 176px; border-radius: 16px; overflow: hidden; }

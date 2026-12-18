@@ -31,7 +31,7 @@ export function montar(raiz) {
   const { fuerza = 'bestia', estilo = 'marfil' } = pref();
   const iguales = (a, b) => MANDOS.every(([k]) => Math.abs(a[k] - b[k]) < 1e-6);
 
-  pintar(raiz, html`<div class="pagina az az-dym az-lab">${cabecera('Laboratorio de dados')}
+  pintar(raiz, html`<div class="pagina az az-dym az-lab">${cabecera('Laboratorio de dados', '', 'Panel de admin')}
     <div class="az-lab-mesa"><div class="az-tapete" data-tirar role="button" aria-label="Tirar los dados">${!hayWebGL() && html`<span class="az-rodando">Este navegador no puede mostrar los dados en 3D</span>`}</div>
       <div class="az-lab-probar"><button type="button" class="az-btn linea" data-tirar><span>Tirar</span></button><button type="button" class="az-btn linea" data-menear><span>Menear</span></button>
         ${pidePermiso && html`<button type="button" class="az-btn linea" data-sensor><span>Usar sensor</span></button>`}</div></div>

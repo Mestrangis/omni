@@ -5,25 +5,27 @@ import { mensaje, miId } from '../../core/nube.js';
 import * as gente from '../../core/gente.js';
 import * as datos from './datos.js';
 import { icono, anverso, reverso, animar, numero, dosCaras, giratoria } from './carta.js';
-import { volver } from '../../app.js';
 import { atras } from '../../core/rutas.js';
+import { botonVolver } from '../../core/volver.js';
+import { deDonde } from './piezas.js';
 import { vecina } from './coleccion.js';
 import { reemplazar } from '../../core/rutas.js';
 
 let llega = 0; // -1 o 1: la carta entra por ese lado
 
 export function montar(raiz, id) {
+  const donde = deDonde();
   let giro = null, vivo = true, parar = null, antes = '', cargada = false;
   function dibujar() {
     if (!vivo) return;
     const e = datos.todo(), c = datos.una(id);
     if (!c) {
       antes = '';
-      pintar(raiz, html`<div class="crt-ver"><header><button class="cuadrado" data-a="volver" aria-label="Cerrar">${icono('cerrar', 18)}</button></header><p class="vacio">${cargada ? 'Esta carta no está en tu colección.' : 'Cargando…'}</p></div>`);
+      pintar(raiz, html`<div class="crt-ver"><header>${botonVolver(donde, html`data-a="volver"`)}</header><p class="vacio">${cargada ? 'Esta carta no está en tu colección.' : 'Cargando…'}</p></div>`);
       return;
     }
     const mia = c.creador === miId(), s = String(html`<div class="crt-ver r-${c.rareza}">
-      <header><button class="cuadrado" data-a="volver" aria-label="Cerrar">${icono('cerrar', 18)}</button><span class="crt-num">${numero(c)} / ${e.maximo}</span>
+      <header>${botonVolver(donde, html`data-a="volver"`)}<span class="crt-num">${numero(c)} / ${e.maximo}</span>
         ${(mia || gente.yo()?.es_admin) && html`<button class="cuadrado" data-a="opciones" aria-label="Más opciones">${icono('opciones', 18)}</button>`}</header>
       <div class="crt-mesa">${dosCaras(anverso(c, { viva: true, ancho: 1000 }), reverso(c, e))}</div>
       <div class="crt-autores"><div class="crt-autor">${gente.avatar(c.creador, 24)}<span>Creada por <b>${gente.nombreDe(c.creador)}</b></span></div>

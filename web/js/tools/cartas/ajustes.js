@@ -21,7 +21,7 @@ export function montar(raiz) {
   function dibujar() {
     if (!vivo) return;
     if (gente.yo() && !gente.yo().es_admin) return void reemplazar('#/cartas');
-    pintar(raiz, html`<div class="pagina crt-pag">${sub('Ajustes del juego')}<p class="suave">Reglas de las cartas para todo el grupo.</p>${!a ? html`<p class="vacio">Cargando…</p>` : html`
+    pintar(raiz, html`<div class="pagina crt-pag">${sub('Ajustes del juego', 'Panel de admin')}<p class="suave">Reglas de las cartas para todo el grupo.</p>${!a ? html`<p class="vacio">Cargando…</p>` : html`
       ${REGLAS.map(([k, n, t, min, max, su]) => html`<div class="panel crt-paso-fila"><div><b>${n}</b><small>${t}</small></div>${pasos(k, r[k], min, max, su, n)}</div>`)}
       <button class="boton principal" data-guardar ${hayCambios() && !ocupado ? '' : 'disabled'}>Guardar cambios</button>
       <h2 class="etiqueta" style="margin-top:8px">Castigos activos</h2><div class="panel">${a.castigos.map((c) => html`<div class="fila">${gente.avatar(c.usuario, 36)}<span class="crece"><b>${gente.nombreDe(c.usuario)}</b><small>Sin crear cartas · ${quedan(c.hasta)} · por «${c.palabra}»</small></span><button class="boton secundario" style="width:auto;min-height:44px;font-size:14px" data-levantar="${c.usuario}">Levantar</button></div>`)}

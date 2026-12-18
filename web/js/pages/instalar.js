@@ -3,6 +3,8 @@ import { icono } from '../core/iconos.js';
 import { APK } from '../core/versiones.js';
 import { miId } from '../core/nube.js';
 import { logotipo, NOMBRE } from '../core/marca.js';
+import { volver } from '../app.js';
+import { cabeceraDentro } from '../core/volver.js';
 
 const android = () => html`<section class="bloque"><h2>En Android</h2>
   <a class="boton principal" href="${APK}">${icono('bajar', 18)}Descargar app de Android</a>
@@ -25,10 +27,13 @@ const iphone = () => html`<section class="bloque"><h2>En iPhone</h2>
 export function montar(raiz) {
   const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   pintar(raiz, html`<div class="pagina">
-    <header class="cabecera"><a class="marca" href="#/" style="flex:1">${logotipo()}</a>
-      <a class="boton secundario" style="width:auto;min-height:44px" href="#/">${miId() ? 'Volver' : 'Entrar'}</a></header>
-    <div><h1>Instala ${NOMBRE} en tu móvil</h1><p class="suave" style="margin-top:8px">La caja de herramientas del grupo, solo para los de siempre.</p></div>
+    ${miId() ? cabeceraDentro('Ajustes', `Instala ${NOMBRE} en otro móvil`) : html`<header class="cabecera"><a class="marca" href="#/" style="flex:1">${logotipo()}</a>
+      <a class="boton secundario" style="width:auto;min-height:44px" href="#/">Entrar</a></header>`}
+    <div>${!miId() && html`<h1>Instala ${NOMBRE} en tu móvil</h1>`}<p class="suave" style="margin-top:8px">La caja de herramientas del grupo, solo para los de siempre.</p></div>
     ${esIphone ? [iphone(), android()] : [android(), iphone()]}
     <p class="suave">¿Algo no va? Escribe al admin por el grupo.</p>
   </div>`);
+  const pulsar = (e) => { if (e.target.closest('[data-volver]')) volver('#/perfil/ajustes'); };
+  raiz.addEventListener('click', pulsar);
+  return () => raiz.removeEventListener('click', pulsar);
 }

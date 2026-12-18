@@ -9,6 +9,7 @@ import { LETRAS, fuente } from './estilo.js';
 import { fondo, ponerNumero } from './franja.js';
 import { cada } from '../../core/vida.js';
 import { abrirNota } from './anotar.js';
+import { botonVolver } from '../../core/volver.js';
 import { volver } from '../../app.js';
 
 const CORTA = 8, TANDA = 50;
@@ -41,7 +42,7 @@ export function montar(raiz, id) {
     const c = datos.uno(id);
     if (!c) {
       $hero.innerHTML = moldeHero = '';
-      $resto.innerHTML = moldeResto = String(html`<header class="cnt-cab"><div><button class="cnt-b44" data-a="volver" aria-label="Volver">${icono('atras', 22)}</button></div></header>
+      $resto.innerHTML = moldeResto = String(html`<header class="cnt-cab"><div>${botonVolver('Contadores', html`data-a="volver"`)}</div></header>
         <div class="cnt-vacio"><span>${datos.todos() ? 'Esta competición ya no existe o no está compartida contigo.' : 'Cargando…'}</span></div>`);
       return;
     }
@@ -59,7 +60,7 @@ export function montar(raiz, id) {
     const l = LETRAS[c.tipografia], f = fuente(c), yo = datos.participa(c), v = datos.vistaDe(c);
     const lider = datos.lider(c, v), n = datos.participantesDe(c.id).length;
     return html`<section class="cnt-hero corta">${fondo(c, 1600)}
-      <header><button class="cnt-b44" data-a="volver" aria-label="Volver a la lista">${icono('atras', 22)}</button><div>
+      <header>${botonVolver('Contadores', html`data-a="volver"`)}<div>
         ${datos.gestiona(c) && html`<a class="cnt-b44" href="#/contadores/${c.id}/editar" aria-label="Editar competición">${icono('editar', 20)}</a>`}
         <button class="cnt-b44" data-a="opciones" aria-label="Más opciones">${icono('opciones', 20)}</button></div></header>
       <div class="cnt-heroe">

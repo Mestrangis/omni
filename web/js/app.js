@@ -1,6 +1,5 @@
-// Arranque y enrutador (#/ruta/...).
+// Arranque y enrutador (#/ruta/...). No hay barra de navegacion: se vuelve con el boton de arriba a la izquierda.
 import { html, pintar } from './core/html.js';
-import { icono } from './core/iconos.js';
 import { sb, miId } from './core/nube.js';
 import * as gente from './core/gente.js';
 import * as cache from './core/cache.js';
@@ -10,12 +9,10 @@ import * as actualizar from './core/actualizar.js';
 import { pila, anotar, reemplazar, volver } from './core/rutas.js';
 
 tema.aplicar(null); // antes de pintar nada, para que no destelle en claro
-import { hueco } from './core/lista.js';
 import { contar } from './core/orden.js';
 import { HERRAMIENTAS } from './tools/manifiesto.js';
-import { baldosa } from './tools/baldosas.js';
 
-const $pantalla = document.getElementById('pantalla'), $barra = document.getElementById('barra');
+const $pantalla = document.getElementById('pantalla');
 const PAGINAS = {
   '': () => import('./pages/inicio.js'),
   perfil: () => import('./pages/perfil.js'),
@@ -25,27 +22,9 @@ const PAGINAS = {
   registro: () => import('./pages/registro.js'),
 };
 const PUBLICAS = new Set(['instalar', 'acceso', 'registro']);
-let limpiar = null, turno = 0, hayVersionNueva = false;
+let limpiar = null, rutaActual = '', turno = 0, hayVersionNueva = false;
 
 export { volver };
-
-// Barra: Inicio y Perfil siempre; en medio, las herramientas que cada uno fija en Perfil (hasta 3).
-export const BARRA_DEFECTO = ['contadores', 'cartas', 'azar'];
-export const fijadas = () => {
-  const ids = gente.yo()?.barra ?? BARRA_DEFECTO;
-  return ids.map((id) => HERRAMIENTAS.find((h) => h.id === id)).filter(Boolean).slice(0, 3);
-};
-let rutaActual = '';
-const ponerBarra = hueco($barra);
-function barra(primera = rutaActual) {
-  rutaActual = primera;
-  const items = [
-    { ruta: '', nombre: 'Inicio', dib: icono('inicio', 22) },
-    ...fijadas().map((h) => ({ ruta: h.ruta, nombre: h.nombre, dib: baldosa(h, 22) })),
-    { ruta: 'perfil', nombre: 'Perfil', dib: miId() ? gente.avatar(miId(), 22) : icono('persona', 22) },
-  ];
-  ponerBarra(html`${items.map((i) => html`<a href="#/${i.ruta}" ${primera ? html`data-pestana="#/${primera}"` : ''} ${i.ruta === primera ? html`aria-current="page"` : ''}>${i.dib}${i.nombre}</a>`)}`);
-}
 
 async function navegar() {
   if (hayVersionNueva) return location.reload();
@@ -73,17 +52,14 @@ async function navegar() {
   limpiar = null;
   cerrarCapas();
   tema.aplicar(herramienta ?? null);
-  barra(primera);
-  $barra.hidden = !dentro || PUBLICAS.has(primera);
+  rutaActual = primera;
   $pantalla.replaceChildren();
   scrollTo(0, 0);
   limpiar = modulo.montar($pantalla, partes) ?? null;
 }
-export const mostrarBarra = (si) => { $barra.hidden = !si; };
 
 // Sesion -------------------------------------------------------------------
 let pararGente = null;
-gente.alCambiar(() => barra());
 async function entrar() {
   if (!miId() || pararGente) return;
   pararGente = gente.directo();
@@ -114,8 +90,12 @@ if (nativa) {
   document.documentElement.classList.add('nativa');
   AppNativa.addListener('backButton', () => {
     if (cerrarUltima()) return;
+    if (!location.hash.replace(/^#\/?/, '')) return AppNativa.minimizeApp(); // desde el inicio se sale
+    // Lo mismo que el boton de volver (o de cancelar) de la pantalla.
+    const boton = $pantalla.querySelector('.volver, header [data-volver], header [data-cancelar]');
+    if (boton) return boton.click();
     if (pila.length > 1) history.back();
-    else if (location.hash.replace(/^#\/?/, '')) reemplazar('#/');
+    else if (miId()) reemplazar('#/');
     else AppNativa.minimizeApp();
   });
 } else if ('serviceWorker' in navigator) {

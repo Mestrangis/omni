@@ -1,7 +1,6 @@
 // Entrada de la herramienta: lo que usan el enrutador y el inicio (ver tools/manifiesto.js).
 import * as datos from './datos.js';
 import { diferido } from '../../core/diferido.js';
-import { mostrarBarra } from '../../app.js';
 
 // Cada herramienta trae su propia hoja de estilos.
 await new Promise((ok) => {
@@ -14,7 +13,6 @@ await new Promise((ok) => {
 
 export function montar(raiz, [a, b]) {
   const enLista = !a || a === 'archivados';
-  mostrarBarra(enLista); // detalle y edicion tienen sus mandos anclados abajo
   if (enLista) return diferido(raiz, () => import('./lista.js'), (m) => m.montar(raiz, a === 'archivados'));
   if (a === 'nuevo') return diferido(raiz, () => import('./editar.js'), (m) => m.montar(raiz, null));
   if (b === 'editar') return diferido(raiz, () => import('./editar.js'), (m) => m.montar(raiz, a));
