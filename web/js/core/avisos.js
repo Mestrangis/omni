@@ -1,24 +1,27 @@
-// Avisos para mi (por ahora, los de Cuentas): cuenta de los que no he visto, un cartel al llegar con la app abierta y,
+// Avisos para mi (Cuentas y Tier lists): cuenta de los que no he visto, un cartel al llegar con la app abierta y,
 // en Android, el permiso para que salgan como notificacion con la app cerrada (los busca Avisos.java en segundo plano).
 import { html, crear } from './html.js';
 import { sb, pedir, miId, escuchar } from './nube.js';
 import { enPrimerPlano } from './vida.js';
 
+// El tipo empieza por el id de la herramienta. Nombre y descripcion para Ajustes > Notificaciones.
 export const TIPOS = [
   ['cuentas-grupo', 'Te añaden a un grupo', 'Cuando alguien te mete en un grupo de gastos'],
   ['cuentas-gasto', 'Gasto nuevo', 'Cuando añaden un gasto en el que participas'],
   ['cuentas-pago', 'Pago marcado', 'Cuando marcan un pago tuyo o para ti'],
+  ['tierlists-nueva', 'Tier list nueva', 'Cuando crean una que puedes ver'],
 ];
 const cap = window.Capacitor, P = cap?.isNativePlatform?.() && cap.isPluginAvailable?.('Avisos') ? cap.registerPlugin('Avisos') : null;
 
 let lista = [], parar = null;
 const oyentes = new Set();
 export const alCambiar = (f) => { oyentes.add(f); return () => oyentes.delete(f); };
+export const deHerramienta = (id) => lista.filter((a) => a.tipo?.startsWith(`${id}-`));
 export const sinVer = (origen) => (origen ? lista.filter((a) => a.origen === origen).length : lista.length);
 
 const clave = () => `avisos-${miId()}`;
 async function refrescar() {
-  const l = await pedir(sb.from('avisos').select('id, titulo, texto, ruta, origen').eq('visto', false).order('id', { ascending: false }).limit(50));
+  const l = await pedir(sb.from('avisos').select('id, tipo, titulo, texto, ruta, origen').eq('visto', false).order('id', { ascending: false }).limit(50));
   const cambia = JSON.stringify(l) !== JSON.stringify(lista), ensenado = Number(localStorage.getItem(clave()) ?? 0);
   lista = l;
   const nuevos = l.filter((a) => a.id > ensenado && !location.hash.startsWith(a.ruta));

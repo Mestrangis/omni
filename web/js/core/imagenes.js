@@ -102,6 +102,7 @@ export const ENCUADRES = {
   carta: { razon: 3 / 2, lado: LADO, titulo: 'Foto de la carta' },
   franja: { razon: 390 / 148, lado: 2400, titulo: 'Fondo del contador' },
   opcion: { razon: 1, redondo: true, lado: 600, titulo: 'Foto de la opción' },
+  elemento: { razon: 1, lado: 600, titulo: 'Foto del elemento' },
   grupo: { razon: 3 / 2, lado: LADO, titulo: 'Imagen del grupo' },
   ticket: { libre: true, lado: LADO, titulo: 'Foto del ticket' }, // entero, sin recortar
   porra: { razon: 3 / 2, lado: LADO, titulo: 'Imagen de la porra' },

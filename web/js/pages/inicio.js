@@ -65,7 +65,7 @@ export function montar(raiz) {
   const DIBUJAR = {
     herramientas() {
       const l = orden.lista(), sobran = l.length > VISIBLES && !todas;
-      return html`<nav class="ini-lanzador" aria-label="Herramientas" style="--cols:${POR_FILA}">${(sobran ? l.slice(0, VISIBLES - 1) : l).map((h) => html`<a href="#/${h.ruta}" data-herramienta>${baldosa(h, 62)}${h.id === 'cuentas' && avisos.sinVer() > 0 && html`<i class="ini-globo" aria-label="${avisos.sinVer()} sin ver">${Math.min(99, avisos.sinVer())}</i>`}<span>${h.nombre}</span></a>`)}
+      return html`<nav class="ini-lanzador" aria-label="Herramientas" style="--cols:${POR_FILA}">${(sobran ? l.slice(0, VISIBLES - 1) : l).map((h) => html`<a href="#/${h.ruta}" data-herramienta>${baldosa(h, 62)}${avisos.deHerramienta(h.id).length > 0 && html`<i class="ini-globo" aria-label="${avisos.deHerramienta(h.id).length} sin ver">${Math.min(99, avisos.deHerramienta(h.id).length)}</i>`}<span>${h.nombre}</span></a>`)}
         ${sobran && html`<button type="button" data-todas><span class="ini-todas">${icono('mas', 22)}</span><span>Todas</span></button>`}</nav>`;
     },
     toca() {

@@ -57,6 +57,15 @@ export const HERRAMIENTAS = [
     cargar: () => import('./cuentas/index.js'),
   },
   {
+    id: 'tierlists',
+    nombre: 'Tier lists',
+    // Tres tiers con su letra y sus elementos.
+    icono: 'M3 4h4.500v4.500H3zm6 0h12v4.500H9zM3 9.800h4.500v4.500H3zm6 0h8.500v4.500H9zM3 15.500h4.500V20H3zm6 0h5V20H9z',
+    color: '#3A3D44',
+    ruta: 'tierlists',
+    cargar: () => import('./tierlists/index.js'),
+  },
+  {
     id: 'juegos',
     nombre: 'Juegos',
     // Bocadillo de conversacion.
