@@ -2,13 +2,13 @@
 import { html, pintar } from '../../core/html.js';
 import { aviso, confirmar } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
-import { gente, nombreDe } from '../../core/gente.js';
+import { gente, nombreDe, avatar } from '../../core/gente.js';
 import { selector } from '../../core/selector.js';
 import { subir, fotoEditada } from '../../core/imagenes.js';
 import { reemplazar, irAPestana } from '../../core/rutas.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
-import { cabecera, icono, cara } from './piezas.js';
+import { cabecera, cargando, icono } from './piezas.js';
 
 export function montar(raiz, id = null) {
   const f = { nombre: '', gente: new Set([miId()]) };
@@ -16,7 +16,7 @@ export function montar(raiz, id = null) {
   const saldos = () => (id && datos.uno(id)?.saldos) || [];
   const conGastos = (u) => { const s = saldos().find((x) => x.usuario === u); return !!s && !!(s.pagado || s.debe || s.enviado || s.recibido); };
   const quien = selector({ personas: () => [...new Set([...gente().filter((p) => p.activo).map((p) => p.id), ...saldos().map((s) => s.usuario)])],
-    si: () => f.gente, cambia: () => { leer(); dibujar(); }, fijo: (u) => u === miId() || conGastos(u), cara: (u) => cara(u, 48),
+    si: () => f.gente, cambia: () => { leer(); dibujar(); }, fijo: (u) => u === miId() || conGastos(u), cara: (u) => avatar(u, 48),
     motivo: (u) => (u === miId() ? 'Tú participas siempre en tus grupos.' : `${nombreDe(u)} ya tiene gastos en el grupo.`) });
   function cargar() {
     const g = datos.uno(id);
@@ -30,16 +30,15 @@ export function montar(raiz, id = null) {
   function dibujar() {
     if (!vivo) return;
     const g = id && datos.uno(id);
-    if (!listo) return pintar(raiz, html`<div class="pagina po ct">${cabecera('', '', 'Grupo')}<p class="pr-vacio">Cargando\u2026</p></div>`);
-    pintar(raiz, html`<div class="pagina po ct">${cabecera(id ? 'Editar el grupo' : 'Nuevo grupo', '', id ? 'Grupo' : 'Cuentas')}
-      <div class="pr-papel ct-ticket">
-        <label class="pr-campo"><span>Nombre</span><input class="pr-entrada" data-k="nombre" maxlength="60" autocomplete="off" placeholder="Viaje a Gijón" value="${f.nombre}"></label>
-        <div class="pr-campo"><span>Imagen \u00b7 opcional</span><button type="button" class="pr-foto" data-foto>${foto ? html`<img src="${foto.url}" alt="Imagen del grupo (toca para cambiarla)">` : html`${icono('galeria', 18)}Toca para añadir una imagen`}</button></div>
-        <div class="pr-campo"><span>Quién participa</span>${quien.pintar()}
-          <span class="pr-nota">Solo los marcados verán el grupo.${g?.gastos > 0 ? ' Quien ya tiene gastos no se puede quitar.' : ''}</span></div>
-        <p class="pr-error" hidden></p></div>
-      <button class="pr-btn" data-guardar>${id ? 'Guardar cambios' : 'Crear grupo'}</button>
-      ${id && html`<button type="button" class="pr-btn nada" data-borrar>Borrar el grupo</button>`}</div>`);
+    if (!listo) return pintar(raiz, cargando('Cargando\u2026'));
+    pintar(raiz, html`<div class="pagina cu">${cabecera(id ? 'Ajustes del grupo' : 'Nuevo grupo')}
+      <label class="cu-campo"><span>Nombre</span><input data-k="nombre" maxlength="60" autocomplete="off" placeholder="Viaje a Gijón" value="${f.nombre}"></label>
+      <div class="cu-campo"><span>Imagen, si quieres</span><button type="button" class="cu-imagen" data-foto>${foto ? html`<img src="${foto.url}" alt="Imagen del grupo (toca para cambiarla)">` : html`${icono('galeria', 18)}Añadir una imagen`}</button></div>
+      <div class="cu-campo"><span>Quién participa</span>${quien.pintar()}
+        <p class="cu-pequeno">Solo los marcados verán el grupo.${g?.gastos > 0 ? ' Quien ya tiene gastos no se puede quitar.' : ''}</p></div>
+      <p class="cu-error" role="alert" hidden></p>
+      ${id && html`<button type="button" class="cu-btn nada" data-borrar>Borrar el grupo</button>`}
+      <div class="cu-pie"><button type="button" class="cu-btn" data-guardar>${id ? 'Guardar cambios' : 'Crear grupo'}</button></div></div>`);
   }
   const leer = () => { const x = raiz.querySelector('[data-k=nombre]'); if (x) f.nombre = x.value; };
   const pulsar = async (e) => {
@@ -58,7 +57,7 @@ export function montar(raiz, id = null) {
     }
     if (t('[data-guardar]')) {
       leer();
-      const err = raiz.querySelector('.pr-error'), b = t('[data-guardar]'), mal = (m) => { err.textContent = m; err.hidden = false; err.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+      const err = raiz.querySelector('.cu-error'), b = t('[data-guardar]'), mal = (m) => { err.textContent = m; err.hidden = false; err.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
       if (f.nombre.trim().length < 2) return mal('Ponle un nombre al grupo.');
       if (f.gente.size < 2) return mal('Elige al menos a otra persona.');
       ocupado = true; b.disabled = true; err.hidden = true;

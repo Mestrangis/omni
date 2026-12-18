@@ -2,6 +2,7 @@
 import { sb, pedir, miId, escuchar } from '../../core/nube.js';
 import * as cache from '../../core/cache.js';
 import { yo, persona } from '../../core/gente.js';
+import { diaCorto, hora } from '../../core/ui.js';
 import { alCambiarPlano } from '../../core/vida.js';
 
 let plantillas = null, ultima = '', cargando = null;
@@ -14,15 +15,15 @@ export const detalle = (id) => detalles.get(id) ?? null;
 
 export async function cargarCache(id) {
   await leerBorradores();
-  if (!plantillas) { const l = await cache.leer('tierlists'); if (l && !plantillas) { plantillas = l; emitir(); } }
-  if (id && !detalles.has(id)) { const d = await cache.leer(`tierlists-${id}`); if (d && !detalles.has(id)) { detalles.set(id, d); emitir(); } }
+  if (!plantillas) { const l = await cache.leer('tierlists2'); if (l && !plantillas) { plantillas = l; emitir(); } }
+  if (id && !detalles.has(id)) { const d = await cache.leer(`tierlists2-${id}`); if (d && !detalles.has(id)) { detalles.set(id, d); emitir(); } }
 }
 export function refrescar() {
   cargando ??= pedir(sb.rpc('tier_resumen')).then((l) => {
     const s = JSON.stringify(l);
     if (s === ultima) return;
     ultima = s; plantillas = l;
-    cache.guardar('tierlists', l);
+    cache.guardar('tierlists2', l);
     emitir();
   }).finally(() => { cargando = null; });
   return cargando;
@@ -34,7 +35,7 @@ export function refrescarDetalle(id) {
     if (enCurso.get(id) !== p) return enCurso.get(id);
     if (JSON.stringify(d) === JSON.stringify(detalles.get(id) ?? null)) return;
     if (d) detalles.set(id, d); else detalles.delete(id); // ya no existe o ya no es para mi
-    cache.guardar(`tierlists-${id}`, d ?? undefined);
+    cache.guardar(`tierlists2-${id}`, d ?? undefined);
     emitir();
   });
   enCurso.set(id, p);
@@ -49,21 +50,24 @@ export const guardar = (d) => llamar('tier_guardar', { d }, d.id);
 export const borrar = async (p) => {
   await pedir(sb.rpc('tier_borrar', { p }));
   detalles.delete(p);
-  cache.guardar(`tierlists-${p}`, undefined);
+  cache.guardar(`tierlists2-${p}`, undefined);
   await refrescar().catch(console.warn);
 };
 export const anadir = (p, elementos) => llamar('tier_anadir', { p, elementos }, p);
 export const borrarElemento = (p, e) => llamar('tier_elemento_borrar', { e }, p);
-export const comentar = (p, texto) => llamar('tier_comentar', { p, texto }, p);
+export const comentar = (p, c) => llamar('tier_comentar', { p, ...c }, p); // c: { texto, imagen, padre, elemento }
+export const gusta = (p, c, si) => llamar('tier_gusta', { c, si }, p);
 export const borrarComentario = (p, c) => llamar('tier_comentario_borrar', { c }, p);
 
 // Un elemento que es alguien de la app ensena su foto y su nombre de ahora.
 export const nombreEl = (e) => persona(e.usuario)?.nombre ?? e.nombre;
 export const fotoEl = (e) => (persona(e.usuario) ? persona(e.usuario).foto_url : e.foto_url);
 
+export const cerrada = (p) => !!p.cierra_en && new Date(p.cierra_en) <= Date.now();
+export const enviada = (d, u = miId()) => d.enviados.includes(u);
+
 // Versiones ------------------------------------------------------------------
 // Una version es { <tier>: [elementos en orden] }; lo que no sale en ella esta sin colocar.
-export const quienes = (d) => [...new Set(d.votos.map((v) => v.u))];
 export function version(d, u) {
   const r = {};
   for (const v of d.votos) if (v.u === u) (r[v.n] ??= []).push(v.e);
@@ -72,7 +76,7 @@ export function version(d, u) {
 // Mi version: lo que aun no se ha guardado manda sobre lo del servidor, quitando lo que ya no exista en la plantilla.
 export function mia(d) {
   const b = borradores[d.id];
-  if (!b) return version(d, miId());
+  if (!b || cerrada(d)) return version(d, miId());
   const hay = new Set(d.elementos.map((e) => e.id)), r = {};
   for (const n of d.niveles) { const l = (b[n.id] ?? []).filter((e) => hay.has(e)); if (l.length) r[n.id] = l; }
   return r;
@@ -86,7 +90,7 @@ export function mover(v, e, nivel, k = Infinity) {
   return r;
 }
 
-let borradores = {}, leidos = null, guardando = false, reloj = 0, fallo = false;
+let borradores = {}, leidos = null, curso = null, reloj = 0, fallo = false;
 const vez = {};
 const leerBorradores = () => (leidos ??= cache.leer('tierlists-borradores').then((b) => {
   borradores = { ...b, ...borradores };
@@ -101,19 +105,24 @@ export function ponerMia(id, v) {
   reloj = setTimeout(mandar, 700);
   emitir();
 }
-async function mandar() {
+const quitarBorrador = (id) => {
+  const { [id]: _, ...resto } = borradores;
+  borradores = resto;
+  cache.guardar('tierlists-borradores', borradores);
+};
+function mandar() {
   clearTimeout(reloj);
-  if (guardando) return;
-  guardando = true;
+  return curso ??= mandarTodo().finally(() => { curso = null; });
+}
+async function mandarTodo() {
   try {
     for (let id; (id = Object.keys(borradores)[0]);) {
-      const n = vez[id], esta = await pedir(sb.rpc('tier_version_guardar', { p: id, v: borradores[id] }));
+      const n = vez[id];
+      await pedir(sb.rpc('tier_version_guardar', { p: id, v: borradores[id] }));
       fallo = false;
-      if (esta) await refrescarDetalle(id);
+      await refrescarDetalle(id); // si se ha cerrado o ya no es para mi, manda lo del servidor
       if (vez[id] !== n) continue; // se ha movido algo mientras tanto
-      const { [id]: _, ...resto } = borradores;
-      borradores = resto;
-      cache.guardar('tierlists-borradores', borradores);
+      quitarBorrador(id);
       emitir();
     }
   } catch (e) {
@@ -121,10 +130,29 @@ async function mandar() {
     fallo = true;
     reloj = setTimeout(mandar, 15000);
     emitir();
-  } finally { guardando = false; }
+  }
+}
+// Envia mi version: desde entonces cuenta en la del grupo. Antes espera a lo que se este guardando.
+export async function enviar(id) {
+  await curso;
+  clearTimeout(reloj);
+  const n = vez[id];
+  try {
+    await pedir(sb.rpc('tier_enviar', { p: id, v: mia(detalle(id)) }));
+    if (vez[id] === n) quitarBorrador(id);
+  } finally { pendiente(); }
+  await alDia(id).catch(console.warn);
+  emitir();
 }
 function pendiente() { if (Object.keys(borradores).length) mandar(); }
 addEventListener('online', pendiente);
 alCambiarPlano((v) => { if (v || !fallo) pendiente(); else clearTimeout(reloj); });
 
-export const decimal = (n) => Number(n).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export const decimal = (n, hasta = 1) => Number(n).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: hasta });
+// "Cierra el domingo", "Cierra hoy a las 20:00", "Cerrada el 1 dic"...
+export function cierre(p) {
+  if (!p.cierra_en) return 'Sin fecha de cierre';
+  const d = new Date(p.cierra_en), dia0 = (x) => new Date(x).setHours(0, 0, 0, 0), n = Math.round((dia0(d) - dia0(Date.now())) / 864e5);
+  if (d <= Date.now()) return `Cerrada el ${diaCorto(d)}`;
+  return n === 0 ? `Cierra hoy a las ${hora(d)}` : n === 1 ? `Cierra mañana a las ${hora(d)}` : n < 7 ? `Cierra el ${d.toLocaleDateString('es-ES', { weekday: 'long' })}` : `Cierra el ${diaCorto(d)}`;
+}

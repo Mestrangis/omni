@@ -1,13 +1,13 @@
-// Entrada de la herramienta Cuentas (ver tools/manifiesto.js). Comparte papel, tinta y sellos con Porras.
+// Entrada de la herramienta Cuentas (ver tools/manifiesto.js). Blanca o negra segun el modo de la app.
 import { diferido } from '../../core/diferido.js';
 
-await Promise.all(['../porras/porras.css', './cuentas.css'].map((f) => new Promise((ok) => {
+await new Promise((ok) => {
   const l = document.createElement('link');
   l.rel = 'stylesheet';
-  l.href = new URL(f, import.meta.url);
+  l.href = new URL('./cuentas.css', import.meta.url);
   l.onload = l.onerror = ok;
   document.head.append(l);
-})));
+});
 
 // #/cuentas · /nuevo · /<grupo> · /<grupo>/editar · /<grupo>/nuevo · /<grupo>/<gasto> · /<grupo>/<gasto>/editar
 export function montar(raiz, [g = '', k = '', c = '']) {

@@ -52,6 +52,7 @@ export const borrarGrupo = (g) => llamar('cuentas_grupo_borrar', { g });
 export const guardarGasto = (g, d) => llamar('cuentas_gasto_guardar', { g, d }, g);
 export const borrarGasto = (g, p) => llamar('cuentas_gasto_borrar', { p }, g);
 export const pagar = (g, t) => llamar('cuentas_pagar', { g, ...t }, g);
+export const archivar = (g, si) => llamar('cuentas_archivar', { g, si });
 export const borrarPago = (g, p) => llamar('cuentas_pago_borrar', { p }, g);
 
 // Dinero -------------------------------------------------------------------

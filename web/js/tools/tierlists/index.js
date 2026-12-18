@@ -1,4 +1,4 @@
-// Entrada de la herramienta Tier lists (ver tools/manifiesto.js). Lleva el estilo base de la app.
+// Entrada de la herramienta Tier lists (ver tools/manifiesto.js). Con su propio estilo, siempre claro.
 import { diferido } from '../../core/diferido.js';
 
 await new Promise((ok) => {
@@ -9,11 +9,12 @@ await new Promise((ok) => {
   document.head.append(l);
 });
 
-// #/tierlists · /nueva · /<plantilla> · /<plantilla>/editar · /<plantilla>/anadir
+// #/tierlists · /nueva · /<plantilla> · /<plantilla>/editar · /anadir · /comentarios
 export function montar(raiz, [p = '', que = '']) {
   if (!p) return diferido(raiz, () => import('./lista.js'), (m) => m.montar(raiz));
   if (p === 'nueva') return diferido(raiz, () => import('./editar.js'), (m) => m.montar(raiz));
   if (que === 'editar' || que === 'anadir') return diferido(raiz, () => import('./editar.js'), (m) => m.montar(raiz, p, que === 'anadir'));
+  if (que === 'comentarios') return diferido(raiz, () => import('./comentarios.js'), (m) => m.montar(raiz, p));
   return diferido(raiz, () => import('./ver.js'), (m) => m.montar(raiz, p));
 }
 export const montarAdmin = (el) => diferido(el, () => import('./admin.js'), (m) => m.montarAdmin(el));

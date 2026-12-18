@@ -49,11 +49,10 @@ export const HERRAMIENTAS = [
   {
     id: 'cuentas',
     nombre: 'Cuentas',
-    // Ticket de caja.
-    icono: 'M5 2l2.300 1.800L9.700 2 12 3.800 14.300 2l2.400 1.800L19 2v20l-2.300-1.800L14.300 22 12 20.200 9.700 22l-2.400-1.800L5 22zm3 5v1.900h8V7zm0 4v1.900h8V11zm0 4v1.900h4.500V15z',
-    color: '#1F2A44',
+    // Dos flechas: lo que te deben y lo que debes.
+    icono: 'M3 6h12.500V2.500L21.500 8l-6 5.500V10H3zM21 14H8.500v-3.500L2.500 16l6 5.500V18H21z',
+    color: '#141518',
     ruta: 'cuentas',
-    propio: '#E5D9C2', // el mismo papel que Porras
     cargar: () => import('./cuentas/index.js'),
   },
   {
@@ -61,8 +60,9 @@ export const HERRAMIENTAS = [
     nombre: 'Tier lists',
     // Tres tiers con su letra y sus elementos.
     icono: 'M3 4h4.500v4.500H3zm6 0h12v4.500H9zM3 9.800h4.500v4.500H3zm6 0h8.500v4.500H9zM3 15.500h4.500V20H3zm6 0h5V20H9z',
-    color: '#3A3D44',
+    color: '#151515',
     ruta: 'tierlists',
+    propio: '#FBFAF7',
     cargar: () => import('./tierlists/index.js'),
   },
   {

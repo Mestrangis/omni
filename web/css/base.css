@@ -301,6 +301,7 @@ html.noche body { background: radial-gradient(70% 320px at 50% 0, rgba(70,74,84,
 .noche .boton.peligro { border-color: rgba(255,138,127,.35); }
 .noche .cuadrado { background: rgba(255,255,255,.05); }
 .noche .volver { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); box-shadow: none; }
+.noche { --ico-cu: #141518; --ico-cu-raya: rgba(255,255,255,.08); --ico-cu-pos: #3BD38A; --ico-cu-neg: #FF6A5F; }
 .noche .interruptor { background: #46474D; }
 .noche .interruptor::after { background: #F4F3EF; }
 .noche .avatar { color: #3A3D42; }

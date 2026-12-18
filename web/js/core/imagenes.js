@@ -104,6 +104,7 @@ export const ENCUADRES = {
   opcion: { razon: 1, redondo: true, lado: 600, titulo: 'Foto de la opción' },
   elemento: { razon: 1, lado: 600, titulo: 'Foto del elemento' },
   grupo: { razon: 3 / 2, lado: LADO, titulo: 'Imagen del grupo' },
+  comentario: { libre: true, lado: 1600, titulo: 'Imagen del comentario' },
   ticket: { libre: true, lado: LADO, titulo: 'Foto del ticket' }, // entero, sin recortar
   porra: { razon: 3 / 2, lado: LADO, titulo: 'Imagen de la porra' },
 };

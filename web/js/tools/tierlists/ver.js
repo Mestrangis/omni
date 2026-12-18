@@ -1,119 +1,142 @@
-// Una plantilla: mi version (se arrastra o se toca), la tier del grupo, la de cada uno y los comentarios.
+// Una plantilla: mi version (se arrastra o se toca), la del grupo y la de cada uno.
 import { html, pintar, crear } from '../../core/html.js';
-import { abrirCapa, aviso, confirmar, hace, vibrar } from '../../core/ui.js';
+import { abrirCapa, aviso, confirmar, vibrar } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
-import { icono } from '../../core/iconos.js';
-import { cabeceraDentro } from '../../core/volver.js';
 import * as gentes from '../../core/gente.js';
 import * as avisos from '../../core/avisos.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
-import { ficha, foto, tablero, hojaVotos, color, votosTexto } from './piezas.js';
+import { cabecera, icono, ficha, tablero, hojaVotos, color } from './piezas.js';
 import { arrastrable } from './arrastre.js';
 
 export function montar(raiz, id) {
-  let vivo = true, vista = 'mia', cargada = false, fallo = false, enviando = false; // vista: 'mia', 'grupo' o el id de alguien
-  pintar(raiz, html`<div class="pagina tl"><div data-p="cab" class="tl-parte"></div><div data-p="vistas" class="tl-parte"></div><div data-p="tabla" class="tl-parte"></div>
-    <section class="bloque" data-p="coment" hidden><h2 class="etiqueta" data-p="ctitulo"></h2><div class="tl-coments" data-p="comentarios"></div>
-      <form class="tl-escribir"><textarea rows="2" maxlength="1000" placeholder="Escribe un comentario" aria-label="Comentario"></textarea><button class="boton principal">Enviar</button></form></section></div>`);
-  const parte = (n) => raiz.querySelector(`[data-p="${n}"]`), texto = raiz.querySelector('textarea');
-  const puestas = {};
-  // Solo se toca lo que cambia: ni se pierde lo que se esta escribiendo ni parpadean las fotos.
+  let vivo = true, vista = null, quien = null, comparar = false, cargada = false, fallo = false, enviando = false, reloj = 0;
+  pintar(raiz, html`<div class="pagina tl"><div data-p="cab" class="tl-parte"></div><div data-p="caras" class="tl-parte"></div><div data-p="tabla" class="tl-parte tl-mesa"></div></div>`);
+  const parte = (n) => raiz.querySelector(`[data-p="${n}"]`), puestas = {};
+  const rueda = { caras: '.tl-caras', tabla: '.tl-bandeja .tl-zona' };
+  // Solo se toca lo que cambia, para que no parpadeen las fotos ni se pierda por donde iba cada fila.
   const poner = (n, h) => {
     const s = String(h);
     if (puestas[n] === s) return;
     puestas[n] = s;
-    const x = raiz.querySelector(n === 'vistas' ? '.tl-vistas' : '.tl-bandeja.fija .tl-zona'), antes = x && [x.scrollLeft, x.scrollTop];
+    const x = rueda[n] && raiz.querySelector(rueda[n])?.scrollLeft;
     parte(n).innerHTML = s;
-    const y = antes && raiz.querySelector(n === 'vistas' ? '.tl-vistas' : '.tl-bandeja.fija .tl-zona');
-    if (y) [y.scrollLeft, y.scrollTop] = antes;
+    if (x) { const y = raiz.querySelector(rueda[n]); if (y) y.scrollLeft = x; }
   };
+  const cerrado = (d) => html`<div class="tl-cerrojo">${icono('candado', 30)}${d.ver_otros === 'cierre' ? html`<b>Se verá al cerrar</b><span>${datos.cierre(d)}. Hasta entonces, cada uno solo ve la suya.</span>`
+    : html`<b>Primero, la tuya</b><span>Envía tu versión y verás la del grupo y las de los demás.</span>`}${vista !== 'mia' && !datos.enviada(d) && html`<button type="button" class="tl-btn" data-vista="mia">Ir a mi versión</button>`}</div>`;
 
   function dibujar() {
     if (!vivo || arrastre.activo) return;
     const d = datos.detalle(id);
     if (!d) {
-      poner('cab', cabeceraDentro('Tier lists', 'Tier list')); poner('vistas', ''); parte('coment').hidden = true;
-      return poner('tabla', html`<p class="vacio">${cargada ? 'Esta tier list no existe o no es para ti.' : fallo ? 'No se ha podido cargar. Comprueba la conexión.' : 'Cargando\u2026'}</p>`);
+      poner('cab', cabecera('Tier list')); poner('caras', '');
+      return poner('tabla', html`<p class="tl-vacio">${cargada ? 'Esta tier list no existe o no es para ti.' : fallo ? 'No se ha podido cargar. Comprueba la conexión.' : 'Cargando\u2026'}</p>`);
     }
-    const otros = datos.quienes(d).filter((u) => u !== miId()).sort((a, b) => gentes.nombreDe(a).localeCompare(gentes.nombreDe(b), 'es'));
-    if (vista !== 'mia' && vista !== 'grupo' && !otros.includes(vista)) vista = 'grupo';
-    const porId = new Map(d.elementos.map((e) => [e.id, e])), gestiona = datos.gestiona(d);
-    poner('cab', html`${cabeceraDentro('Tier lists', d.titulo, gestiona && html`<a class="cuadrado" href="#/tierlists/${id}/editar" aria-label="Editar la tier list">${icono('editar', 18)}</a>`)}
-      ${d.descripcion && html`<p class="tl-desc">${d.descripcion}</p>`}
-      <p class="suave">${d.creador ? `De ${d.creador === miId() ? 'ti' : gentes.nombreDe(d.creador)} \u00b7 ` : ''}${d.visibilidad === 'grupo' ? 'la ve todo el grupo' : 'la ven solo algunos'}</p>
-      ${!gestiona && d.abierta && html`<a class="boton secundario" href="#/tierlists/${id}/anadir">${icono('mas', 16)}Añadir elementos</a>`}`);
-    const boton = (v, cara, n) => html`<button type="button" data-vista="${v}" aria-pressed="${String(v === vista)}">${cara}<span>${n}</span></button>`;
-    poner('vistas', html`<div class="tl-vistas" role="group" aria-label="De quién es la versión">${boton('mia', gentes.avatar(miId(), 48), 'La mía')}${boton('grupo', html`<span class="tl-todos">${icono('grupo', 24)}</span>`, 'Grupo')}
-      ${otros.map((u) => boton(u, gentes.avatar(u, 48), gentes.nombreDe(u)))}</div>`);
-    if (vista === 'grupo') tablaGrupo(d, porId); else tablaDe(d, porId);
-    parte('coment').hidden = false;
-    poner('ctitulo', `Comentarios${d.comentarios.length ? ` \u00b7 ${d.comentarios.length}` : ''}`);
-    poner('comentarios', d.comentarios.length ? html`${d.comentarios.map((c) => html`<div class="tl-coment">${gentes.avatar(c.autor, 34)}<div><b>${gentes.nombreDe(c.autor)}</b><small>${hace(c.creado_en)}</small><p>${c.texto}</p></div>
-      ${(c.autor === miId() || gentes.yo()?.es_admin) && html`<button type="button" data-borrar="${c.id}" aria-label="Borrar el comentario">${icono('cerrar', 14)}</button>`}</div>`)}` : html`<p class="suave">Nadie ha comentado todavía.</p>`);
+    const fin = datos.cerrada(d), gestiona = datos.gestiona(d);
+    vista ??= fin && !datos.enviada(d) ? 'grupo' : 'mia';
+    const boton = (v, n) => html`<button type="button" data-vista="${v}" aria-pressed="${String(v === vista)}">${n}</button>`;
+    poner('cab', html`${cabecera(d.titulo, html`${gestiona && html`<a class="tl-redondo" href="#/tierlists/${id}/editar" aria-label="Editar la plantilla">${icono('lapiz')}</a>`}
+        <a class="tl-redondo" href="#/tierlists/${id}/comentarios" aria-label="Comentarios: ${d.comentarios_n}">${icono('comentarios')}${d.comentarios_n > 0 && html`<b>${d.comentarios_n}</b>`}</a>`)}
+      <div class="tl-chips" role="group" aria-label="Qué versión ver">${boton('mia', 'Mi versión')}${boton('grupo', 'Del grupo')}${boton('otros', 'De otros')}</div>
+      <p class="tl-dato">${d.descripcion && html`<span>${d.descripcion}</span>`}${d.creador ? `De ${d.creador === miId() ? 'ti' : gentes.nombreDe(d.creador)} \u00b7 ` : ''}${datos.cierre(d)}${d.visibilidad === 'personas' ? ' \u00b7 la ven solo algunos' : ''}</p>
+      ${!gestiona && d.abierta && !fin && html`<a class="tl-suelto" href="#/tierlists/${id}/anadir">${icono('mas', 14)}Añadir elementos</a>`}`);
+    clearTimeout(reloj);
+    const queda = d.cierra_en ? new Date(d.cierra_en) - Date.now() : 0;
+    if (queda > 0 && queda < 864e5) reloj = setTimeout(() => { datos.refrescarDetalle(id).catch(console.warn); dibujar(); }, queda + 1500); // al cerrarse se abre lo de los demas
+    const porId = new Map(d.elementos.map((e) => [e.id, e]));
+    if (vista !== 'otros') poner('caras', '');
+    if (vista === 'mia') mia(d, porId, fin); else if (!d.ve_resto) { poner('caras', ''); poner('tabla', cerrado(d)); } else if (vista === 'grupo') grupo(d, porId); else otros(d, porId);
   }
-  function tablaDe(d, porId) {
-    const mia = vista === 'mia', v = mia ? datos.mia(d) : datos.version(d, vista), ya = datos.colocados(v), sueltos = d.elementos.filter((e) => !ya.has(e.id));
-    poner('tabla', html`<div class="tl-estado"><b>${mia ? 'Mi versión' : `La versión de ${gentes.nombreDe(vista)}`}</b>${mia && html`<small role="status">${datos.estadoGuardado(id)}</small>`}</div>
-      ${mia && html`<p class="suave">Toca un elemento para mandarlo a una tier, o mantenlo pulsado y arrástralo.</p>`}
-      <div class="tl-mesa">${tablero(d.niveles, (n) => (v[n.id] ?? []).map((e) => ficha(porId.get(e))))}
-        ${(mia || sueltos.length > 0) && html`<div class="tl-bandeja${mia ? ' fija' : ''}"><span class="etiqueta">Sin colocar \u00b7 ${sueltos.length}</span>
-          <div class="tl-zona" data-zona="">${sueltos.map((e) => ficha(e))}${!sueltos.length && html`<small>Todo colocado.</small>`}</div></div>`}</div>`);
+  function mia(d, porId, fin) {
+    const v = datos.mia(d), ya = datos.colocados(v), sueltos = d.elementos.filter((e) => !ya.has(e.id)), total = d.elementos.length, enviada = datos.enviada(d);
+    const tabla = tablero(d.niveles, (n) => (v[n.id] ?? []).map((e) => ficha(porId.get(e))), fin ? '' : 'Suelta aquí');
+    if (fin) return poner('tabla', html`<p class="tl-cinta">${enviada ? 'Cerrada: ya no se puede cambiar.' : 'Se cerró sin que enviaras la tuya, así que no cuenta.'}</p>${tabla}`);
+    poner('tabla', html`${tabla}<div class="tl-bandeja"><span class="tl-tirador"></span>
+      <div class="tl-linea"><b>${sueltos.length ? `Sin colocar \u00b7 ${sueltos.length}` : enviada ? 'Versión enviada' : 'Todo colocado'}</b><small role="status">${sueltos.length ? `${ya.size} de ${total} colocados` : datos.estadoGuardado(id)}</small></div>
+      <div class="tl-zona" data-zona="">${sueltos.map((e) => ficha(e, { t: 62 }))}${!sueltos.length && html`<small>${enviada ? 'Puedes seguir cambiándola: se guarda sola.' : 'Repásala y envíala. Podrás cambiarla después.'}</small>`}</div>
+      ${(!enviada || sueltos.length > 0) && html`<div class="tl-botones">${sueltos.length > 0 && html`<button type="button" class="tl-btn claro" data-azar>Al azar</button>`}
+        ${!enviada && html`<button type="button" class="tl-btn" data-enviar ${sueltos.length || enviando ? 'disabled' : ''}>${sueltos.length ? 'Enviar cuando estén todos' : enviando ? 'Enviando\u2026' : 'Enviar'}</button>`}</div>`}</div>`);
   }
-  function tablaGrupo(d, porId) {
-    const con = new Set(d.grupo.map((g) => g.elemento)), sin = d.elementos.filter((e) => !con.has(e.id)), pol = d.grupo.filter((g) => g.polemico).length, n = datos.quienes(d).length;
-    const una = (g) => ficha(porId.get(g.elemento), { pie: `${datos.decimal(g.media)} \u00b7 ${votosTexto(g.votos)}`, polemico: g.polemico });
-    poner('tabla', html`<div class="tl-estado"><b>Tier del grupo</b><small>${n === 1 ? '1 versión' : `${n} versiones`}</small></div>
-      <p class="suave">La media de todas las versiones, de 1 (la tier más baja) a ${d.niveles.length}. Toca un elemento para ver qué le ha dado cada uno.${pol ? ` En rojo, ${pol === 1 ? 'el polémico' : `los ${pol} polémicos`}.` : ''}</p>
-      <div class="tl-mesa">${tablero(d.niveles, (k) => d.grupo.filter((g) => g.nivel === k.id).map(una))}
-        ${sin.length > 0 && html`<div class="tl-bandeja"><span class="etiqueta">Sin votos \u00b7 ${sin.length}</span><div class="tl-zona" data-zona="">${sin.map((e) => ficha(e))}</div></div>`}</div>`);
+  function grupo(d, porId) {
+    const con = new Set(d.grupo.map((g) => g.elemento)), sin = d.elementos.filter((e) => !con.has(e.id)), pol = d.grupo.filter((g) => g.polemico).length;
+    const una = (g) => ficha(porId.get(g.elemento), { marca: datos.decimal(g.media), dice: `media ${datos.decimal(g.media)}, ${g.votos === 1 ? '1 voto' : `${g.votos} votos`}`, polemico: g.polemico });
+    poner('tabla', html`<div class="tl-rotulo"><h2>Tier del grupo</h2><p>${d.enviados.length} de ${d.votantes.length} han votado${datos.cerrada(d) ? '' : ' \u00b7 se actualiza con cada voto'}</p></div>
+      ${pol > 0 && html`<p class="tl-alerta"><i>!</i><span>${pol === 1 ? '1 polémico: hay mucha diferencia entre votos. Tócalo' : `${pol} polémicos: hay mucha diferencia entre votos. Tócalos`} para ver quién puso qué.</span></p>`}
+      ${d.enviados.length ? html`${tablero(d.niveles, (k) => d.grupo.filter((g) => g.nivel === k.id && porId.has(g.elemento)).map(una))}
+        ${sin.length > 0 && html`<div class="tl-sueltos"><b>Sin votos \u00b7 ${sin.length}</b><div>${sin.map((e) => ficha(e))}</div></div>`}` : html`<p class="tl-vacio">Todavía no ha votado nadie.</p>`}`);
+  }
+  function otros(d, porId) {
+    const l = d.votantes.filter((u) => u !== miId()).sort((a, b) => datos.enviada(d, b) - datos.enviada(d, a) || gentes.nombreDe(a).localeCompare(gentes.nombreDe(b), 'es'));
+    if (!l.includes(quien) || !datos.enviada(d, quien)) quien = l.find((u) => datos.enviada(d, u)) ?? null;
+    poner('caras', html`<div class="tl-caras" role="group" aria-label="De quién es la versión">${l.map((u) => { const ya = datos.enviada(d, u); return html`<button type="button" ${ya ? html`data-quien="${u}"` : 'disabled'} aria-pressed="${String(u === quien)}" aria-label="${gentes.nombreDe(u)}${ya ? '' : ', aún no ha votado'}">${gentes.avatar(u, 46)}<span>${gentes.nombreDe(u)}</span></button>`; })}</div>`);
+    if (!quien) return poner('tabla', html`<p class="tl-vacio">Todavía no ha votado nadie más.</p>`);
+    const v = datos.version(d, quien), mio = datos.mia(d), ya = datos.colocados(v), sueltos = d.elementos.filter((e) => !ya.has(e.id)), puedo = datos.colocados(mio).size > 0, nombre = gentes.nombreDe(quien);
+    const donde = (x, e) => d.niveles.findIndex((n) => x[n.id]?.includes(e));
+    const una = (e) => {
+      const a = donde(mio, e), n = comparar && puedo && a >= 0 ? a - donde(v, e) : 0, k = Math.abs(n);
+      return ficha(porId.get(e), n ? { marca: `${n > 0 ? '\u2191' : '\u2193'}${k}`, dice: `${k === 1 ? '1 tier' : `${k} tiers`} más ${n > 0 ? 'arriba' : 'abajo'} que en la tuya` } : {});
+    };
+    poner('tabla', html`<div class="tl-linea"><h2>La de ${nombre}</h2>${puedo && html`<label class="tl-compara"><span id="tl-comp">Comparar con la mía</span><button type="button" role="switch" aria-labelledby="tl-comp" aria-checked="${String(comparar)}" data-comparar><i></i></button></label>`}</div>
+      ${tablero(d.niveles, (n) => (v[n.id] ?? []).filter((e) => porId.has(e)).map(una))}
+      ${sueltos.length > 0 && html`<div class="tl-sueltos"><b>Sin colocar \u00b7 ${sueltos.length}</b><div>${sueltos.map((e) => ficha(e))}</div></div>`}
+      <p class="tl-dato">${comparar && puedo ? `La flecha dice si ${nombre} lo pone más arriba (\u2191) o más abajo (\u2193) que tú, y cuántas tiers. ` : ''}${l.some((u) => !datos.enviada(d, u)) ? 'Los atenuados aún no han votado.' : ''}</p>`);
   }
 
-  // Menu rapido: tocar una tier manda el elemento al final de ella.
-  function menu(d, e) {
-    const v = datos.mia(d), en = d.niveles.find((n) => v[n.id]?.includes(e.id))?.id ?? '';
-    const el = crear(html`<div class="velo"><section class="hoja tl-hoja" role="dialog" aria-modal="true" aria-label="Elegir tier para ${datos.nombreEl(e)}">
-      <div class="tl-hoja-cab">${foto(e)}<div><h2>${datos.nombreEl(e)}</h2><p>${en ? 'Elige otra tier' : '¿A qué tier va?'}</p></div></div>
-      <div class="tl-menu">${d.niveles.map((n) => html`<button type="button" data-a="${n.id}" aria-pressed="${String(n.id === en)}" style="${color(n.color)}">${n.nombre}</button>`)}</div>
-      ${en && html`<button type="button" class="boton secundario" data-a="">Dejar sin colocar</button>`}
-      ${!datos.gestiona(d) && e.autor === miId() && html`<button type="button" class="boton peligro" data-quitar>Quitarlo de la tier list</button>`}
-      <button type="button" class="boton fantasma" data-cerrar>Cancelar</button></section></div>`);
-    const capa = abrirCapa(el);
-    el.addEventListener('click', async (x) => {
-      const b = x.target.closest('[data-a]'), quitar = x.target.closest('[data-quitar]');
-      if (x.target === el || b || quitar || x.target.closest('[data-cerrar]')) capa.cerrar();
+  // Menu rapido: un globo junto al elemento que lo manda al final de una tier.
+  function menu(d, e, boton) {
+    const v = datos.mia(d), en = d.niveles.find((n) => v[n.id]?.includes(e.id))?.id ?? '', r = boton.getBoundingClientRect();
+    const el = crear(html`<div class="tl-velo-globo"><div class="tl-globo" role="dialog" aria-modal="true" aria-label="Mandar ${datos.nombreEl(e)} a una tier"><p><b>Mandar ${datos.nombreEl(e)} a</b><small>Mantén pulsado para arrastrar</small></p>
+      <div>${d.niveles.map((n) => html`<button type="button" data-a="${n.id}" class="${n.nombre.length > 3 ? 'larga' : ''}" aria-pressed="${String(n.id === en)}" style="${color(n.color)}">${n.nombre}</button>`)}</div>
+      ${(en || (!datos.gestiona(d) && e.autor === miId())) && html`<footer>${en && html`<button type="button" data-a="">Dejar sin colocar</button>`}${!datos.gestiona(d) && e.autor === miId() && html`<button type="button" data-quitar>Quitar de la lista</button>`}</footer>`}<i></i></div></div>`);
+    const capa = abrirCapa(el), globo = el.firstElementChild, g = globo.getBoundingClientRect();
+    const x = Math.max(12, Math.min(innerWidth - g.width - 12, r.left + r.width / 2 - g.width / 2)), arriba = r.top - g.height - 14 > 12;
+    globo.style.cssText = `left:${x}px;top:${arriba ? r.top - g.height - 14 : Math.min(innerHeight - g.height - 12, r.bottom + 14)}px;--x:${Math.max(18, Math.min(g.width - 18, r.left + r.width / 2 - x))}px`;
+    globo.classList.add(arriba ? 'arriba' : 'abajo');
+    el.addEventListener('click', async (z) => {
+      const b = z.target.closest('[data-a]'), quitar = z.target.closest('[data-quitar]');
+      if (z.target === el || b || quitar) capa.cerrar();
       const ahora = datos.detalle(id);
       if (b && ahora && b.dataset.a !== en) { vibrar(10); datos.ponerMia(id, datos.mover(datos.mia(ahora), e.id, b.dataset.a)); }
-      if (quitar && await confirmar('¿Quitar el elemento?', `«${datos.nombreEl(e)}» desaparecerá de las versiones de todos.`, 'Quitar')) datos.borrarElemento(id, e.id).catch((z) => aviso(mensaje(z)));
+      if (quitar && await confirmar('¿Quitar el elemento?', `«${datos.nombreEl(e)}» desaparecerá de las versiones de todos.`, 'Quitar')) datos.borrarElemento(id, e.id).catch((y) => aviso(mensaje(y)));
     });
+  }
+  function alAzar(d) {
+    let v = datos.mia(d);
+    const ya = datos.colocados(v), faltan = d.elementos.filter((e) => !ya.has(e.id)).map((e) => e.id);
+    for (let i = faltan.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [faltan[i], faltan[j]] = [faltan[j], faltan[i]]; }
+    for (const e of faltan) v = datos.mover(v, e, d.niveles[Math.floor(Math.random() * d.niveles.length)].id);
+    vibrar(15);
+    datos.ponerMia(id, v);
   }
   const pulsar = async (e) => {
     const t = (q) => e.target.closest(q), d = datos.detalle(id);
     if (t('[data-volver]')) return volver('#/tierlists');
     if (!d) return;
     if (t('[data-vista]')) { vista = t('[data-vista]').dataset.vista; return dibujar(); }
-    if (t('[data-el]')) { const x = d.elementos.find((k) => k.id === t('[data-el]').dataset.el); if (x) (vista === 'mia' ? menu : hojaVotos)(d, x); return; }
-    const c = t('[data-borrar]')?.dataset.borrar;
-    if (c && await confirmar('¿Borrar el comentario?', 'No se puede recuperar.', 'Borrar')) datos.borrarComentario(id, c).catch((x) => aviso(mensaje(x)));
+    if (t('[data-quien]')) { quien = t('[data-quien]').dataset.quien; return dibujar(); }
+    if (t('[data-comparar]')) { comparar = !comparar; return dibujar(); }
+    if (t('[data-azar]')) return alAzar(d);
+    if (t('[data-enviar]')) {
+      if (enviando) return;
+      enviando = true; dibujar();
+      try { await datos.enviar(id); vibrar(20); aviso('Versión enviada'); if (vivo && datos.detalle(id)?.ve_resto) { vista = 'grupo'; scrollTo(0, 0); } }
+      catch (x) { aviso(mensaje(x)); datos.refrescarDetalle(id).catch(() => {}); } finally { enviando = false; dibujar(); }
+      return;
+    }
+    const b = t('[data-el]'), x = b && d.elementos.find((k) => k.id === b.dataset.el);
+    if (x && vista === 'mia' && !datos.cerrada(d)) menu(d, x, b); else if (x && d.ve_resto) hojaVotos(d, x);
   };
-  const enviar = async (e) => {
-    e.preventDefault();
-    const s = texto.value.trim(), b = raiz.querySelector('.tl-escribir button');
-    if (!s || enviando) return;
-    enviando = b.disabled = true;
-    try { await datos.comentar(id, s); texto.value = ''; } catch (x) { aviso(mensaje(x)); } finally { enviando = b.disabled = false; }
-  };
-  const arrastre = arrastrable(raiz, () => vista === 'mia' && !!datos.detalle(id), (e, zona, k, cambia) => {
+  const arrastre = arrastrable(raiz, () => { const d = datos.detalle(id); return vista === 'mia' && !!d && !datos.cerrada(d) && !enviando; }, (e, zona, k, cambia) => {
     const d = datos.detalle(id);
     puestas.tabla = null; // el arrastre ha tocado la pantalla
     if (cambia && d && (zona || datos.colocados(datos.mia(d)).has(e))) datos.ponerMia(id, datos.mover(datos.mia(d), e, zona, k));
     dibujar();
   });
   raiz.addEventListener('click', pulsar);
-  raiz.addEventListener('submit', enviar);
   dibujar();
   avisos.ver(id);
   datos.cargarCache(id).then(() => datos.refrescarDetalle(id)).then(() => { cargada = true; dibujar(); }, () => { fallo = true; dibujar(); });
   const q = [datos.alCambiar(dibujar), gentes.alCambiar(dibujar), datos.enDirecto(id), avisos.alCambiar(() => { if (avisos.sinVer(id)) avisos.ver(id); })];
-  return () => { vivo = false; q.forEach((f) => f()); arrastre.fin(); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('submit', enviar); };
+  return () => { vivo = false; clearTimeout(reloj); q.forEach((f) => f()); arrastre.fin(); raiz.removeEventListener('click', pulsar); };
 }

@@ -2,15 +2,15 @@
 import { html, pintar } from '../../core/html.js';
 import { aviso } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
-import { nombreDe } from '../../core/gente.js';
+import { nombreDe, avatar } from '../../core/gente.js';
 import { selector } from '../../core/selector.js';
 import { subir, fotoEditada } from '../../core/imagenes.js';
 import { reemplazar } from '../../core/rutas.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
-import { cabecera, icono, cara } from './piezas.js';
+import { cabecera, cargando, icono } from './piezas.js';
 
-const MODOS = [['igual', 'Iguales'], ['exacto', 'Exacto'], ['partes', 'Por partes']];
+const MODOS = [['igual', 'Igual'], ['exacto', 'Importes'], ['partes', 'Partes']];
 
 export function montar(raiz, id, gid = null) {
   const f = { concepto: '', importe: '', pagador: miId(), fecha: datos.diaDe(Date.now()), modo: 'igual', sel: new Set(), exacto: {}, partes: {} };
@@ -46,39 +46,50 @@ export function montar(raiz, id, gid = null) {
     for (const u of personas) { toca[u] = todo ? Math.floor((total * peso(u)) / todo) : 0; sobra -= toca[u]; }
     return { total, toca, sobra, nadie: !todo };
   }
-  const resumen = (c) => (c.nadie ? 'Elige entre quiénes se reparte.' : f.modo === 'exacto'
-    ? (c.mal ? 'Hay un importe que no se entiende.' : !c.falta ? 'Cuadra con el total.' : c.falta > 0 ? `Faltan ${datos.euros(c.falta)} por repartir.` : `Te pasas en ${datos.euros(-c.falta)}.`)
-    : c.sobra === 1 ? 'Sobra 1 céntimo: se asigna a una persona al guardar.' : c.sobra > 1 ? `Sobran ${c.sobra} céntimos: se asignan de uno en uno al guardar.` : '');
+  // Lo que se dice bajo el reparto. Los centimos que sobran los coloca el servidor.
+  function resumen(c) {
+    if (c.nadie) return 'Elige entre quiénes se reparte';
+    if (f.modo === 'exacto') return c.mal ? 'Hay un importe que no se entiende' : !c.falta ? (c.total ? 'Cuadra con el total' : '') : c.falta > 0 ? `Faltan ${datos.euros(c.falta)} por repartir` : `Te pasas en ${datos.euros(-c.falta)}`;
+    const n = personas.reduce((s, u) => s + (f.modo === 'igual' ? +f.sel.has(u) : f.partes[u] ?? 0), 0), una = datos.euros(Math.floor(c.total / n));
+    const sobra = c.sobra > 0 ? ` \u00b7 ${c.sobra === 1 ? 'sobra 1 céntimo y se asigna' : `sobran ${c.sobra} céntimos y se asignan`} al guardar` : '';
+    return (f.modo === 'igual' ? (n === 1 ? 'Para 1 persona' : `Entre ${n} \u00b7 ${una} cada uno`) : `${n === 1 ? '1 parte' : `${n} partes`} \u00b7 ${una} la parte`) + sobra;
+  }
+  const descuadra = (c) => !!(c.nadie || c.mal || c.falta);
   // Al escribir solo se cambian las cifras, para no perder el foco.
   function recalcular() {
     const c = cuentas(), r = raiz.querySelector('[data-resumen]');
-    raiz.querySelectorAll('[data-toca]').forEach((x) => { x.textContent = datos.euros(c.toca[x.dataset.toca]); });
-    if (r) { r.textContent = resumen(c); r.classList.toggle('rojo', f.modo === 'exacto' && !!(c.mal || c.falta)); }
+    raiz.querySelectorAll('[data-toca]').forEach((x) => { x.textContent = datos.cifra(c.toca[x.dataset.toca]); });
+    if (r) { r.textContent = resumen(c); r.classList.toggle('neg', descuadra(c)); }
+    const b = raiz.querySelector('[data-guardar]');
+    if (b && !ocupado) b.disabled = descuadra(c);
+    const i = raiz.querySelector('[data-k=importe]');
+    if (i) { i.style.width = `${Math.max(i.value.length, 4)}ch`; i.parentElement.classList.toggle('largo', i.value.length > 7); }
   }
   const fila = (u) => {
-    const nombre = u === miId() ? 'Tú' : nombreDe(u);
-    if (f.modo === 'igual') return html`<button type="button" class="ct-fila" role="checkbox" data-sel="${u}" aria-checked="${String(f.sel.has(u))}"><span class="ct-caja">${icono('hecho', 14)}</span>${cara(u, 30)}<span class="crece">${nombre}</span><b data-toca="${u}"></b></button>`;
-    if (f.modo === 'exacto') return html`<label class="ct-fila">${cara(u, 30)}<span class="crece">${nombre}</span><input class="pr-entrada ct-importe" data-exacto="${u}" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Lo que le toca a ${nombre}" value="${f.exacto[u] ?? ''}"><span>\u20ac</span></label>`;
-    return html`<div class="ct-fila${f.partes[u] ? '' : ' nada'}">${cara(u, 30)}<span class="crece">${nombre}<small data-toca="${u}"></small></span>
-      <button type="button" class="pr-cuadro" data-menos="${u}" aria-label="Una parte menos para ${nombre}" ${f.partes[u] ? '' : 'disabled'}>${icono('menos', 14)}</button><b class="ct-n">${f.partes[u] ?? 0}</b><button type="button" class="pr-cuadro" data-mas="${u}" aria-label="Una parte más para ${nombre}">${icono('mas', 14)}</button></div>`;
+    const nombre = u === miId() ? 'Tú' : nombreDe(u), toca = html`<span class="cu-din"><span data-toca="${u}"></span><i>\u20ac</i></span>`;
+    if (f.modo === 'igual') return html`<button type="button" class="cu-fila" role="checkbox" data-sel="${u}" aria-checked="${String(f.sel.has(u))}">${avatar(u, 34)}<span class="crece"><b>${nombre}</b></span>${toca}<span class="cu-caja">${icono('hecho', 14)}</span></button>`;
+    if (f.modo === 'exacto') return html`<label class="cu-fila">${avatar(u, 34)}<span class="crece"><b>${nombre}</b></span><span class="cu-cantidad"><input data-exacto="${u}" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Lo que le toca a ${nombre}" value="${f.exacto[u] ?? ''}"><i>\u20ac</i></span></label>`;
+    return html`<div class="cu-fila${f.partes[u] ? '' : ' nada'}">${avatar(u, 34)}<span class="crece"><b>${nombre}</b></span>${toca}
+      <span class="cu-pasos"><button type="button" data-menos="${u}" aria-label="Una parte menos para ${nombre}" ${f.partes[u] ? '' : 'disabled'}>${icono('menos', 14)}</button><b>${f.partes[u] ?? 0}</b><button type="button" data-mas="${u}" aria-label="Una parte más para ${nombre}">${icono('mas', 14)}</button></span></div>`;
   };
   function dibujar() {
     if (!vivo) return;
-    if (!listo) return pintar(raiz, html`<div class="pagina po ct">${cabecera('', '', gid ? 'Gasto' : 'Grupo')}<p class="pr-vacio">Cargando\u2026</p></div>`);
-    pintar(raiz, html`<div class="pagina po ct">${cabecera(gid ? 'Editar gasto' : 'Nuevo gasto', '', gid ? 'Gasto' : 'Grupo')}
-      <div class="pr-papel ct-ticket">
-        <label class="pr-campo"><span>Concepto</span><input class="pr-entrada" data-k="concepto" maxlength="80" autocomplete="off" placeholder="Gasolina" value="${f.concepto}"></label>
-        <label class="pr-campo"><span>Importe</span><span class="ct-grande"><input class="pr-casilla" data-k="importe" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${f.importe}"><b>\u20ac</b></span></label>
-        <div class="pr-campo"><span>Quién pagó</span><div class="ct-pagador" role="radiogroup" aria-label="Quién pagó">${personas.map((u) => html`<button type="button" role="radio" data-pagador="${u}" aria-checked="${String(f.pagador === u)}">${cara(u, 40)}<b>${u === miId() ? 'Tú' : nombreDe(u)}</b></button>`)}</div></div>
-        <label class="pr-campo"><span>Fecha</span><input class="pr-entrada" type="date" data-k="fecha" value="${f.fecha}"></label>
-        <div class="pr-campo"><span>Foto del ticket \u00b7 opcional</span><button type="button" class="pr-foto ct-tk" data-foto>${foto ? html`<img src="${foto.url}" alt="Foto del ticket (toca para cambiarla)">` : html`${icono('camara', 18)}Toca para añadir la foto`}</button></div>
-      </div>
-      <div class="pr-papel ct-ticket"><h2 class="pr-etq">Cómo se reparte</h2>
-        <div class="pr-seg" role="radiogroup" aria-label="Cómo se reparte">${MODOS.map(([m, n]) => html`<button type="button" role="radio" data-modo="${m}" aria-checked="${String(f.modo === m)}">${n}</button>`)}</div>
-        ${f.modo === 'igual' && quien.pintar()}
-        <div class="ct-filas">${personas.map(fila)}</div><p class="pr-nota" data-resumen role="status" style="margin:0"></p>
-        <p class="pr-error" hidden></p></div>
-      <button class="pr-btn" data-guardar>${gid ? 'Guardar cambios' : 'Añadir gasto'}</button></div>`);
+    if (!listo) return pintar(raiz, cargando('Cargando\u2026'));
+    const x = raiz.querySelector('.cu-pagador')?.scrollLeft;
+    pintar(raiz, html`<div class="pagina cu cu-nuevo">${cabecera(gid ? 'Editar gasto' : 'Nuevo gasto')}
+      <div class="cu-alta"><input class="cu-concepto" data-k="concepto" maxlength="80" autocomplete="off" placeholder="¿En qué?" aria-label="Concepto" value="${f.concepto}">
+        <label class="cu-importe"><input data-k="importe" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Importe" value="${f.importe}"><span>\u20ac</span></label>
+        <input class="cu-fecha" type="date" data-k="fecha" aria-label="Fecha" value="${f.fecha}"></div>
+      <section class="cu-bloque"><h2>Pagó</h2><div class="cu-pagador" role="radiogroup" aria-label="Quién pagó">${personas.map((u) => html`<button type="button" role="radio" data-pagador="${u}" aria-checked="${String(f.pagador === u)}">${avatar(u, 48)}<span>${u === miId() ? 'Tú' : nombreDe(u)}</span></button>`)}</div></section>
+      <section class="cu-bloque"><h2>Reparto</h2>
+        <div class="cu-seg" role="radiogroup" aria-label="Cómo se reparte">${MODOS.map(([m, n]) => html`<button type="button" role="radio" data-modo="${m}" aria-checked="${String(f.modo === m)}">${n}</button>`)}</div>
+        ${f.modo === 'igual' && personas.length > 3 && quien.pintar()}
+        <div>${personas.map(fila)}</div><p class="cu-resumen" data-resumen role="status"></p></section>
+      <div class="cu-ticket"><button type="button" data-foto>${foto ? html`<img src="${foto.url}" alt="">` : html`<span class="cu-papel">${icono('camara', 20)}</span>`}<span class="crece"><b>${foto ? 'Ticket añadido' : 'Añadir el ticket'}</b><small>${foto ? 'Toca para cambiarlo' : 'Una foto, si quieres'}</small></span></button>
+        ${foto && html`<button type="button" class="cu-quitar" data-sin-foto aria-label="Quitar la foto">${icono('equis', 11)}</button>`}</div>
+      <p class="cu-error" role="alert" hidden></p>
+      <div class="cu-pie"><button type="button" class="cu-btn" data-guardar>${gid ? 'Guardar cambios' : 'Guardar gasto'}</button></div></div>`);
+    if (x) raiz.querySelector('.cu-pagador').scrollLeft = x;
     recalcular();
   }
   const leer = () => {
@@ -97,22 +108,23 @@ export function montar(raiz, id, gid = null) {
     if (t('[data-menos]')) { const u = t('[data-menos]').dataset.menos; f.partes[u] = Math.max(0, (f.partes[u] ?? 0) - 1); return dibujar(); }
     if (t('[data-pagador]')) { f.pagador = t('[data-pagador]').dataset.pagador; return dibujar(); }
     if (t('[data-modo]')) { f.modo = t('[data-modo]').dataset.modo; return dibujar(); }
+    if (t('[data-sin-foto]')) { if (!foto.remota) URL.revokeObjectURL(foto.url); foto = null; return dibujar(); }
     if (t('[data-foto]')) {
       let b;
-      try { b = await fotoEditada('ticket', { quitar: !!foto }); } catch (x) { return aviso(mensaje(x)); }
+      try { b = await fotoEditada('ticket', {}); } catch (x) { return aviso(mensaje(x)); }
       if (!b) return;
       if (foto && !foto.remota) URL.revokeObjectURL(foto.url);
-      foto = b === 'quitar' ? null : { blob: b, url: URL.createObjectURL(b) };
+      foto = { blob: b, url: URL.createObjectURL(b) };
       return dibujar();
     }
     if (!t('[data-guardar]')) return;
-    const err = raiz.querySelector('.pr-error'), b = t('[data-guardar]'), mal = (m) => { err.textContent = m; err.hidden = false; err.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    const err = raiz.querySelector('.cu-error'), b = t('[data-guardar]'), mal = (m) => { err.textContent = m; err.hidden = false; err.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
     const c = cuentas();
     if (!f.concepto.trim()) return mal('Escribe en qué se ha gastado.');
     if (!c.total) return mal('Escribe el importe, por ejemplo 23,50.');
     if (c.total > 1e8) return mal('El importe es demasiado grande.');
     if (!f.fecha) return mal('Elige la fecha.');
-    if (c.nadie || c.mal || c.falta) return mal(resumen(c));
+    if (descuadra(c)) return mal(resumen(c));
     const reparto = personas.filter((u) => (f.modo === 'igual' ? f.sel.has(u) : f.modo === 'partes' ? f.partes[u] : c.toca[u]))
       .map((u) => ({ usuario: u, ...(f.modo !== 'igual' && { valor: f.modo === 'partes' ? f.partes[u] : c.toca[u] }) }));
     ocupado = true; b.disabled = true; err.hidden = true;
