@@ -9,6 +9,7 @@ import { icono, gema, RAREZAS, cuando } from './carta.js';
 import { pasos, sub } from './piezas.js';
 import { volver } from '../../app.js';
 import { boton } from '../../core/tutorial.js';
+import { reemplazar } from '../../core/rutas.js';
 
 const aCampo = (f) => { const d = new Date(f); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 const simple = (t) => datos.palabrasDe(t).join(' ');
@@ -144,7 +145,7 @@ export function montar(raiz, id) {
           claves: s.claves, claves_necesarias: s.claves_necesarias, estadisticas: stats.map((x) => ({ nombre: x.nombre, valor: +x.valor })) });
         if (!de) datos.busqueda.resultado = null;
         if (!vivo) return;
-        if (de) volver(destino); else location.replace(`#/cartas/${s.id}`);
+        if (de) volver(destino); else reemplazar(`#/cartas/${s.id}`);
       } catch (x) { if (vivo) error(mensaje(x)); }
       ocupado = false;
       botones.forEach((b) => { b.disabled = false; });

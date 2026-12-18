@@ -2,6 +2,8 @@
 // y la pestana marcada siguen al dedo; al soltar, pasa a la siguiente o vuelve a su sitio.
 // Solo cuenta un gesto claramente horizontal: el scroll vertical sigue igual, y no empieza sobre campos,
 // filas que se desplazan de lado ni hojas abiertas. Tras arrastrar, el toque no abre la carta que hubiera debajo.
+import { irAPestana } from '../../core/rutas.js';
+
 export const RUTAS = ['', 'descubrir', 'pistas'];
 let entrada = null; // por que lado entra la pestana siguiente
 
@@ -67,7 +69,7 @@ export function deslizarPestanas(raiz, i) {
     raiz.classList.add('crt-sale');
     poner(-paso * ancho, paso);
     entrada = paso > 0 ? 'der' : 'izq';
-    fin = setTimeout(() => { fin = 0; location.replace(`#/cartas${otra && `/${otra}`}`); }, quieto ? 0 : 170);
+    fin = setTimeout(() => { fin = 0; irAPestana(`#/cartas${otra && `/${otra}`}`, '#/cartas'); }, quieto ? 0 : 170);
   };
   raiz.addEventListener('pointerdown', abajo);
   addEventListener('pointermove', mueve, { passive: true });

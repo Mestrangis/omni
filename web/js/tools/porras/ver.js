@@ -8,6 +8,7 @@ import { volver } from '../../app.js';
 import { cada } from '../../core/vida.js';
 import * as datos from './datos.js';
 import { cabecera, icono, sello, cara, sobres, regla, ASPA, CIRCULO, cuentaAtras, cuentaLarga, cierreTexto, fechaSello, TIPOS, GANA, ESTADOS, enumerar, ajustar, ajustarSiempre } from './piezas.js';
+import { reemplazar } from '../../core/rutas.js';
 
 const LETRAS = 'ABCDEFGHIJKL';
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -167,7 +168,7 @@ export function montar(raiz, id) {
     if (r === 'borrar') {
       const n = p.apuestas;
       if (!(await confirmar('¿Borrar la porra?', `Desaparece para todos${n ? `, con ${n === 1 ? 'su apuesta' : `sus ${n} apuestas`}` : ''}${e === 'resuelta' ? ', y deja de contar en el Cuadro de honor' : ''}. No se puede deshacer.`, 'Borrar la porra'))) return;
-      try { await datos.borrar(p); aviso('Porra borrada'); location.replace('#/porras'); } catch (x) { aviso(mensaje(x)); }
+      try { await datos.borrar(p); aviso('Porra borrada'); reemplazar('#/porras'); } catch (x) { aviso(mensaje(x)); }
       return;
     }
     if (r === 'resolver') {

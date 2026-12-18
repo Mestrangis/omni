@@ -6,7 +6,9 @@ import * as gente from '../../core/gente.js';
 import * as datos from './datos.js';
 import { icono, anverso, reverso, animar, numero, dosCaras, giratoria } from './carta.js';
 import { volver } from '../../app.js';
+import { atras } from '../../core/rutas.js';
 import { vecina } from './coleccion.js';
+import { reemplazar } from '../../core/rutas.js';
 
 let llega = 0; // -1 o 1: la carta entra por ese lado
 
@@ -74,14 +76,14 @@ export function montar(raiz, id) {
     m.style.translate = `${-paso * innerWidth * 0.8}px 0`;
     m.style.opacity = '0';
     llega = paso;
-    setTimeout(() => { if (vivo) location.replace(`#/cartas/${otra}`); }, 180);
+    setTimeout(() => { if (vivo) reemplazar(`#/cartas/${otra}`); }, 180);
   };
   raiz.addEventListener('pointerdown', empieza);
   raiz.addEventListener('pointermove', mueve);
   raiz.addEventListener('pointerup', suelta);
   raiz.addEventListener('pointercancel', suelta);
   const acciones = {
-    volver: () => volver('#/cartas'),
+    volver: () => atras('#/cartas', '#/cartas'),
     girar: () => giro?.girar(),
     regalar: (c) => regalar(c),
     async opciones(c) {
@@ -90,7 +92,7 @@ export function montar(raiz, id) {
         { id: 'borrar', nombre: 'Borrar la carta', clase: 'peligro', icono: icono('borrar', 18) }].filter(Boolean) });
       if (que === 'editar') location.hash = `#/cartas/${id}/editar`;
       if (que === 'borrar' && await confirmar('¿Borrar la carta?', 'Desaparece de todas las colecciones y no se puede deshacer.', 'Borrar para siempre')) {
-        try { await datos.borrar(id); volver('#/cartas'); aviso('Carta borrada.'); } catch (x) { aviso(mensaje(x)); }
+        try { await datos.borrar(id); atras('#/cartas', '#/cartas'); aviso('Carta borrada.'); } catch (x) { aviso(mensaje(x)); }
       }
     },
   };

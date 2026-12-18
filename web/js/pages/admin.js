@@ -7,6 +7,7 @@ import * as cache from '../core/cache.js';
 import { HERRAMIENTAS } from '../tools/manifiesto.js';
 import { volver } from '../app.js';
 import * as tutorial from '../core/tutorial.js';
+import { reemplazar } from '../core/rutas.js';
 
 // Editor de los textos de un tutorial (#/admin/tutoriales/<id>). Las ilustraciones van con la app; los textos, aqui.
 function montarTutorial(raiz, id) {
@@ -52,7 +53,7 @@ function montarTutorial(raiz, id) {
   raiz.addEventListener('click', alPulsar);
   raiz.addEventListener('submit', alEnviar);
   dibujar();
-  tutorial.todos().then((l) => { t = l.find((x) => x.id === id) ?? null; if (!t) return void location.replace('#/admin'); dibujar(); }).catch((x) => aviso(mensaje(x)));
+  tutorial.todos().then((l) => { t = l.find((x) => x.id === id) ?? null; if (!t) return void reemplazar('#/admin'); dibujar(); }).catch((x) => aviso(mensaje(x)));
   return () => { vivo = false; raiz.removeEventListener('click', alPulsar); raiz.removeEventListener('submit', alEnviar); };
 }
 
@@ -66,7 +67,7 @@ export function montar(raiz, [sub, id] = []) {
   function dibujar() {
     if (!vivo) return;
     const yo = gente.yo();
-    if (yo && !yo.es_admin) return void location.replace('#/');
+    if (yo && !yo.es_admin) return void reemplazar('#/');
     const l = gente.gente();
     pintar(raiz, html`<div class="pagina">
       <header class="cabecera"><button class="cuadrado" data-a="volver" aria-label="Volver">${icono('atras', 20)}</button><h1>Panel de admin</h1></header>

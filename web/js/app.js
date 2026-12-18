@@ -7,6 +7,7 @@ import * as cache from './core/cache.js';
 import { AppNativa, nativa, cerrarUltima, cerrarCapas } from './core/ui.js';
 import * as tema from './core/tema.js';
 import * as actualizar from './core/actualizar.js';
+import { pila, anotar, reemplazar, volver } from './core/rutas.js';
 
 tema.aplicar(null); // antes de pintar nada, para que no destelle en claro
 import { HERRAMIENTAS } from './tools/manifiesto.js';
@@ -22,13 +23,9 @@ const PAGINAS = {
   registro: () => import('./pages/registro.js'),
 };
 const PUBLICAS = new Set(['instalar', 'acceso', 'registro']);
-const pila = [];
 let limpiar = null, turno = 0, hayVersionNueva = false;
 
-export function volver(destino) {
-  if (pila.length > 1 && pila.at(-2) === destino) history.back();
-  else location.replace(destino);
-}
+export { volver };
 
 // Barra: Inicio y Perfil siempre; en medio, las herramientas que cada uno fija en Perfil (hasta 3).
 export const BARRA_DEFECTO = ['contadores', 'cartas', 'azar'];
@@ -44,7 +41,7 @@ function barra(primera = rutaActual) {
     ...fijadas().map((h) => ({ ruta: h.ruta, nombre: h.nombre, dib: baldosa(h, 22) })),
     { ruta: 'perfil', nombre: 'Perfil', dib: miId() ? gente.avatar(miId(), 22) : icono('persona', 22) },
   ];
-  pintar($barra, html`${items.map((i) => html`<a href="#/${i.ruta}" ${i.ruta === primera ? html`aria-current="page"` : ''}>${i.dib}${i.nombre}</a>`)}`);
+  pintar($barra, html`${items.map((i) => html`<a href="#/${i.ruta}" ${primera ? html`data-pestana="#/${primera}"` : ''} ${i.ruta === primera ? html`aria-current="page"` : ''}>${i.dib}${i.nombre}</a>`)}`);
 }
 
 async function navegar() {
@@ -56,11 +53,11 @@ async function navegar() {
   if (dentro && (primera === 'acceso' || primera === 'registro')) return location.replace('#/');
 
   const hash = location.hash || '#/';
-  if (pila.at(-2) === hash) pila.pop(); else if (pila.at(-1) !== hash) pila.push(hash);
+  if (!anotar(hash)) return;
 
   const herramienta = HERRAMIENTAS.find((h) => h.ruta === primera);
   const cargar = herramienta?.cargar ?? PAGINAS[primera];
-  if (!cargar) return location.replace('#/');
+  if (!cargar) return reemplazar('#/');
   let modulo;
   try { modulo = await cargar(); } catch (e) {
     console.error(e);
@@ -98,7 +95,7 @@ export async function salir() {
 sb.auth.onAuthStateChange((evento) => {
   // Fuera del aviso: supabase-js no permite llamarse a si mismo aqui dentro.
   setTimeout(async () => {
-    if (evento === 'SIGNED_IN') { entrar(); if (/^#\/(acceso|registro)/.test(location.hash)) location.replace('#/'); }
+    if (evento === 'SIGNED_IN') { entrar(); if (/^#\/(acceso|registro)/.test(location.hash)) reemplazar('#/'); }
     if (evento === 'SIGNED_OUT') {
       pararGente?.(); pararGente = null;
       await cache.vaciar();
@@ -114,7 +111,7 @@ if (nativa) {
   AppNativa.addListener('backButton', () => {
     if (cerrarUltima()) return;
     if (pila.length > 1) history.back();
-    else if (location.hash.replace(/^#\/?/, '')) location.replace('#/');
+    else if (location.hash.replace(/^#\/?/, '')) reemplazar('#/');
     else AppNativa.minimizeApp();
   });
 } else if ('serviceWorker' in navigator) {

@@ -9,6 +9,7 @@ import { volver } from '../../app.js';
 import * as azar from '../azar/datos.js';
 import * as datos from './datos.js';
 import { icono, cabecera, caraDe, tono as etiquetaTono, ajustar } from './piezas.js';
+import { reemplazar } from '../../core/rutas.js';
 
 const interruptor = (dato, si, texto) => html`<button type="button" class="az-agitar jg-interr" role="switch" aria-checked="${String(si)}" ${dato}><span class="az-interr"></span>${texto}</button>`;
 
@@ -36,7 +37,7 @@ export function montarNueva(raiz) {
     if (e.target.closest('[data-anonima]')) { anonima = !anonima; return dibujar(); }
     if (e.target.closest('[data-crear]') && !ocupado) {
       ocupado = true; dibujar();
-      try { const id = await datos.crear([...tonos], [...si], anonima); location.replace(`#/juegos/sala/${id}`); } catch (x) { aviso(mensaje(x)); ocupado = false; dibujar(); }
+      try { const id = await datos.crear([...tonos], [...si], anonima); reemplazar(`#/juegos/sala/${id}`); } catch (x) { aviso(mensaje(x)); ocupado = false; dibujar(); }
     }
   };
   raiz.addEventListener('click', pulsar);
@@ -55,7 +56,7 @@ export function montarSala(raiz, id) {
     if (!s || !datos.viva(s)) {
       pintar(raiz, html`<div class="pagina az jg">${cabecera('Sala')}<div class="jg-vacio"><b class="az-dsp">${fallo ? 'No se puede entrar' : s ? 'Se acabó' : 'Entrando…'}</b>
         <p class="az-texto">${fallo ?? (s ? 'La sala se ha cerrado.' : '')}</p></div>
-        ${(fallo || s) && html`<div class="az-pie"><a class="az-btn linea" href="#/juegos"><span>Volver a Juegos</span></a></div>`}</div>`);
+        ${(fallo || s) && html`<div class="az-pie"><a class="az-btn linea" data-atras href="#/juegos"><span>Volver a Juegos</span></a></div>`}</div>`);
       return;
     }
     if (s.ronda !== rondaVoto) { miVoto = null; rondaVoto = s.ronda; }

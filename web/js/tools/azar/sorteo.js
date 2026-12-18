@@ -4,6 +4,7 @@ import { vibrar } from '../../core/ui.js';
 import * as gentes from '../../core/gente.js';
 import { volver } from '../../app.js';
 import { cabecera, jugadores, barajar, cara, tinta, MONOGRAMA, ajustar, ajustarSiempre } from './piezas.js';
+import { reemplazar } from '../../core/rutas.js';
 
 // Fichas de laton repartidas por la mesa en el momento final: [izquierda %, arriba px, tamano, giro].
 const FICHAS = [[7, 120, 34, -20], [82, 160, 28, 15], [15, 520, 26, 30], [77, 470, 38, -8], [38, 90, 22, 0]];
@@ -71,7 +72,7 @@ export function montar(raiz, modo) {
     const t = (q) => e.target.closest(q);
     if (t('[data-volver]')) return volver('#/azar');
     if (fase === 'jugando') return;
-    if (t('[data-modo]') && t('[data-modo]').dataset.modo !== modo) return location.replace(`#/azar/${t('[data-modo]').dataset.modo}`);
+    if (t('[data-modo]') && t('[data-modo]').dataset.modo !== modo) return reemplazar(`#/azar/${t('[data-modo]').dataset.modo}`);
     if (fase === 'elegir' && j.pulsar(e)) return dibujar();
     if (t('[data-empezar]') || t('[data-otra]')) return empezar();
     if (t('[data-cambiar]')) { fase = 'elegir'; return dibujar(); }

@@ -7,6 +7,7 @@ import * as datos from './datos.js';
 import { icono } from './carta.js';
 import { sub, pasos, hojaPalabra } from './piezas.js';
 import { volver } from '../../app.js';
+import { reemplazar } from '../../core/rutas.js';
 
 const REGLAS = [['palabras', 'Palabras por búsqueda', 'Máximo que se puede escribir en el buscador.', 1, 20],
   ['pistas', 'Palabras por tanda', 'Cuántas pistas salen en cada tanda. Una por carta como mucho.', 0, 20],
@@ -19,7 +20,7 @@ export function montar(raiz) {
   const hayCambios = () => a && REGLAS.some(([k]) => r[k] !== a.reglas[k]);
   function dibujar() {
     if (!vivo) return;
-    if (gente.yo() && !gente.yo().es_admin) return void location.replace('#/cartas');
+    if (gente.yo() && !gente.yo().es_admin) return void reemplazar('#/cartas');
     pintar(raiz, html`<div class="pagina crt-pag">${sub('Ajustes del juego')}<p class="suave">Reglas de las cartas para todo el grupo.</p>${!a ? html`<p class="vacio">Cargando…</p>` : html`
       ${REGLAS.map(([k, n, t, min, max, su]) => html`<div class="panel crt-paso-fila"><div><b>${n}</b><small>${t}</small></div>${pasos(k, r[k], min, max, su, n)}</div>`)}
       <button class="boton principal" data-guardar ${hayCambios() && !ocupado ? '' : 'disabled'}>Guardar cambios</button>

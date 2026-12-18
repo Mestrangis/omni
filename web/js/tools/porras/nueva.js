@@ -7,6 +7,7 @@ import { subir, fotoEditada } from '../../core/imagenes.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { cabecera, icono, cara } from './piezas.js';
+import { reemplazar } from '../../core/rutas.js';
 
 const TIPOS = [['numero', 'Número', 'Gana el más cercano'], ['fecha', 'Fecha', 'Gana el día más cercano'], ['opcion', 'Opciones', 'Gana quien acierte']];
 const LETRAS = 'ABCDEFGHIJKL';
@@ -25,7 +26,7 @@ export function montar(raiz, id = null) {
   function cargar() {
     const p = datos.una(id);
     if (!p) return false;
-    if (!datos.gestiona(p)) { location.replace(`#/porras/${id}`); return true; }
+    if (!datos.gestiona(p)) { reemplazar(`#/porras/${id}`); return true; }
     const c = new Date(p.cierre);
     orig = { ...p, dia: dia(c), hora: hhmm(c) };
     Object.assign(f, { pregunta: p.pregunta, descripcion: p.descripcion ?? '', tipo: p.tipo, opciones: p.tipo === 'opcion' ? [...p.opciones] : ['', ''], dia: orig.dia, hora: orig.hora });
@@ -108,12 +109,12 @@ export function montar(raiz, id = null) {
             r = await datos.editar(id, d, true);
           }
           aviso('Porra guardada');
-          return void location.replace(`#/porras/${id}`);
+          return void reemplazar(`#/porras/${id}`);
         }
         const nuevaId = await datos.crear({ pregunta: f.pregunta.trim(), descripcion: f.descripcion.trim(), imagen_url, tipo: f.tipo,
           opciones: f.tipo === 'opcion' ? ops : [], cierre: cierre.toISOString(), visibilidad: f.visibilidad }, [...f.gente]);
         aviso('Porra creada');
-        location.replace(`#/porras/${nuevaId}`);
+        reemplazar(`#/porras/${nuevaId}`);
       } catch (x) { mal(mensaje(x)); b.disabled = false; } finally { ocupado = false; }
     }
   };

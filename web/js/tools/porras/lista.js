@@ -21,7 +21,7 @@ export function montar(raiz) {
     const l = datos.todas();
     const de = (e) => l?.filter((p) => datos.estado(p) === e) ?? [];
     pintar(raiz, html`<div class="pagina po">
-      <header class="pr-cab"><a class="pr-cuadro" href="#/" aria-label="Volver al inicio">${icono('atras')}</a><span class="pr-hueco"></span>
+      <header class="pr-cab"><a class="pr-cuadro" data-atras href="#/" aria-label="Volver al inicio">${icono('atras')}</a><span class="pr-hueco"></span>
         ${boton('porras', '', 'pr-cuadro')}<a class="pr-cuadro" href="#/porras/clasificacion" aria-label="Cuadro de honor">${icono('copa')}</a>
         <a class="pr-cuadro lleno pr-press" href="#/porras/nueva" aria-label="Nueva porra">${icono('mas')}</a></header>
       <div style="display:flex;flex-direction:column;gap:4px"><h1 class="pr-titulo">Porras</h1><span class="pr-lema">Solo por honor. Gana quien acierte o quien más se acerque.</span></div>

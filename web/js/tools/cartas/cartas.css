@@ -582,3 +582,21 @@ crt-texto.una.corta > span { overflow: hidden; text-overflow: ellipsis; }
 .crt-casi-dato { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
 .crt-casi-dato b { font-weight: 500; font-size: 18px; overflow-wrap: anywhere; }
 .crt-casi-dato small { font-size: 13px; color: var(--c-ink-3); }
+
+/* Casi encontradas: la carta velada con las palabras que contaron; tocar busca, mantener abre */
+.crt-casi-it { padding: 18px 12px 12px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; text-decoration: none; color: inherit; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.crt-casi-it .crt-velada-ir { width: 84%; }
+.crt-casi-it small { font-size: 12px; color: var(--c-ink-3); }
+.crt-casi-pal { justify-content: center; gap: 6px; }
+.crt-casi-pal > span { min-height: 26px; padding: 0 9px; font-size: 13px; }
+.crt-casi-dato .crt-casi-pal { justify-content: flex-start; }
+.crt-velada-ir { -webkit-touch-callout: none; }
+
+/* Coleccion: orden y filtro de rareza */
+.crt-chips .crt-gema { width: 13px; height: 13px; }
+.crt-orden { display: flex; gap: 8px; align-items: stretch; }
+.crt-orden label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding-left: 12px; border: 1px solid var(--c-line); border-radius: var(--r-sm); background: var(--c-surface); font-size: 13.5px; }
+.crt-orden label span { flex: none; color: var(--c-ink-3); }
+.crt-orden select { flex: 1; min-width: 0; height: 42px; padding: 0 8px; border: 0; background: transparent; color: var(--c-ink); font: 500 16px var(--font-ui); text-overflow: ellipsis; }
+.crt-orden option { background: var(--c-surface); color: var(--c-ink); }
+.crt-orden button { flex: none; min-height: 44px; padding: 0 12px; display: flex; align-items: center; gap: 6px; border: 1px solid var(--c-line); border-radius: var(--r-sm); background: var(--c-surface); color: inherit; font-weight: 500; font-size: 13.5px; }

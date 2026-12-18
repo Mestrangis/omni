@@ -1,20 +1,49 @@
 // Cabecera con las tres pestanas, pasos numericos y la hoja del admin para una palabra.
 import { html, crear, pintar } from '../../core/html.js';
-import { abrirCapa, confirmar, aviso } from '../../core/ui.js';
+import { abrirCapa, confirmar, aviso, vibrar } from '../../core/ui.js';
 import { mensaje } from '../../core/nube.js';
 import { nombreDe, yo } from '../../core/gente.js';
 import * as datos from './datos.js';
 import { icono, anverso, animar } from './carta.js';
 import { boton } from '../../core/tutorial.js';
+import { reemplazar } from '../../core/rutas.js';
 
 const TABS = [['', 'Colección'], ['descubrir', 'Descubrir'], ['pistas', 'Pistas']];
 export const cabecera = (activa) => html`<header class="cabecera"><h1>Cartas</h1>
     ${activa === 'pistas' && yo()?.es_admin && html`<span class="crt-admin">${icono('escudo', 14)}Admin</span>`}
     ${boton('cartas')}<a class="crt-rapido-ir" href="#/cartas/rapido">${icono('rayo', 15)}Modo rápido</a><a class="cuadrado" href="#/cartas/nueva" aria-label="Nueva carta">${icono('mas', 18)}</a></header>
-  <nav class="crt-tabs" aria-label="Secciones">${TABS.map(([r, n]) => html`<a href="#/cartas${r && `/${r}`}" ${r === activa ? html`aria-current="page"` : ''}>${n}</a>`)}</nav>`;
+  <nav class="crt-tabs" aria-label="Secciones">${TABS.map(([r, n]) => html`<a href="#/cartas${r && `/${r}`}" data-pestana="#/cartas" ${r === activa ? html`aria-current="page"` : ''}>${n}</a>`)}</nav>`;
 export const sub = (titulo) => html`<header class="cabecera"><button class="cuadrado" data-volver aria-label="Volver">${icono('atras', 20)}</button><h1 style="font-size:20px">${titulo}</h1></header>`;
 export const pasos = (id, valor, min, max, sufijo, nombre) => html`<div class="crt-mm"><button type="button" data-mm="${id}" data-d="-1" ${valor <= min ? 'disabled' : ''} aria-label="Menos: ${nombre}">${icono('menos', 15)}</button>
   <output>${valor}${sufijo && html` <small>${sufijo}</small>`}</output><button type="button" data-mm="${id}" data-d="1" ${valor >= max ? 'disabled' : ''} aria-label="Más: ${nombre}">${icono('mas', 15)}</button></div>`;
+
+// Casi encontradas: tocar una busca sus palabras (alTocar recibe la carta a medias); mantenerla pulsada
+// abre su detalle velado. Los elementos llevan data-casi="<id>".
+export function casiPulsables(raiz, alTocar) {
+  let t = 0, largo = false, x0 = 0, y0 = 0;
+  // Desde la lista, el detalle la sustituye: atras vuelve a la pestana, no a la lista.
+  const detalle = (id) => { const h = `#/cartas/casi/${id}`; if (location.hash === '#/cartas/casi') reemplazar(h); else location.hash = h; };
+  const parar = () => { clearTimeout(t); t = 0; };
+  const abajo = (e) => {
+    const a = e.target.closest('[data-casi]');
+    if (!a || e.button > 0) return;
+    largo = false; x0 = e.clientX; y0 = e.clientY; parar();
+    t = setTimeout(() => { t = 0; largo = true; vibrar(12); detalle(a.dataset.casi); }, 480);
+  };
+  const mover = (e) => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) parar(); };
+  const tocar = (e) => {
+    const a = e.target.closest('[data-casi]');
+    if (!a) return;
+    e.preventDefault();
+    if (largo) { largo = false; return; }
+    const c = datos.todo()?.casi.find((x) => x.id === a.dataset.casi);
+    if (c) alTocar(c); else detalle(a.dataset.casi);
+  };
+  const ev = [['pointerdown', abajo], ['pointermove', mover], ['pointerup', parar], ['pointercancel', parar], ['click', tocar]];
+  ev.forEach(([n, f]) => raiz.addEventListener(n, f));
+  return () => { parar(); ev.forEach(([n, f]) => raiz.removeEventListener(n, f)); };
+}
+export const palabrasCasi = (c) => html`<div class="crt-palabras crt-casi-pal">${c.palabras.split(/\s+/).filter(Boolean).map((w) => html`<span>${w}</span>`)}</div>`;
 
 // Que hacer con una palabra del tablon (solo admin). "alCambiar" se llama si algo ha cambiado.
 export function hojaPalabra(p, alCambiar) {

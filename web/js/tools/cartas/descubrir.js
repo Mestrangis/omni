@@ -4,7 +4,7 @@ import { mensaje } from '../../core/nube.js';
 import { aviso, vibrar } from '../../core/ui.js';
 import * as datos from './datos.js';
 import { icono, silueta, velada } from './carta.js';
-import { cabecera } from './piezas.js';
+import { cabecera, casiPulsables } from './piezas.js';
 import { revelado } from './revelar.js';
 
 export function montar(raiz) {
@@ -83,14 +83,14 @@ export function montar(raiz) {
     if (r?.resultado === 'casi') {
       const n = r.parciales.length;
       pintar($res, html`<div role="status"><h2>Vas por buen camino</h2><p class="suave" style="margin-top:6px">Has acertado parte de las claves de ${n === 1 ? 'una carta' : `${n} cartas`}. Prueba otras palabras, todas a la vez.</p></div>
-        <div class="crt-medias">${r.parciales.map((c) => html`<a class="crt-velada-ir" href="#/cartas/casi/${c.id}" aria-label="Ver esta carta a medias">${velada(c)}</a>`)}</div><a class="crt-ir" style="align-self:center;margin:0" href="#/cartas/casi">${icono('hecho', 14)}Guardadas en Casi encontradas</a>`);
+        <div class="crt-medias">${r.parciales.map((c) => html`<a class="crt-velada-ir" href="#/cartas/casi/${c.id}" data-casi="${c.id}" aria-label="Buscar sus palabras">${velada(c)}</a>`)}</div><a class="crt-ir" style="align-self:center;margin:0" href="#/cartas/casi">${icono('hecho', 14)}Guardadas en Casi encontradas</a>`);
     } else if (r?.resultado === 'nada') {
       pintar($res, html`<div class="crt-nada" role="status"><div class="crt-caja"><div class="crt r-dorso"><div class="crt-int crt-hueco">?</div></div></div><h2>No hay nada ${b.salio === b.texto && 'más '}con estas palabras</h2>
         <p class="suave">O lo habéis llamado de otra forma, o todavía no existe. Si lo has visto, hazle tú la carta.</p>
         <div class="crt-dos"><a class="boton principal" href="#/cartas/nueva">${icono('mas', 16)}Crear esta carta</a><button class="boton secundario" data-otras>Otras palabras</button></div></div>`);
     } else {
       pintar($res, html`${e?.casi.length > 0 && html`<div class="crt-tit"><h2 class="etiqueta">Casi encontradas</h2>${e.casi.length > 4 && html`<a class="crt-ir" href="#/cartas/casi">Ver las ${e.casi.length}${icono('adelante', 12)}</a>`}</div>
-          <div class="crt-tira">${e.casi.slice(0, 4).map((c) => html`<a class="crt-velada-ir" href="#/cartas/casi/${c.id}" aria-label="Ver esta carta a medias">${velada(c)}</a>`)}</div>`}
+          <div class="crt-tira">${e.casi.slice(0, 4).map((c) => html`<a class="crt-velada-ir" href="#/cartas/casi/${c.id}" data-casi="${c.id}" aria-label="Buscar sus palabras">${velada(c)}</a>`)}</div>`}
         ${pistas.length > 0 && html`<div class="crt-tit"><h2 class="etiqueta">Pistas de ahora</h2><a class="crt-ir" href="#/cartas/pistas">Tablón${icono('adelante', 12)}</a></div>
           <div class="crt-palabras">${pistas.map((p) => html`<span>${p.descubierta ? html`<s>${p.palabra}</s>` : p.palabra}</span>`)}</div>`}`);
     }
@@ -120,7 +120,13 @@ export function montar(raiz) {
     b.texto = $in.value = ''; b.resultado = null; resto(); pedirCalor(); $in.focus();
   };
   raiz.addEventListener('click', pulsar);
-  const bajas = [datos.alCambiar(todo), datos.enDirecto(() => {})];
+  // Tocar una casi encontrada pone sus palabras en el buscador.
+  const quitarCasi = casiPulsables(raiz, (c) => {
+    b.texto = $in.value = c.palabras; b.resultado = null;
+    resto(); cuenta(); pedirCalor();
+    raiz.querySelector('.crt-busca')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
+  const bajas = [datos.alCambiar(todo), datos.enDirecto(() => {}), quitarCasi];
   cuenta(); resto(); pedirCalor();
   datos.cargarCache();
   datos.refrescar().catch((x) => aviso(mensaje(x)));

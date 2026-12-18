@@ -1,6 +1,7 @@
 // Entrada de la herramienta Azar (ver tools/manifiesto.js).
 import { diferido } from '../../core/diferido.js';
 import { mostrarBarra } from '../../app.js';
+import { reemplazar } from '../../core/rutas.js';
 
 await new Promise((ok) => {
   const l = document.createElement('link');
@@ -20,7 +21,7 @@ export function montar(raiz, [a = '', b]) {
   if (a === 'paga' || a === 'va') return abrir(() => import('./sorteo.js'), (m) => m.montar(raiz, a));
   if (a === 'equipos') return abrir(() => import('./equipos.js'), (m) => m.montar(raiz));
   if (a === 'dados' || a === 'moneda') return abrir(() => import('./dados.js'), (m) => m.montar(raiz, a));
-  location.replace('#/azar');
+  reemplazar('#/azar');
   return () => {};
 }
 

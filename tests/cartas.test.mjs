@@ -53,7 +53,10 @@ assert.deepEqual(r.parciales, [{ id: C(1), rareza: 'mitica', aciertos: 1, necesa
 assert.equal(JSON.stringify(r).includes('Carta 1'), false);
 r = await revela(2, 'guindillas perro');
 assert.equal(r.resultado, 'casi', 'no se acumula entre busquedas');
-assert.equal((await rpc(2, 'cartas_estado')).casi[0].palabras, 'guindillas perro');
+assert.equal((await rpc(2, 'cartas_estado')).casi[0].palabras, 'guindillas', 'solo las palabras que cuentan');
+assert.equal((await revela(2, 'marcos en fue guindilla')).resultado, 'casi');
+assert.equal((await rpc(2, 'cartas_estado')).casi[0].palabras, 'en fue guindilla', 'y los principios utiles');
+await revela(2, 'guindillas perro');
 assert.equal((await revela(2, 'llamas')).resultado, 'nada', 'la frase va entera');
 assert.equal((await revela(2, 'on the fire')).resultado, 'nada');
 assert.equal((await revela(1, 'miguel fuego')).resultado, 'nada', 'la propia no sale');

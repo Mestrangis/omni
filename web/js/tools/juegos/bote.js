@@ -7,9 +7,10 @@ import { icono as comun } from '../../core/iconos.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { icono, cabecera, tono as etiquetaTono, ajustar } from './piezas.js';
+import { reemplazar } from '../../core/rutas.js';
 
 const NOMBRE = { palabras: 'Palabras', preguntas: 'Preguntas' };
-const seg = (bote, base) => html`<div class="az-seg" role="tablist">${['palabras', 'preguntas'].map((b) => html`<a href="#/juegos/${base}/${b}" ${b === bote ? html`aria-current="page"` : ''}>${NOMBRE[b]}</a>`)}</div>`;
+const seg = (bote, base) => html`<div class="az-seg" role="tablist">${['palabras', 'preguntas'].map((b) => html`<a href="#/juegos/${base}/${b}" data-pestana="#/juegos/${base}" ${b === bote ? html`aria-current="page"` : ''}>${NOMBRE[b]}</a>`)}</div>`;
 
 export function montar(raiz, bote) {
   let vivo = true, tot = null, mias = null, tono = 'suave', ocupado = false, texto = '';
@@ -93,7 +94,7 @@ export function montarAdmin(raiz, bote) {
   let vivo = true, l = null, filtro = '', fundiendo = null;
   function dibujar() {
     if (!vivo) return;
-    if (gente.yo() && !gente.yo().es_admin) return void location.replace('#/juegos');
+    if (gente.yo() && !gente.yo().es_admin) return void reemplazar('#/juegos');
     const f = normal(filtro), vis = (l ?? []).filter((e) => !f || e.n.includes(f));
     const pares = [];
     if (l && !f) for (let i = 0; i < l.length && pares.length < 30; i++) for (let j = i + 1; j < l.length; j++) if (distancia(l[i].n, l[j].n) <= limite(Math.min(l[i].n.length, l[j].n.length))) pares.push([l[i], l[j]]);

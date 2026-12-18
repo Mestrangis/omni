@@ -33,7 +33,7 @@ export function montar(raiz, archivados) {
     const lista = datos.todos()?.filter((c) => c.archivado === archivados) ?? null;
     const guardados = datos.todos()?.filter((c) => c.archivado).length ?? 0;
     const cuantos = (f) => lista?.filter((c) => f === 'todos' || datos.origen(c) === f).length ?? 0;
-    pintar($cab, html`<div><a class="cnt-b44" href="${archivados ? '#/contadores' : '#/'}" aria-label="Volver">${icono('atras', 22)}</a>
+    pintar($cab, html`<div><a class="cnt-b44" data-atras href="${archivados ? '#/contadores' : '#/'}" aria-label="Volver">${icono('atras', 22)}</a>
       <h1 class="cnt-ancho">${archivados ? 'Archivados' : 'Contadores'}</h1>
       ${!archivados && html`<a class="cnt-b44 cnt-nuevo" href="#/contadores/nuevo" aria-label="Nuevo marcador">${icono('mas', 20)}</a>`}</div>
       <nav class="cnt-tabs" aria-label="Filtro">${FILTROS.map(([id, n]) => html`<button data-filtro="${id}" aria-pressed="${String(filtro === id)}">${n}<span>${cuantos(id)}</span></button>`)}</nav>`);

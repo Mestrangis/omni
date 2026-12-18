@@ -10,6 +10,7 @@ import { TIPOS, ESTILOS, estilo as estiloDe, icono2D, caras } from './tres/dados
 import { svg as caraMoneda, CANTO } from './tres/moneda-caras.js';
 import { escuchar, permitir, pidePermiso, haySensor, esIOS } from './tres/agitar.js';
 import { enPrimerPlano, alCambiarPlano } from '../../core/vida.js';
+import { reemplazar } from '../../core/rutas.js';
 
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 const MAX = 10;
@@ -255,7 +256,7 @@ export function montar(raiz, modo) {
       sensor.pedir();
     }
     if (t('[data-volver]')) return vista === 'resultado' ? mostrarVista('tirada') : volver('#/azar');
-    if (t('[data-modo]') && t('[data-modo]').dataset.modo !== modo) return location.replace(`#/azar/${t('[data-modo]').dataset.modo}`);
+    if (t('[data-modo]') && t('[data-modo]').dataset.modo !== modo) return reemplazar(`#/azar/${t('[data-modo]').dataset.modo}`);
     if (tirando) return;
     if (modo === 'moneda') { if (t('[data-tirar]')) lanzarMoneda(); return; }
     if (t('[data-mas]')) {

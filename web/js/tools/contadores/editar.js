@@ -9,6 +9,7 @@ import * as datos from './datos.js';
 import { FONDOS, TINTAS, LETRAS, TIPOS } from './estilo.js';
 import { franja, ponerNumero } from './franja.js';
 import { volver } from '../../app.js';
+import { reemplazar } from '../../core/rutas.js';
 
 // Fecha para <input type="datetime-local">, en hora local.
 const aCampo = (f) => { const d = new Date(f); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
@@ -28,7 +29,7 @@ export function montar(raiz, id) {
   function empezar() {
     const de = id ? datos.uno(id) : null;
     if (id && !de) return false;
-    if (de && !datos.gestiona(de)) { location.replace(`#/contadores/${id}`); return true; }
+    if (de && !datos.gestiona(de)) { reemplazar(`#/contadores/${id}`); return true; }
     formulario(de);
     return true;
   }
@@ -36,7 +37,7 @@ export function montar(raiz, id) {
     await datos.cargarCache();
     if (!vivo || empezar()) return;
     try { await datos.refrescar(); } catch (e) { aviso(mensaje(e)); }
-    if (vivo && !empezar()) location.replace('#/contadores');
+    if (vivo && !empezar()) reemplazar('#/contadores');
   })();
 
   function formulario(de) {
@@ -173,12 +174,12 @@ export function montar(raiz, id) {
         poner('imagen');
       }
       if ('archivar' in t) {
-        try { await datos.archivar(de.id, !de.archivado); location.replace('#/contadores'); } catch (x) { aviso(mensaje(x)); }
+        try { await datos.archivar(de.id, !de.archivado); reemplazar('#/contadores'); } catch (x) { aviso(mensaje(x)); }
         return;
       }
       if ('eliminar' in t) {
         if (!(await confirmar('Eliminar marcador', 'Se borra con toda su cronología y no se puede deshacer. Si solo quieres quitarlo de en medio, archívalo.', 'Eliminar para siempre', { oscura: true }))) return;
-        try { await datos.eliminar(de.id); location.replace('#/contadores'); } catch (x) { aviso(mensaje(x)); }
+        try { await datos.eliminar(de.id); reemplazar('#/contadores'); } catch (x) { aviso(mensaje(x)); }
         return;
       }
       previa();
