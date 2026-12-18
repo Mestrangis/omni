@@ -1,5 +1,6 @@
 // Servidor de desarrollo: sirve web/ e imita lo justo de Supabase sobre un Postgres en memoria,
 // con las migraciones reales. Uso: node tests/nube-falsa.mjs  (datos de muestra, codigo 2580 para todos)
+// Para medir (tests/rendimiento.mjs): PUERTO, WEB (otra carpeta web), MUCHAS (cartas de relleno) y ESPERA (ms por peticion).
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { fuzzystrmatch } from '@electric-sql/pglite/contrib/fuzzystrmatch';
@@ -9,7 +10,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 process.chdir(path.join(import.meta.dirname, '..'));
-const PUERTO = 5179, db = new PGlite({ extensions: { pgcrypto, fuzzystrmatch } });
+const PUERTO = +(process.env.PUERTO ?? 5179), WEB = process.env.WEB ?? 'web', MUCHAS = +(process.env.MUCHAS ?? 0), ESPERA = +(process.env.ESPERA ?? 0), db = new PGlite({ extensions: { pgcrypto, fuzzystrmatch } });
 await db.exec(`create schema auth; create schema extensions;
   create role anon; create role authenticated; create role service_role bypassrls;
   create table auth.users (id uuid primary key);
@@ -79,6 +80,19 @@ await carta(luis, 'La mesa del fondo', 'legendaria', [['mesa']]);
 await carta(luis, 'Cosa rara', 'comun', [['asdfgh'], ['zxcvbn']]);
 await db.query(`update cartas set creado_en = now() - interval '41 days' where creador <> $1`, [marcos]);
 
+// Coleccion grande: cartas de los tres, todas en la coleccion de Marcos.
+if (MUCHAS) {
+  await db.query(`insert into cartas (id, numero, creador, nombre, descripcion, foto_url, rareza, estadisticas, fecha, lugar, claves_total, claves_necesarias, creado_en)
+    select gen_random_uuid(), 1000 + n, (array[$2, $3, $4]::uuid[])[1 + n % 3], 'Carta de relleno con nombre ' || n, left(repeat('Nadie ha sabido explicar qué hacía allí a esas horas. ', 1 + n % 4), 180),
+      'https://res.cloudinary.com/demo/image/upload/v1/relleno-' || n || '.jpg', (array['comun', 'rara', 'epica', 'legendaria', 'mitica'])[1 + n % 5],
+      '[{"nombre":"Fuego","valor":92},{"nombre":"Sigilo","valor":14},{"nombre":"Drama","valor":100}]', now() - make_interval(days => n), 'Piso de Ana', 1, 1, now() - make_interval(days => n)
+    from generate_series(1, $1::int) n`, [MUCHAS, marcos, ana, luis]);
+  await db.query(`insert into carta_coleccion (usuario, carta_id, origen, creado_en) select $1, id, case when creador = $1 then 'creada' else 'descubierta' end, creado_en from cartas where numero > 1000 on conflict do nothing`, [marcos]);
+  // Como si llevaran tiempo ahi: si no, todo contaria como recien cambiado.
+  if ((await db.query("select to_regprocedure('cartas_marcar()') f")).rows[0].f) await db.exec("alter table cartas disable trigger marcar; update cartas set cambiado_en = now() - interval '1 day' where true; alter table cartas enable trigger marcar");
+  await db.query("update carta_coleccion set creado_en = now() - interval '1 day' where creado_en > now() - interval '1 day'");
+}
+
 // Azar y Porras
 await como(ana, () => db.query(`insert into azar_listas (nombre, visibilidad, opciones) values ('Dónde cenamos', 'grupo', $1)`, [JSON.stringify([{ texto: 'Pizza' }, { texto: 'Sushi', color: '#8E1B2C' }, { texto: 'Hamburguesa' }, { texto: 'Kebab' }, { texto: 'Tacos' }, { texto: 'El chino de siempre' }])]));
 const porra = (uid, d, gente = []) => como(uid, () => db.query('select porras_crear($1, $2) id', [JSON.stringify({ cierre: hace(-3), ...d }), gente])).then((r) => r.rows[0].id);
@@ -146,6 +160,8 @@ http.createServer(async (req, res) => {
     let crudo = '';
     for await (const x of req) crudo += x;
     const cuerpo = crudo ? JSON.parse(crudo) : null;
+    if (ESPERA && /^\/(rest|functions|auth)\//.test(url.pathname)) await new Promise((ok) => setTimeout(ok, ESPERA));
+    if (MUCHAS && url.pathname === '/medir/tocar') { await db.query(`update cartas set descripcion = 'Cambiada ' || $2 where id = $1`, [url.searchParams.get('id'), url.searchParams.get('n')]); return json({}); }
     if (url.pathname === '/functions/v1/acceso') {
       if (!acciones[cuerpo.accion]) return json({ error: 'No está en el servidor de pruebas.' }, 400);
       try { return json(await acciones[cuerpo.accion](cuerpo)); } catch (e) { return json({ error: e.message }, 400); }
@@ -155,9 +171,9 @@ http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/rest/v1/')) return json(await rest(url.pathname.slice(9), url.searchParams, req, cuerpo));
     if (url.pathname === '/js/config.js') {
       res.writeHead(200, { 'Content-Type': 'text/javascript' });
-      return res.end(fs.readFileSync('web/js/config.js', 'utf8').replace(/SUPABASE_URL = '.*'/, `SUPABASE_URL = 'http://localhost:${PUERTO}'`).replace(/SUPABASE_CLAVE = '.*'/, `SUPABASE_CLAVE = 'local'`));
+      return res.end(fs.readFileSync(path.join(WEB, 'js/config.js'), 'utf8').replace(/SUPABASE_URL = '.*'/, `SUPABASE_URL = 'http://localhost:${PUERTO}'`).replace(/SUPABASE_CLAVE = '.*'/, `SUPABASE_CLAVE = 'local'`));
     }
-    const raiz = path.resolve('web');
+    const raiz = path.resolve(WEB);
     let f = path.join(raiz, decodeURIComponent(url.pathname));
     if (f !== raiz && !f.startsWith(raiz + path.sep)) return json({}, 403);
     if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');

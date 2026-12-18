@@ -103,7 +103,7 @@ export function montar(raiz, id) {
 
   const menu = (e, c) => ((e.autor === miId() && datos.puedeSumar(c)) || datos.gestiona(c)) && !String(e.id).startsWith('quitar')
     ? html`<button class="cnt-b44 cnt-menu" data-entrada="${e.id}" aria-label="Opciones de esta entrada">${icono('opciones', 18)}</button>` : '';
-  const captura = (e) => e.imagen_url && html`<button class="cnt-captura" data-foto="${e.imagen_url}" aria-label="Ver imagen"><img src="${gente.miniatura(e.imagen_url, 1200)}" alt="" loading="lazy"></button>`;
+  const captura = (e) => e.imagen_url && html`<button class="cnt-captura" data-foto="${e.imagen_url}" aria-label="Ver imagen"><img src="${gente.miniatura(e.imagen_url, gente.anchoPara(390))}" alt="" loading="lazy" decoding="async"></button>`;
 
   function rachas(c) {
     if (!d.rachas) return '';

@@ -4,7 +4,7 @@ import * as cache from '../../core/cache.js';
 import { yo } from '../../core/gente.js';
 import { alCambiarPlano } from '../../core/vida.js';
 
-let porras = null, apuestas = [], miembros = [], cargando = null;
+let ultima = '', porras = null, apuestas = [], miembros = [], cargando = null;
 const oyentes = new Set();
 const emitir = () => oyentes.forEach((f) => f());
 export const alCambiar = (f) => { oyentes.add(f); return () => oyentes.delete(f); };
@@ -32,7 +32,9 @@ export function refrescar() {
         pedir(sb.from('porra_apuestas').select('*')),
         pedir(sb.from('porra_miembros').select('*')),
       ]);
-      porras = p; apuestas = a; miembros = m;
+      const s = JSON.stringify([p, a, m]);
+      if (s === ultima) return;
+      ultima = s; porras = p; apuestas = a; miembros = m;
       cache.guardar('porras', { porras, apuestas, miembros });
       emitir();
     } finally { cargando = null; }

@@ -1,7 +1,7 @@
 // La publicacion (scripts/sellar.mjs) rellena VERSION y ARCHIVOS. Sin sellar no guarda nada.
 const VERSION = 'desarrollo';
 const ARCHIVOS = [];
-const CASCO = `omni-${VERSION}`, FOTOS = 'omni-fotos', MAX_FOTOS = 250;
+const CASCO = `omni-${VERSION}`, FOTOS = 'omni-fotos', MAX_FOTOS = 800;
 
 // ARCHIVOS: [ruta, huella]. Se guardan como ruta?v=huella; lo que ya estaba en la version anterior se copia sin descargar.
 self.addEventListener('install', (e) => {

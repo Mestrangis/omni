@@ -6,6 +6,7 @@ import * as gente from '../../core/gente.js';
 import { icono as comun } from '../../core/iconos.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
+import { hueco, porLotes } from '../../core/lista.js';
 import { icono, cabecera, tono as etiquetaTono, ajustar } from './piezas.js';
 import { reemplazar } from '../../core/rutas.js';
 
@@ -91,21 +92,28 @@ function distancia(a, b) {
 const limite = (n) => (n <= 5 ? 1 : n <= 14 ? 2 : 3);
 
 export function montarAdmin(raiz, bote) {
-  let vivo = true, l = null, filtro = '', fundiendo = null;
+  let vivo = true, l = null, filtro = '', fundiendo = null, paresDe = null, todos = [], filtrado = '';
+  pintar(raiz, html`<div class="pagina az jg">${cabecera('Revisar el bote')}${seg(bote, 'revisar')}<div class="jg-hueco"></div>
+    <section class="az-sec" style="gap:8px"><h2 class="az-etq"></h2>
+      <input class="az-campo" data-filtro placeholder="Buscar" aria-label="Buscar en el bote" autocomplete="off">
+      <p class="az-texto">Cargando…</p><div class="jg-lista admin"></div></section></div>`);
+  const $seccion = raiz.querySelector('section'), arriba = hueco(raiz.querySelector('.jg-hueco'));
+  const fila = (e) => html`<button type="button" class="jg-fila${fundiendo?.id === e.id ? ' marcada' : ''}" data-e="${e.id}"><span class="crece"><b>${e.texto}</b>
+      <small>${e.autor ? gente.nombreDe(e.autor) : 'Nadie'} · ${e.veces === 1 ? 'ha salido 1 vez' : `ha salido ${e.veces} veces`}</small></span>${e.tono && etiquetaTono(e.tono)}</button>`;
+  const lista = porLotes($seccion.lastElementChild, { plantilla: fila, lote: 30, paso: 15 });
   function dibujar() {
     if (!vivo) return;
     if (gente.yo() && !gente.yo().es_admin) return void reemplazar('#/juegos');
     const f = normal(filtro), vis = (l ?? []).filter((e) => !f || e.n.includes(f));
-    const pares = [];
-    if (l && !f) for (let i = 0; i < l.length && pares.length < 30; i++) for (let j = i + 1; j < l.length; j++) if (distancia(l[i].n, l[j].n) <= limite(Math.min(l[i].n.length, l[j].n.length))) pares.push([l[i], l[j]]);
-    const fila = (e) => html`<button type="button" class="jg-fila${fundiendo?.id === e.id ? ' marcada' : ''}" data-e="${e.id}"><span class="crece"><b>${e.texto}</b>
-      <small>${e.autor ? gente.nombreDe(e.autor) : 'Nadie'} · ${e.veces === 1 ? 'ha salido 1 vez' : `ha salido ${e.veces} veces`}</small></span>${e.tono && etiquetaTono(e.tono)}</button>`;
-    pintar(raiz, html`<div class="pagina az jg">${cabecera('Revisar el bote')}${seg(bote, 'revisar')}
-      ${fundiendo && html`<p class="jg-aviso fijo"><span class="crece"><b>Fusionar «${fundiendo.texto}»</b><small>Toca la que se queda. Esta se quita y su historial pasa a la otra.</small></span><button type="button" class="az-btn nada" style="width:auto" data-cancelar>Cancelar</button></p>`}
-      ${pares.length > 0 && html`<section class="az-sec" style="gap:8px"><h2 class="az-etq">Posibles repetidas</h2>${pares.map(([a, b]) => html`<div class="jg-par">${fila(a)}${fila(b)}</div>`)}</section>`}
-      <section class="az-sec" style="gap:8px"><h2 class="az-etq">Todo el bote${l ? ` · ${l.length}` : ''}</h2>
-        <input class="az-campo" data-filtro value="${filtro}" placeholder="Buscar" aria-label="Buscar en el bote" autocomplete="off">
-        ${!l ? html`<p class="az-texto">Cargando…</p>` : html`<div class="jg-lista admin">${vis.map(fila)}</div>`}</section></div>`);
+    // Buscar parecidas compara todas con todas: solo al cambiar el bote, no en cada letra.
+    if (l && paresDe !== l) { paresDe = l; todos = []; for (let i = 0; i < l.length && todos.length < 30; i++) for (let j = i + 1; j < l.length; j++) if (distancia(l[i].n, l[j].n) <= limite(Math.min(l[i].n.length, l[j].n.length))) todos.push([l[i], l[j]]); }
+    const pares = f ? [] : todos;
+    arriba(html`${fundiendo && html`<p class="jg-aviso fijo"><span class="crece"><b>Fusionar «${fundiendo.texto}»</b><small>Toca la que se queda. Esta se quita y su historial pasa a la otra.</small></span><button type="button" class="az-btn nada" style="width:auto" data-cancelar>Cancelar</button></p>`}
+      ${pares.length > 0 && html`<section class="az-sec" style="gap:8px"><h2 class="az-etq">Posibles repetidas</h2>${pares.map(([a, b]) => html`<div class="jg-par">${fila(a)}${fila(b)}</div>`)}</section>`}`);
+    $seccion.querySelector('h2').textContent = `Todo el bote${l ? ` · ${l.length}` : ''}`;
+    $seccion.querySelector('.az-texto').hidden = !!l;
+    lista.poner(vis, filtro !== filtrado);
+    filtrado = filtro;
   }
   const cargar = async () => {
     try { l = (await datos.todas(bote)).map((e) => ({ ...e, n: normal(e.texto) })); dibujar(); } catch (e) { if (vivo) aviso(mensaje(e)); }
@@ -132,16 +140,13 @@ export function montarAdmin(raiz, bote) {
   const escribir = (e) => {
     if (!e.target.matches('[data-filtro]')) return;
     filtro = e.target.value;
-    const pos = e.target.selectionStart;
     dibujar();
-    const i = raiz.querySelector('[data-filtro]');
-    i.focus(); i.setSelectionRange(pos, pos);
   };
   raiz.addEventListener('click', pulsar);
   raiz.addEventListener('input', escribir);
   dibujar();
   cargar();
-  return () => { vivo = false; raiz.removeEventListener('click', pulsar); raiz.removeEventListener('input', escribir); };
+  return () => { vivo = false; lista.fin(); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('input', escribir); };
 }
 
 // La parte de Juegos en el panel de admin.

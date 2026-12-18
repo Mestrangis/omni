@@ -189,6 +189,7 @@ html.editando body { position: relative; }
 
 /* Inicio "Hoy en el grupo" */
 .inicio { gap: 26px; }
+.ini-hueco { display: contents; }
 .ini-cab { display: flex; align-items: center; gap: 10px; min-height: 40px; }
 .ini-cab b { flex: 1; font-weight: 500; font-size: 18px; letter-spacing: -.015em; }
 .ini-logo svg { border-radius: 9px; }

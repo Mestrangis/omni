@@ -2,7 +2,7 @@
 import { html, escapar, crudo } from '../../core/html.js';
 import { icono } from '../../core/iconos.js';
 import { diaCorto, hora, dias } from '../../core/ui.js';
-import { miniatura, avatar, nombreDe } from '../../core/gente.js';
+import { miniatura, avatar, nombreDe, anchoPara } from '../../core/gente.js';
 import { miId } from '../../core/nube.js';
 import { LETRAS, TIPOS, fuente, tiempoDe, ajustar } from './estilo.js';
 import { procedencia, valorDe, lider, vistaDe, nombrePeriodo, participa } from './datos.js';
@@ -27,7 +27,7 @@ export function franja(c, { modo = '', gemela = false, personas } = {}) {
   const l = LETRAS[c.tipografia], f = fuente(c), pie = pieDe(c, personas);
   return html`<section class="cnt-franja${gemela ? ' gemela' : ''}" data-id="${c.id}">
     ${modo === 'sumar' && html`<div class="cnt-detras" aria-hidden="true">${icono('nota', 22)}<b>+1 y nota</b></div>`}
-    <div class="cnt-capa">${fondo(c, 1000)}
+    <div class="cnt-capa">${fondo(c, anchoPara(Math.min(innerWidth, 620)))}
       ${modo && html`<a class="cnt-abrir" draggable="false" href="#/contadores/${c.id}" aria-label="Abrir ${c.titulo}"></a>`}
       <div class="cnt-cont">
         <div class="cnt-izq">

@@ -3,7 +3,7 @@ import { sb, pedir, miId, escuchar } from './nube.js';
 import * as cache from './cache.js';
 import { html, crudo } from './html.js';
 
-let lista = [];
+let lista = [], ultima = '';
 const oyentes = new Set();
 export const alCambiar = (f) => { oyentes.add(f); return () => oyentes.delete(f); };
 export const gente = () => lista;
@@ -17,9 +17,8 @@ function poner(l) {
 }
 export async function cargarCache() { const l = await cache.leer('gente'); if (l) poner(l); }
 export async function refrescar() {
-  const l = await pedir(sb.from('usuarios').select('*'));
-  poner(l);
-  cache.guardar('gente', l);
+  const l = await pedir(sb.from('usuarios').select('*')), s = JSON.stringify(l);
+  if (s !== ultima) { ultima = s; poner(l); cache.guardar('gente', l); }
   return l;
 }
 export const directo = () => escuchar('gente', ['usuarios'], () => refrescar().catch(console.warn));
@@ -57,10 +56,15 @@ export const iniciales = (n = '?') => [...n].slice(0, 2).join('').toLocaleUpperC
 export const miniatura = (url, ancho) =>
   url?.startsWith('https://res.cloudinary.com/') ? url.replace('/upload/', `/upload/f_auto,q_auto,c_limit,w_${ancho}/`) : url;
 
+// Ancho de miniatura para un hueco de "css" px: segun la pantalla (2x basta en pequeno) y en pocos tamanos,
+// para que la misma foto sirva en varios sitios.
+const ANCHOS = [80, 160, 240, 320, 480, 640, 800, 1000, 1200];
+export const anchoPara = (css) => { const w = css * Math.min(2, devicePixelRatio || 1); return ANCHOS.find((a) => a >= w) ?? 1600; };
+
 export function avatar(id, t = 36, vivo = false) {
   const p = persona(id);
   const fondo = vivo ? colorVivo(id ?? '') : CLAROS[indice(id ?? '') % CLAROS.length];
   const foto = p?.foto_url
-    ? html`<img src="${miniatura(p.foto_url, t * 3)}" alt="" loading="lazy">` : iniciales(p?.nombre);
+    ? html`<img src="${miniatura(p.foto_url, anchoPara(t))}" alt="" loading="lazy" decoding="async">` : iniciales(p?.nombre);
   return html`<span class="avatar${vivo ? ' vivo' : ''}" aria-hidden="true" style="${crudo(`width:${t}px;height:${t}px;font-size:${Math.round(t * 0.36)}px;background:${fondo}`)}">${foto}</span>`;
 }

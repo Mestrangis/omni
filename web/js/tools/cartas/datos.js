@@ -9,18 +9,39 @@ export const alCambiar = (f) => { oyentes.add(f); return () => oyentes.delete(f)
 const llamar = (f, d) => pedir(sb.rpc(f, d));
 
 export const todo = () => estado;
-export const una = (id) => estado?.cartas.find((c) => c.id === id) ?? null;
+let indice = new Map();
+export const una = (id) => indice.get(id) ?? null;
+function poner(e) { estado = e; indice = new Map(e.cartas.map((c) => [c.id, c])); emitir(); }
 export async function cargarCache() {
   if (estado) return;
   const g = await cache.leer('cartas');
-  if (g && !estado) { estado = g; emitir(); }
+  if (g && !estado) poner(g);
 }
+// Une las novedades a lo que ya habia. Las cartas que no han cambiado siguen siendo el mismo objeto, y asi
+// las listas saben que no hay que volver a pintarlas.
+const porFecha = (a, b) => Date.parse(b.conseguida_en) - Date.parse(a.conseguida_en) || b.numero - a.numero;
+function juntar(n, entero = !estado?.marca) {
+  const m = entero ? new Map() : new Map(indice);
+  let cambia = false;
+  for (const c of n.cartas) {
+    const ya = indice.get(c.id);
+    if (ya && JSON.stringify(ya) === JSON.stringify(c)) { m.set(c.id, ya); continue; }
+    m.set(c.id, c); cambia = true;
+  }
+  if (!entero && m.size !== n.cuantas) return null;
+  cambia ||= m.size !== indice.size;
+  return { cambia, estado: { ...n, cartas: cambia || !estado ? [...m.values()].sort(porFecha) : estado.cartas } };
+}
+const resumen = ({ cartas, marca, ...resto }) => JSON.stringify(resto);
 export function refrescar() {
   cargando ??= (async () => {
     try {
-      estado = await llamar('cartas_estado');
-      cache.guardar('cartas', estado);
-      emitir();
+      await cargarCache();
+      const n = await llamar('cartas_novedades', { desde: estado?.marca ?? null });
+      // Si sobran cartas, se ha borrado alguna: se pide todo.
+      const e = juntar(n) ?? juntar(await llamar('cartas_novedades', { desde: null }), true);
+      const igual = estado && !e.cambia && resumen(e.estado) === resumen(estado);
+      if (igual) estado.marca = e.estado.marca; else { cache.guardar('cartas', e.estado); poner(e.estado); }
     } finally { cargando = null; }
   })();
   return cargando;

@@ -9,6 +9,7 @@ import { cada } from '../../core/vida.js';
 import * as datos from './datos.js';
 import { cabecera, icono, sello, cara, cuentaAtras, palotes, fechaSello, TIPOS, ajustarSiempre, ajustar } from './piezas.js';
 import { boton } from '../../core/tutorial.js';
+import { hueco, porLotes } from '../../core/lista.js';
 
 const SECCIONES = [['abierta', 'Abiertas'], ['cerrada', 'Esperando resultado'], ['resuelta', 'Resueltas'], ['cancelada', 'Canceladas']];
 const POCAS = 5;
@@ -16,26 +17,29 @@ const POCAS = 5;
 export function montar(raiz) {
   let vivo = true, fallo = false;
   const todas = new Set();
-  function dibujar() {
-    if (!vivo) return;
-    const l = datos.todas();
-    const de = (e) => l?.filter((p) => datos.estado(p) === e) ?? [];
-    pintar(raiz, html`<div class="pagina po">
+  pintar(raiz, html`<div class="pagina po">
       <header class="pr-cab"><a class="pr-cuadro" data-atras href="#/" aria-label="Volver al inicio">${icono('atras')}</a><span class="pr-hueco"></span>
         ${boton('porras', '', 'pr-cuadro')}<a class="pr-cuadro" href="#/porras/clasificacion" aria-label="Cuadro de honor">${icono('copa')}</a>
         <a class="pr-cuadro lleno pr-press" href="#/porras/nueva" aria-label="Nueva porra">${icono('mas')}</a></header>
       <div style="display:flex;flex-direction:column;gap:4px"><h1 class="pr-titulo">Porras</h1><span class="pr-lema">Solo por honor. Gana quien acierte o quien más se acerque.</span></div>
-      ${SECCIONES.map(([e, n]) => {
-        const ps = de(e);
-        if (!ps.length) return '';
-        const corta = (e === 'resuelta' || e === 'cancelada') && ps.length > POCAS && !todas.has(e);
-        return html`<section class="pr-sec"><div class="pr-tit"><h2 class="pr-etq">${n} · ${ps.length}</h2>
-          ${corta ? html`<button type="button" data-todas="${e}">Ver todas</button>` : e === 'resuelta' ? html`<a href="#/porras/clasificacion">Cuadro de honor</a>` : ''}</div>
-          ${(corta ? ps.slice(0, POCAS) : ps).map(boleto)}</section>`;
-      })}
-      ${l && !l.length && html`<div class="pr-papel"><p class="pr-vacio"><b>Aún no hay porras</b>Abre la primera con el botón +: una pregunta, una fecha límite y a apostar.</p></div>`}
-      ${!l && html`<p class="pr-vacio">${fallo ? 'No se ha podido cargar. Se intentará otra vez al recuperar la conexión.' : 'Cargando…'}</p>`}</div>`);
-    ajustar(raiz);
+      ${SECCIONES.map(() => html`<section class="pr-sec" hidden><div class="pr-tit"></div><div class="pr-lista"></div></section>`)}<div data-vacia></div></div>`);
+  // Cada seccion repinta solo los boletos que cambian.
+  const secciones = [...raiz.querySelectorAll('.pr-sec')].map((sec) => ({ sec, tit: hueco(sec.firstElementChild),
+    lista: porLotes(sec.lastElementChild, { plantilla: boleto, lote: 10, alCrear: (l) => l.forEach(ajustar) }) }));
+  const vacia = hueco(raiz.querySelector('[data-vacia]'));
+  function dibujar() {
+    if (!vivo) return;
+    const l = datos.todas();
+    SECCIONES.forEach(([e, n], i) => {
+      const { sec, tit, lista } = secciones[i], ps = l?.filter((p) => datos.estado(p) === e) ?? [];
+      const corta = (e === 'resuelta' || e === 'cancelada') && ps.length > POCAS && !todas.has(e);
+      sec.hidden = !ps.length;
+      tit(html`<h2 class="pr-etq">${n} · ${ps.length}</h2>
+          ${corta ? html`<button type="button" data-todas="${e}">Ver todas</button>` : e === 'resuelta' ? html`<a href="#/porras/clasificacion">Cuadro de honor</a>` : ''}`);
+      lista.poner(corta ? ps.slice(0, POCAS) : ps);
+    });
+    vacia(html`${l && !l.length && html`<div class="pr-papel"><p class="pr-vacio"><b>Aún no hay porras</b>Abre la primera con el botón +: una pregunta, una fecha límite y a apostar.</p></div>`}
+      ${!l && html`<p class="pr-vacio">${fallo ? 'No se ha podido cargar. Se intentará otra vez al recuperar la conexión.' : 'Cargando…'}</p>`}`);
   }
   function boleto(p) {
     const e = datos.estado(p), mia = datos.miApuesta(p.id);
@@ -72,7 +76,7 @@ export function montar(raiz) {
   datos.refrescar().catch(() => { fallo = true; dibujar(); });
   const t = cada(60e3, dibujar); // solo para la cuenta atras
   const q = [datos.alCambiar(dibujar), gentes.alCambiar(dibujar), datos.enDirecto(() => {})];
-  return () => { vivo = false; t(); fin(); raiz.removeEventListener('click', pulsar); q.forEach((f) => f()); };
+  return () => { vivo = false; t(); fin(); secciones.forEach((s) => s.lista.fin()); raiz.removeEventListener('click', pulsar); q.forEach((f) => f()); };
 }
 
 export function montarClasificacion(raiz) {

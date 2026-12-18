@@ -34,6 +34,8 @@
 .jg-lista > div { display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid var(--az-line); }
 .jg-lista .crece { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .jg-lista .az-cuadro { width: 36px; height: 36px; color: var(--az-muted); }
+.jg-hueco { display: contents; }
+.jg-lista > div, .jg-lista > .jg-fila { content-visibility: auto; contain-intrinsic-size: auto 100% auto 54px; }
 .jg-fila { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 6px 2px; border: 0; border-top: 1px solid var(--az-line); background: none; color: var(--az-ivory); text-align: left; cursor: pointer; }
 .jg-fila .crece { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .jg-fila b { font: 500 15px/1.2 var(--az-ui); overflow-wrap: anywhere; }

@@ -107,6 +107,7 @@
 .cnt-graf i { flex: 1; min-height: 4px; background: rgba(245,242,234,.28); }
 .cnt-graf i:last-child { background: var(--ink); }
 
+.cnt-ent, .cnt-racha { content-visibility: auto; contain-intrinsic-size: auto 100% auto 110px; }
 .cnt-ent { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
 .cnt-ent:nth-of-type(odd), .cnt-racha:nth-of-type(odd) { background: #111113; }
 .cnt-ent > div { display: flex; align-items: center; gap: 12px; }

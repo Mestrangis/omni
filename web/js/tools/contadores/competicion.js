@@ -116,7 +116,7 @@ export function montar(raiz, id) {
 
   const menu = (e, c) => (e.autor === miId() || datos.gestiona(c)) && !c.archivado
     ? html`<button class="cnt-b44 cnt-menu" data-entrada="${e.id}" aria-label="Opciones de esta entrada">${icono('opciones', 18)}</button>` : '';
-  const captura = (e) => e.imagen_url && html`<button class="cnt-captura" data-foto="${e.imagen_url}" aria-label="Ver imagen"><img src="${gente.miniatura(e.imagen_url, 1200)}" alt="" loading="lazy"></button>`;
+  const captura = (e) => e.imagen_url && html`<button class="cnt-captura" data-foto="${e.imagen_url}" aria-label="Ver imagen"><img src="${gente.miniatura(e.imagen_url, gente.anchoPara(390))}" alt="" loading="lazy" decoding="async"></button>`;
   function cronologia(c) {
     if (!entradas) return '';
     if (!entradas.length) return html`<section class="cnt-sec"><h2 class="cnt-lab">Cronología</h2><p class="cnt-ayuda">Cada +1 quedará apuntado aquí, con lo que se haya dicho.</p></section>`;

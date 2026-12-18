@@ -163,11 +163,43 @@ await falla(/2 palabras/, 4, 'cartas_revelar', 'uno dos tres');
 for (let i = 0; i < 15; i++) assert.equal((await revela(4, 'nada')).resultado, 'nada');
 await sql('update usuarios set activo = false where id = $1', [U(3)]);
 await falla(/permiso/, 3, 'cartas_estado');
+// Novedades: solo lo cambiado desde la marca, y lo mismo que pedirlo entero.
+{
+  await db.exec("alter table cartas disable trigger marcar; update cartas set cambiado_en = now() - interval '1 day' where true; alter table cartas enable trigger marcar; update carta_coleccion set creado_en = now() - interval '1 day' where true");
+  const todo = await rpc(1, 'cartas_novedades', null), marca = todo.marca;
+  assert.ok(todo.cartas.length >= 1);
+  assert.equal(todo.cuantas, todo.cartas.length);
+  assert.ok(!('cambiado_en' in todo.cartas[0]), 'la marca no sale en la carta');
+  assert.deepEqual((await rpc(1, 'cartas_estado')).cartas, todo.cartas, 'las apps antiguas reciben lo mismo');
+  assert.equal((await rpc(1, 'cartas_novedades', marca)).cartas.length, 0, 'sin cambios no baja nada');
+  await rpc(1, 'cartas_guardar', carta('d', [['novedosa']]));
+  let nov = await rpc(1, 'cartas_novedades', marca);
+  assert.deepEqual(nov.cartas.map((c) => c.id), [C('d')], 'una nueva');
+  assert.equal(nov.cuantas, todo.cuantas + 1);
+  await db.exec("alter table cartas disable trigger marcar; update cartas set cambiado_en = now() - interval '1 day' where true; alter table cartas enable trigger marcar");
+  await sql("update carta_coleccion set creado_en = now() - interval '1 day' where true");
+  await sql(`insert into cartas (id, numero, creador, nombre, foto_url, rareza, fecha, claves_total, claves_necesarias) values ($1, 999, $2, 'Ajena', 'https://res.cloudinary.com/a/x.jpg', 'rara', now(), 1, 1)`, [C('e'), U(3)]);
+  nov = await rpc(1, 'cartas_novedades', marca);
+  assert.equal(nov.cartas.length, 0, 'lo que no es tuyo no llega');
+  assert.equal(nov.total, todo.total + 2);
+  await rpc(1, 'cartas_regalar', C('d'), [U(4)]);
+  nov = await rpc(1, 'cartas_novedades', marca);
+  assert.deepEqual(nov.cartas.map((c) => [c.id, c.tienen]), [[C('d'), 2]], 'cambia cuantos la tienen');
+  await sql('update usuarios set activo = false where id = $1', [U(4)]);
+  assert.equal((await rpc(1, 'cartas_novedades', marca)).cartas.find((c) => c.id === C('d')).tienen, 1, 'y si alguien deja de estar');
+  await sql('update usuarios set activo = true where id = $1', [U(4)]);
+  await rpc(1, 'cartas_borrar', C('d')); await sql('delete from cartas where id = $1', [C('e')]);
+  nov = await rpc(1, 'cartas_novedades', marca);
+  assert.equal(nov.cuantas, todo.cuantas, 'al borrar, la cuenta baja y la app lo nota');
+  assert.ok(!JSON.stringify(nov).includes('novedosa'));
+}
+
 // Borrar a quien descubrio no la vuelve "sin descubrir"
 await sql('delete from auth.users where id = $1', [U(2)]);
 assert.ok((await sql('select descubierta_en from cartas where id = $1', [C(1)]))[0].descubierta_en);
 await db.exec('set role anon'); assert.equal((await sql('select sigo_aqui() r'))[0].r, true);
 await assert.rejects(() => sql('select cartas_estado()'), /permission denied/);
+await assert.rejects(() => sql('select cartas_novedades(null)'), /permission denied/);
 await db.exec('reset role');
 // La API de Supabase rechaza los DELETE y UPDATE sin WHERE, y PGlite no: se busca en todas las funciones.
 for (const { proname, prosrc } of await sql(`select proname, prosrc from pg_proc where pronamespace = 'public'::regnamespace`)) {

@@ -10,6 +10,7 @@ import * as actualizar from './core/actualizar.js';
 import { pila, anotar, reemplazar, volver } from './core/rutas.js';
 
 tema.aplicar(null); // antes de pintar nada, para que no destelle en claro
+import { hueco } from './core/lista.js';
 import { HERRAMIENTAS } from './tools/manifiesto.js';
 import { baldosa } from './tools/baldosas.js';
 
@@ -34,6 +35,7 @@ export const fijadas = () => {
   return ids.map((id) => HERRAMIENTAS.find((h) => h.id === id)).filter(Boolean).slice(0, 3);
 };
 let rutaActual = '';
+const ponerBarra = hueco($barra);
 function barra(primera = rutaActual) {
   rutaActual = primera;
   const items = [
@@ -41,7 +43,7 @@ function barra(primera = rutaActual) {
     ...fijadas().map((h) => ({ ruta: h.ruta, nombre: h.nombre, dib: baldosa(h, 22) })),
     { ruta: 'perfil', nombre: 'Perfil', dib: miId() ? gente.avatar(miId(), 22) : icono('persona', 22) },
   ];
-  pintar($barra, html`${items.map((i) => html`<a href="#/${i.ruta}" ${primera ? html`data-pestana="#/${primera}"` : ''} ${i.ruta === primera ? html`aria-current="page"` : ''}>${i.dib}${i.nombre}</a>`)}`);
+  ponerBarra(html`${items.map((i) => html`<a href="#/${i.ruta}" ${primera ? html`data-pestana="#/${primera}"` : ''} ${i.ruta === primera ? html`aria-current="page"` : ''}>${i.dib}${i.nombre}</a>`)}`);
 }
 
 async function navegar() {
@@ -138,6 +140,8 @@ if (nativa) {
 }
 
 addEventListener('hashchange', navegar);
+// La primera pantalla se va cargando mientras se lee quien es quien.
+if (miId() && !location.hash.replace(/^#\/?/, '')) PAGINAS['']().catch(() => {});
 await gente.cargarCache();
 navegar();
 entrar();

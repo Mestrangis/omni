@@ -14,7 +14,7 @@
 .crt-nombre { display: flex; align-items: center; justify-content: space-between; gap: calc(8 * var(--u)); font: 500 calc(16 * var(--u))/1.15 var(--font-ui); letter-spacing: -.01em; }
 .crt-nombre b { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 .crt-nombre, .crt-linea, .crt-stats, .crt-pie, .crt-rev dl, .crt-sello { flex: none; }
-.crt-foto { position: relative; flex: none; aspect-ratio: 3 / 2; overflow: hidden; background: var(--fondo); }
+.crt-foto { position: relative; flex: none; aspect-ratio: 3 / 2; overflow: hidden; background: var(--fondo) center / cover; }
 .crt-foto::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 calc(1 * var(--u)) rgba(0,0,0,.1); }
 .crt-foto img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-select: none; user-select: none; }
 .crt-linea { display: flex; justify-content: space-between; padding: calc(5 * var(--u)) 0; border: solid #EAEAE7; border-width: calc(1 * var(--u)) 0; font: 500 calc(8.5 * var(--u))/1 var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: #6B6E75; }
@@ -69,12 +69,14 @@ crt-texto.una.corta > span { overflow: hidden; text-overflow: ellipsis; }
 .crt { --k: 0; }
 .r-rara, .r-dorso { --k: .5; } .r-epica { --k: .65; } .r-legendaria { --k: .8; } .r-mitica { --k: .9; }
 .crt-brillo { opacity: 0; background-size: 300% 300%; background-position: 100% 50%; }
+/* Fuera de pantalla, ni siquiera existe (brillo.js marca las que se ven). */
+.crt:not(.vista):not(.r-dorso) > .crt-brillo { display: none; }
 .r-comun .crt-brillo { display: none; }
 .r-rara .crt-brillo, .r-dorso .crt-brillo { background-image: linear-gradient(112deg, transparent 38%, rgba(255,255,255,.5) 50%, transparent 62%); }
 .r-epica .crt-brillo { background-image: linear-gradient(112deg, transparent 38%, rgba(255,255,255,.55) 50%, transparent 62%), linear-gradient(112deg, transparent 25%, rgba(176,140,222,.28) 42%, rgba(160,180,240,.22) 58%, transparent 75%); }
 .r-legendaria .crt-brillo { background-image: linear-gradient(112deg, transparent 38%, rgba(255,255,255,.7) 50%, transparent 62%), linear-gradient(112deg, transparent 22%, rgba(236,190,84,.32) 40%, rgba(255,226,150,.3) 52%, rgba(224,178,80,.24) 64%, transparent 80%); }
 .r-mitica .crt-brillo { background-image: linear-gradient(112deg, transparent 38%, rgba(255,255,255,.7) 50%, transparent 62%), linear-gradient(112deg, transparent 15%, rgba(255,140,195,.26) 28%, rgba(255,215,130,.26) 40%, rgba(130,230,200,.26) 52%, rgba(135,180,255,.26) 64%, rgba(200,150,255,.22) 76%, transparent 88%); }
-.crt-inclina .crt-brillo { opacity: var(--k); background-position: var(--bx, 50%) var(--by, 50%); transition: opacity .6s, background-position .15s linear; }
+.crt-inclina .crt.vista > .crt-brillo { opacity: var(--k); background-position: var(--bx, 50%) var(--by, 50%); transition: opacity .6s, background-position .15s linear; }
 .crt.destello .crt-brillo { animation: crt-destello 1.8s ease-in-out; }
 .crt:has(.crt-velada) .crt-brillo { filter: opacity(.6); }
 @keyframes crt-destello { 0% { opacity: 0; background-position: 100% 50%; } 30%, 70% { opacity: var(--k); } 100% { opacity: 0; background-position: 0% 50%; } }
@@ -134,6 +136,14 @@ crt-texto.una.corta > span { overflow: hidden; text-overflow: ellipsis; }
 .crt-tit { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; }
 .crt-rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 16px; }
 @media (min-width: 560px) { .crt-rejilla { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.crt-pag [hidden] { display: none; }
+.crt-arriba, .crt-creadas { display: flex; flex-direction: column; gap: 16px; }
+.lote-fin { display: block; height: 1px; grid-column: 1 / -1; }
+/* Lo que no esta en pantalla no se calcula ni se pinta. El hueco de alrededor es para que la sombra no se corte. */
+.crt-rejilla > a, .crt-casi-it, .crt-creada { content-visibility: auto; }
+.crt-rejilla > a { padding: 8px; margin: -8px; contain-intrinsic-size: auto 160px auto calc((min(100vw, 560px) / 2 - 28px) * 1.397 + 54px); }
+.crt-casi-it { contain-intrinsic-size: auto 160px auto 290px; }
+.crt-creada { contain-intrinsic-size: auto 340px auto 130px; }
 .crt-rejilla a { text-decoration: none; display: flex; flex-direction: column; gap: 5px; font-weight: 500; font-size: 13px; line-height: 1.15; transition: transform .14s ease; }
 .crt-rejilla a:active { transform: scale(.97); }
 .crt-rejilla .crt-caja { margin-bottom: 4px; }

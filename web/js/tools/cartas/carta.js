@@ -1,7 +1,7 @@
 // La carta: anverso, reverso, dorso y "a medias". Mide 300 x 419 y se escala al ancho de su caja.
-import { html, crear } from '../../core/html.js';
+import { html, crear, crudo } from '../../core/html.js';
 import { dibujo, icono as comun } from '../../core/iconos.js';
-import { avatar, miniatura, nombreDe } from '../../core/gente.js';
+import { avatar, miniatura, nombreDe, anchoPara } from '../../core/gente.js';
 import { alCambiarPlano } from '../../core/vida.js';
 
 export const RAREZAS = {
@@ -45,23 +45,20 @@ export const cuando = (f, conHora = true) => {
 // Texto con sitio fijo: baja la letra hasta un minimo y, si aun asi no cabe, corta con puntos suspensivos.
 // Tamanos en unidades de la carta (--u).
 const porAjustar = new Set();
+// Todos a la vez: primero se ponen los tamanos y luego se mide, para no recalcular la pagina por cada texto.
 const encajar = () => {
-  for (const el of porAjustar) {
-    if (!el.isConnected || !el.clientHeight) continue;
-    const t = el.firstElementChild, min = +el.dataset.min;
-    el.classList.remove('corta');
-    for (let n = +el.dataset.max; ; n -= 0.5) {
-      el.style.setProperty('--t', n);
-      const cabe = t.offsetHeight <= el.clientHeight + 1 && t.scrollWidth <= el.clientWidth + 1;
-      if (!cabe && n > min) continue;
-      if (!cabe) {
-        el.style.setProperty('--lineas', Math.max(1, Math.floor((el.clientHeight + 1) / parseFloat(getComputedStyle(t).lineHeight))));
-        el.classList.add('corta');
-      }
-      break;
-    }
-  }
+  let van = [...porAjustar].filter((el) => el.isConnected).map((el) => ({ el, t: el.firstElementChild, n: +el.dataset.max, min: +el.dataset.min }));
   porAjustar.clear();
+  const cortas = [];
+  for (const { el, n } of van) { el.classList.remove('corta'); el.style.setProperty('--t', n); }
+  while (van.length) {
+    const no = van.filter(({ el, t }) => el.clientHeight && !(t.offsetHeight <= el.clientHeight + 1 && t.scrollWidth <= el.clientWidth + 1));
+    van = [];
+    for (const x of no) { if (x.n > x.min) { x.n -= 0.5; van.push(x); } else cortas.push(x); }
+    for (const { el, n } of van) el.style.setProperty('--t', n);
+  }
+  const lineas = cortas.map(({ el, t }) => Math.max(1, Math.floor((el.clientHeight + 1) / parseFloat(getComputedStyle(t).lineHeight))));
+  cortas.forEach(({ el }, i) => { el.style.setProperty('--lineas', lineas[i]); el.classList.add('corta'); });
 };
 customElements.define('crt-texto', class extends HTMLElement {
   connectedCallback() { if (!porAjustar.size) queueMicrotask(encajar); porAjustar.add(this); }
@@ -70,9 +67,13 @@ customElements.define('crt-texto', class extends HTMLElement {
 document.fonts?.addEventListener('loadingdone', () => { document.querySelectorAll('crt-texto').forEach((e) => porAjustar.add(e)); encajar(); });
 const texto = (t, clase, max, min) => html`<crt-texto class="${clase}" data-max="${max}" data-min="${min}" style="--t:${max}"><span>${t}</span></crt-texto>`;
 
-export function anverso(c, { viva = false, ancho = 360 } = {}) {
+// Foto de la carta cuando la carta mide "css" px de ancho (la foto ocupa el 86 %). En la rejilla, dos por fila.
+export const anchoRejilla = () => anchoPara((Math.min(innerWidth, 560) / 2 - 28) * 0.86);
+export const fotoDe = (c, ancho = anchoRejilla()) => miniatura(c.foto_url, ancho);
+// En grande, mientras llega la foto buena se ve la miniatura de la lista, que ya suele estar descargada.
+export function anverso(c, { viva = false, ancho = anchoRejilla() } = {}) {
   return marco(c.rareza, html`<div class="crt-nombre">${texto(c.nombre, 'una', 16, 12)}${gema(c.rareza)}</div>
-    <div class="crt-foto"><img src="${miniatura(c.foto_url, ancho)}" alt="" ${viva ? '' : html`loading="lazy"`} draggable="false">${viva && html`<i class="crt-lamfoto"></i>`}</div>
+    <div class="crt-foto"${viva && html` style="background-image:url('${crudo(fotoDe(c))}')"`}><img src="${fotoDe(c, ancho)}" alt="" ${viva ? '' : html`loading="lazy"`} decoding="async" draggable="false">${viva && html`<i class="crt-lamfoto"></i>`}</div>
     <div class="crt-linea"><span class="crt-rareza">${RAREZAS[c.rareza].nombre}</span><span>${c.comunitaria ? 'Comunitaria' : cuando(c.fecha, false)}</span></div>
     ${texto(c.descripcion, 'lore', 12.5, 9.5)}
     ${c.estadisticas.length > 0 && html`<div class="crt-stats">${c.estadisticas.map((e) => html`<span><small>${e.nombre}</small><b>${e.valor}</b></span>`)}</div>`}
