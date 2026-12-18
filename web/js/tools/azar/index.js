@@ -21,7 +21,9 @@ export function montar(raiz, [a = '', b]) {
   if (a === 'paga' || a === 'va') return abrir(() => import('./sorteo.js'), (m) => m.montar(raiz, a));
   if (a === 'equipos') return abrir(() => import('./equipos.js'), (m) => m.montar(raiz));
   if (a === 'dados' || a === 'moneda') return abrir(() => import('./dados.js'), (m) => m.montar(raiz, a));
+  if (a === 'laboratorio') return abrir(() => import('./laboratorio.js'), (m) => m.montar(raiz));
   reemplazar('#/azar');
   return () => {};
 }
+export const montarAdmin = (el) => diferido(el, () => import('./laboratorio.js'), (m) => m.montarAdmin(el));
 

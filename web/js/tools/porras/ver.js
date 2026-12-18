@@ -1,5 +1,5 @@
 // Una porra: apostar, ver las apuestas cuando cierra, poner el resultado y ver quien gano.
-import { html, pintar, crudo } from '../../core/html.js';
+import { html, pintar } from '../../core/html.js';
 import { aviso, confirmar, elegir, vibrar } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import * as gentes from '../../core/gente.js';
@@ -7,11 +7,11 @@ import { nombreDe, miniatura, colorDe } from '../../core/gente.js';
 import { volver } from '../../app.js';
 import { cada } from '../../core/vida.js';
 import * as datos from './datos.js';
-import { cabecera, icono, sello, cara, sobres, regla, ASPA, CIRCULO, cuentaAtras, cuentaLarga, cierreTexto, fechaSello, TIPOS, GANA, ESTADOS, enumerar, ajustar, ajustarSiempre } from './piezas.js';
+import { cabecera, icono, sello, cara, sobres, regla, ASPA, cuentaAtras, cuentaLarga, cierreTexto, fechaSello, TIPOS, GANA, ESTADOS, enumerar, ajustar, ajustarSiempre } from './piezas.js';
 import { reemplazar } from '../../core/rutas.js';
+import * as calendario from './calendario.js';
 
 const LETRAS = 'ABCDEFGHIJKL';
-const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const numTexto = (n) => (n == null ? '' : String(n).replace('.', ','));
 function leerNumero(v) {
   const n = Number(String(v ?? '').trim().replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
@@ -20,7 +20,7 @@ function leerNumero(v) {
 
 export function montar(raiz, id) {
   let vivo = true, ocupado = false, recien = false, editando = false, resolviendo = false;
-  const cal = {}; // calendario de cada campo de fecha: { mes, v }
+  const cal = {}; // calendario de cada campo de fecha (calendario.js)
 
   // Campo para una respuesta segun el tipo.
   function entrada(p, nombre, actual, resolver) {
@@ -30,17 +30,7 @@ export function montar(raiz, id) {
         : html`<div class="pr-numero"><button type="button" class="pr-cuadro" data-paso="-1" data-para="${nombre}" aria-label="Menos">${icono('menos')}</button>${campo}<button type="button" class="pr-cuadro" data-paso="1" data-para="${nombre}" aria-label="Más">${icono('mas')}</button></div>`;
     }
     if (p.tipo === 'fecha') {
-      const c = (cal[nombre] ??= { v: actual?.fecha ?? '', mes: actual?.fecha ? new Date(`${actual.fecha}T12:00`) : new Date() });
-      const y = c.mes.getFullYear(), m = c.mes.getMonth(), hoy = iso(new Date());
-      const hueco = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
-      const dias = Array.from({ length: n }, (_, i) => iso(new Date(y, m, i + 1)));
-      return html`<div class="pr-cal"><input type="hidden" name="${nombre}" value="${c.v}">
-        <div class="pr-cal-cab"><button type="button" class="pr-cuadro" data-mes="-1" data-cal="${nombre}" aria-label="Mes anterior">${icono('atras')}</button>
-          <b>${c.mes.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }).replace(/^./, (x) => x.toUpperCase())}</b>
-          <button type="button" class="pr-cuadro" data-mes="1" data-cal="${nombre}" aria-label="Mes siguiente">${icono('sigue')}</button></div>
-        <div class="pr-dias">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => html`<span>${d}</span>`)}${crudo('<span></span>'.repeat(hueco))}
-          ${dias.map((d, i) => html`<button type="button" class="${d < hoy ? 'antes' : d === hoy ? 'hoy' : ''}" data-dia="${d}" data-cal="${nombre}" aria-pressed="${String(c.v === d)}">${i + 1}${c.v === d ? CIRCULO : ''}</button>`)}</div>
-        <div class="pr-dicho"><span>${resolver ? 'Fue el' : 'Has dicho'}</span><b>${c.v ? new Date(`${c.v}T12:00`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (x) => x.toUpperCase()) : '—'}</b></div></div>`;
+      return calendario.plantilla((cal[nombre] ??= calendario.nuevo(actual?.fecha)), nombre, resolver);
     }
     return html`<div class="pr-marcas" role="radiogroup">${p.opciones.map((o, i) => html`<label class="pr-marca"><input type="radio" name="${nombre}" value="${i}" ${actual?.opcion === i ? 'checked' : ''}><i>${LETRAS[i]}</i><b>${o}</b><span class="pr-caja">${ASPA}</span></label>`)}</div>`;
   }
@@ -144,6 +134,7 @@ export function montar(raiz, id) {
 
   async function enviarApuesta(form, resolver) {
     const p = datos.una(id), v = leerValor(p, form, resolver ? 'r' : 'v');
+    if (p.tipo === 'fecha' && calendario.malEscrita(cal[resolver ? 'r' : 'v'])) return aviso('Esa fecha no existe. Escríbela como 31/12/2030.');
     if (v == null) return aviso(p.tipo === 'opcion' ? 'Elige una opción.' : p.tipo === 'fecha' ? 'Elige una fecha.' : 'Escribe un número.');
     if (resolver) {
       const ap = datos.apuestasDe(p.id).length;
@@ -196,10 +187,7 @@ export function montar(raiz, id) {
       inp.value = numTexto(Math.round((n + Number(paso.dataset.paso)) * 1e4) / 1e4);
       return vibrar(8);
     }
-    const mes = t('[data-mes]');
-    if (mes) { const c = cal[mes.dataset.cal]; c.mes = new Date(c.mes.getFullYear(), c.mes.getMonth() + Number(mes.dataset.mes), 1); return dibujar(); }
-    const dia = t('[data-dia]');
-    if (dia) { cal[dia.dataset.cal].v = dia.dataset.dia; vibrar(8); return dibujar(); }
+    calendario.pulsar(e, cal);
   };
   const enviar = (e) => {
     if (!e.target.matches('[data-apostar], [data-resolver]')) return;
@@ -208,8 +196,10 @@ export function montar(raiz, id) {
   };
   raiz.addEventListener('click', pulsar);
   raiz.addEventListener('submit', enviar);
+  const escribir = (e) => calendario.escribir(e, cal);
+  raiz.addEventListener('input', escribir);
   // Mientras se escribe o se elige no se repinta (se perderia lo puesto).
-  const quieto = () => !raiz.querySelector('[data-apostar], [data-resolver]') || (!raiz.contains(document.activeElement) && !Object.values(cal).some((c) => c.v) && !raiz.querySelector('input:checked'));
+  const quieto = () => !raiz.querySelector('[data-apostar], [data-resolver]') || (!raiz.contains(document.activeElement) && !Object.values(cal).some((c) => c.v || c.txt || c.vista !== 'dias') && !raiz.querySelector('input:checked'));
   const repintar = () => { if (quieto()) dibujar(); };
   dibujar();
   const fin = ajustarSiempre(raiz);
@@ -217,5 +207,5 @@ export function montar(raiz, id) {
   datos.refrescar().then(repintar).catch(() => {});
   const reloj = cada(30e3, repintar); // solo para la cuenta atras; se para en segundo plano
   const q = [datos.alCambiar(repintar), gentes.alCambiar(repintar), datos.enDirecto(() => {})];
-  return () => { vivo = false; reloj(); fin(); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('submit', enviar); q.forEach((f) => f()); };
+  return () => { vivo = false; reloj(); fin(); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('submit', enviar); raiz.removeEventListener('input', escribir); q.forEach((f) => f()); };
 }

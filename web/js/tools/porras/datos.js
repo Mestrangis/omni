@@ -54,7 +54,8 @@ function programar() {
 export function enDirecto(f) {
   miradas.add(f);
   if (!parar) {
-    parar = escuchar('porras', ['porras', 'porra_apuestas'], aviso);
+    // Cada apuesta actualiza tambien su porra; la tabla de apuestas no se publica para no delatar las que no ves.
+    parar = escuchar('porras', ['porras'], aviso);
     bajaPlano = alCambiarPlano(programar);
     programar();
   }

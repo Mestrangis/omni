@@ -19,13 +19,14 @@ export function montar(raiz) {
   let t = null, vivo = true, fallo = null;
   function dibujar() {
     if (!vivo) return;
-    const admin = gente.yo()?.es_admin, dias = datos.todo()?.reglas.antiguedad ?? 3;
+    const admin = gente.yo()?.es_admin;
     const palabra = (p) => (p.descubierta ? html`<s>${p.palabra}</s>` : p.palabra);
     const ahora = t?.pistas.filter((p) => p.turno === t.turno) ?? [], otras = t?.pistas.filter((p) => p.turno !== t.turno) ?? [];
     pintar(raiz, html`<div class="pagina crt-pag">${cabecera('pistas')}
-      <div><h2>Pistas de ahora</h2><p class="suave" style="margin-top:6px">Palabras sueltas de cartas que nadie ha descubierto en ${dias === 1 ? 'un día' : `${dias} días`}. No se dice de qué carta son. ${t ? `Cambian ${cuando(t.proxima)}.` : ''}</p></div>
+      <div><h2>Pistas de ahora</h2><p class="suave" style="margin-top:6px">Palabras sueltas de cartas que nadie ha descubierto. No se dice de qué carta son. ${t ? `Cambian ${cuando(t.proxima)}.` : ''}</p></div>
       ${!t && html`<p class="vacio">${fallo ?? 'Cargando…'}</p>`}
-      ${t && !ahora.length && html`<p class="panel vacio">Ahora no hay pistas: no quedan cartas sin descubrir tan antiguas.</p>`}
+      ${t?.todas && html`<div class="panel crt-todas"><b>Todas las cartas han sido descubiertas</b><span>Toca crear más.</span><a class="boton principal" href="#/cartas/nueva">${icono('mas', 18)}Crear carta</a></div>`}
+      ${t && !t.todas && !ahora.length && html`<p class="panel vacio">Ahora no hay pistas.</p>`}
       ${ahora.map((p) => html`<div class="panel crt-pista">${admin ? html`<button data-p="${p.id}">${palabra(p)}</button>` : html`<span>${palabra(p)}</span>`}
         ${admin && p.avisos > 0 && html`<button class="crt-rojo" style="border:0;min-height:44px" data-p="${p.id}">${icono('aviso', 14)}${p.avisos} ${p.avisos === 1 ? 'aviso' : 'avisos'}</button>`}
         ${p.descubierta ? html`<span class="crt-aviso">${gente.avatar(p.por, 24)}</span>`

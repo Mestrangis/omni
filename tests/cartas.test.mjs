@@ -84,7 +84,7 @@ await falla(/Solo puede regalarla/, 2, 'cartas_regalar', C(4), [U(3)]);
 await revela(2, 'trompeta');
 assert.equal(await rpc(1, 'cartas_regalar', C(4), [U(2), U(1)]), 1);
 let c4 = (await rpc(1, 'cartas_creadas')).find((k) => k.id === C(4));
-assert.deepEqual([c4.descubierta, c4.a_medias, c4.regaladas], [0, 0, 1]);
+assert.deepEqual([c4.la_tienen, c4.a_medias], [1, 0]);
 assert.equal((await rpc(2, 'cartas_estado')).cartas.find((k) => k.id === C(4)).origen, 'regalada');
 
 // Comunitaria
@@ -95,15 +95,27 @@ assert.equal((await rpc(2, 'cartas_estado')).cartas.find((k) => k.id === C(5)).o
 await alta(4, 'Nueva');
 assert.deepEqual((await rpc(4, 'cartas_estado')).cartas.map((k) => k.id), [C(5)]);
 
-// Pistas: solo antiguas y sin descubrir; los regalos no cuentan; una por carta
+// Pistas: sin descubrir; los regalos no cuentan; una por carta. Si faltan antiguas, se completa con las mas nuevas
 await rpc(2, 'cartas_guardar', carta(6, [['asdfgh', 'qwerty'], ['zxcvb']]));
 await rpc(2, 'cartas_guardar', carta(7, [['reciente']]));
 await sql(`update cartas set creado_en = now() - interval '41 days' where id <> $1`, [C(7)]);
+await rpc(1, 'cartas_admin_ajustes', { palabras: 6, pistas: 2, antiguedad: 30, rotacion: 24 });
 await sql('select cartas_publicar_pistas()'); await sql('select cartas_publicar_pistas()');
 assert.deepEqual((await sql('select carta_id from carta_pistas order by 1')).map((p) => p.carta_id), [C(4), C(6)]);
 let t = await rpc(3, 'cartas_tablon');
 assert.equal(JSON.stringify(t).includes(C(4)) || 'avisos' in t.pistas[0], false);
 assert.equal(t.pistas.length, 2, 'el tablon no repite la tanda del turno');
+assert.equal(t.todas, false);
+await sql('begin'); // sin antiguas suficientes, se completa con la reciente; con todo descubierto, "todas"
+await sql('delete from carta_pistas where true');
+await sql('update cartas_ajustes set pistas = 3 where id = 1');
+await sql('select cartas_publicar_pistas()');
+assert.equal((await sql('select * from carta_pistas')).length, 3);
+await sql('delete from carta_pistas where true'); await sql('update cartas set descubierta_en = now() where true');
+t = await rpc(3, 'cartas_tablon');
+assert.deepEqual([t.todas, t.pistas.length], [true, 0]);
+await sql('rollback');
+t = await rpc(3, 'cartas_tablon');
 
 // Frio / caliente por carta: id, rareza y nivel de las tres mejores; nada mas
 await rpc(1, 'cartas_guardar', carta(9, [['miguelon'], ['en llamas', 'fuegote'], ['plaza mayor']], { claves_necesarias: 2, rareza: 'rara' }));

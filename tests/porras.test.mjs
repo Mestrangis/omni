@@ -54,12 +54,22 @@ assert.deepEqual((await como(3, 'select opciones from porras where id = $1', [O]
 assert.equal((await como(4, 'select * from porras where id = $1', [O])).length, 0);
 await falla(4, 'select porras_apostar($1, null, null, 0)', [O], /no es para ti/);
 await apostar(2, O, { opcion: 1 }); await falla(2, 'select porras_apostar($1, null, null, 2)', [O], /no vale/);
-assert.deepEqual((await como(1, 'select porras_resolver($1, null, null, 0) g', [O]))[0].g, []); // el admin resuelve; nadie acierta
+// Ni el admin ve una porra entre personas en la que no esta, en ningun estado
+const nada = async (n) => {
+  for (const t of ['porras where id', 'porra_miembros where porra_id', 'porra_apuestas where porra_id']) assert.equal((await como(n, `select * from ${t} = $1`, [O])).length, 0);
+  for (const f of ['porras_apostar($1, null, null, 0)', 'porras_resolver($1, null, null, 0)', 'porras_cancelar($1)', "porras_editar($1, '{}')", 'porras_borrar($1)']) await falla(n, `select ${f}`, [O], /no es para ti/);
+  assert.equal((await como(n, 'select porra_destapada($1) v', [O]))[0].v, false);
+};
+await nada(1); await nada(4);
+assert.deepEqual((await como(3, 'select porras_resolver($1, null, null, 0) g', [O]))[0].g, []); // nadie acierta
+await nada(1); await nada(4);
 await falla(1, 'select porras_crear($1)', [JSON.stringify({ pregunta: 'Pasada', tipo: 'numero', cierre: new Date(Date.now() - 1000).toISOString() })], /futura/);
 const X = await crear(4, { pregunta: 'Se cancela', tipo: 'numero', cierre: manana });
 await falla(2, 'select porras_cancelar($1)', [X], /creó/); await como(4, 'select porras_cancelar($1)', [X]);
 const cl = await como(2, 'select * from porras_clasificacion()');
 assert.deepEqual(cl.map((r) => [r.usuario, r.victorias, r.jugadas]), [[U(3), 2, 2], [U(2), 1, 2], [U(1), 0, 1], [U(4), 0, 1]]);
+
+assert.deepEqual((await como(4, 'select * from porras_clasificacion()')).find((r) => r.usuario === U(2)).jugadas, 1);
 
 // Azar: listas privadas o del grupo, opciones validadas, resultados publicados
 const L = (await como(1, `insert into azar_listas (nombre, visibilidad, opciones) values ('Cenas', 'privado', '[{"texto":"Pizza","color":"#AA0000"}]') returning id`))[0].id;

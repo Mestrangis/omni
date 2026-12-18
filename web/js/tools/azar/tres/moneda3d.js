@@ -1,13 +1,10 @@
-// Moneda 3D: laton con cara, cruz y canto estriado. Sube, gira de canto sobre un eje casi horizontal
-// y cae mostrando el resultado, que se decide antes (al azar y sin sesgo) para que la animacion acabe en esa cara.
-import { cargar, crearEscena, bucle, liberar, golpe, golpeFinal, entre, azar } from './motor.js';
+// Moneda 3D: laton con cara, cruz y canto estriado. Vuela, bota y a veces rueda de canto (moneda-fisica.js).
+// El resultado se sortea antes; la simulacion se prepara entera antes de ensenarla y acaba en esa cara.
+import { cargar, crearEscena, bucle, liberar, golpe, golpeFinal } from './motor.js';
 import { pintar, pintarCanto } from './moneda-caras.js';
-import { planGiro, caraArriba } from './sorteo.js';
+import { GROSOR, PASO, preparar, pose, deEje, por, normal } from './moneda-fisica.js';
 
-const GROSOR = 0.127; // 14 px a 220 px de diametro (6 %)
-const VUELO = 1.6, ASIENTO = 0.55;
-
-const ENCIMA = 170;
+const ENCIMA = 170, INCLINA = 0.5;
 export async function crearMoneda(caja, inicial = 'cara') {
   const T = await cargar();
   await document.fonts?.load("800 13px 'Big Shoulders Display'").catch(() => {});
@@ -60,23 +57,18 @@ export async function crearMoneda(caja, inicial = 'cara') {
   sombra.position.y = 0.001;
   s.add(sombra);
 
-  // Estado: giro sobre el eje de vuelo (0 = cara arriba), rumbo sobre la vertical y posicion.
-  const eje = new T.Vector3(1, 0, 0), arriba = new T.Vector3(0, 1, 0), bamboleo = new T.Vector3(0, 0, 1);
-  let giro = inicial === 'cruz' ? Math.PI : 0, rumbo = 0.14, alto = 0, avance = 0, tilt = 0;
-  const base = 0.12; // la moneda reposa algo por debajo del centro de la pantalla
-  const qa = new T.Quaternion(), qb = new T.Quaternion(), qc = new T.Quaternion();
+  // Estado: donde esta y como (cuaternion). En reposo, plana.
+  let p = [0, GROSOR / 2, 0], q = por(deEje([0, 1, 0], 0.14), deEje([1, 0, 0], inicial === 'cruz' ? Math.PI : 0));
+  const BASE = 0.12; // la moneda reposa algo por debajo del centro de la pantalla
   function colocar() {
-    eje.set(Math.cos(rumbo), 0, -Math.sin(rumbo));
-    bamboleo.set(Math.sin(rumbo), 0, Math.cos(rumbo));
-    qa.setFromAxisAngle(eje, giro);
-    qb.setFromAxisAngle(bamboleo, tilt);
-    qc.setFromAxisAngle(arriba, 0);
-    moneda.quaternion.copy(qb).multiply(qa);
-    moneda.position.set(0, GROSOR / 2 + alto, base - avance);
-    const k = 1 - Math.min(0.45, alto * 0.32);
-    sombra.scale.setScalar(k);
-    sombra.position.z = base - avance * 0.25;
-    sombra.material.opacity = Math.max(0.35, 1 - alto * 0.45);
+    moneda.quaternion.set(...q);
+    moneda.position.set(p[0], p[1], BASE + p[2]);
+    // La sombra se estrecha con la moneda de canto, mirando hacia donde se inclina.
+    const alto = Math.max(0, p[1] - GROSOR / 2), n = normal(q), k = 1 - Math.min(0.45, alto * 0.2);
+    sombra.scale.set(k * Math.max(0.3, Math.abs(n[1])), k, 1);
+    sombra.rotation.z = Math.atan2(-n[2], n[0]);
+    sombra.position.set(p[0] + alto * 0.1, 0.001, BASE + p[2] - alto * 0.12);
+    sombra.material.opacity = Math.max(0.3, 1 - alto * 0.3);
   }
 
   function medir() {
@@ -86,68 +78,61 @@ export async function crearMoneda(caja, inicial = 'cara') {
     r.setSize(w, h + ENCIMA, false);
     cam.aspect = w / (h + 2 * ENCIMA);
     cam.setViewOffset(w, h + 2 * ENCIMA, 0, 0, w, h + ENCIMA);
-    // Diametro de unos 220 px (o el 62 % del ancho si no cabe) con la camara 14 grados inclinada.
-    const diam = Math.min(220, w * 0.62, h * 0.68), visible = (2 * (h + 2 * ENCIMA)) / diam, d = visible / (2 * Math.tan((cam.fov * Math.PI) / 360));
-    cam.position.set(0, d * Math.cos(0.244), d * Math.sin(0.244));
+    // Diametro de unos 200 px (o el 56 % del ancho si no cabe) con la camara inclinada para que se vea botar.
+    const diam = Math.min(200, w * 0.56, h * 0.62), visible = (2 * (h + 2 * ENCIMA)) / diam, d = visible / (2 * Math.tan((cam.fov * Math.PI) / 360));
+    cam.position.set(0, d * Math.cos(INCLINA), d * Math.sin(INCLINA));
     cam.lookAt(0, 0, 0);
     cam.updateProjectionMatrix();
     dibujar();
   }
   const dibujar = () => { colocar(); r.render(s, cam); };
 
-  // Animacion de un lanzamiento.
-  let anim = null;
+  // Animacion de un lanzamiento ya simulado.
+  let anim = null, plan = null, tPlan = 0;
+  // El siguiente se deja preparado mientras no se hace nada, para que salga al tocar.
+  const prever = () => { clearTimeout(tPlan); tPlan = setTimeout(() => { if (!anim) plan ??= preparar(p[0], p[2], q); }, 250); };
   const b = bucle((dt) => {
     if (!anim) return false;
-    anim.t += dt;
-    const a = anim, t = Math.min(1, a.t / VUELO);
-    if (a.t <= VUELO) {
-      alto = 4 * a.altura * t * (1 - t);
-      avance = 4 * a.lejos * t * (1 - t);
-      giro = a.desde + (a.hasta - a.desde) * (1 - Math.pow(1 - t, 1.6));
-      rumbo = a.rumbo0 + a.deriva * t;
-      tilt = 0;
-    } else {
-      // Aterriza: dos botes pequenos y un bamboleo que se apaga, sin cambiar de cara.
-      const u = a.t - VUELO;
-      if (!a.toco) { a.toco = true; golpeFinal(); }
-      alto = Math.max(0, 0.13 * Math.exp(-7 * u) * Math.abs(Math.sin(u * 17)));
-      if (!a.bote && u > 0.17) { a.bote = true; golpe(false); }
-      avance = 0;
-      giro = a.hasta;
-      tilt = a.lado * 0.16 * Math.exp(-6.5 * u) * Math.sin(u * 30);
+    const a = anim;
+    a.t += dt;
+    ({ p, q } = pose(a.s, a.t, a.vuelta));
+    while (a.s.golpes[a.i]?.t <= a.t) { const { v } = a.s.golpes[a.i]; if (!a.i) golpeFinal(); else golpe(v > 3); a.i++; }
+    const fin = a.t >= a.s.dura + PASO;
+    if (fin) {
+      // Del todo plana: lo que le falta es menos de 3 grados.
+      const n = normal(q), s = Math.sign(n[1]), eje = [-n[2] * s, 0, n[0] * s], l = Math.hypot(...eje);
+      if (l > 1e-6) q = por(deEje(eje.map((x) => x / l), Math.asin(Math.min(1, l))), q);
+      p[1] = GROSOR / 2;
     }
     dibujar();
-    if (a.t >= VUELO + ASIENTO) {
-      alto = 0; tilt = 0; giro = a.hasta % (Math.PI * 2);
-      // Seguro: la moneda queda siempre en la cara sorteada.
-      if (caraArriba(giro) !== a.resultado) giro = a.resultado === 'cara' ? 0 : Math.PI;
-      dibujar();
-      anim = null;
-      a.listo();
-      return false;
-    }
-    return true;
+    if (!fin) return true;
+    anim = null;
+    prever();
+    a.listo();
+    return false;
   });
 
   const ro = new ResizeObserver(() => { if (!anim) medir(); });
   ro.observe(caja);
   medir();
+  prever();
 
   return {
     // resultado: 'cara' o 'cruz' (decidido fuera, al azar).
     lanzar(resultado) {
       if (anim) return anim.promesa;
-      const { desde, hasta } = planGiro(giro, resultado, 5 + (azar() < 0.5 ? 0 : 1));
+      clearTimeout(tPlan);
+      const s = plan ?? preparar(p[0], p[2], q, 60);
+      plan = null;
       let listo;
       const promesa = new Promise((ok) => { listo = ok; });
-      anim = { t: 0, resultado, desde, hasta, altura: entre(0.95, 1.2), lejos: entre(1.1, 1.4), rumbo0: rumbo, deriva: entre(-0.45, 0.45), lado: azar() < 0.5 ? -1 : 1, listo, promesa };
+      anim = { t: 0, i: 0, s, vuelta: s.cara !== resultado, listo, promesa };
       golpe(true);
       b.iniciar();
       return promesa;
     },
     destruir() {
-      b.fin(); ro.disconnect();
+      clearTimeout(tPlan); b.fin(); ro.disconnect();
       liberar(r, s);
       lienzo.remove();
     },

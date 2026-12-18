@@ -11,6 +11,7 @@ import { svg as caraMoneda, CANTO } from './tres/moneda-caras.js';
 import { escuchar, permitir, pidePermiso, haySensor, esIOS } from './tres/agitar.js';
 import { enPrimerPlano, alCambiarPlano } from '../../core/vida.js';
 import { reemplazar } from '../../core/rutas.js';
+import * as fisicaApp from './fisica-app.js';
 
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 const MAX = 10;
@@ -112,11 +113,13 @@ export function montar(raiz, modo) {
     pintarControles();
     const tapete = raiz.querySelector('.az-tapete');
     if (conTres) {
-      import('./tres/dados3d.js').then((m) => m.crearMesa(tapete)).then((m) => {
+      Promise.all([import('./tres/dados3d.js'), fisicaApp.guardados()]).then(([m, f]) => m.crearMesa(tapete, f)).then((m) => {
         if (!vivo) return m.destruir();
         motor = m;
         motor.poner(lista(pref.cuenta), pref.estilo);
         sensor.preparar();
+        // Los valores del laboratorio, por si han cambiado.
+        fisicaApp.pedirlos().then((f) => motor?.fisica(f)).catch(() => {});
       }).catch((e) => { console.warn(e); pintarPlano(false); });
     } else pintarPlano(false);
   }

@@ -11,6 +11,7 @@ import { pila, anotar, reemplazar, volver } from './core/rutas.js';
 
 tema.aplicar(null); // antes de pintar nada, para que no destelle en claro
 import { hueco } from './core/lista.js';
+import { contar } from './core/orden.js';
 import { HERRAMIENTAS } from './tools/manifiesto.js';
 import { baldosa } from './tools/baldosas.js';
 
@@ -67,6 +68,7 @@ async function navegar() {
     return;
   }
   if (mio !== turno) return;
+  if (herramienta && herramienta.ruta !== rutaActual) contar(herramienta.id); // para ordenar el inicio por uso
   limpiar?.();
   limpiar = null;
   cerrarCapas();

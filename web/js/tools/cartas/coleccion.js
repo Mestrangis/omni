@@ -161,23 +161,18 @@ function montarUnaCasi(raiz, id) {
 
 export function montarCreadas(raiz) {
   let est = null, error = null;
-  const nota = (c, s) => {
-    if (c.comunitaria && c.descubierta_en) return `${gente.nombreDe(c.descubierta_por)} la desbloqueó para el grupo. ${fecha(c.descubierta_en)}.`;
-    const reg = s.regaladas ? `Regalada a ${s.regaladas === 1 ? '1 persona, que no cuenta' : `${s.regaladas} personas, que no cuentan`}. ` : '';
-    if (s.descubierta || c.descubierta_en) return reg;
-    return `${reg}Nadie la ha encontrado. ${s.dias_para_pistas > 0 ? `Puede salir en el tablón de pistas dentro de ${s.dias_para_pistas} ${s.dias_para_pistas === 1 ? 'día' : 'días'}.` : 'Ya puede salir en el tablón de pistas.'}`;
-  };
+  const tienen = (s) => s.la_tienen ?? 0; // sin contarme, por cualquier via
   const p = pantallaLista(raiz, sub('Mis cartas creadas'), 'crt-creadas', {
     clave: ([c]) => c.id, alCrecer: (l) => precargar(l.map(([c]) => fotoDe(c, anchoPara(62)))),
     plantilla: ([c, s]) => html`<a class="panel crt-creada r-${c.rareza}" href="#/cartas/${c.id}">${anverso(c, { ancho: anchoPara(62) })}<div>
         <div class="crt-tit"><span>${gema(c.rareza)}${RAREZAS[c.rareza].nombre}</span>${c.comunitaria && html`<em>Comunitaria</em>`}</div><strong>${c.nombre}</strong>
-        <p>${c.comunitaria && c.descubierta_en ? html`<b>Todos</b> la tienen` : html`<b>${s.descubierta}</b> la ${s.descubierta === 1 ? 'ha' : 'han'} descubierto <b>${s.a_medias}</b> a medias`}</p><p>${nota(c, s)}</p></div></a>` });
+        <p>${tienen(s) === 1 ? 'La tiene' : 'La tienen'} <b>${tienen(s)}</b> · <b>${s.a_medias}</b> a medias</p>
+        ${!c.descubierta_en && s.dias_para_pistas === 0 && html`<small>Puede salir en pistas</small>`}</div></a>` });
   const vista = conEstado(raiz, (e, fallo) => {
     const l = e && est?.map((s) => [datos.una(s.id), s]).filter(([c]) => c);
     const suma = (k) => l.reduce((n, [, s]) => n + s[k], 0);
     p.poner(!l ? cargando(error ?? fallo) : html`
-      <section class="panel crt-tres"><span><b>${l.length}</b>creadas</span><span><b>${suma('descubierta')}</b>${suma('descubierta') === 1 ? 'descubrimiento' : 'descubrimientos'}</span><span><b>${suma('a_medias')}</b>a medias</span></section>
-      <p class="suave">Solo cuentan los descubrimientos con claves; las cartas regaladas no suman.</p>
+      <section class="panel crt-tres"><span><b>${l.length}</b>creadas</span><span><b>${l.reduce((n, [, s]) => n + tienen(s), 0)}</b>la tienen</span><span><b>${suma('a_medias')}</b>a medias</span></section>
       ${!l.length && html`<p class="vacio">Todavía no has creado ninguna.</p><a class="boton principal" href="#/cartas/nueva">${icono('mas', 18)}Crear carta</a><a class="boton secundario" href="#/cartas/rapido">${icono('rayo', 16)}Modo rápido</a>`}`, l ?? []);
   });
   const cargar = () => datos.creadas().then((r) => { est = r; vista.ver(); }, (x) => { error = mensaje(x); vista.ver(); });

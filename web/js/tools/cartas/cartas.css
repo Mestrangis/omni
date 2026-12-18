@@ -186,7 +186,7 @@ crt-texto.una.corta > span { overflow: hidden; text-overflow: ellipsis; }
 .crt-tres span { flex: 1; padding: 0 14px; font-size: 13px; color: var(--c-ink-3); }
 .crt-tres span + span { border-left: 1px solid var(--c-line-2); }
 .crt-tres b { display: block; font: 500 28px/1.15 var(--font-num); color: var(--c-ink); }
-.crt-creada { display: flex; gap: 14px; padding: 12px; text-decoration: none; }
+.crt-creada { display: flex; align-items: flex-start; gap: 14px; padding: 12px; text-decoration: none; }
 .crt-creada .crt-caja { width: 72px; flex: none; }
 .crt-creada > div:last-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--c-ink-3); }
 .crt-creada .crt-tit { min-height: 22px; }
@@ -194,8 +194,12 @@ crt-texto.una.corta > span { overflow: hidden; text-overflow: ellipsis; }
 .crt-creada .crt-tit .crt-gema { width: 12px; height: 12px; }
 .crt-creada .crt-tit em { font-style: normal; font-size: 11.5px; border: 1px solid var(--c-line); border-radius: 6px; padding: 4px 7px; color: var(--c-ink-2); line-height: 1; }
 .crt-creada strong { font-weight: 500; font-size: 16.5px; line-height: 1.2; color: var(--c-ink); }
-.crt-creada p b { font-weight: 500; font-size: 15px; color: var(--c-ink); margin-left: 12px; }
-.crt-creada p b:first-child { margin-left: 0; }
+.crt-creada p b { font-weight: 500; font-size: 15px; color: var(--c-ink); }
+.crt-creada small { font-size: 12px; color: var(--c-ink-3); }
+.crt-todas { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px 18px; text-align: center; }
+.crt-todas b { font-weight: 500; font-size: 18px; color: var(--c-ink); }
+.crt-todas span { color: var(--c-ink-3); }
+.crt-todas .boton { margin-top: 8px; }
 
 /* Una carta ------------------------------------------------------------- */
 .crt-ver { position: relative; overflow-x: clip; min-height: 100dvh; max-width: 560px; margin: 0 auto; padding: calc(var(--arriba) + 16px) 20px calc(var(--abajo) + 20px); display: flex; flex-direction: column; align-items: center; gap: 18px; touch-action: pan-y; }

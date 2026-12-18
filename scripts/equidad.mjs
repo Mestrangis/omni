@@ -2,7 +2,8 @@
 // (web/js/tools/azar/tres/sorteo.js, formas.js y fisica.js, con cannon-es).
 // Uso: node scripts/equidad.mjs [tiradas=10000] [tipos=d4,d6,d8,d10,d12,d20]
 import * as C from 'cannon-es';
-import { alAzar, sortearMoneda, planGiro, caraArriba, planGrados, caraArribaGrados } from '../web/js/tools/azar/tres/sorteo.js';
+import { sortearMoneda, planGrados, caraArribaGrados } from '../web/js/tools/azar/tres/sorteo.js';
+import { preparar, pose, caraDe } from '../web/js/tools/azar/tres/moneda-fisica.js';
 import { crearMundo, lanzar, tamPara } from '../web/js/tools/azar/tres/fisica.js';
 import { forma } from '../web/js/tools/azar/tres/formas.js';
 
@@ -21,18 +22,18 @@ function informe(nombre, cuenta, total) {
 
 let todoBien = true;
 
-// Moneda 3D: sorteo, plan de vuelo desde la posicion en que quedo la anterior, y cara que queda arriba al final.
+// Moneda 3D: sorteo, simulacion desde donde quedo la anterior, y cara que queda arriba al final.
 {
   const cuenta = [0, 0];
-  let giro = 0, errores = 0, gradosCSS = 0, erroresCSS = 0;
+  let p = [0, 0, 0], q = [0, 0, 0, 1], errores = 0, gradosCSS = 0, erroresCSS = 0;
   for (let i = 0; i < N; i++) {
     const sale = sortearMoneda();
-    const { hasta } = planGiro(giro, sale, 5 + alAzar(2));
-    giro = hasta % (2 * Math.PI);
-    if (caraArriba(giro) !== sale) errores++;
+    const s = preparar(p[0], p[2], q);
+    ({ p, q } = pose(s, Infinity, s.cara !== sale));
+    if (caraDe(q) !== sale) errores++;
     gradosCSS = planGrados(gradosCSS, sale);
     if (caraArribaGrados(gradosCSS) !== sale) erroresCSS++;
-    cuenta[caraArriba(giro) === 'cara' ? 0 : 1]++;
+    cuenta[caraDe(q) === 'cara' ? 0 : 1]++;
   }
   console.log(`Moneda: ${N} lanzamientos. cara=${cuenta[0]} cruz=${cuenta[1]}. La animacion 3D acaba en otra cara: ${errores} veces; la de respaldo: ${erroresCSS}.`);
   todoBien = informe('moneda', cuenta, N) && errores === 0 && erroresCSS === 0 && todoBien;

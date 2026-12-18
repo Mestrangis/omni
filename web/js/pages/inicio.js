@@ -1,8 +1,7 @@
-// Inicio "Hoy en el grupo": fecha y resumen, lanzador de herramientas (por uso), contadores fijados con +1,
+// Inicio "Hoy en el grupo": fecha y resumen, lanzador de herramientas (por uso o en el orden de cada uno), contadores fijados con +1,
 // salas de Juegos que te esperan, porras que cierran pronto o esperan resultado y pistas de cartas. Lo que no tiene nada no sale.
 import { html, pintar, crudo } from '../core/html.js';
 import { icono } from '../core/iconos.js';
-import { HERRAMIENTAS } from '../tools/manifiesto.js';
 import { baldosa } from '../tools/baldosas.js';
 import { vibrar, aviso } from '../core/ui.js';
 import { iconoApp } from '../core/iconos-app.js';
@@ -10,25 +9,14 @@ import { miniatura } from '../core/gente.js';
 import * as gente from '../core/gente.js';
 import * as cache from '../core/cache.js';
 import { hueco, enCalma } from '../core/lista.js';
+import * as orden from '../core/orden.js';
+import { reordenable } from '../core/arrastrar.js';
+import { mensaje } from '../core/nube.js';
 
 const POR_FILA = 4, VISIBLES = 8;
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIA = 864e5;
-
-// Uso de cada herramienta en este movil: ordena el lanzador.
-const USOS = 'inicio-usos';
-const leerUsos = () => { try { return JSON.parse(localStorage.getItem(USOS)) ?? {}; } catch { return {}; } };
-function usar(id) {
-  const u = leerUsos();
-  u[id] = (u[id] ?? 0) + 1;
-  try { localStorage.setItem(USOS, JSON.stringify(u)); } catch { /* sin espacio */ }
-}
-// Mas usadas primero; a igualdad, el orden del manifiesto.
-function porUso() {
-  const u = leerUsos();
-  return HERRAMIENTAS.map((h, i) => ({ h, i })).sort((a, b) => (u[b.h.id] ?? 0) - (u[a.h.id] ?? 0) || a.i - b.i).map((x) => x.h);
-}
 
 const cuando = (f) => {
   const d = new Date(f), hoy = new Date(); hoy.setHours(0, 0, 0, 0);
@@ -43,6 +31,7 @@ const guardado = Promise.all([cache.leer('inicio-pista'), modulos.then(([c, p]) 
 modulos.catch(() => {}); guardado.catch(() => {});
 
 export function montar(raiz) {
+  let arrastre = null;
   let vivo = true, todas = false, pista = null, salas = [];
   let cnt = null, por = null, jue = null; // modulos de datos de Contadores, Porras y Juegos
   const bajas = [];
@@ -72,7 +61,7 @@ export function montar(raiz) {
     const resumen = [salas.length && (salas.length === 1 ? 'Te esperan en una sala' : `Te esperan en ${salas.length} salas`),
       cierranHoy && (cierranHoy === 1 ? '1 porra cierra hoy' : `${cierranHoy} porras cierran hoy`)].filter(Boolean).join(' · ');
 
-    const lanz = porUso(), sobran = lanz.length > VISIBLES && !todas;
+    const lanz = orden.lista(), sobran = lanz.length > VISIBLES && !todas;
     const visibles = sobran ? lanz.slice(0, VISIBLES - 1) : lanz;
     const fijados = contadoresFijados(), porras = porrasDestacadas();
     const pistas = pista?.palabras ?? [];
@@ -82,8 +71,8 @@ export function montar(raiz) {
     b.hoy(html`<div class="ini-hoy"><span>${DIAS[hoy.getDay()]} ${hoy.getDate()} de ${MESES[hoy.getMonth()]}</span><h1>Hoy en el grupo</h1>
         ${resumen && html`<p>${resumen}</p>`}</div>`);
     b.salas(html`${salas.map((s) => html`<a class="panel fila ini-sala" href="#/juegos/sala/${s.id}">${gente.avatar(s.creador, 40)}<span class="crece"><b>${gente.nombreDe(s.creador)} te espera en una sala</b><small>¿Quién es más probable que…? · ${s.dentro.length} dentro</small></span><span class="ini-entrar">Entrar</span></a>`)}`);
-    b.lanzador(html`<section class="bloque"><h2 class="etiqueta">Herramientas</h2>
-        <div class="ini-lanzador" style="--cols:${POR_FILA}">${visibles.map((h) => html`<a href="#/${h.ruta}" data-usar="${h.id}">${baldosa(h, 60)}<span>${h.nombre}</span></a>`)}
+    if (!arrastre?.activo) b.lanzador(html`<section class="bloque"><div class="ini-tit"><h2 class="etiqueta">Herramientas</h2>${orden.aMano() && html`<button type="button" data-por-uso>Ordenar por uso</button>`}</div>
+        <div class="ini-lanzador" style="--cols:${POR_FILA}">${visibles.map((h) => html`<a href="#/${h.ruta}" data-herramienta>${baldosa(h, 60)}<span>${h.nombre}</span></a>`)}
           ${sobran && html`<button type="button" data-todas><span class="ini-todas">${icono('mas', 22)}</span><span>Todas</span></button>`}</div></section>`);
     b.contadores(html`${fijados.length > 0 && html`<section class="bloque"><div class="ini-tit"><h2 class="etiqueta">Contadores fijados</h2><a href="#/contadores">Todos${icono('adelante', 12)}</a></div>
         <div class="ini-contadores">${fijados.map((c) => filaContador(c))}</div></section>`}`);
@@ -122,7 +111,7 @@ export function montar(raiz) {
   function alPulsar(e) {
     const t = (q) => e.target.closest(q);
     if (t('[data-todas]')) { todas = true; return dibujar(); }
-    if (t('[data-usar]')) return usar(t('[data-usar]').dataset.usar);
+    if (t('[data-por-uso]')) { const p = orden.ordenar(null); dibujar(); return void p.catch((x) => { aviso(mensaje(x)); dibujar(); }); }
     const s = t('[data-sumar]');
     if (s && cnt) {
       const c = cnt.uno(s.dataset.sumar);
@@ -132,6 +121,14 @@ export function montar(raiz) {
     }
   }
   raiz.addEventListener('click', alPulsar);
+  // Manteniendo pulsada una herramienta se cambia de sitio; desde entonces se respeta ese orden.
+  arrastre = reordenable(raiz.querySelector('[data-b="lanzador"]'), '[data-herramienta]', (desde, hasta) => {
+    const ids = orden.lista().map((h) => h.id), [x] = ids.splice(desde, 1);
+    ids.splice(hasta, 0, x);
+    const p = orden.ordenar(ids);
+    dibujar();
+    p.catch((e) => { aviso(mensaje(e)); dibujar(); });
+  });
   dibujar(); // cabecera y herramientas, sin esperar a nada
 
   async function refrescar() {
@@ -160,6 +157,7 @@ export function montar(raiz) {
     // Lo nuevo se pide ya; lo guardado se pinta en cuanto se lee. Lo que no se ve al abrir, despues:
     // las pistas y dejar la coleccion lista para abrirla al instante.
     const llega = refrescar();
+    orden.sincronizar().then((cambia) => { if (cambia) dibujar(); }, () => {});
     guardado.then(([gp]) => { pista ??= gp ?? null; dibujar(); }, () => {});
     llega.finally(() => enCalma(() => {
       if (!vivo) return;
@@ -168,5 +166,5 @@ export function montar(raiz) {
     }));
   })().catch((e) => { console.warn(e); aviso('No se ha podido cargar el inicio.'); });
   bajas.push(gente.alCambiar(dibujar));
-  return () => { vivo = false; raiz.removeEventListener('click', alPulsar); bajas.forEach((f) => f()); };
+  return () => { vivo = false; raiz.removeEventListener('click', alPulsar); arrastre.fin(); bajas.forEach((f) => f()); };
 }

@@ -21,15 +21,7 @@ export const sortearMoneda = () => (alAzar(2) === 0 ? 'cara' : 'cruz');
 // la tapa de la cara apunta hacia arriba cuando cos(giro) > 0.
 export const caraArriba = (giro) => (Math.cos(giro) > 0 ? 'cara' : 'cruz');
 
-// Vuelo de la moneda 3D: desde el giro actual, varias vueltas enteras y media mas si hay que cambiar de cara,
-// de modo que siempre termina en el resultado sorteado.
-export function planGiro(giro, resultado, vueltas) {
-  const desde = caraArriba(giro) === 'cara' ? 0 : Math.PI;
-  const cambia = caraArriba(desde) !== resultado;
-  return { desde, hasta: desde + vueltas * 2 * Math.PI + (cambia ? Math.PI : 0) };
-}
-
-// Lo mismo para la moneda de respaldo sin WebGL (grados de CSS sobre el eje X).
+// Moneda de respaldo sin WebGL (grados de CSS sobre el eje X): varias vueltas enteras y media mas si cambia de cara.
 export const caraArribaGrados = (g) => caraArriba((g * Math.PI) / 180);
 export function planGrados(grados, resultado, vueltas = 5) {
   const cambia = caraArribaGrados(grados) !== resultado;
