@@ -102,9 +102,9 @@ export function montar(raiz) {
     if (!e) { $vacio.textContent = fallo ?? 'Cargando…'; return; }
     const l = elegidas(e.cartas);
     if (primera) adelantar(l.slice(0, 4).map((c) => c.foto_url), anchoRejilla());
-    const filtrada = pref.origen !== 'todas' || pref.rareza !== 'todas', faltan = Math.max(0, e.total - e.cartas.length);
-    prog(html`<div><span>${!e.total ? 'Aún no hay cartas' : faltan ? `${faltan} por descubrir` : 'Las tienes todas'}</span><span class="crt-num">${e.cartas.length} / ${e.total}</span></div>
-      <div class="crt-via"><i style="width:${e.total ? (e.cartas.length / e.total) * 100 : 0}%"></i></div>
+    const filtrada = pref.origen !== 'todas' || pref.rareza !== 'todas', { tengo, total } = datos.cuenta(), faltan = total - tengo;
+    prog(html`<div><span>${!total ? 'Aún no hay cartas' : faltan ? `${faltan} por descubrir` : 'Las tienes todas'}</span><span class="crt-num">${tengo} / ${total}</span></div>
+      <div class="crt-via"><i style="width:${total ? (tengo / total) * 100 : 0}%"></i></div>
       ${e.casi.length > 0 && html`<div><a class="crt-ir" href="#/cartas/casi">${e.casi.length === 1 ? '1 casi encontrada' : `${e.casi.length} casi encontradas`}${icono('adelante', 12)}</a></div>`}`);
     titulo(html`${pref.origen === 'todas' ? 'Tu colección' : nombreOrigen()} · ${l.length}`);
     $rejilla.hidden = !l.length; $vacio.hidden = !!l.length;

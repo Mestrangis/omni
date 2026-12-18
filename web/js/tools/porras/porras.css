@@ -184,7 +184,7 @@
 .pr-reparto { display: flex; flex-direction: column; gap: 10px; }
 .pr-reparto > div { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 4px; background: var(--pr-paper-2); }
 .pr-reparto > div.real { box-shadow: inset 0 0 0 2px var(--pr-red); }
-.pr-reparto > div > span { display: flex; align-items: baseline; gap: 8px; font: 600 17px/1.15 var(--pr-head); }
+.pr-reparto > div > span { display: flex; align-items: center; gap: 8px; font: 600 17px/1.15 var(--pr-head); }
 .pr-reparto > div > span small { margin-left: auto; font: 700 12px/1 var(--pr-type); color: var(--pr-ink-2); }
 .pr-reparto .pr-caras { flex-wrap: wrap; row-gap: 4px; }
 
@@ -308,3 +308,13 @@
 .tutp-fila span { flex: 1; }
 .tutp-aspa { position: absolute; right: 12px; top: 8px; opacity: .6; }
 .pr-cab .tut-ayuda { opacity: 1; font: 700 19px/1 var(--pr-head); }
+
+/* Opciones que son personas o llevan foto */
+.pr-tinte { background: linear-gradient(transparent 58%, color-mix(in srgb, var(--c) 45%, transparent) 0); }
+.pr-reparto > div > span > span { min-width: 0; overflow-wrap: anywhere; }
+.pr-tuya:has(.pr-cara), .pr-real:has(.pr-cara) { align-items: center; }
+.pr-tuya .pr-cara, .pr-real .pr-cara, .pr-marca .pr-cara, .pr-ops .pr-cara { flex: none; }
+.pr-tuya .pr-cara { margin-left: auto; }
+.pr-ops > div > b { flex: 1; min-width: 0; font: 600 18px/1.15 var(--pr-head); overflow-wrap: anywhere; }
+.pr-ops .foto { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0; border: 1.5px dashed var(--pr-line); border-radius: 50%; background: var(--pr-paper-2); color: var(--pr-ink-3); }
+.pr-ops .foto:has(.pr-cara) { border: 0; background: none; }

@@ -35,6 +35,13 @@ export function cara(id, t = 30) {
   return html`<span class="pr-cara" aria-hidden="true" style="${crudo(`--t:${t}px;--p:${t >= 60 ? 4 : t >= 40 ? 3 : 2}px;--c:${c};--i:${tintaSobre(c)}`)}"><span>${foto ? html`<img src="${foto}" alt="" loading="lazy">` : iniciales(p?.nombre ?? '?')}</span></span>`;
 }
 
+// La cara de una opcion: la persona con su color, o la foto que se le haya puesto. Sin ninguna, nada.
+export const caraOpcion = (o, t = 30) => (o.usuario ? cara(o.usuario, t) : !o.imagen ? ''
+  : html`<span class="pr-cara" aria-hidden="true" style="${crudo(`--t:${t}px;--p:2px;--c:${ACENTO};--i:#fff`)}"><span><img src="${o.imagen.startsWith('blob:') ? o.imagen : miniatura(o.imagen, t * 3)}" alt="" loading="lazy"></span></span>`);
+// El nombre, subrayado con el color personal si es alguien de la app.
+export const nombreOpcion = (o) => (o.usuario ? html`<span class="pr-tinte" style="--c:${colorDe(o.usuario)}">${o.texto}</span>` : o.texto);
+export const letra = (i) => (i < 26 ? '' : 'A') + String.fromCharCode(65 + (i % 26));
+
 // Sellos: «Cerrada» en azul, «Resuelta» en rojo, «Cancelada» en gris.
 const TONO = { cerrada: '', resuelta: 'rojo', cancelada: 'gris' };
 export const sello = (e, { fecha = '', grande = false, golpe = false } = {}) =>

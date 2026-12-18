@@ -9,6 +9,9 @@ export const alCambiar = (f) => { oyentes.add(f); return () => oyentes.delete(f)
 const llamar = (f, d) => pedir(sb.rpc(f, d));
 
 export const todo = () => estado;
+// Lo que tengo y lo que hay, igual en toda la app: solo cartas que existen (publicadas y sin borrar). El numero de la
+// ultima carta no vale como total: al borrar alguna quedan huecos.
+export const cuenta = () => ({ tengo: estado?.cartas.length ?? 0, total: estado?.total ?? 0 });
 let indice = new Map();
 export const una = (id) => indice.get(id) ?? null;
 function poner(e) { estado = e; indice = new Map(e.cartas.map((c) => [c.id, c])); emitir(); }

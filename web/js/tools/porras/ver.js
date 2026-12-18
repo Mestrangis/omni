@@ -7,11 +7,10 @@ import { nombreDe, miniatura, colorDe } from '../../core/gente.js';
 import { volver } from '../../app.js';
 import { cada } from '../../core/vida.js';
 import * as datos from './datos.js';
-import { cabecera, icono, sello, cara, sobres, regla, ASPA, cuentaAtras, cuentaLarga, cierreTexto, fechaSello, TIPOS, GANA, ESTADOS, enumerar, ajustar, ajustarSiempre } from './piezas.js';
+import { cabecera, icono, sello, cara, caraOpcion, nombreOpcion, letra, sobres, regla, ASPA, cuentaAtras, cuentaLarga, cierreTexto, fechaSello, TIPOS, GANA, ESTADOS, enumerar, ajustar, ajustarSiempre } from './piezas.js';
 import { reemplazar } from '../../core/rutas.js';
 import * as calendario from './calendario.js';
 
-const LETRAS = 'ABCDEFGHIJKL';
 const numTexto = (n) => (n == null ? '' : String(n).replace('.', ','));
 function leerNumero(v) {
   const n = Number(String(v ?? '').trim().replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
@@ -32,7 +31,7 @@ export function montar(raiz, id) {
     if (p.tipo === 'fecha') {
       return calendario.plantilla((cal[nombre] ??= calendario.nuevo(actual?.fecha)), nombre, resolver);
     }
-    return html`<div class="pr-marcas" role="radiogroup">${p.opciones.map((o, i) => html`<label class="pr-marca"><input type="radio" name="${nombre}" value="${i}" ${actual?.opcion === i ? 'checked' : ''}><i>${LETRAS[i]}</i><b>${o}</b><span class="pr-caja">${ASPA}</span></label>`)}</div>`;
+    return html`<div class="pr-marcas" role="radiogroup">${p.opciones.map((_, i) => datos.opcion(p, i)).map((o, i) => html`<label class="pr-marca"><input type="radio" name="${nombre}" value="${i}" ${actual?.opcion === i ? 'checked' : ''}><i>${letra(i)}</i>${caraOpcion(o, 40)}<b>${nombreOpcion(o)}</b><span class="pr-caja">${ASPA}</span></label>`)}</div>`;
   }
   function leerValor(p, form, nombre) {
     const v = new FormData(form).get(nombre);
@@ -48,9 +47,9 @@ export function montar(raiz, id) {
   function descubiertas(p, ap, real) {
     if (!ap.length) return html`<p class="pr-vacio">Nadie apostó.</p>`;
     if (p.tipo === 'opcion') {
-      return html`<div class="pr-reparto">${p.opciones.map((o, i) => {
-        const de = ap.filter((a) => a.opcion === i);
-        return html`<div class="${real?.opcion === i ? 'real' : ''}"><span><i class="pr-num" style="font-style:normal">${LETRAS[i]}</i>${o}<small>${de.length}</small></span>
+      return html`<div class="pr-reparto">${p.opciones.map((_, i) => {
+        const o = datos.opcion(p, i), de = ap.filter((a) => a.opcion === i);
+        return html`<div class="${real?.opcion === i ? 'real' : ''}"><span><i class="pr-num" style="font-style:normal">${letra(i)}</i>${caraOpcion(o, 30)}<span>${nombreOpcion(o)}</span><small>${de.length}</small></span>
           ${de.length > 0 && html`<div class="pr-caras">${de.map((a) => cara(a.usuario_id, 28))}</div>`}</div>`;
       })}</div>`;
     }
@@ -104,7 +103,7 @@ export function montar(raiz, id) {
       ${p.apuestas ? sobres(p.apuestas) : html`<p class="pr-nota">Nadie ha apostado todavía.</p>`}
       <div class="pr-corte" aria-hidden="true"></div>
       ${mia && !editando ? html`<div class="pr-tit"><h2 class="pr-etq">Tu apuesta</h2><span class="pr-nota" style="font-weight:700;color:var(--pr-ink)">Guardada</span></div>
-          <div class="pr-tuya"><span class="pr-etq">Has dicho</span><b data-ajusta="16">${datos.texto(p, mia)}</b></div>
+          <div class="pr-tuya"><span class="pr-etq">Has dicho</span>${p.tipo === 'opcion' && caraOpcion(datos.opcion(p, mia.opcion), 40)}<b data-ajusta="16">${datos.texto(p, mia)}</b></div>
           <button type="button" class="pr-btn" data-editar>Cambiar apuesta</button>${hasta}`
         : html`<form data-apostar style="display:flex;flex-direction:column;gap:12px">
           <div class="pr-tit"><h2 class="pr-etq">${p.tipo === 'opcion' ? 'Marca una' : 'Tu apuesta'}</h2>${mia ? html`<span class="pr-nota" style="font-weight:700">Cambiándola</span>` : html`<span class="pr-nota" style="font-weight:700;color:var(--pr-red)">Sin apostar</span>`}</div>
@@ -120,7 +119,7 @@ export function montar(raiz, id) {
       : p.tipo === 'fecha' ? `±${a.dist} d` : `±${a.dist.toLocaleString('es-ES', { maximumFractionDigits: 2 })}`;
     const sub = !g1 ? '' : gan.length > 1 ? (p.tipo === 'opcion' ? 'Acertaron.' : g1.dist === 0 ? 'Clavaron el resultado.' : 'Empate: se quedaron igual de cerca.')
       : p.tipo === 'opcion' ? 'Acertó.' : `Dijo ${datos.texto(p, g1)}. ${g1.dist === 0 ? 'Exacto.' : `Se quedó a ${p.tipo === 'fecha' ? (g1.dist === 1 ? '1 día' : `${g1.dist} días`) : g1.dist.toLocaleString('es-ES', { maximumFractionDigits: 2 })}.`}`;
-    return html`<div class="pr-real"><span class="pr-etq">Resultado</span><b data-ajusta="16">${datos.texto(p, real)}</b></div>
+    return html`<div class="pr-real"><span class="pr-etq">Resultado</span>${p.tipo === 'opcion' && caraOpcion(datos.opcion(p, real.opcion), 48)}<b data-ajusta="16">${datos.texto(p, real)}</b></div>
       ${gan.length ? html`<div class="pr-gana">${gan.length === 1 ? cara(gan[0], 80) : html`<span class="pr-caras">${gan.slice(0, 3).map((u) => cara(u, 56))}</span>`}
           <div><span class="pr-etq">${gan.length === 1 ? 'Gana' : 'Ganan'}</span>
             <span class="nombre${recien ? ' anima' : ''}" style="--c:${colorDe(gan[0])}${gan.length > 1 ? ';font-size:30px;line-height:1.05' : ''}" ${gan.length === 1 ? 'data-ajusta="24"' : ''}><span>${gan.length === 1 ? nombreDe(gan[0]) : enumerar(gan.map(nombreDe))}</span></span>

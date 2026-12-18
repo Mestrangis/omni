@@ -1,7 +1,7 @@
 // Datos de Porras: cache local y en directo. Las apuestas de los demas solo llegan cuando la porra ya ha cerrado (RLS).
 import { sb, pedir, miId, escuchar } from '../../core/nube.js';
 import * as cache from '../../core/cache.js';
-import { yo } from '../../core/gente.js';
+import { yo, persona } from '../../core/gente.js';
 import { alCambiarPlano } from '../../core/vida.js';
 
 let ultima = '', porras = null, apuestas = [], miembros = [], cargando = null;
@@ -81,12 +81,17 @@ export async function editar(id, d, borrarApuestas = false) {
 export async function borrar(p) { await pedir(sb.rpc('porras_borrar', { p: p.id })); await refrescar(); }
 export const clasificacion = () => pedir(sb.rpc('porras_clasificacion'));
 
+// Una opcion: texto y, si los lleva, la persona de la app o la foto. El nombre de una persona es el que tenga ahora.
+export function opcion(p, i) {
+  const guardado = p.opciones[i] ?? '', d = p.opciones_datos?.[guardado] ?? {}, quien = d.usuario && persona(d.usuario);
+  return { guardado, texto: quien?.nombre ?? guardado, usuario: quien ? d.usuario : null, imagen: d.imagen_url ?? null };
+}
 // Lo que se ve de una respuesta.
 export function texto(p, a) {
   if (!a) return '';
   if (p.tipo === 'numero') return Number(a.numero ?? a.resultado_numero).toLocaleString('es-ES', { maximumFractionDigits: 4 });
   if (p.tipo === 'fecha') return new Date(`${a.fecha ?? a.resultado_fecha}T12:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
-  return p.opciones[a.opcion ?? a.resultado_opcion] ?? '';
+  return opcion(p, a.opcion ?? a.resultado_opcion).texto;
 }
 export const resultado = (p) => ({ numero: p.resultado_numero, fecha: p.resultado_fecha, opcion: p.resultado_opcion });
 

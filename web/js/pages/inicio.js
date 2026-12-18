@@ -91,7 +91,7 @@ export function montar(raiz) {
     cartas() {
       const e = car?.todo();
       if (!e) return '';
-      const n = e.cartas.length, total = Math.max(n, e.maximo), vuelta = 2 * Math.PI * 34, casi = e.casi.length;
+      const { tengo: n, total } = car.cuenta(), vuelta = 2 * Math.PI * 34, casi = e.casi.length;
       return html`<section class="ini-tarjeta cuadra ini-cartas"><span class="ini-rot">Tus cartas · de ${total}</span>
         ${crudo(`<svg class="aro" viewBox="0 0 84 84" role="img" aria-label="${n} de ${total}"><circle cx="42" cy="42" r="34" fill="none" stroke="var(--c-line-2)" stroke-width="6"/>${n ? `<circle cx="42" cy="42" r="34" fill="none" stroke="var(--c-ink)" stroke-width="6" stroke-dasharray="${(vuelta * n / total).toFixed(1)} ${vuelta.toFixed(1)}" transform="rotate(-90 42 42)"/>` : ''}<text x="42" y="48" text-anchor="middle">${n}</text></svg>`)}
         ${casi ? html`<a href="#/cartas/casi">${casi === 1 ? '1 casi encontrada' : `${casi} casi encontradas`} ›</a>` : html`<a href="#/cartas/descubrir">Ir a Descubrir ›</a>`}</section>`;
