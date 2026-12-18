@@ -4,6 +4,7 @@ import { html, pintar } from '../../core/html.js';
 import { aviso, confirmar, vibrar } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import * as gente from '../../core/gente.js';
+import { selector } from '../../core/selector.js';
 import { enPrimerPlano, alCambiarPlano } from '../../core/vida.js';
 import { volver } from '../../app.js';
 import * as azar from '../azar/datos.js';
@@ -15,15 +16,15 @@ const interruptor = (dato, si, texto) => html`<button type="button" class="az-ag
 
 export function montarNueva(raiz) {
   let tonos = new Set(['suave', 'picante']), anonima = false, ocupado = false, tot = null;
-  const yo = miId(), activos = () => gente.gente().filter((p) => p.activo);
-  let si = new Set([yo, ...azar.presentes()]);
+  const yo = miId(), si = new Set([yo, ...azar.presentes()]);
+  const quien = selector({ personas: () => gente.gente().filter((p) => p.activo).map((p) => p.id), si, cambia: () => dibujar(), fijo: (u) => u === yo, cara: (u) => caraDe(u, 60) });
   function dibujar() {
     pintar(raiz, html`<div class="pagina az jg">${cabecera('Nueva sala')}
       <p class="az-texto">¿Quién es más probable que…? Sale una pregunta, cada uno vota desde su móvil y al votar todos se ve quién se lleva los votos.</p>
       <section class="az-sec"><h2 class="az-etq">Tonos que entran</h2>
         <div class="jg-chips">${Object.entries(datos.TONOS).map(([k, v]) => html`<button type="button" data-t="${k}" aria-pressed="${String(tonos.has(k))}">${v}${tot && html`<small>${tot.tonos?.[k] ?? 0}</small>`}</button>`)}</div></section>
-      <section class="az-sec"><div class="az-tit"><h2 class="az-etq">¿Quién juega?</h2><span class="az-texto">${si.size} ${si.size === 1 ? 'persona' : 'personas'}</span></div>
-        <div class="az-gente">${activos().map((p) => html`<button type="button" data-quien="${p.id}" aria-pressed="${String(si.has(p.id))}" ${p.id === yo ? 'disabled' : ''}><i>${caraDe(p.id, 60)}</i><b>${p.id === yo ? 'Tú' : p.nombre}</b></button>`)}</div>
+      <section class="az-sec"><h2 class="az-etq">¿Quién juega?</h2>
+        ${quien.pintar()}
         <p class="az-texto">Les sale un aviso en la app para entrar. Cualquiera puede unirse también con el código.</p></section>
       ${interruptor('data-anonima', anonima, 'Votos anónimos: solo se ve el recuento')}
       <div class="az-pie"><button class="az-btn oro" data-crear ${ocupado || !tonos.size ? 'disabled' : ''}>${icono('sala', 20)}<span>Crear sala</span></button></div></div>`);
@@ -31,9 +32,9 @@ export function montarNueva(raiz) {
   }
   const pulsar = async (e) => {
     if (e.target.closest('[data-volver]')) return volver('#/juegos');
-    const t = e.target.closest('[data-t]'), q = e.target.closest('[data-quien]');
+    const t = e.target.closest('[data-t]');
+    if (quien.pulsar(e)) return;
     if (t) { if (!tonos.delete(t.dataset.t)) tonos.add(t.dataset.t); return dibujar(); }
-    if (q) { if (!si.delete(q.dataset.quien)) si.add(q.dataset.quien); si.add(yo); return dibujar(); }
     if (e.target.closest('[data-anonima]')) { anonima = !anonima; return dibujar(); }
     if (e.target.closest('[data-crear]') && !ocupado) {
       ocupado = true; dibujar();

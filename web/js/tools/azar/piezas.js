@@ -4,6 +4,7 @@ import { html } from '../../core/html.js';
 import { dibujo, icono as comun } from '../../core/iconos.js';
 import { gente, persona, nombreDe, miniatura, colorDe, coloresDe, tintaSobre, iniciales, PALETA_PERSONAS } from '../../core/gente.js';
 import { aviso } from '../../core/ui.js';
+import { selector } from '../../core/selector.js';
 import * as datos from './datos.js';
 
 export const ACENTO = '#C9A55C';
@@ -91,16 +92,17 @@ export function ajustarSiempre(raiz) {
 // Eleccion de quien juega: los presentes de hoy marcados y se puede anadir a alguien de fuera.
 export function jugadores() {
   const st = { si: new Set(datos.presentes()), fuera: [] };
+  const quien = selector({ personas: () => gente().filter((p) => p.activo).map((p) => p.id), si: () => st.si, cara: (u) => caraDe(u, 60) });
   st.lista = () => sinRepetir([...gente().filter((p) => p.activo && st.si.has(p.id)).map((p) => dePersona(p.id)), ...st.fuera.map(deFuera)]);
   st.pintar = (titulo = '¿Quién juega?') => html`<section class="az-sec"><div class="az-tit"><h2 class="az-etq">${titulo}</h2><button type="button" data-hoy>Solo los de hoy</button></div>
-    <div class="az-gente">${gente().filter((p) => p.activo).map((p) => html`<button type="button" data-quien="${p.id}" aria-pressed="${String(st.si.has(p.id))}"><i>${caraDe(p.id, 66)}</i><b>${p.nombre}</b></button>`)}
-    ${st.fuera.map((n, i) => html`<button type="button" data-fuera="${n}" aria-pressed="true" aria-label="Quitar a ${n}"><i>${cara(deFuera(n, i), 66)}</i><b>${n}</b></button>`)}</div>
+    ${quien.pintar()}
+    ${st.fuera.length > 0 && html`<div class="az-gente">${st.fuera.map((n, i) => html`<button type="button" data-fuera="${n}" aria-pressed="true" aria-label="Quitar a ${n}"><i>${cara(deFuera(n, i), 60)}</i><b>${n}</b></button>`)}</div>`}
     <form class="az-anade" data-anade><input name="n" maxlength="30" placeholder="Añadir a alguien de fuera" autocomplete="off" aria-label="Nombre de alguien de fuera"><button class="az-cuadro" aria-label="Añadir">${icono('mas', 18)}</button></form>
-    <p class="az-texto">${st.lista().length === 1 ? '1 jugador' : `${st.lista().length} jugadores`}</p></section>`;
+    ${st.fuera.length > 0 && html`<p class="az-texto">${st.lista().length === 1 ? '1 jugador' : `${st.lista().length} jugadores`} en total</p>`}</section>`;
   // Devuelve true si ha cambiado algo.
   st.pulsar = (e) => {
-    const q = e.target.closest('[data-quien]'), f = e.target.closest('[data-fuera]');
-    if (q) { if (!st.si.delete(q.dataset.quien)) st.si.add(q.dataset.quien); return true; }
+    if (quien.pulsar(e)) return true;
+    const f = e.target.closest('[data-fuera]');
     if (f) { st.fuera = st.fuera.filter((n) => n !== f.dataset.fuera); return true; }
     if (e.target.closest('[data-hoy]')) { st.si = new Set(datos.presentes()); return true; }
     return false;

@@ -248,3 +248,4 @@
 .cnt-horas label { display: flex; flex-direction: column; gap: 6px; }
 .cnt-horas input { width: 100%; }
 .cnt-edi .cnt-horas input { margin: 0; width: 100%; }
+.cnt-selector { padding: 8px 20px; }

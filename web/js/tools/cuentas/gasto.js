@@ -3,6 +3,7 @@ import { html, pintar } from '../../core/html.js';
 import { aviso } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import { nombreDe } from '../../core/gente.js';
+import { selector } from '../../core/selector.js';
 import { subir, fotoEditada } from '../../core/imagenes.js';
 import { reemplazar } from '../../core/rutas.js';
 import { volver } from '../../app.js';
@@ -14,6 +15,7 @@ const MODOS = [['igual', 'Iguales'], ['exacto', 'Exacto'], ['partes', 'Por parte
 export function montar(raiz, id, gid = null) {
   const f = { concepto: '', importe: '', pagador: miId(), fecha: datos.diaDe(Date.now()), modo: 'igual', sel: new Set(), exacto: {}, partes: {} };
   let foto = null, vivo = true, ocupado = false, listo = false, personas = [];
+  const quien = selector({ personas: () => personas, si: () => f.sel, cambia: () => dibujar(), soloBarra: true });
   const salir = () => volver(gid ? `#/cuentas/${id}/${gid}` : `#/cuentas/${id}`);
 
   function cargar() {
@@ -73,6 +75,7 @@ export function montar(raiz, id, gid = null) {
       </div>
       <div class="pr-papel ct-ticket"><h2 class="pr-etq">Cómo se reparte</h2>
         <div class="pr-seg" role="radiogroup" aria-label="Cómo se reparte">${MODOS.map(([m, n]) => html`<button type="button" role="radio" data-modo="${m}" aria-checked="${String(f.modo === m)}">${n}</button>`)}</div>
+        ${f.modo === 'igual' && quien.pintar()}
         <div class="ct-filas">${personas.map(fila)}</div><p class="pr-nota" data-resumen role="status" style="margin:0"></p>
         <p class="pr-error" hidden></p></div>
       <button class="pr-btn" data-guardar>${gid ? 'Guardar cambios' : 'Añadir gasto'}</button></div>`);
@@ -88,6 +91,7 @@ export function montar(raiz, id, gid = null) {
     if (t('[data-volver]')) return salir();
     if (ocupado || !listo) return;
     leer();
+    if (quien.pulsar(e)) return;
     if (t('[data-sel]')) { const u = t('[data-sel]').dataset.sel; if (!f.sel.delete(u)) f.sel.add(u); return dibujar(); }
     if (t('[data-mas]')) { const u = t('[data-mas]').dataset.mas; f.partes[u] = Math.min(99, (f.partes[u] ?? 0) + 1); return dibujar(); }
     if (t('[data-menos]')) { const u = t('[data-menos]').dataset.menos; f.partes[u] = Math.max(0, (f.partes[u] ?? 0) - 1); return dibujar(); }

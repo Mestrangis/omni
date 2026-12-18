@@ -5,6 +5,7 @@ import { elegir, confirmar, aviso, diaCorto } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import { subir, fotoEditada } from '../../core/imagenes.js';
 import * as gente from '../../core/gente.js';
+import { selector } from '../../core/selector.js';
 import * as datos from './datos.js';
 import { FONDOS, TINTAS, LETRAS, TIPOS } from './estilo.js';
 import { franja, ponerNumero } from './franja.js';
@@ -53,6 +54,19 @@ export function montar(raiz, id) {
     s.hasta ??= manana.toISOString();
     const gentes = de ? datos.miembrosDe(de.id).map(({ usuario_id, permiso }) => ({ usuario_id, permiso })) : [];
     let blob = null, ocupado = false;
+    const personas = (dentro) => gente.gente().filter((p) => p.activo || dentro.includes(p.id)).map((p) => p.id);
+    // Participantes de una competicion.
+    const compiten = new Set(s.participantes);
+    const selCompiten = selector({ personas: () => personas(s.participantes), si: compiten, cambia: () => { s.participantes = [...compiten]; poner('participantes'); } });
+    // Personas con las que se comparte: quien entra puede sumar, y a quien ya estaba se le respeta el permiso.
+    const ven = new Set([s.creador, ...gentes.map((u) => u.usuario_id)]);
+    const selVen = selector({ personas: () => personas([...ven]), si: ven, fijo: (u) => u === s.creador,
+      motivo: (u) => (u === miId() ? 'El marcador es tuyo: lo ves siempre.' : 'Quien creó el marcador lo ve siempre.'),
+      cambia: () => {
+        const antes = new Map(gentes.map((u) => [u.usuario_id, u]));
+        gentes.splice(0, gentes.length, ...[...ven].filter((u) => u !== s.creador).map((u) => antes.get(u) ?? { usuario_id: u, permiso: 'sumar' }));
+        poner('compartir');
+      } });
 
     const radio = (grupo, v, si, clase, cuerpo, extra = '') => html`<button type="button" role="radio" aria-checked="${String(si)}" class="${clase}" data-k="${grupo}" data-v="${v}" ${extra}>${cuerpo}</button>`;
     const aria = (n) => html`aria-label="${n}"`;
@@ -62,7 +76,7 @@ export function montar(raiz, id) {
       tipo: () => Object.entries(TIPOS).map(([k, n]) => radio('tipo', k, s.tipo === k, '', html`${icono(k, 18)}${n}`, de ? html`disabled` : '')),
       sujeto: () => gente.gente().map((p) => html`<button type="button" data-sujeto="${p.id}" aria-pressed="${String(s.sujeto_usuario === p.id)}">${gente.avatar(p.id, 48, true)}<span>${p.id === miId() ? 'Tú' : p.nombre}</span></button>`),
       fecha: () => s.tipo === 'competicion'
-        ? html`<span class="cnt-lab g">Participantes</span><div class="cnt-caras" data-p="participantes">${partes.participantes()}</div>
+        ? html`<span class="cnt-lab g">Participantes</span><div class="cnt-selector" data-p="participantes">${partes.participantes()}</div>
           <p class="cnt-ayuda">Cada uno solo puede sumarse a sí mismo. Tú, como creador, puedes corregir cualquier cuenta.</p>
           <button type="button" class="cnt-op baja" role="switch" aria-checked="${String(s.abierta)}" data-abierta><span class="punto"></span><span><b>Cualquiera puede unirse</b>Sale un botón «Unirme» a todo el grupo</span></button>
           <span class="cnt-lab g">Periodos</span><div role="radiogroup" aria-label="Periodos">${PERIODOS.map(([k, n, t]) => radio('periodo', k, s.periodo === k, 'cnt-op baja', html`<span class="punto"></span><span><b>${n}</b>${t}</span>`))}</div>
@@ -77,7 +91,7 @@ export function montar(raiz, id) {
         : s.tipo === 'tiempo'
           ? html`<label class="cnt-lab g" for="e-des">Cuenta desde</label><input id="e-des" type="datetime-local" data-campo="desde" value="${aCampo(s.desde)}">`
           : html`<label class="cnt-lab g" for="e-has">Hasta</label><input id="e-has" type="datetime-local" data-campo="hasta" value="${aCampo(s.hasta)}">`,
-      participantes: () => gente.gente().filter((p) => p.activo || s.participantes.includes(p.id)).map((p) => html`<button type="button" data-participa="${p.id}" aria-pressed="${String(s.participantes.includes(p.id))}">${gente.avatar(p.id, 48, true)}<span>${p.id === miId() ? 'Tú' : p.nombre}</span></button>`),
+      participantes: () => selCompiten.pintar(),
       imagen: () => html`<button type="button" class="cnt-subir" data-imagen style="width:calc(100% - 40px);${s.imagen_url ? `background-image:url("${gente.miniatura(s.imagen_url, 800)}")` : ''}">${!s.imagen_url && html`${icono('galeria', 18)}Subir imagen o captura`}</button>
         ${s.imagen_url && html`<button type="button" class="cnt-quitar" data-sinimagen>${icono('cerrar', 14)}Quitar imagen</button>`}`,
       fondos: () => FONDOS.map(([n, h]) => radio('color_fondo', h, s.color_fondo === h, '', '', html`${aria(n)} style="background:${h}"`)),
@@ -85,8 +99,7 @@ export function montar(raiz, id) {
       letras: () => Object.entries(LETRAS).map(([k, l]) => radio('tipografia', k, s.tipografia === k, 'cnt-op', html`<span class="marca1">${icono('hecho', 18)}</span><span><b>${l.nombre}</b>${l.cara} · ${l.tono}</span><span style="font-family:${l.css};font-weight:${l.peso}">47</span>`)),
       compartir: () => html`${CON_QUIEN.map(([k, n, t]) => radio('visibilidad', k, s.visibilidad === k, 'cnt-op baja', html`<span class="punto"></span><span><b>${n}</b>${t}</span>`))}
         ${s.visibilidad === 'grupo' && html`<div class="cnt-persona"><span>El grupo puede</span><div class="cnt-permiso">${permiso({ usuario_id: '', permiso: s.grupo_permiso }, 'ver', 'Ver', 'ver')}${permiso({ usuario_id: '', permiso: s.grupo_permiso }, 'sumar', 'Sumar', 'mas')}</div></div>`}
-        ${s.visibilidad === 'personas' && html`${gentes.map((u) => html`<div class="cnt-persona"><button type="button" data-fuera="${u.usuario_id}" aria-label="Quitar a ${gente.nombreDe(u.usuario_id)}">${gente.avatar(u.usuario_id, 36, true)}</button><span>${gente.nombreDe(u.usuario_id)}</span><div class="cnt-permiso">${permiso(u, 'ver', 'Ver', 'ver')}${permiso(u, 'sumar', 'Sumar', 'mas')}</div></div>`)}
-          <button type="button" class="cnt-anadir" data-anadir style="width:calc(100% - 40px)">${icono('mas', 16)}Añadir persona</button>`}`,
+        ${s.visibilidad === 'personas' && html`<div class="cnt-selector">${selVen.pintar()}</div>${gentes.length > 0 && html`<p class="cnt-ayuda">Qué puede hacer cada uno:</p>`}${gentes.map((u) => html`<div class="cnt-persona">${gente.avatar(u.usuario_id, 36, true)}<span>${gente.nombreDe(u.usuario_id)}</span><div class="cnt-permiso">${permiso(u, 'ver', 'Ver', 'ver')}${permiso(u, 'sumar', 'Sumar', 'mas')}</div></div>`)}`}`,
     };
     el.innerHTML = String(html`
       <header class="cnt-edi-cab"><button type="button" data-cancelar>Cancelar</button><h1 class="cnt-ancho">${de ? 'Editar marcador' : 'Nuevo marcador'}</h1><button type="button" data-guardar>Guardar</button></header>
@@ -141,6 +154,7 @@ export function montar(raiz, id) {
     el.addEventListener('click', async (e) => {
       const b = e.target.closest('button');
       if (!b || ocupado) return;
+      if (selCompiten.pulsar(e) || selVen.pulsar(e)) return previa();
       const t = b.dataset;
       if ('cancelar' in t) return volver(de ? `#/contadores/${de.id}` : '#/contadores');
       if ('guardar' in t) return guardar();
@@ -151,18 +165,8 @@ export function montar(raiz, id) {
       }
       if (t.sujeto) { s.sujeto_usuario = s.sujeto_usuario === t.sujeto ? null : t.sujeto; s.sujeto_texto = null; $('#e-lib').value = ''; poner('sujeto'); }
       if (t.permiso) { if (t.u) gentes.find((u) => u.usuario_id === t.u).permiso = t.permiso; else s.grupo_permiso = t.permiso; poner('compartir'); }
-      if (t.fuera) { gentes.splice(gentes.findIndex((u) => u.usuario_id === t.fuera), 1); poner('compartir'); }
-      if (t.participa) { s.participantes = s.participantes.includes(t.participa) ? s.participantes.filter((x) => x !== t.participa) : [...s.participantes, t.participa]; b.setAttribute('aria-pressed', s.participantes.includes(t.participa)); }
       if ('abierta' in t) { s.abierta = !s.abierta; b.setAttribute('aria-checked', s.abierta); }
       if ('verfecha' in t) { s.mostrar_desde = !s.mostrar_desde; b.setAttribute('aria-checked', s.mostrar_desde); }
-      if ('anadir' in t) {
-        const quedan = gente.gente().filter((p) => p.activo && p.id !== s.creador && !gentes.some((u) => u.usuario_id === p.id));
-        if (!quedan.length) return aviso('No queda nadie por añadir.');
-        const u = await elegir({ titulo: 'Añadir persona', oscura: true, opciones: quedan.map((p) => ({ id: p.id, nombre: p.nombre })) });
-        if (!u) return;
-        gentes.push({ usuario_id: u, permiso: 'sumar' });
-        poner('compartir');
-      }
       if ('sinimagen' in t) { s.imagen_url = blob = null; poner('imagen'); }
       if ('imagen' in t) {
         let f;

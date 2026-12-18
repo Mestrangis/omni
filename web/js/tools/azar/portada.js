@@ -4,8 +4,9 @@ import { html, pintar, crudo } from '../../core/html.js';
 import { gente } from '../../core/gente.js';
 import * as gentes from '../../core/gente.js';
 import { volver } from '../../app.js';
+import { selector } from '../../core/selector.js';
 import * as datos from './datos.js';
-import { icono, cabecera, cara, dePersona, sinRepetir, colores, PALETA, MONOGRAMA, ajustarSiempre, ajustar } from './piezas.js';
+import { icono, cabecera, cara, caraDe, dePersona, sinRepetir, colores, PALETA, MONOGRAMA, ajustarSiempre, ajustar } from './piezas.js';
 
 // Ruleta de adorno (solo colores) para la tarjeta principal.
 function ruedaSvg(c) {
@@ -61,24 +62,17 @@ export function montar(raiz) {
 
 // Quien esta hoy: vale para la ruleta del grupo, quien paga, quien va y equipos.
 export function montarHoy(raiz) {
-  let si = new Set(datos.presentes());
+  const si = new Set(datos.presentes());
+  const quien = selector({ personas: () => gente().filter((p) => p.activo).map((p) => p.id), si, cambia: () => { datos.ponerPresentes(si); dibujar(); }, cara: (u) => caraDe(u, 60) });
   function dibujar() {
-    const todos = gente().filter((p) => p.activo);
-    const c = sinRepetir(todos.map((p) => dePersona(p.id)));
     pintar(raiz, html`<div class="pagina az">${cabecera('Quién está hoy')}
       <p class="az-texto">Se guarda en este móvil solo para hoy. Mañana vuelven a estar todos.</p>
-      <div class="az-seg"><button type="button" data-todos>Todos</button><button type="button" data-nadie>Nadie</button></div>
-      <div class="az-gente">${c.map((o) => html`<button type="button" data-quien="${o.id}" aria-pressed="${String(si.has(o.id))}"><i>${cara(o, 66)}</i><b>${o.texto}</b></button>`)}</div>
-      <p class="az-texto" style="text-align:center">${si.size === 1 ? '1 persona' : `${si.size} personas`} de ${todos.length}</p></div>`);
+      ${quien.pintar()}</div>`);
     ajustar(raiz);
   }
-  const guardar = () => { datos.ponerPresentes(si); dibujar(); };
   const pulsar = (e) => {
     if (e.target.closest('[data-volver]')) return volver('#/azar');
-    if (e.target.closest('[data-todos]')) { si = new Set(gente().filter((p) => p.activo).map((p) => p.id)); return guardar(); }
-    if (e.target.closest('[data-nadie]')) { si = new Set(); return guardar(); }
-    const q = e.target.closest('[data-quien]');
-    if (q) { if (!si.delete(q.dataset.quien)) si.add(q.dataset.quien); guardar(); }
+    quien.pulsar(e);
   };
   raiz.addEventListener('click', pulsar);
   dibujar();

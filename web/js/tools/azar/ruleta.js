@@ -5,8 +5,9 @@ import { elegir, vibrar } from '../../core/ui.js';
 import * as gentes from '../../core/gente.js';
 import { miniatura, gente, iniciales } from '../../core/gente.js';
 import { volver } from '../../app.js';
+import { selector } from '../../core/selector.js';
 import * as datos from './datos.js';
-import { cabecera, colores, tinta, alAzar, dePersona, sinRepetir, cara, icono, ajustar, ajustarSiempre } from './piezas.js';
+import { caraDe, cabecera, colores, tinta, alAzar, dePersona, sinRepetir, cara, icono, ajustar, ajustarSiempre } from './piezas.js';
 
 const DSP = "'Big Shoulders Display', 'Arial Narrow', sans-serif";
 const AGUJA = crudo('<svg class="az-aguja" viewBox="0 0 34 44" aria-hidden="true"><path d="M17 44 3 10a14 14 0 1 1 28 0z" fill="#F3EBDD"/><circle cx="17" cy="10" r="4" fill="#C9A55C"/></svg>');
@@ -30,7 +31,9 @@ const leerAspecto = () => { try { return localStorage.getItem('azar-ruleta-aspec
 
 export function montar(raiz, fuenteInicial) {
   let fuente = fuenteInicial ?? 'grupo', fuera = new Set(), giro = 0, girando = false, ganador = null, vivo = true, raf = 0, tiradas = 0, hoja = false;
-  let $lienzo = null, aspecto = leerAspecto();
+  let $lienzo = null, aspecto = leerAspecto(), presentes = new Set();
+  const quien = selector({ personas: () => gente().filter((p) => p.activo).map((p) => p.id), si: () => presentes, fila: true, cara: (u) => caraDe(u, 40),
+    cambia: () => { datos.ponerPresentes(presentes); fuera = new Set(); ganador = null; dibujar(); } });
   // Fotos solo cuando se sortean personas (o una lista con imagenes); con opciones de texto, solo Colores.
   const conFotos = () => fuente === 'grupo' || (fuente !== 'rapida' && todas().some((o) => o.imagen));
   const enFotos = () => aspecto === 'fotos' && conFotos();
@@ -49,7 +52,7 @@ export function montar(raiz, fuenteInicial) {
     if (!vivo) return;
     const ops = enJuego(), quitados = todas().filter((o) => fuera.has(o.id));
     const g = ganador && ops.find((o) => o.id === ganador.id);
-    const activos = gente().filter((p) => p.activo), hoy = new Set(datos.presentes());
+    const activos = gente().filter((p) => p.activo), hoy = presentes = new Set(datos.presentes());
     const editar = fuente === 'grupo' ? null : fuente === 'rapida' ? null : `#/azar/listas/${fuente}`;
     pintar(raiz, html`<div class="pagina az az-ruleta">${cabecera('Ruleta', editar && html`<a class="az-cuadro" href="${editar}" aria-label="Editar lista">${icono('lapiz', 18)}</a>`)}
       <button class="az-tarjeta az-fuente" data-fuente ${girando ? 'disabled' : ''}>
@@ -57,7 +60,7 @@ export function montar(raiz, fuenteInicial) {
         <span class="crece"><b>${nombreFuente()}${fuente === 'grupo' && html`<span class="az-insignia">Auto</span>`}</b>
           <small>${fuente === 'grupo' ? `Hoy estáis ${hoy.size} de ${activos.length}` : ops.length === 1 ? '1 opción' : `${ops.length} opciones`} · toca para cambiar de lista</small></span>
         <span class="az-flecha" style="transform:rotate(90deg);display:flex">${icono('sigue', 14)}</span></button>
-      ${fuente === 'grupo' && html`<div class="az-fila-gente">${sinRepetir(activos.map((p) => dePersona(p.id))).map((o) => html`<button type="button" data-hoy="${o.id}" aria-pressed="${String(hoy.has(o.id))}" aria-label="${o.texto} ${hoy.has(o.id) ? 'está' : 'no está'} hoy" ${girando ? 'disabled' : ''}>${cara(o, 40)}<b>${o.texto}</b></button>`)}</div>`}
+      ${fuente === 'grupo' && html`<div ${girando ? html`inert` : ''}>${quien.pintar()}</div>`}
       ${fuente === 'rapida' && html`<textarea class="az-rapidas" data-rapidas rows="4" placeholder="Una opción por línea" aria-label="Opciones, una por línea" ${girando ? 'disabled' : ''}>${rapidas}</textarea><p class="az-texto">No se guardan como lista.</p>`}
       ${conFotos() && html`<div class="az-aspecto"><span class="az-etq">Aspecto</span><div class="az-seg" role="group" aria-label="Aspecto de la ruleta">
         <button type="button" data-aspecto="colores" aria-pressed="${String(!enFotos())}" ${girando ? 'disabled' : ''}>Colores</button>
@@ -264,12 +267,7 @@ export function montar(raiz, fuenteInicial) {
       try { localStorage.setItem('azar-ruleta-aspecto', aspecto); } catch { /* sin espacio */ }
       return dibujar();
     }
-    if (t('[data-hoy]')) {
-      const id = t('[data-hoy]').dataset.hoy, si = new Set(datos.presentes());
-      if (!si.delete(id)) si.add(id);
-      datos.ponerPresentes(si); fuera = new Set(); ganador = null;
-      return dibujar();
-    }
+    if (quien.pulsar(e)) return;
     if (t('[data-quitar]') && ganador) { fuera.add(ganador.id); ganador = null; hoja = false; dibujar(); return setTimeout(girar, 250); }
     if (t('[data-reponer]')) { fuera = new Set(); ganador = null; return dibujar(); }
   };

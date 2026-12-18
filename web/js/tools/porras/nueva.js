@@ -3,6 +3,7 @@ import { html, pintar } from '../../core/html.js';
 import { aviso, confirmar } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import { gente } from '../../core/gente.js';
+import { selector } from '../../core/selector.js';
 import { subir, fotoEditada } from '../../core/imagenes.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
@@ -18,9 +19,16 @@ const hhmm = (d) => `${dosCifras(d.getHours())}:${dosCifras(d.getMinutes())}`;
 
 export function montar(raiz, id = null) {
   const fin = new Date(Date.now() + 7 * 864e5);
-  const f = { pregunta: '', descripcion: '', tipo: 'numero', opciones: ['', ''], dia: dia(fin), hora: '23:00', visibilidad: 'grupo', gente: new Set() };
+  const f = { pregunta: '', descripcion: '', tipo: 'numero', opciones: ['', ''], dia: dia(fin), hora: '23:00', gente: new Set() };
   // foto: { blob, url } si es nueva; { url, remota: true } si ya estaba.
   let foto = null, ocupado = false, vivo = true, orig = null, cargada = !id;
+  // Se empieza con todos marcados. Con todos, la porra es de todo el grupo (tambien de quien entre despues).
+  let tocada = false;
+  const creador = () => (orig ? orig.creador : miId());
+  const personas = () => { const m = id ? datos.miembrosDe(id) : []; return gente().filter((p) => p.activo || m.includes(p.id) || p.id === creador()).map((p) => p.id); };
+  const paraTodos = () => personas().every((u) => f.gente.has(u));
+  const quien = selector({ personas, si: () => f.gente, cambia: () => { tocada = true; leer(); dibujar(); }, fijo: (u) => u === creador(), cara: (u) => cara(u, 48),
+    motivo: (u) => (u === miId() ? 'La porra es tuya: la ves siempre.' : 'Quien creó la porra la ve siempre.') });
   const abierta = () => !orig || (orig.estado === 'abierta' && new Date(orig.cierre) > Date.now());
 
   function cargar() {
@@ -38,7 +46,8 @@ export function montar(raiz, id = null) {
   function dibujar() {
     if (!vivo) return;
     if (!cargada) return pintar(raiz, html`<div class="pagina po">${cabecera('Editar porra')}<div class="pr-papel"><p class="pr-vacio">${datos.todas() ? 'Esta porra no existe o no es para ti.' : 'Cargando…'}</p></div></div>`);
-    const otros = gente().filter((p) => p.activo && p.id !== miId()), ab = abierta(), cambiaTipo = ab;
+    if (!tocada) f.gente = new Set(orig?.visibilidad === 'personas' ? [...datos.miembrosDe(id), creador()] : personas());
+    const ab = abierta(), cambiaTipo = ab;
     pintar(raiz, html`<div class="pagina po">${cabecera(id ? 'Editar porra' : 'Nueva porra')}
       <div class="pr-papel" style="gap:18px">
         <span class="pr-num">${id ? 'Porra · Edición' : 'Porra · Borrador'}</span>
@@ -56,11 +65,8 @@ export function montar(raiz, id = null) {
             <input class="pr-entrada" data-k="dia" type="date" aria-label="Día de cierre" value="${f.dia}" min="${dia(new Date())}">
             <input class="pr-entrada" data-k="hora" type="time" aria-label="Hora de cierre" value="${f.hora}"></div>
           <span class="pr-nota">Hasta entonces cada uno apuesta una vez y puede cambiarla. Nadie ve las apuestas de los demás, solo cuántas hay.</span></div>`}
-        ${!id && html`<div class="pr-campo"><span>Quién la ve y apuesta</span><div class="pr-seg" role="radiogroup">
-            <button type="button" role="radio" data-vis="grupo" aria-checked="${String(f.visibilidad === 'grupo')}">Todo el grupo</button>
-            <button type="button" role="radio" data-vis="personas" aria-checked="${String(f.visibilidad === 'personas')}">Solo algunos</button></div>
-          ${f.visibilidad === 'personas' && html`<div class="pr-elige">${otros.map((p) => html`<button type="button" data-quien="${p.id}" aria-pressed="${String(f.gente.has(p.id))}">${cara(p.id, 48)}<b>${p.nombre}</b></button>`)}</div>
-            <span class="pr-nota">Tú la ves siempre. ${f.gente.size === 1 ? 'Y 1 persona más.' : `Y ${f.gente.size} personas más.`}</span>`}</div>`}
+        <div class="pr-campo"><span>Quién la ve y apuesta</span>${quien.pintar()}
+          <span class="pr-nota">${paraTodos() ? 'Con todos marcados, también la verá quien entre después en la app.' : 'Solo la verán las personas marcadas.'}${orig?.apuestas ? ' A quien ya ha apostado no se le puede quitar.' : ''}</span></div>
         <p class="pr-error" hidden></p></div>
       <button class="pr-btn" data-crear>${id ? 'Guardar cambios' : 'Crear porra'}</button></div>`);
   }
@@ -73,8 +79,7 @@ export function montar(raiz, id = null) {
     if (t('[data-volver]')) return volver(id ? `#/porras/${id}` : '#/porras');
     if (ocupado) return;
     if (t('[data-tipo]')) { leer(); f.tipo = t('[data-tipo]').dataset.tipo; return dibujar(); }
-    if (t('[data-vis]')) { leer(); f.visibilidad = t('[data-vis]').dataset.vis; return dibujar(); }
-    if (t('[data-quien]')) { leer(); const id = t('[data-quien]').dataset.quien; if (!f.gente.delete(id)) f.gente.add(id); return dibujar(); }
+    if (quien.pulsar(e)) return;
     if (t('[data-anadir]')) { leer(); f.opciones.push(''); dibujar(); return raiz.querySelector(`[data-op="${f.opciones.length - 1}"]`)?.focus(); }
     if (t('[data-quitar]')) { leer(); f.opciones.splice(+t('[data-quitar]').dataset.quitar, 1); return dibujar(); }
     if (t('[data-foto]')) {
@@ -95,13 +100,15 @@ export function montar(raiz, id = null) {
       if (cierreCambia && (!f.dia || Number.isNaN(+cierre) || cierre <= Date.now() + 6e4)) return mal('El cierre tiene que ser en el futuro.');
       const ops = [...new Set(f.opciones.map((o) => o.trim()).filter(Boolean))];
       if (f.tipo === 'opcion' && ops.length < 2) return mal('Pon al menos dos opciones distintas.');
-      if (f.visibilidad === 'personas' && !f.gente.size) return mal('Elige al menos a una persona.');
+      const visibilidad = paraTodos() ? 'grupo' : 'personas', otros = personas().filter((u) => f.gente.has(u) && u !== creador());
+      if (visibilidad === 'personas' && !otros.length) return mal('Elige al menos a otra persona.');
       ocupado = true; b.disabled = true; err.hidden = true;
       try {
         const imagen_url = !foto ? null : foto.remota ? foto.url : await subir(foto.blob);
         if (id) {
           const d = { pregunta: f.pregunta.trim(), descripcion: f.descripcion.trim(), imagen_url: imagen_url ?? '', tipo: f.tipo,
-            opciones: f.tipo === 'opcion' ? ops : [], cierre: cierreCambia ? cierre.toISOString() : null };
+            opciones: f.tipo === 'opcion' ? ops : [], cierre: cierreCambia ? cierre.toISOString() : null,
+            ...(tocada && { visibilidad, miembros: visibilidad === 'personas' ? otros : [] }) };
           let r = await datos.editar(id, d);
           if (r?.estado === 'hay_apuestas') {
             const n = r.apuestas;
@@ -112,7 +119,7 @@ export function montar(raiz, id = null) {
           return void reemplazar(`#/porras/${id}`);
         }
         const nuevaId = await datos.crear({ pregunta: f.pregunta.trim(), descripcion: f.descripcion.trim(), imagen_url, tipo: f.tipo,
-          opciones: f.tipo === 'opcion' ? ops : [], cierre: cierre.toISOString(), visibilidad: f.visibilidad }, [...f.gente]);
+          opciones: f.tipo === 'opcion' ? ops : [], cierre: cierre.toISOString(), visibilidad }, visibilidad === 'personas' ? otros : []);
         aviso('Porra creada');
         reemplazar(`#/porras/${nuevaId}`);
       } catch (x) { mal(mensaje(x)); b.disabled = false; } finally { ocupado = false; }
