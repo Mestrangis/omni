@@ -102,6 +102,8 @@ export const ENCUADRES = {
   carta: { razon: 3 / 2, lado: LADO, titulo: 'Foto de la carta' },
   franja: { razon: 390 / 148, lado: 2400, titulo: 'Fondo del contador' },
   opcion: { razon: 1, redondo: true, lado: 600, titulo: 'Foto de la opción' },
+  grupo: { razon: 3 / 2, lado: LADO, titulo: 'Imagen del grupo' },
+  ticket: { libre: true, lado: LADO, titulo: 'Foto del ticket' }, // entero, sin recortar
   porra: { razon: 3 / 2, lado: LADO, titulo: 'Imagen de la porra' },
 };
 
@@ -120,6 +122,7 @@ export async function fotoEditada(encuadre, { origen, quitar = false, oscura = f
     if (!origen || origen === 'quitar') return origen;
   }
   const archivo = await (abierto ?? pedirImagen(origen === 'camara'));
+  if (archivo && e.libre) return comprimir(archivo, e.lado);
   // Se reduce antes de editar: las fotos de 50 MP no caben en la memoria de muchos moviles.
   return archivo && editar(await comprimir(archivo, 2800, 0.95), e);
 }

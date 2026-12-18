@@ -12,6 +12,7 @@ public class Principal extends BridgeActivity {
         registerPlugin(IconoPlugin.class);
         registerPlugin(SesionPlugin.class);
         registerPlugin(WidgetsPlugin.class);
+        registerPlugin(AvisosPlugin.class);
         registerPlugin(ActualizadorPlugin.class);
         // Que web se sirve (la del APK o una actualizacion descargada): antes de que Capacitor la cargue.
         ActualizadorPlugin.alArrancar(this);

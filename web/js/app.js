@@ -6,6 +6,7 @@ import * as cache from './core/cache.js';
 import { AppNativa, nativa, cerrarUltima, cerrarCapas } from './core/ui.js';
 import * as tema from './core/tema.js';
 import * as actualizar from './core/actualizar.js';
+import * as avisos from './core/avisos.js';
 import { pila, anotar, reemplazar, volver } from './core/rutas.js';
 
 tema.aplicar(null); // antes de pintar nada, para que no destelle en claro
@@ -67,6 +68,7 @@ async function entrar() {
     const l = await gente.refrescar();
     if (!l.length) { await salir(); return; } // cuenta desactivada o borrada
     sb.rpc('latido').then(() => {});
+    avisos.arrancar();
   } catch (e) { console.warn(e); }
 }
 export async function salir() {
@@ -110,9 +112,9 @@ for (const t of ['contextmenu', 'dragstart', 'selectstart']) {
   document.addEventListener(t, (e) => { if (!(e.target.closest ? e.target : e.target.parentElement)?.closest('input, textarea')) e.preventDefault(); });
 }
 
-// Enlaces desde el widget de Contadores (app.omni.grupo://abrir/contadores/<id>).
+// Enlaces desde el widget de Contadores y las notificaciones (app.omni.grupo://abrir/contadores/<id>, .../cuentas/<id>).
 const deEnlace = (url) => {
-  const m = /^app\.omni\.grupo:\/\/abrir\/(contadores\/[0-9a-f-]{36})$/.exec(url ?? '');
+  const m = /^app\.omni\.grupo:\/\/abrir\/((?:contadores|cuentas)\/[0-9a-f-]{36})$/.exec(url ?? '');
   return m ? `#/${m[1]}` : null;
 };
 if (nativa) {

@@ -10,6 +10,7 @@ import * as cache from '../core/cache.js';
 import { hueco, enCalma } from '../core/lista.js';
 import { cada } from '../core/vida.js';
 import * as orden from '../core/orden.js';
+import * as avisos from '../core/avisos.js';
 import { reordenable } from '../core/arrastrar.js';
 import { mensaje, miId } from '../core/nube.js';
 
@@ -64,7 +65,7 @@ export function montar(raiz) {
   const DIBUJAR = {
     herramientas() {
       const l = orden.lista(), sobran = l.length > VISIBLES && !todas;
-      return html`<nav class="ini-lanzador" aria-label="Herramientas" style="--cols:${POR_FILA}">${(sobran ? l.slice(0, VISIBLES - 1) : l).map((h) => html`<a href="#/${h.ruta}" data-herramienta>${baldosa(h, 62)}<span>${h.nombre}</span></a>`)}
+      return html`<nav class="ini-lanzador" aria-label="Herramientas" style="--cols:${POR_FILA}">${(sobran ? l.slice(0, VISIBLES - 1) : l).map((h) => html`<a href="#/${h.ruta}" data-herramienta>${baldosa(h, 62)}${h.id === 'cuentas' && avisos.sinVer() > 0 && html`<i class="ini-globo" aria-label="${avisos.sinVer()} sin ver">${Math.min(99, avisos.sinVer())}</i>`}<span>${h.nombre}</span></a>`)}
         ${sobran && html`<button type="button" data-todas><span class="ini-todas">${icono('mas', 22)}</span><span>Todas</span></button>`}</nav>`;
     },
     toca() {
@@ -204,6 +205,6 @@ export function montar(raiz) {
       Promise.all([import('../tools/cartas/coleccion.js'), car.cargarCache(), import('../tools/cartas/index.js')]).then(([m]) => m.preparar()).catch(() => {});
     }));
   })().catch((e) => { console.warn(e); aviso('No se ha podido cargar el inicio.'); });
-  bajas.push(gente.alCambiar(dibujar));
+  bajas.push(gente.alCambiar(dibujar), avisos.alCambiar(dibujar));
   return () => { vivo = false; raiz.removeEventListener('click', alPulsar); arrastre.fin(); bajas.forEach((f) => f()); };
 }

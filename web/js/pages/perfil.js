@@ -8,7 +8,7 @@ import { botonVolver } from '../core/volver.js';
 import { ICONOS_APP, iconoApp } from '../core/iconos-app.js';
 
 const RUEDA = 'M10.200 2h3.600l.5 2.800 1.700.7 2.300-1.600 2.500 2.500-1.600 2.300.7 1.700 2.800.5v3.600l-2.800.5-.7 1.700 1.600 2.300-2.500 2.500-2.300-1.600-1.700.7-.5 2.800h-3.600l-.5-2.800-1.700-.7-2.300 1.600-2.500-2.500 1.600-2.300-.7-1.700-2.800-.5v-3.600l2.800-.5.7-1.700-1.600-2.300 2.500-2.500 2.300 1.600 1.700-.7zM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z';
-const DENTRO = { ajustes: () => import('./ajustes.js'), icono: () => import('./icono.js') };
+const DENTRO = { ajustes: () => import('./ajustes.js'), icono: () => import('./icono.js'), notificaciones: () => import('./notificaciones.js') };
 
 export function montar(raiz, [sub] = []) {
   if (DENTRO[sub]) {

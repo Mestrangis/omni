@@ -36,6 +36,7 @@ export function montar(raiz) {
         })}</div></section>
       <section class="bloque"><h2 class="etiqueta">La app</h2><div class="panel">
         <button class="fila" data-a="tema">${icono('ver', 20)}<span class="crece">Apariencia<small>${tema.MODOS.find(([m]) => m === tema.modo())[1]}</small></span>${icono('adelante', 16)}</button>
+        <a class="fila" href="#/perfil/notificaciones">${icono('campana', 20)}<span class="crece">Notificaciones</span>${icono('adelante', 16)}</a>
         <a class="fila" href="#/instalar">${icono('movil', 20)}<span class="crece">Instalar en otro móvil</span>${icono('adelante', 16)}</a>
       </div></section>
       <button class="boton secundario" data-a="salir">${icono('salir', 18)}Cerrar sesión</button>
@@ -74,7 +75,7 @@ export function montar(raiz) {
     },
   };
   acciones.tema = async () => {
-    const m = await elegir({ titulo: 'Apariencia', texto: 'Afecta a este dispositivo. Contadores, Azar, Juegos y Porras mantienen su estilo.',
+    const m = await elegir({ titulo: 'Apariencia', texto: 'Afecta a este dispositivo. Contadores, Azar, Juegos, Porras y Cuentas mantienen su estilo.',
       opciones: tema.MODOS.map(([id, nombre]) => ({ id, nombre: id === tema.modo() ? `${nombre} (ahora)` : nombre })) });
     if (m) { tema.poner(m); dibujar(); }
   };

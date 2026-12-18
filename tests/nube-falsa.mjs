@@ -105,6 +105,16 @@ await db.query(`update porras set cierre = now() - interval '2 hours' where id =
 const p3 = await porra(luis, { pregunta: '¿Qué día sale por fin el viaje?', tipo: 'fecha' });
 await apuesta(marcos, p3, null, '2027-04-10'); await apuesta(ana, p3, null, '2027-04-02'); await apuesta(luis, p3, null, '2027-04-06');
 await como(luis, () => db.query(`select porras_resolver($1, null, '2027-04-05')`, [p3]));
+// Cuentas
+const grupoDe = (uid, d) => como(uid, () => db.query('select cuentas_grupo_guardar($1) id', [JSON.stringify(d)])).then((r) => r.rows[0].id);
+const gasta = (uid, g, concepto, importe, pagador, modo, rep, dias = 0) => como(uid, () => db.query('select cuentas_gasto_guardar($1, $2)', [g, JSON.stringify({ concepto, importe, pagador, fecha: hace(dias).slice(0, 10), modo, reparto: rep.map(([usuario, valor]) => ({ usuario, valor })) })]));
+const g1 = await grupoDe(ana, { nombre: 'Viaje a Gijón', miembros: [marcos, luis], imagen_url: foto + 'sample.jpg' });
+await gasta(ana, g1, 'Casa rural', 31000, ana, 'igual', [[marcos], [ana], [luis]], 3); await gasta(marcos, g1, 'Gasolina', 6245, marcos, 'partes', [[marcos, 2], [ana, 1], [luis, 1]], 2); await gasta(luis, g1, 'Sidra', 2750, luis, 'exacto', [[marcos, 750], [luis, 2000]]);
+const g2 = await grupoDe(marcos, { nombre: 'Cena de Navidad', miembros: [ana] });
+await gasta(marcos, g2, 'Menú', 4701, marcos, 'igual', [[marcos], [ana]], 1);
+const debe = (await db.query('select importe from cuentas_reparto where grupo_id = $1 and usuario_id = $2', [g2, ana])).rows[0].importe;
+await como(ana, () => db.query('select cuentas_pagar($1, $2, $3, $4)', [g2, ana, marcos, debe]));
+await grupoDe(marcos, { nombre: 'Regalo de Luis', miembros: [ana] });
 await db.query('select cartas_publicar_pistas()');
 await db.query("update carta_pistas set turno = turno - interval '1 day'");
 await revela(marcos, 'paella'); await revela(marcos, 'Miguel fiesta'); await revela(ana, 'karaoke'); await revela(ana, 'tren estacion'); await revela(luis, 'gato');

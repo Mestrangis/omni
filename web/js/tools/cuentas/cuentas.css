@@ -1,0 +1,92 @@
+/* Cuentas: ticket de caja. El papel, la tinta, los botones y los sellos son los de Porras (porras.css). */
+.ct .ct-ticket { border-radius: 4px 4px 0 0; margin-bottom: 8px; box-shadow: none; filter: drop-shadow(0 2px 4px rgba(60,40,10,.20)); }
+.ct .ct-ticket::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 8px; background: conic-gradient(from -45deg at bottom, var(--pr-paper) 90deg, transparent 0) 0 0 / 16px 8px repeat-x; }
+.ct .crece { flex: 1; min-width: 0; }
+.ct .azul { color: var(--pr-blue); }
+.ct .rojo { color: var(--pr-red); }
+.ct .pr-caras { flex-wrap: wrap; row-gap: 4px; align-items: center; }
+.ct .pr-caras > .pr-cara + .pr-cara { margin-left: -8px; }
+
+/* Filas de puntos */
+.ct-lineas { display: flex; flex-direction: column; gap: 9px; }
+.ct-linea { display: flex; align-items: baseline; gap: 6px; font: 400 14px/1.2 var(--pr-type); }
+.ct-linea > span { min-width: 0; overflow-wrap: anywhere; }
+.ct-linea small { font-size: 11.5px; color: var(--pr-ink-3); }
+.ct-linea > i { flex: 1; min-width: 14px; border-bottom: 2px dotted rgba(31,42,68,.32); transform: translateY(-3px); }
+.ct-linea > b { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ct-linea.fuerte { padding-top: 12px; border-top: 2px dashed var(--pr-line); font-weight: 700; font-size: 15px; }
+.ct-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 2px dashed var(--pr-line); min-width: 0; }
+.ct-total > span { flex: none; font: 700 20px/1.1 var(--pr-head); }
+.ct-total > b { font: 700 34px/1 var(--pr-type); letter-spacing: -.03em; min-width: 0; text-align: right; }
+.ct-cabeza { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.ct-cabeza h1 { min-width: 0; }
+.ct-cabeza .pr-sello { margin: 4px 4px 0 0; }
+
+/* Lista de grupos */
+.ct .ct-grupo { flex-direction: row; align-items: center; gap: 12px; padding: 14px; }
+.ct-grupo > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.ct-mini { width: 54px; height: 54px; flex: none; border-radius: 4px; object-fit: cover; background: var(--pr-paper-2); color: var(--pr-ink-3); display: flex; align-items: center; justify-content: center; }
+.ct-nombre { font: 600 18px/1.15 var(--pr-head); overflow-wrap: anywhere; }
+.ct-nuevo { display: inline-block; margin-left: 7px; padding: 3px 6px; border-radius: 3px; background: var(--pr-red); color: #FFF8EC; font: 700 10.5px/1 var(--pr-type); font-style: normal; vertical-align: 2px; white-space: nowrap; }
+.ct-mas { margin-left: 6px; font: 700 12px/1 var(--pr-type); color: var(--pr-ink-2); }
+.ct-estado { flex: none; max-width: 42%; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
+.ct-estado small { font: 400 11.5px/1.1 var(--pr-type); }
+.ct-estado b { font: 700 16px/1 var(--pr-type); white-space: nowrap; }
+.ct .ct-grupo .pr-sello { font-size: 13px; margin-right: 4px; }
+.ct .ct-permiso { flex-direction: row; align-items: center; padding: 12px 14px; font-size: 13.5px; }
+.ct .ct-permiso .pr-btn { width: auto; flex: none; min-height: 44px; font-size: 15px; }
+
+/* Como saldar y saldos */
+.ct ul { list-style: none; margin: 0; padding: 0; }
+.ct-saldar li, .ct-saldos li { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 0; border-bottom: 2px dotted var(--pr-line); }
+.ct-saldos li:last-child { border-bottom: 0; }
+.ct-saldar li { flex-wrap: wrap; }
+.ct-saldar li > span { flex: 1; min-width: 130px; font-size: 14.5px; line-height: 1.35; overflow-wrap: anywhere; }
+.ct-saldar b { font-weight: 600; }
+.ct-saldar strong { font: 700 15.5px/1 var(--pr-type); white-space: nowrap; }
+.ct-flecha { display: flex; align-items: center; gap: 4px; color: var(--pr-ink-3); }
+.ct-hecho { min-height: 44px; padding: 0 12px; border: 1.5px solid var(--pr-ink); border-radius: 5px; background: var(--pr-ink); color: var(--pr-paper); font: 700 13px/1 var(--pr-type) !important; color: var(--pr-paper) !important; }
+.ct-hecho:active { transform: translateY(2px); }
+.ct-saldos .crece, .ct-hist .crece { display: flex; flex-direction: column; gap: 3px; }
+.ct-saldos .crece b, .ct-hist .crece b { font: 600 16px/1.15 var(--pr-head); overflow-wrap: anywhere; }
+.ct-saldos small, .ct-hist small { font: 400 11.5px/1.3 var(--pr-type); color: var(--pr-ink-2); }
+.ct-saldos strong, .ct-hist strong { flex: none; font: 700 15px/1 var(--pr-type); white-space: nowrap; }
+
+/* Historial */
+.ct h3 { margin: 4px 0 -8px; }
+.ct-hist li { border-bottom: 2px dotted var(--pr-line); }
+.ct-hist a, .ct-hist button { width: 100%; min-height: 54px; box-sizing: border-box; padding: 8px 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; text-align: left; }
+.ct-hist .pago, .ct-hist .pago small { color: var(--pr-blue); }
+.ct-hist button:disabled { cursor: default; color: inherit; }
+.ct-abajo { position: sticky; z-index: 5; bottom: calc(var(--abajo, 0px) + 14px); }
+.ct-abajo .pr-btn { box-shadow: 0 2px 0 var(--pr-ink-d), 0 10px 22px -6px rgba(60,40,10,.5); }
+
+/* Un gasto */
+.ct-paga { display: flex; align-items: center; gap: 12px; font-size: 16px; }
+.ct-verfoto { padding: 0; border: 0; background: none; }
+.ct-verfoto img { display: block; width: 100%; max-height: 260px; object-fit: cover; border-radius: 3px; }
+.ct-foto { position: fixed; inset: 0; z-index: 100; background: rgba(20,16,10,.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: calc(env(safe-area-inset-top) + 16px) 12px calc(var(--abajo, 0px) + 16px); box-sizing: border-box; }
+.ct-foto img { flex: 1; min-height: 0; max-width: 100%; object-fit: contain; }
+.ct-foto button { min-height: 46px; padding: 0 22px; border: 1.5px solid #FBF6EA; border-radius: 6px; background: none; color: #FBF6EA; font: 700 16px/1 'Zilla Slab', Georgia, serif; }
+
+/* Formulario de un gasto */
+.ct-grande { display: flex; align-items: center; gap: 12px; }
+.ct-grande > b { font: 700 32px/1 var(--pr-type); }
+.ct .ct-grande .pr-casilla { flex: 1; }
+.ct-pagador { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 2px 18px; }
+.ct-pagador button { width: 68px; flex: none; padding: 8px 2px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: 1.5px solid transparent; border-radius: 6px; background: none; opacity: .62; }
+.ct-pagador button b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/1.1 var(--pr-ui); }
+.ct-pagador button[aria-checked=true] { opacity: 1; border-color: var(--pr-ink); background: var(--pr-hueco); }
+.ct .pr-foto.ct-tk img { max-height: 240px; object-fit: contain; }
+.ct-filas { display: flex; flex-direction: column; }
+.ct-fila { width: 100%; min-height: 54px; box-sizing: border-box; padding: 6px 0; display: flex; align-items: center; gap: 10px; border: 0; border-bottom: 2px dotted var(--pr-line); background: none; text-align: left; font-size: 15px; }
+.ct-fila .crece { overflow: hidden; text-overflow: ellipsis; }
+.ct-fila .crece small { display: block; font: 400 12px/1.3 var(--pr-type); color: var(--pr-ink-2); }
+.ct-fila > b { font: 700 15px/1 var(--pr-type); white-space: nowrap; }
+.ct-fila .ct-n { width: 26px; text-align: center; font-size: 18px; }
+.ct-fila.nada .pr-cara, .ct-fila.nada .crece, .ct-fila[aria-checked=false] > :not(.ct-caja) { opacity: .42; }
+.ct-fila .pr-cuadro:disabled { opacity: .35; }
+.ct-caja { width: 24px; height: 24px; flex: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--pr-ink); border-radius: 3px; background: var(--pr-hueco); }
+.ct-fila[aria-checked=true] .ct-caja { background: var(--pr-ink); color: var(--pr-paper); }
+.ct-fila[aria-checked=false] .ct-caja svg { visibility: hidden; }
+.ct .ct-importe { width: 104px; flex: none; text-align: right; font-family: var(--pr-type); font-weight: 700; }

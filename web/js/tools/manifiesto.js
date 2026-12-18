@@ -47,6 +47,16 @@ export const HERRAMIENTAS = [
     cargar: () => import('./porras/index.js'),
   },
   {
+    id: 'cuentas',
+    nombre: 'Cuentas',
+    // Ticket de caja.
+    icono: 'M5 2l2.300 1.800L9.700 2 12 3.800 14.300 2l2.400 1.800L19 2v20l-2.300-1.800L14.300 22 12 20.200 9.700 22l-2.400-1.800L5 22zm3 5v1.900h8V7zm0 4v1.900h8V11zm0 4v1.900h4.500V15z',
+    color: '#1F2A44',
+    ruta: 'cuentas',
+    propio: '#E5D9C2', // el mismo papel que Porras
+    cargar: () => import('./cuentas/index.js'),
+  },
+  {
     id: 'juegos',
     nombre: 'Juegos',
     // Bocadillo de conversacion.
