@@ -87,6 +87,13 @@ let c4 = (await rpc(1, 'cartas_creadas')).find((k) => k.id === C(4));
 assert.deepEqual([c4.la_tienen, c4.a_medias], [1, 0]);
 assert.equal((await rpc(2, 'cartas_estado')).cartas.find((k) => k.id === C(4)).origen, 'regalada');
 
+// Quien la tiene: solo si es tuya, o siendo admin
+let q = await rpc(2, 'cartas_tienen', C(1));
+assert.deepEqual([q.tienen.map((x) => [x.usuario, x.como]), q.faltan], [[[U(1), 'creada'], [U(2), 'primera']], [U(3)]]);
+q = await rpc(2, 'cartas_tienen', C(4));
+assert.deepEqual(q.tienen.map((x) => [x.como, x.de]), [['creada', null], ['regalada', U(1)]]);
+await falla(/no está en tu colección/, 3, 'cartas_tienen', C(1)); await falla(/no está en tu colección/, 2, 'cartas_tienen', C(2)); await falla(/no está en tu colección/, 3, 'cartas_tienen', U(9));
+
 // Comunitaria
 await rpc(1, 'cartas_guardar', carta(5, [['paraguas']], { comunitaria: true, rareza: 'legendaria' }));
 r = await revela(3, 'paragua');

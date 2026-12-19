@@ -93,7 +93,8 @@ export function anverso(c, { viva = false, ancho = anchoRejilla() } = {}) {
     ${c.estadisticas.length > 0 && html`<div class="crt-stats">${c.estadisticas.map((e) => html`<span><small>${e.nombre}</small><b>${e.valor}</b></span>`)}</div>`}
     <div class="crt-pie"><span>${[numero(c), c.lugar].filter(Boolean).join(' · ')}</span><span>PUTEDEX</span></div>`, { viva });
 }
-export function reverso(c, est) {
+// quienes: el boton "Quien la tiene" (tienen.js).
+export function reverso(c, est, quienes) {
   const fila = (n, v) => v && html`<div><dt>${n}</dt><dd>${v}</dd></div>`;
   const quien = (id) => html`${avatar(id, 22)}<b>${nombreDe(id)}</b>`;
   return marco(c.rareza, html`<div class="crt-nombre"><b>${c.nombre}</b><span>${numero(c)}</span></div>
@@ -104,8 +105,7 @@ export function reverso(c, est) {
     ${fila('Fecha', cuando(c.fecha))}
     ${fila('Lugar', c.lugar)}
     ${fila('Rareza', html`${gema(c.rareza)}${RAREZAS[c.rareza].nombre} · ${est.rarezas[c.rareza] ?? 1} de ${est.total}`)}
-    ${fila('La tienen', c.tienen >= est.personas ? 'Todo el grupo' : c.tienen === 1 ? '1 persona' : `${c.tienen} personas`)}
-    ${fila('Claves', html`${icono('privado', 13)}<span class="suave">Secretas · ${c.claves_necesarias} de ${c.claves_total}</span>`)}</dl>
+    ${fila('Claves', html`${icono('privado', 13)}<span class="suave">Secretas · ${c.claves_necesarias} de ${c.claves_total}</span>`)}</dl>${quienes}
     <div class="crt-sello">${gema(c.rareza)}Putedex · Cartas del grupo</div>`, { viva: true, clase: 'crt-rev' });
 }
 export const dorso = () => html`<div class="crt-caja"><div class="crt r-dorso"><div class="crt-int crt-dorso"><div>${gema('mitica')}<b>PUTEDEX</b><small>Cartas del grupo</small></div></div><i class="crt-brillo"></i></div></div>`;

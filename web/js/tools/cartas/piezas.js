@@ -4,6 +4,7 @@ import { abrirCapa, confirmar, aviso, vibrar } from '../../core/ui.js';
 import { mensaje } from '../../core/nube.js';
 import { nombreDe, yo, alCambiar } from '../../core/gente.js';
 import * as datos from './datos.js';
+import { botonTienen, abrirTienen } from './tienen.js';
 import { icono, anverso, animar } from './carta.js';
 import { boton } from '../../core/tutorial.js';
 import { anterior } from '../../core/rutas.js';
@@ -102,10 +103,11 @@ function spoiler(c) {
   const el = crear(html`<div class="velo"><section class="hoja" role="dialog" aria-modal="true" aria-label="${c.nombre}">
     <div class="crt-mesa" style="margin:0 auto;width:220px">${anverso(c, { viva: true, ancho: 800 })}</div>
     <p style="text-align:center">Creada por ${nombreDe(c.creador)} · pide ${c.claves_necesarias} de ${c.claves_total} claves</p>
+    ${botonTienen(c)}
     <div class="crt-claves">${c.claves.map((v, i) => html`<div><span class="etiqueta">Clave ${i + 1}</span><div class="crt-palabras" style="margin-top:6px">${v.map((t) => html`<span>${t}</span>`)}</div></div>`)}</div>
     <button class="boton secundario">Cerrar</button></section></div>`);
   let parar = null;
   const capa = abrirCapa(el, () => parar?.());
   parar = animar(el.querySelector('.crt-mesa'));
-  el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('.boton')) capa.cerrar(); });
+  el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('.boton')) capa.cerrar(); else if (e.target.closest('[data-a=tienen]')) abrirTienen(c); });
 }

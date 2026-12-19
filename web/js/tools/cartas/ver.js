@@ -9,6 +9,7 @@ import { atras } from '../../core/rutas.js';
 import { botonVolver } from '../../core/volver.js';
 import { deDonde } from './piezas.js';
 import { vecina as vecinaColeccion, vecinaCreada } from './coleccion.js';
+import { botonTienen, abrirTienen } from './tienen.js';
 import { teclaLibre } from '../../core/pc.js';
 import { reemplazar } from '../../core/rutas.js';
 
@@ -38,6 +39,7 @@ export function visor(id, { creadas = false, alCerrar } = {}) {
     const b = e.target.closest('[data-paso]');
     if (b) return pasar(+b.dataset.paso);
     if (!e.detail || Math.hypot(e.clientX - x0, e.clientY - y0) > 6) return; // era un arrastre
+    if (e.target.closest('[data-a]')) return;
     if (e.target.closest('.crt-mesa')) girar();
     else if (e.target === el || e.target.matches('.crt-visor-caja, .crt-ver')) capa.cerrar();
   });
@@ -63,9 +65,9 @@ export function montar(raiz, id, enVisor = null) {
     const mia = c.creador === miId(), s = String(html`<div class="crt-ver r-${c.rareza}">
       <header>${!enVisor && botonVolver(donde, html`data-a="volver"`)}<span class="crt-num">${numero(c)}</span>
         ${(mia || gente.yo()?.es_admin) && html`<button class="cuadrado" data-a="opciones" aria-label="Más opciones">${icono('opciones', 18)}</button>`}${enVisor && cerrarX}</header>
-      <div class="crt-mesa">${dosCaras(anverso(c, { viva: true, ancho: 1000 }), reverso(c, e))}</div>
+      <div class="crt-mesa">${dosCaras(anverso(c, { viva: true, ancho: 1000 }), reverso(c, e, botonTienen(c)))}</div>
       <div class="crt-autores"><div class="crt-autor">${gente.avatar(c.creador, 24)}<span>Creada por <b>${gente.nombreDe(c.creador)}</b></span></div>
-        ${c.descubierta_en && html`<div class="crt-autor">${gente.avatar(c.descubierta_por, 24)}<span>Descubierta por <b>${gente.nombreDe(c.descubierta_por)}</b>${c.comunitaria && ' · comunitaria'}</span></div>`}</div>
+        ${c.descubierta_en && html`<div class="crt-autor">${gente.avatar(c.descubierta_por, 24)}<span>Descubierta por <b>${gente.nombreDe(c.descubierta_por)}</b>${c.comunitaria && ' · comunitaria'}</span></div>`}${enVisor && botonTienen(c)}</div>
       <p class="suave" style="text-align:center">${enVisor ? html`<kbd>G</kbd> o clic para girarla \u00b7 <kbd>\u2190</kbd> <kbd>\u2192</kbd> para pasar \u00b7 <kbd>Esc</kbd> para cerrar` : 'Desliza la carta para girarla y el fondo para pasar a otra. Mantén el dedo en la carta y muévelo para ver el brillo.'}</p>
       <footer><button class="boton secundario" data-a="girar">${icono('reiniciar', 18)}Girar</button>${mia && html`<button class="boton principal" data-a="regalar">${icono('regalo', 18)}Regalar</button>`}</footer></div>`);
     if (s === antes) return;
@@ -124,6 +126,7 @@ export function montar(raiz, id, enVisor = null) {
     volver: salir,
     girar: () => giro?.girar(),
     regalar: (c) => regalar(c),
+    tienen: (c) => abrirTienen(c),
     async opciones(c) {
       const que = await elegir({ titulo: c.nombre, opciones: [
         c.creador === miId() && { id: 'editar', nombre: 'Editar', icono: icono('editar', 18) },

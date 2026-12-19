@@ -75,6 +75,7 @@ export const guardarSinRefrescar = (d) => llamar('cartas_guardar', { d }); // pa
 export const borrar = (c) => cambia('cartas_borrar', { c });
 export const regalar = (c, personas) => cambia('cartas_regalar', { c, personas });
 export const quienTiene = (c) => llamar('cartas_quien_tiene', { c });
+export const tienen = (c) => llamar('cartas_tienen', { c });
 export const paraEditar = (c) => llamar('cartas_para_editar', { c });
 export const creadas = () => llamar('cartas_creadas');
 export const calor = (texto) => llamar('cartas_calor', { texto });

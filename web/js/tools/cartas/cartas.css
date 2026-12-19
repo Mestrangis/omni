@@ -236,6 +236,27 @@ crt-texto.una.corta > span { overflow: hidden; text-overflow: ellipsis; }
 .crt-autor b { font: 500 13.5px/1 var(--font-ui); color: var(--c-ink); }
 .crt-autores { display: flex; flex-direction: column; gap: 8px; }
 .crt-ver footer { width: 100%; margin-top: auto; display: flex; gap: 10px; }
+/* "Quien la tiene": el boton del reverso (sobre papel claro siempre), el de fuera de la carta y la hoja. */
+.crt-quien { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--c-line); border-radius: var(--r-ui); background: none; color: inherit; font: 500 13.5px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+.crt-rev .crt-quien { flex: none; gap: calc(5 * var(--u)); min-height: calc(30 * var(--u)); margin-top: calc(7 * var(--u)); padding: 0 calc(10 * var(--u)); border: calc(1 * var(--u)) solid #DCDCD8; border-radius: calc(4 * var(--u)); color: #4A4C52; font-size: calc(10.5 * var(--u)); }
+.crt-velo-quien header { display: flex; align-items: center; gap: 12px; }
+.crt-velo-quien header div { flex: 1; min-width: 0; }
+.crt-velo-quien header p { margin: 4px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crt-velo-quien .etiqueta { margin-top: 10px; }
+.crt-velo-quien ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.crt-velo-quien li { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 0; border-bottom: 1px solid var(--c-line-2); }
+.crt-velo-quien li:last-child { border-bottom: 0; }
+.crt-velo-quien li > span:not([class]) { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.crt-velo-quien li b { font-weight: 500; overflow-wrap: anywhere; }
+.crt-velo-quien em { padding: 3px 7px; border-radius: 4px; background: var(--c-bg-2); color: var(--c-ink-2); font: 500 11.5px/1.2 var(--font-ui); }
+.crt-velo-quien em:is(.creada, .primera) { background: rgba(201, 162, 75, .2); color: var(--c-ink); }
+.crt-velo-quien time { flex: none; font-size: 12.5px; color: var(--c-ink-3); white-space: nowrap; }
+.crt-velo-quien .faltan { opacity: .5; }
+@media (min-width: 1024px) {
+  .crt-velo-quien { align-items: stretch; justify-content: flex-end; }
+  .crt-velo-quien .hoja { width: 380px; max-height: none; padding: 28px 24px; border-radius: 0; animation: crt-panel .2s ease; }
+}
+@keyframes crt-panel { from { transform: translateX(40px); opacity: 0; } }
 .crt-elige { display: flex; flex-direction: column; margin: 0 -4px; }
 .crt-elige button { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--c-line-2); background: none; text-align: left; }
 .crt-elige button > span:nth-child(2) { flex: 1; font-weight: 500; }
