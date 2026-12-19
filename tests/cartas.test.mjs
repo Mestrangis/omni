@@ -95,35 +95,56 @@ assert.equal((await rpc(2, 'cartas_estado')).cartas.find((k) => k.id === C(5)).o
 await alta(4, 'Nueva');
 assert.deepEqual((await rpc(4, 'cartas_estado')).cartas.map((k) => k.id), [C(5)]);
 
-// Pistas: sin descubrir; los regalos no cuentan; una por carta. Si faltan antiguas, se completa con las mas nuevas
+// Pistas: cada uno las suyas, de cartas que no tiene; primero las que nadie ha descubierto (los regalos no cuentan)
 await rpc(2, 'cartas_guardar', carta(6, [['asdfgh', 'qwerty'], ['zxcvb']]));
 await rpc(2, 'cartas_guardar', carta(7, [['reciente']]));
 await sql(`update cartas set creado_en = now() - interval '41 days' where id <> $1`, [C(7)]);
 await rpc(1, 'cartas_admin_ajustes', { palabras: 6, pistas: 2, antiguedad: 30, rotacion: 24 });
-await sql('select cartas_publicar_pistas()'); await sql('select cartas_publicar_pistas()');
-assert.deepEqual((await sql('select carta_id from carta_pistas order by 1')).map((p) => p.carta_id), [C(4), C(6)]);
-let t = await rpc(3, 'cartas_tablon');
-assert.equal(JSON.stringify(t).includes(C(4)) || 'avisos' in t.pistas[0], false);
-assert.equal(t.pistas.length, 2, 'el tablon no repite la tanda del turno');
-assert.equal(t.todas, false);
-await sql('begin'); // sin antiguas suficientes, se completa con la reciente; con todo descubierto, "todas"
-await sql('delete from carta_pistas where true');
-await sql('update cartas_ajustes set pistas = 3 where id = 1');
+const tanda = async (n) => (await sql('select carta_id from carta_pistas where usuario = $1 and turno = cartas_turno() order by 1', [U(n)])).map((p) => p.carta_id);
+const pulso = async () => String((await sql('select en from cartas_pulso'))[0].en);
 await sql('select cartas_publicar_pistas()');
-assert.equal((await sql('select * from carta_pistas')).length, 3);
-await sql('delete from carta_pistas where true'); await sql('update cartas set descubierta_en = now() where true');
+const antes = JSON.stringify(await sql('select * from carta_pistas order by id')), en = await pulso();
+await sql('select cartas_publicar_pistas()');
+assert.equal(JSON.stringify(await sql('select * from carta_pistas order by id')), antes, 'estables en todo el turno');
+assert.equal(await pulso(), en, 'sin pistas nuevas no se avisa a nadie');
+assert.deepEqual(await tanda(3), [C(4), C(6)], 'las antiguas sin descubrir');
+assert.deepEqual(await tanda(1), [C(6), C(7)], 'nunca la propia; baja la antiguedad antes de ir a las descubiertas');
+assert.deepEqual(await tanda(2), [C(2), C(3)], 'creo dos y le regalaron otra: pistas de cartas que otros ya descubrieron');
+let t = await rpc(2, 'cartas_tablon');
+assert.deepEqual([t.pistas.map((p) => [p.palabra, p.descubierta, p.por]), t.todas], [[['rotonda', false, null], ['rotonda', false, null]], false], 'ya descubierta por otros no sale tachada');
+t = await rpc(3, 'cartas_tablon');
+assert.equal(JSON.stringify(t).includes(C(4)) || 'avisos' in t.pistas[0] || 'de_todos' in t, false);
+assert.equal(t.pistas.length, 2, 'el tablon no repite la tanda del turno');
+// Sorteo con semilla: rehacer la tanda da lo mismo
+await sql('begin');
+const de3 = async () => JSON.stringify(await sql('select usuario, carta_id, palabra from carta_pistas order by 1, 2'));
+const uno = await de3(); await sql('delete from carta_pistas where true'); await sql('select cartas_publicar_pistas()');
+assert.equal(await de3(), uno);
+// Con mas hueco, de las descubiertas primero la que tiene menos gente; la reciente sin descubrir va antes que todas ellas
+await sql('update cartas_ajustes set pistas = 4 where id = 1');
+await sql(`insert into carta_coleccion (usuario, carta_id, origen) values ($1, $2, 'regalada')`, [U(3), C(4)]);
+await sql('delete from carta_coleccion where usuario = $1 and carta_id in ($2, $3)', [U(3), C(5), C(2)]);
+await sql('delete from carta_pistas where true'); await sql('select cartas_publicar_pistas()');
+assert.deepEqual(await tanda(3), [C(1), C(2), C(6), C(7)], 'la 5 la tienen mas personas');
+// Quien la saca la ve tachada y no se repone; si la descubre otro, tambien
+await sql(`insert into carta_coleccion (usuario, carta_id, origen) values ($1, $2, 'descubierta')`, [U(3), C(1)]);
+await sql('update cartas set descubierta_en = now(), descubierta_por = $1 where id = $2', [U(1), C(6)]);
+t = await rpc(3, 'cartas_tablon');
+assert.deepEqual(t.pistas.filter((p) => p.descubierta).map((p) => p.por).sort(), [U(1), U(3)]);
+assert.equal(t.pistas.length, 4);
+// En el turno siguiente, tanda nueva; la de antes queda en el historial
+await sql("update carta_pistas set turno = turno - interval '1 day' where true");
+t = await rpc(3, 'cartas_tablon');
+assert.equal(t.pistas.filter((p) => p.turno === t.turno).length, 4, 'las cuatro que le faltan');
+assert.equal(t.pistas.length, 8);
+// Todas: solo cuando las tiene todas, aunque nadie haya descubierto alguna
+await sql(`insert into carta_coleccion (usuario, carta_id, origen) select $1, id, 'regalada' from cartas on conflict do nothing`, [U(3)]);
+await sql('delete from carta_pistas where true');
 t = await rpc(3, 'cartas_tablon');
 assert.deepEqual([t.todas, t.pistas.length], [true, 0]);
+await sql('update cartas set descubierta_en = now() where true');
+assert.equal((await rpc(2, 'cartas_tablon')).todas, false, 'todas descubiertas, pero a esta persona le faltan');
 await sql('rollback');
-// Cada uno ve solo las de cartas que no tiene: 1 creo una; 2 creo la otra y la de 1 se la regalaron
-for (const [n, ve] of [[1, 1], [2, 0]]) { const x = await rpc(n, 'cartas_tablon'); assert.deepEqual([x.pistas.length, x.ya_tienes], [ve, !ve]); }
-await sql('begin');
-await sql(`insert into carta_coleccion (usuario, carta_id, origen) select $1, id, 'regalada' from cartas on conflict do nothing`, [U(3)]);
-t = await rpc(3, 'cartas_tablon');
-assert.deepEqual([t.ya_tienes, t.pistas.length], [true, 0]);
-await sql('rollback');
-t = await rpc(3, 'cartas_tablon');
-assert.equal(t.ya_tienes, false);
 
 // Frio / caliente por carta: id, rareza y nivel de las tres mejores; nada mas
 await rpc(1, 'cartas_guardar', carta(9, [['miguelon'], ['en llamas', 'fuegote'], ['plaza mayor']], { claves_necesarias: 2, rareza: 'rara' }));
@@ -158,12 +179,19 @@ await rpc(1, 'cartas_guardar', carta('b', [['zebra']])); await rpc(1, 'cartas_gu
 assert.equal((await calor('z')).cartas.length, 3);
 assert.equal((await rpc(1, 'cartas_calor', 'miguelon')).cartas.some((c) => c.id === C(9)), false);
 for (const n of [9, 'a', 'b', 'c']) await rpc(1, 'cartas_borrar', C(n));
-const [{ id: p6 }] = await sql('select id from carta_pistas where carta_id = $1', [C(6)]);
-await rpc(3, 'cartas_avisar', p6, true); await rpc(3, 'cartas_avisar', p6, true); await rpc(1, 'cartas_avisar', p6, true);
+// La misma palabra en las pistas de dos personas: los avisos se suman y lo que decide el admin vale para las dos
+await sql("update carta_pistas set palabra = 'asdfgh' where carta_id = $1", [C(6)]);
+const pDe = async (n) => (await sql('select id from carta_pistas where carta_id = $1 and usuario = $2', [C(6), U(n)]))[0].id, p6 = await pDe(3);
+await rpc(3, 'cartas_avisar', p6, true); await rpc(3, 'cartas_avisar', p6, true); await rpc(1, 'cartas_avisar', await pDe(1), true);
+{
+  const a = await rpc(1, 'cartas_tablon'), x = a.de_todos[0];
+  assert.deepEqual([x.palabra, x.avisos, x.personas], ['asdfgh', 2, [U(3), U(1), U(4)]]);
+  assert.equal(a.pistas.find((p) => p.palabra === 'asdfgh').avisos, 2);
+}
 
 // Admin
 for (const a of [['cartas_admin'], ['cartas_admin_ver', p6], ['cartas_admin_castigar', p6, 3], ['cartas_admin_borrar', p6], ['cartas_admin_ignorar', p6], ['cartas_admin_levantar', U(2)], ['cartas_admin_ajustes', {}]]) await falla(/Solo el admin/, 3, ...a);
-assert.equal((await rpc(1, 'cartas_admin')).sospechosas[0].avisos, 2);
+assert.deepEqual((await rpc(1, 'cartas_admin')).sospechosas.map((x) => x.avisos), [2]);
 assert.deepEqual((await rpc(1, 'cartas_admin_ver', p6)).claves, [['asdfgh', 'qwerty'], ['zxcvb']]);
 await rpc(1, 'cartas_admin_castigar', p6, 7);
 assert.equal((await rpc(1, 'cartas_admin')).sospechosas.length, 0);

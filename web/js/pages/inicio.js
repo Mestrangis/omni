@@ -85,8 +85,8 @@ export function montar(raiz) {
       if (!pista) return '';
       const l = pista.palabras, p = l[0] ?? '';
       return html`<a class="ini-tarjeta cuadra ini-pista" href="#/cartas/pistas"><span class="ini-rot">Pista de hoy</span>
-        ${p ? html`<b class="${p.length > 9 ? 'largo' : ''}">${p}</b><small>De una carta que nadie ha encontrado${l.length > 1 && ` · y ${l.length - 1} más`}</small>`
-          : html`<small>${pista.yaTienes ? 'Ya tienes todas las cartas de las pistas de hoy' : 'Ahora no hay pistas'}</small>`}</a>`;
+        ${p ? html`<b class="${p.length > 9 ? 'largo' : ''}">${p}</b><small>De una carta que no tienes${l.length > 1 && ` · y ${l.length - 1} más`}</small>`
+          : html`<small>${pista.yaTienes ? 'Ya tienes todas las cartas. Toca crear más' : pista.tachadas ? 'Las pistas de hoy ya están tachadas' : 'Ahora no hay pistas'}</small>`}</a>`;
     },
     cartas() {
       const e = car?.todo();
@@ -178,7 +178,7 @@ export function montar(raiz) {
   async function cargarPista() {
     try {
       const t = await car.tablon();
-      pista = { palabras: t.pistas.filter((p) => p.turno === t.turno && !p.descubierta).map((p) => p.palabra), yaTienes: t.ya_tienes };
+      pista = { palabras: t.pistas.filter((p) => p.turno === t.turno && !p.descubierta).map((p) => p.palabra), yaTienes: t.todas, tachadas: t.pistas.some((p) => p.turno === t.turno) };
       cache.guardar('inicio-pista', pista);
       dibujar();
     } catch { /* sin pista */ }

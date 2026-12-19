@@ -10,9 +10,9 @@ import { volver } from '../../app.js';
 import { reemplazar } from '../../core/rutas.js';
 
 const REGLAS = [['palabras', 'Palabras por búsqueda', 'Máximo que se puede escribir en el buscador.', 1, 20],
-  ['pistas', 'Palabras por tanda', 'Cuántas pistas salen en cada tanda. Una por carta como mucho.', 0, 20],
+  ['pistas', 'Palabras por tanda', 'Cuántas pistas le salen a cada persona en cada tanda. Una por carta como mucho.', 0, 20],
   ['rotacion', 'Cada cuántas horas cambian', 'Las pistas cambian cada tanto tiempo, contando desde las 12:00. Con 24, cada día a mediodía.', 1, 168, 'h'],
-  ['antiguedad', 'Días para entrar en las pistas', 'Salen primero las cartas que llevan este tiempo sin descubrir. Si no hay bastantes, se completa con las más nuevas.', 0, 365, 'd']];
+  ['antiguedad', 'Días para entrar en las pistas', 'Salen primero las cartas que llevan creadas este tiempo. Si no hay bastantes, se completa con las más nuevas.', 0, 365, 'd']];
 const quedan = (f) => { const n = Math.ceil((new Date(f) - Date.now()) / 864e5); return n === 1 ? 'queda 1 día' : `quedan ${n} días`; };
 
 export function montar(raiz) {
