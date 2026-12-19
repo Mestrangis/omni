@@ -1,143 +1,141 @@
-// Lo comun de Porras: boleto de papel, sellos, caras con el color personal, la regla de chinchetas y los palotes.
+// Lo comun de Porras: color y portada de cada una, caras, iconos, medallas, sellos y la recta con las apuestas.
 import { html, crudo } from '../../core/html.js';
 import { botonVolver } from '../../core/volver.js';
-import { dibujo, icono as comun } from '../../core/iconos.js';
-import { diaCorto, hora } from '../../core/ui.js';
-import { persona, colorDe, tintaSobre, iniciales, miniatura, nombreDe } from '../../core/gente.js';
+import { icono as comun } from '../../core/iconos.js';
+import { aviso, diaCorto } from '../../core/ui.js';
+import { persona, colorDe, tintaSobre, iniciales, miniatura, anchoPara, nombreDe } from '../../core/gente.js';
+import * as datos from './datos.js';
 
-export const ACENTO = '#1F2A44';
-export const TRAZOS = {
-  ticket: 'M5 2l2.300 1.800L9.700 2 12 3.800 14.300 2l2.400 1.800L19 2v20l-2.300-1.800L14.300 22 12 20.200 9.700 22l-2.400-1.800L5 22zm3 5v1.900h8V7zm0 4v1.900h8V11zm0 4v1.900h4.500V15z',
-  papelera: 'M9 2h6v2h5v3H4V4h5zM5.5 8.5h13L17.3 22H6.7z',
-  boleto: 'M3 5h18v4.2a2.8 2.8 0 0 0 0 5.6V19H3v-4.2a2.8 2.8 0 0 0 0-5.6zm6.5 2.6v1.8h1.8V7.6zm0 3.5v1.8h1.8v-1.8zm0 3.5v1.8h1.8v-1.8z',
-  copa: 'M6 2.5h12V9a6 6 0 0 1-4.8 5.9V18h-2.4v-3.1A6 6 0 0 1 6 9zM3 5h3v5.5A3.5 3.5 0 0 1 3 7zm18 0h-3v5.5A3.5 3.5 0 0 0 21 7zM7 19h10v3H7z',
-  atras: 'M15.5 3.5 7 12l8.5 8.5 2.1-2.1L11.2 12l6.4-6.4z',
-  sigue: 'M8.5 3.5 17 12l-8.5 8.5-2.1-2.1 6.4-6.4-6.4-6.4z',
-  mas: 'M10.5 4h3v6.5H20v3h-6.5V20h-3v-6.5H4v-3h6.5z',
-  menos: 'M4 10.5h16v3H4z',
-  hecho: 'M9.5 15.6 4.9 11l-2.1 2.1 6.7 6.7L21.3 8 19.2 5.9z',
-  lapiz: 'M15.5 3.5l5 5L9 20H4v-5z',
-  puntos: 'M5 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
+// Los 8 colores del diseno. Sobre mostaza el texto va en tinta; sobre los demas, en blanco.
+export const COLORES = { coral: '#FF5A4E', mostaza: '#FFB516', verde: '#18B57A', azul: '#3366FF', rosa: '#FF4F9E', turquesa: '#11B3C7', naranja: '#FF7A1A', lima: '#8AC926' };
+export const tono = (color) => crudo(`--c:${COLORES[color] ?? COLORES.azul};--sobre:${color === 'mostaza' ? '#18203A' : '#FFFFFF'}`);
+
+const svg = (dentro, t) => crudo(`<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${dentro}</svg>`);
+const DIBUJOS = {
+  opcion: '<rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5" opacity=".55"/><rect x="3" y="13" width="8" height="8" rx="2.5" opacity=".55"/><rect x="13" y="13" width="8" height="8" rx="2.5"/>',
+  numero: '<rect x="2" y="10" width="20" height="4" rx="2" opacity=".35"/><rect x="2" y="10" width="13" height="4" rx="2"/><circle cx="15" cy="12" r="5"/><rect x="5" y="3" width="2" height="4" rx="1"/><rect x="17" y="17" width="2" height="4" rx="1"/>',
+  fecha: '<rect x="3" y="5" width="18" height="16" rx="3.5" opacity=".35"/><path d="M3 9.500A4.500 4.500 0 0 1 7.500 5h9A4.500 4.500 0 0 1 21 9.500V10H3z"/><rect x="7" y="2.500" width="2.400" height="5" rx="1.200"/><rect x="14.600" y="2.500" width="2.400" height="5" rx="1.200"/><rect x="13" y="14" width="5" height="4" rx="1.200"/>',
+  copa: '<g opacity=".35"><path d="M3 5h3v5.500A3.500 3.500 0 0 1 3 7zM21 5h-3v5.500A3.500 3.500 0 0 0 21 7z"/><rect x="7" y="19" width="10" height="3" rx="1.200"/></g><path d="M6 2.500h12V9a6 6 0 0 1-4.800 5.900V18h-2.400v-3.100A6 6 0 0 1 6 9z"/>',
+  reloj: '<circle cx="12" cy="12" r="10" opacity=".35"/><path d="M10.800 6.500h2.400v5.600l3.400 2-1.200 2-4.600-2.800z"/>',
+  candado: '<rect x="4" y="10" width="16" height="12" rx="3" opacity=".35"/><path d="M7 10V7.500a5 5 0 0 1 10 0V10h-2.800V7.500a2.200 2.200 0 0 0-4.400 0V10z"/><rect x="10.800" y="14" width="2.400" height="4" rx="1.200"/>',
+  compartir: '<path opacity=".35" d="M4 9h4.500v2.500H6.500v8h11v-8h-2V9H20v13H4z"/><path d="M10.500 3.500h3v9h-3zM12 1 6.800 6.200h10.400z"/>',
+  racha: '<path opacity=".35" d="M12 2c1 3.500 6 6 6 11.500A6 6 0 0 1 6 13.500c0-2.600 1.400-4.200 2.600-5.300.2 1.800 1 3 2.200 3.300C10.300 8 11 4.500 12 2z"/><path d="M12 12c.6 1.600 3 2.700 3 5a3 3 0 0 1-6 0c0-1.300.7-2.100 1.300-2.600.1.900.5 1.400 1.100 1.600-.2-1.600.2-3.200.6-4z"/>',
+  nunca: '<path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2.800a7.200 7.200 0 0 0-5.700 11.600L16.400 6.300A7.200 7.200 0 0 0 12 4.800zm0 14.400a7.200 7.200 0 0 0 5.700-11.600L7.600 17.700a7.200 7.200 0 0 0 4.400 1.500z"/>',
+  hecho: '<path d="M9.500 15.600 4.900 11l-2.100 2.100 6.700 6.700L21.300 8 19.200 5.900z"/>',
+  mas: '<path d="M10.500 4h3v6.500H20v3h-6.500V20h-3v-6.500H4v-3h6.500z"/>',
+  menos: '<rect x="4" y="10.500" width="16" height="3" rx="1.500"/>',
+  cerrar: '<path d="M5.600 3.500 12 9.900l6.400-6.400 2.100 2.100-6.400 6.400 6.400 6.400-2.100 2.100-6.400-6.400-6.400 6.400-2.100-2.100 6.400-6.400-6.400-6.400z"/>',
+  puntos: '<path d="M5 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/>',
+  papelera: '<path d="M9 2h6v2h5v3H4V4h5zM5.500 8.500h13L17.300 22H6.700z"/>',
 };
-export const icono = (n, t = 18) => (TRAZOS[n] ? dibujo(TRAZOS[n], t, true) : comun(n, t));
+export const icono = (n, t = 18) => (DIBUJOS[n] ? svg(DIBUJOS[n], t) : comun(n, t));
+const METAL = [['#C9941A', '#F5C542', 'oro'], ['#9BA3B0', '#D7DCE4', 'plata'], ['#A8642E', '#E3A06A', 'bronce']];
+export const medalla = (n, t = 22) => {
+  const [borde, centro, nombre] = METAL[n - 1];
+  return crudo(`<svg width="${t}" height="${t}" viewBox="0 0 24 24" role="img" aria-label="Medalla de ${nombre}"><path d="M7 1h4l2 7H9z" fill="#3366FF"/><path d="M17 1h-4l-2 7h4z" fill="#FF5A4E"/><circle cx="12" cy="15" r="7.500" fill="${borde}"/><circle cx="12" cy="15" r="5.600" fill="${centro}"/></svg>`);
+};
+
+export const TIPOS = { opcion: 'Opciones', numero: 'Número', fecha: 'Fecha' };
 export const enumerar = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`);
+export const apuestasTexto = (n) => (n === 1 ? '1 apuesta' : `${n} apuestas`);
+export const hanApostado = (n) => (!n ? 'Nadie ha apostado' : n === 1 ? '1 ha apostado' : `${n} han apostado`);
+export const unaCifra = (n) => n.toLocaleString('es-ES', { maximumFractionDigits: 2 });
 
-// Cabecera: volver, el estado en letras de maquina y botones a la derecha.
-export const cabecera = (estado, extra = '', donde = 'Porras') => html`<header class="pr-cab">${botonVolver(donde)}<span class="pr-etq">${estado}</span>${extra}</header>`;
+// Cabecera de las pantallas sin portada.
+export const cabecera = (donde, extra = '') => html`<header class="po-cab">${botonVolver(donde)}<span class="po-aire"></span>${extra}</header>`;
 
-export const ESTADOS = { abierta: 'Abierta', cerrada: 'Esperando resultado', resuelta: 'Resuelta', cancelada: 'Cancelada' };
-export const TIPOS = { numero: 'Número', fecha: 'Fecha', opcion: 'Opciones' };
-export const GANA = { numero: 'Más cercano', fecha: 'Día más cercano', opcion: 'Acertar' };
-
-// Cara: foto de perfil si la hay (iniciales de respaldo) con el anillo de su color.
-export function cara(id, t = 30) {
-  const p = persona(id), c = colorDe(id), foto = p?.foto_url ? miniatura(p.foto_url, t * 3) : null;
-  return html`<span class="pr-cara" aria-hidden="true" style="${crudo(`--t:${t}px;--p:${t >= 60 ? 4 : t >= 40 ? 3 : 2}px;--c:${c};--i:${tintaSobre(c)}`)}"><span>${foto ? html`<img src="${foto}" alt="" loading="lazy">` : iniciales(p?.nombre ?? '?')}</span></span>`;
-}
-
-// La cara de una opcion: la persona con su color, o la foto que se le haya puesto. Sin ninguna, nada.
-export const caraOpcion = (o, t = 30) => (o.usuario ? cara(o.usuario, t) : !o.imagen ? ''
-  : html`<span class="pr-cara" aria-hidden="true" style="${crudo(`--t:${t}px;--p:2px;--c:${ACENTO};--i:#fff`)}"><span><img src="${o.imagen.startsWith('blob:') ? o.imagen : miniatura(o.imagen, t * 3)}" alt="" loading="lazy"></span></span>`);
-// El nombre, subrayado con el color personal si es alguien de la app.
-export const nombreOpcion = (o) => (o.usuario ? html`<span class="pr-tinte" style="--c:${colorDe(o.usuario)}">${o.texto}</span>` : o.texto);
-export const letra = (i) => (i < 26 ? '' : 'A') + String.fromCharCode(65 + (i % 26));
-
-// Sellos: «Cerrada» en azul, «Resuelta» en rojo, «Cancelada» en gris.
-const TONO = { cerrada: '', resuelta: 'rojo', cancelada: 'gris' };
-export const sello = (e, { fecha = '', grande = false, golpe = false } = {}) =>
-  html`<span class="pr-sello ${TONO[e] ?? ''}${grande ? ' grande' : ''}${golpe ? ' slam' : ''}">${e === 'cerrada' ? 'Cerrada' : ESTADOS[e]}${fecha && html`<small>${fecha}</small>`}</span>`;
-export const fechaSello = (f, conHora) => {
-  const d = new Date(f), dia = d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '').toUpperCase();
-  return conHora ? `${dia} · ${hora(f)}` : `${dia} ${d.getFullYear()}`;
-};
-
-// Un sobre por apuesta: se ve cuantas hay, no de quien.
-const SOBRE = '<svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true"><rect x="1" y="1" width="24" height="18" rx="2" fill="#F3EAD6" stroke="#1F2A44" stroke-width="1.4"/><path d="M1.5 2 13 11 24.5 2" fill="none" stroke="#1F2A44" stroke-width="1.4"/><circle cx="13" cy="11" r="3" fill="#C2362B"/></svg>';
-export const sobres = (n) => html`<div class="pr-sobres" role="img" aria-label="${n === 1 ? '1 apuesta' : `${n} apuestas`}">${crudo(SOBRE.repeat(Math.min(n, 24)))}${n > 24 && html`<small>+${n - 24}</small>`}</div>`;
-export const ASPA = crudo('<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M6 6c6 6 12 12 18 19M24 5C17 12 11 18 5 25" fill="none" stroke="#1F2A44" stroke-width="2.8" stroke-linecap="round"/></svg>');
-export const CIRCULO = crudo('<svg width="44" height="38" viewBox="0 0 44 38" aria-hidden="true"><path d="M8 20c-2-10 10-17 20-15s14 10 10 18-14 12-24 9S5 22 9 14" fill="none" stroke="#C2362B" stroke-width="2.4" stroke-linecap="round"/></svg>');
-
-// Palotes de cinco en cinco (a partir de 20, la cifra).
-export function palotes(n) {
-  if (n > 20) return html`<b>${n}</b>`;
-  if (!n) return html`<b>0</b>`;
-  let s = '', x = 2;
-  for (let g = 0; g < Math.ceil(n / 5); g++) {
-    const k = Math.min(5, n - g * 5);
-    for (let i = 0; i < Math.min(k, 4); i++) s += `<line x1="${x + i * 5}" y1="2" x2="${x + i * 5 - 1}" y2="24"/>`;
-    if (k === 5) s += `<line x1="${x - 3}" y1="20" x2="${x + 19}" y2="5"/>`;
-    x += 30;
+// PORTADAS ---------------------------------------------------------------------
+// Con imagen, la imagen; sin ella, el patron de su tipo en su color. Cada porra cambia un poco el dibujo (segun su id).
+const semilla = (id = '') => [...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 11);
+function patron(tipo, id, alto) {
+  const s = semilla(id), v = (i, n) => ((s >>> (i % 23)) + i * 7) % n; // "azar" fijo
+  let d = '';
+  if (tipo === 'numero') {
+    const t = Math.round(alto * 0.62);
+    for (let i = 0; i < 7; i++) d += `<text x="${-20 + i * 62}" y="${Math.round(alto * (i % 2 ? 0.6 : 0.82))}" font-size="${t}" class="${i % 2 ? 'k1' : 'k3'}" opacity=".9">${[0, 7, 1, 6, 3, 9, 4][(i + s) % 7]}</text>`;
+  } else if (tipo === 'fecha') {
+    for (let f = 0; f * 34 - 10 < alto; f++) for (let c = 0; c < 9; c++) {
+      const k = v(f * 9 + c, 11);
+      d += `<rect x="${-8 + c * 46}" y="${-10 + f * 34}" width="40" height="28" rx="7" class="${k === 4 ? 'k2' : k % 4 === 1 ? 'k1' : 'k3'}" opacity="${k === 4 ? 0.95 : 0.7}"/>`;
+    }
+  } else {
+    [[40, 0.2, 46], [150, 0.85, 60], [250, 0.15, 38], [340, 0.7, 70], [95, 0.95, 24], [205, 0.45, 20], [370, 0.1, 26]]
+      .forEach(([x, y, r], i) => { d += `<circle cx="${x}" cy="${(alto * y).toFixed(1)}" r="${(r * Math.max(1, alto / 190)).toFixed(0)}" class="${['k1', 'k2', 'k3'][v(i, 3)]}" opacity="${i > 3 ? 0.8 : 1}"/>`; });
   }
-  return crudo(`<svg width="${x - 6}" height="26" viewBox="0 0 ${x - 6} 26" role="img" aria-label="${n} ${n === 1 ? 'victoria' : 'victorias'}" style="display:block;flex:none" stroke="#1F2A44" stroke-width="2.2" stroke-linecap="round">${s}</svg>`);
+  return crudo(`<svg aria-hidden="true" viewBox="0 0 390 ${alto}" preserveAspectRatio="xMidYMid slice">${d}</svg>`);
+}
+// p: { id, tipo, color, imagen_url }. ancho: lo que ocupa en pantalla, para pedir la foto justa.
+export const portada = (p, { alto = 132, ancho = 400, clase = '', dentro = '' } = {}) => html`<div class="po-portada${p.imagen_url ? ' foto' : ''} ${clase}">
+  ${p.imagen_url ? html`<img src="${p.imagen_url.startsWith('blob:') ? p.imagen_url : miniatura(p.imagen_url, anchoPara(ancho))}" alt="" decoding="async">` : patron(p.tipo, p.id, alto)}<i class="velado"></i>${dentro}</div>`;
+
+// CARAS --------------------------------------------------------------------------
+export function cara(id, t = 30, clase = '') {
+  const p = persona(id), c = colorDe(id);
+  return html`<span class="po-cara ${clase}" aria-hidden="true" style="${crudo(`--t:${t}px;--k:${c};--i:${tintaSobre(c)}`)}">${p?.foto_url ? html`<img src="${miniatura(p.foto_url, anchoPara(t))}" alt="" loading="lazy" decoding="async">` : iniciales(p?.nombre)}</span>`;
+}
+export const caras = (ids, t = 28, max = 4) => html`<span class="po-caras" style="--m:${-Math.round(t * 0.34)}px">${ids.slice(0, ids.length > max ? max : max + 1).map((u) => cara(u, t))}${ids.length > max + 1 && html`<span class="po-cara mas" style="--t:${t}px">+${ids.length - max}</span>`}</span>`;
+// Una opcion en redondo: la persona, su foto o sus iniciales.
+export const caraOpcion = (o, t = 40) => (o.usuario ? cara(o.usuario, t)
+  : html`<span class="po-cara libre" aria-hidden="true" style="--t:${t}px">${o.imagen ? html`<img src="${o.imagen.startsWith('blob:') ? o.imagen : miniatura(o.imagen, anchoPara(t))}" alt="" loading="lazy">` : iniciales(o.texto || '?')}</span>`);
+// Y en grande, para las tarjetas donde se elige.
+export function fotoOpcion(o) {
+  const p = o.usuario && persona(o.usuario), foto = p?.foto_url ?? o.imagen, c = o.usuario ? colorDe(o.usuario) : null;
+  return html`<span class="po-op-foto${c ? '' : ' libre'}" aria-hidden="true" style="${c && crudo(`--k:${c};--i:${tintaSobre(c)}`)}">${foto ? html`<img src="${miniatura(foto, anchoPara(300))}" alt="" loading="lazy" decoding="async">` : iniciales(o.texto)}</span>`;
 }
 
-// Cuenta atras para la matriz del boleto: { grande, chico, urgente }.
-export function cuentaAtras(cierre) {
-  const ms = Math.max(0, new Date(cierre) - Date.now()), m = Math.floor(ms / 6e4), h = Math.floor(m / 60), d = Math.floor(h / 24);
-  const urgente = ms < 864e5;
-  if (d >= 1) return { grande: `${d} d`, chico: h % 24 ? `${h % 24} h` : '', urgente };
-  if (h >= 1) return { grande: `${h} h`, chico: m % 60 ? `${m % 60} min` : '', urgente };
-  return { grande: `${Math.max(1, m)} min`, chico: '', urgente };
+// TIEMPO ---------------------------------------------------------------------------
+export function queda(cierre) {
+  const m = Math.max(1, Math.floor((new Date(cierre) - Date.now()) / 6e4)), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  return d >= 2 ? `${d} días` : d ? `1 d${h % 24 ? ` ${h % 24} h` : ''}` : h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`;
 }
-// "2d 14h 05m" para la ficha de la porra.
-export function cuentaLarga(cierre) {
-  const ms = new Date(cierre) - Date.now();
-  if (ms <= 0) return diaCorto(cierre);
-  const m = Math.floor(ms / 6e4), h = Math.floor(m / 60), d = Math.floor(h / 24), dd = (n) => String(n).padStart(2, '0');
-  return d ? `${d}d ${h % 24}h ${dd(m % 60)}m` : h ? `${h}h ${dd(m % 60)}m` : `${Math.max(1, m)} min`;
-}
-export const cierreTexto = (cierre) => `${new Date(cierre).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })} a las ${hora(cierre)}`;
+export const urgente = (cierre) => new Date(cierre) - Date.now() < 3 * 36e5;
+export const cuenta = (p) => html`<span class="po-cuenta${urgente(p.cierre) ? ' ya' : ''}">${icono('reloj', 14)}${queda(p.cierre)}</span>`;
+export const sello = (e, golpe = false) => html`<span class="po-sello${golpe ? ' golpe' : ''}">${{ cerrada: 'Cerrada', resuelta: 'Resuelta', cancelada: 'Cancelada' }[e]}</span>`;
+export const boleto = (p) => html`<span class="po-num">${datos.numeroDe(p)}</span>`;
+export const cerro = (p) => `Cerró el ${diaCorto(p.cierre)}`;
 
-// La regla: cada apuesta clavada con la cara de quien la hizo; con resultado, linea roja.
-export function regla(p, apuestas, real = null) {
-  const val = (a) => (p.tipo === 'numero' ? Number(a.numero) : Math.round(new Date(`${a.fecha}T12:00`) / 864e5));
-  const vs = apuestas.map(val), r = real == null ? null : p.tipo === 'numero' ? Number(real.numero) : Math.round(new Date(`${real.fecha}T12:00`) / 864e5);
-  const todos = r == null ? vs : [...vs, r];
-  if (!todos.length) return '';
-  let lo = Math.min(...todos), hi = Math.max(...todos);
-  if (lo === hi) { lo -= 5; hi += 5; }
-  const paso = bonito((hi - lo) / 5);
-  lo = Math.floor(lo / paso) * paso; hi = Math.ceil(hi / paso) * paso;
-  const pc = (v) => ((v - lo) / (hi - lo)) * 100;
-  const etiqueta = (v) => (p.tipo === 'numero' ? v.toLocaleString('es-ES', { maximumFractionDigits: 2 })
-    : new Date(v * 864e5).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', ''));
-  let tics = '';
-  const mayores = Math.round((hi - lo) / paso);
-  for (let i = 0; i <= mayores; i++) {
-    const v = lo + i * paso;
-    tics += `<span class="tic mayor" style="left:${pc(v)}%"></span><span class="cifra" style="left:${pc(v)}%">${etiqueta(v)}</span>`;
-    if (i < mayores) for (let k = 1; k < 5; k++) tics += `<span class="tic" style="left:${pc(v + (paso * k) / 5)}%"></span>`;
+// LA RECTA: cada apuesta en su sitio (numero o fecha) y el resultado marcado. "Nunca" va en su propio hueco.
+const DIA = 864e5;
+const enDias = (f) => Math.round(Date.parse(`${f}T00:00Z`) / DIA);
+export function recta(p, apuestas, real, ancho) {
+  const val = (a) => (p.tipo === 'numero' ? Number(a.numero) : enDias(a.fecha));
+  const nunca = apuestas.filter((a) => a.nunca), con = apuestas.filter((a) => !a.nunca).map((a) => ({ a, v: val(a) })).sort((x, y) => x.v - y.v);
+  const r = !real || real.nunca ? null : val(real);
+  const todos = [...con.map((x) => x.v), ...(r == null ? [] : [r])];
+  const aro = (a) => (a.medalla ? ` m${a.medalla}` : '');
+  let linea = '';
+  if (todos.length) {
+    let lo = Math.min(...todos), hi = Math.max(...todos);
+    if (lo === hi) { lo -= p.tipo === 'fecha' ? 3 : 5; hi += p.tipo === 'fecha' ? 3 : 5; }
+    const paso = p.tipo === 'fecha' ? Math.max(1, Math.round(bonito((hi - lo) / (ancho > 500 ? 8 : 4)))) : bonito((hi - lo) / (ancho > 500 ? 10 : 6));
+    lo = Math.floor(lo / paso + 1e-9) * paso; hi = Math.ceil(hi / paso - 1e-9) * paso;
+    const largo = hi - lo > 700, x = (v) => ((v - lo) / (hi - lo)) * 100;
+    const nombre = (v) => (p.tipo === 'numero' ? unaCifra(v) : new Date(v * DIA).toLocaleDateString('es-ES', { timeZone: 'UTC', ...(hi - lo > 3650 ? { year: 'numeric' } : largo ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' }) }).replace('.', ''));
+    // Las que se pisarian suben un piso; a partir del quinto se quedan juntas (la lista de abajo las dice todas).
+    const hueco = (38 / Math.max(200, ancho)) * 100, pisos = [];
+    const puntos = con.map(({ a, v }) => {
+      let k = pisos.findIndex((u) => x(v) - u >= hueco);
+      if (k < 0) k = Math.min(pisos.length, 4);
+      pisos[k] = x(v);
+      return { a, v, k };
+    });
+    const alto = 40 * Math.max(2, pisos.length), marcas = [];
+    for (let i = 0, n = Math.round((hi - lo) / paso); i <= n; i++) marcas.push(lo + i * paso);
+    const dicho = r == null ? '' : p.tipo === 'numero' ? `Fueron ${unaCifra(r)}` : `Fue el ${new Date(r * DIA).toLocaleDateString('es-ES', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' })}`;
+    linea = html`<div class="po-recta" style="--alto:${alto}px"><div class="eje">
+      ${r != null && html`<i class="real" style="left:${x(r)}%"></i><b class="real${x(r) < 20 ? ' izq' : x(r) > 80 ? ' der' : ''}" style="left:${x(r)}%">${dicho}</b>`}
+      ${puntos.map(({ a, v, k }) => html`<span class="punto" style="left:${x(v)}%;bottom:${4 + k * 40}px" title="${nombreDe(a.usuario_id)}: ${datos.texto(p, a)}">${cara(a.usuario_id, 34, aro(a))}</span>`)}
+      ${marcas.map((v) => html`<small style="left:${x(v)}%">${nombre(v)}</small>`)}</div></div>`;
   }
-  // Orden por valor y alturas alternas para que las caras no se pisen.
-  const orden = apuestas.map((a, i) => ({ a, v: vs[i] })).sort((x, y) => x.v - y.v);
-  const alturas = [34, 64, 94];
-  let previo = -Infinity, nivel = 0;
-  const clavos = orden.map(({ a, v }) => {
-    nivel = pc(v) - previo < 9 ? (nivel + 1) % alturas.length : 0;
-    previo = pc(v);
-    const alto = alturas[nivel], c = colorDe(a.usuario_id);
-    return html`<span class="clavo" style="${crudo(`left:${pc(v)}%;height:${alto}px;--c:${c}`)}"></span><span class="chincheta" style="${crudo(`left:${pc(v)}%;bottom:${18 + alto}px`)}" title="${nombreDe(a.usuario_id)}">${cara(a.usuario_id, 26)}</span>`;
-  });
-  const linea = r == null ? '' : html`<span class="real${pc(r) > 75 ? ' izq' : ''}" style="${crudo(`left:${pc(r)}%`)}"><b>${etiqueta(r)}</b></span>`;
-  return html`<div class="pr-regla" role="img" aria-label="Apuestas sobre una regla">${crudo(tics)}${clavos}${linea}</div>`;
+  return html`<div class="po-tarjeta po-grafica">${linea}${(nunca.length > 0 || real?.nunca) && html`<div class="po-nunca${real?.nunca ? ' real' : ''}">${icono('nunca', 20)}<b>Nunca</b>
+    ${nunca.length ? html`<span class="po-caras sueltas">${nunca.map((a) => cara(a.usuario_id, 34, aro(a)))}</span>` : html`<span class="suave">Nadie lo dijo</span>`}${real?.nunca && html`<em>No ha pasado</em>`}</div>`}</div>`;
 }
 function bonito(x) {
   const e = 10 ** Math.floor(Math.log10(x || 1)), f = x / e;
-  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e;
 }
 
-// Ajusta la letra de [data-ajusta] para que quepa en una linea (el valor es el minimo en px).
-export function ajustar(raiz) {
-  raiz.querySelectorAll('[data-ajusta]').forEach((el) => {
-    el.style.fontSize = '';
-    const min = +el.dataset.ajusta || 12;
-    let f = parseFloat(getComputedStyle(el).fontSize);
-    for (let n = 0; n < 30 && f > min && el.scrollWidth > el.clientWidth + 1; n++) { f = Math.max(min, f * 0.93); el.style.fontSize = `${f}px`; }
-  });
-}
-export function ajustarSiempre(raiz) {
-  const f = () => ajustar(raiz);
-  document.fonts?.ready.then(f);
-  addEventListener('resize', f);
-  return () => removeEventListener('resize', f);
+export async function compartir(texto) {
+  if (navigator.share) { try { await navigator.share({ text: texto }); } catch { /* cancelado */ } return; }
+  try { await navigator.clipboard.writeText(texto); aviso('Copiado. Pégalo donde quieras.'); } catch { aviso('No se ha podido copiar.'); }
 }

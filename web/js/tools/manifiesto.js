@@ -38,7 +38,6 @@ export const HERRAMIENTAS = [
   },
   {
     id: 'porras',
-    propio: '#E5D9C2', // papel y boletos sobre carton: no lleva el modo oscuro general
     nombre: 'Porras',
     // Boleto con muescas.
     icono: 'M3 5h18v4.2a2.8 2.8 0 0 0 0 5.6V19H3v-4.2a2.8 2.8 0 0 0 0-5.6z',

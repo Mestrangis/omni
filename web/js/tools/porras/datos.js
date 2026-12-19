@@ -24,12 +24,22 @@ export async function cargarCache() {
   const g = await cache.leer('porras');
   if (g && !porras) { ({ porras, apuestas, miembros } = g); emitir(); }
 }
+// Supabase corta cada respuesta en 1000 filas: las apuestas se piden por tandas.
+async function todasLasApuestas() {
+  const l = [];
+  for (let i = 0; ; i += 1000) {
+    const q = sb.from('porra_apuestas').select('*').order('porra_id').order('usuario_id');
+    const t = await pedir(i ? q.range(i, i + 999) : q);
+    l.push(...t);
+    if (t.length < 1000) return l;
+  }
+}
 export function refrescar() {
   cargando ??= (async () => {
     try {
       const [p, a, m] = await Promise.all([
         pedir(sb.from('porras').select('*').order('creado_en', { ascending: false })),
-        pedir(sb.from('porra_apuestas').select('*')),
+        todasLasApuestas(),
         pedir(sb.from('porra_miembros').select('*')),
       ]);
       const s = JSON.stringify([p, a, m]);
@@ -68,7 +78,10 @@ export async function crear(d, gente) {
   return id;
 }
 // Solo se manda el campo del tipo de la porra; los demas valen null por defecto.
-const valor = (p, v) => ({ [p.tipo]: v });
+// En las de fecha tambien vale NUNCA: "no pasara" (o, de resultado, "no ha pasado").
+export const NUNCA = 'nunca';
+const valor = (p, v) => (v === NUNCA ? { nunca: true } : { [p.tipo]: v });
+export const valorDe = (p, a) => (!a ? null : a.nunca ? NUNCA : p.tipo === 'numero' ? Number(a.numero) : a[p.tipo]);
 export async function apostar(p, v) { await pedir(sb.rpc('porras_apostar', { p: p.id, ...valor(p, v) })); await refrescar(); }
 export async function resolver(p, v) { await pedir(sb.rpc('porras_resolver', { p: p.id, ...valor(p, v) })); await refrescar(); }
 export async function cancelar(p) { await pedir(sb.rpc('porras_cancelar', { p: p.id })); await refrescar(); }
@@ -79,7 +92,16 @@ export async function editar(id, d, borrarApuestas = false) {
   return r;
 }
 export async function borrar(p) { await pedir(sb.rpc('porras_borrar', { p: p.id })); await refrescar(); }
-export const clasificacion = () => pedir(sb.rpc('porras_clasificacion'));
+
+// El numero de boleto: el orden en que se crearon, entre las que ve cada uno (igual que en Inicio).
+let numeros = new Map(), deQuien = null;
+export function numeroDe(p) {
+  if (deQuien !== porras) {
+    deQuien = porras;
+    numeros = new Map([...(porras ?? [])].sort((a, b) => new Date(a.creado_en) - new Date(b.creado_en)).map((x, i) => [x.id, `Nº ${String(i + 1).padStart(3, '0')}`]));
+  }
+  return numeros.get(p.id) ?? '';
+}
 
 // Una opcion: texto y, si los lleva, la persona de la app o la foto. El nombre de una persona es el que tenga ahora.
 export function opcion(p, i) {
@@ -89,20 +111,39 @@ export function opcion(p, i) {
 // Lo que se ve de una respuesta.
 export function texto(p, a) {
   if (!a) return '';
+  if (a.nunca ?? a.resultado_nunca) return 'Nunca';
   if (p.tipo === 'numero') return Number(a.numero ?? a.resultado_numero).toLocaleString('es-ES', { maximumFractionDigits: 4 });
   if (p.tipo === 'fecha') return new Date(`${a.fecha ?? a.resultado_fecha}T12:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
   return opcion(p, a.opcion ?? a.resultado_opcion).texto;
 }
-export const resultado = (p) => ({ numero: p.resultado_numero, fecha: p.resultado_fecha, opcion: p.resultado_opcion });
+export const resultado = (p) => ({ numero: p.resultado_numero, fecha: p.resultado_fecha, opcion: p.resultado_opcion, nunca: p.resultado_nunca });
 
-// Ranking de quien estuvo mas cerca; los empatados comparten puesto.
+// Ranking de quien estuvo mas cerca; los empatados comparten puesto. Sin distancia posible (dijo "Nunca" y paso, o al reves): Infinity.
+// Medalla (1, 2 o 3): los tres primeros puestos, y en las de opciones solo quien acierta.
 export function ranking(p) {
   const r = resultado(p);
   const dist = (a) => p.tipo === 'numero' ? Math.abs(Number(a.numero) - Number(r.numero))
-    : p.tipo === 'fecha' ? Math.round(Math.abs(new Date(a.fecha) - new Date(r.fecha)) / 864e5)
+    : p.tipo === 'fecha' ? !!a.nunca !== !!r.nunca ? Infinity : a.nunca ? 0 : Math.round(Math.abs(new Date(a.fecha) - new Date(r.fecha)) / 864e5)
       : a.opcion === r.opcion ? 0 : 1;
-  const l = apuestasDe(p.id).map((a) => ({ ...a, dist: dist(a), gana: p.ganadores.includes(a.usuario_id) })).sort((x, y) => x.dist - y.dist);
+  const l = apuestasDe(p.id).map((a) => ({ ...a, dist: dist(a), gana: p.ganadores.includes(a.usuario_id) })).sort((x, y) => (x.dist - y.dist) || 0); // Infinity - Infinity no es un numero
   let puesto = 0;
-  l.forEach((a, i) => { if (i === 0 || a.dist !== l[i - 1].dist) puesto = i + 1; a.puesto = puesto; });
+  l.forEach((a, i) => { if (i === 0 || a.dist !== l[i - 1].dist) puesto = i + 1; a.puesto = puesto; a.medalla = a.gana ? 1 : p.ganadores.length && p.tipo !== 'opcion' && a.dist !== Infinity && puesto <= 3 ? puesto : 0; });
   return l;
+}
+
+// Cuadro de honor: aciertos, medallas y racha (victorias seguidas en las ultimas que jugo). Con temporada, solo las resueltas ese ano.
+export function honor(temporada = null) {
+  const cuando = (p) => new Date(p.resuelta_en ?? p.cierre), gente = new Map();
+  const ps = (porras ?? []).filter((p) => p.estado === 'resuelta' && (!temporada || cuando(p).getFullYear() === temporada)).sort((a, b) => cuando(a) - cuando(b));
+  for (const p of ps) for (const a of ranking(p)) {
+    const g = gente.get(a.usuario_id) ?? { usuario: a.usuario_id, aciertos: 0, jugadas: 0, racha: 0, medallas: [0, 0, 0] };
+    gente.set(a.usuario_id, g);
+    g.jugadas++;
+    if (a.gana) { g.aciertos++; g.racha++; } else g.racha = 0;
+    if (a.medalla) g.medallas[a.medalla - 1]++;
+  }
+  const l = [...gente.values()].sort((a, b) => b.aciertos - a.aciertos || b.medallas[1] - a.medallas[1] || b.medallas[2] - a.medallas[2] || a.jugadas - b.jugadas);
+  let puesto = 0;
+  l.forEach((g, i) => { if (!i || g.aciertos !== l[i - 1].aciertos) puesto = i + 1; g.puesto = puesto; });
+  return { lista: l, resueltas: ps.length };
 }

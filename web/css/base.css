@@ -288,7 +288,7 @@ html.editando body { position: relative; }
 .tut-editor textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--c-line); border-radius: var(--r-ui); background: #fff; resize: vertical; line-height: 1.4; }
 
 /* Modo oscuro general (Ajustes > Apariencia). Grafito, no negro puro. Lo pone core/tema.js en html.noche;
-   las herramientas con un diseno de un solo tono (Contadores, Azar, Juegos, Porras) no lo llevan. */
+   las herramientas con un diseno de un solo tono (Contadores, Azar, Juegos) no lo llevan. */
 html.noche {
   color-scheme: dark;
   --c-bg: #1A1B1E; --c-bg-2: #26272B; --c-surface: #222327; --c-line: #393A40; --c-line-2: #2E2F34;

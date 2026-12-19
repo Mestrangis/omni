@@ -10,7 +10,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 process.chdir(path.join(import.meta.dirname, '..'));
-const PUERTO = +(process.env.PUERTO ?? 5179), WEB = process.env.WEB ?? 'web', MUCHAS = +(process.env.MUCHAS ?? 0), ESPERA = +(process.env.ESPERA ?? 0), db = new PGlite({ extensions: { pgcrypto, fuzzystrmatch } });
+const PUERTO = +(process.env.PUERTO ?? 5179), WEB = process.env.WEB ?? 'web', MUCHAS = +(process.env.MUCHAS ?? 0), ESPERA = +(process.env.ESPERA ?? 0), db = new PGlite({ parsers: { 1082: (v) => v }, extensions: { pgcrypto, fuzzystrmatch } });
 await db.exec(`create schema auth; create schema extensions;
   create role anon; create role authenticated; create role service_role bypassrls;
   create table auth.users (id uuid primary key);

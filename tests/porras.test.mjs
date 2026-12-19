@@ -71,6 +71,33 @@ assert.deepEqual(cl.map((r) => [r.usuario, r.victorias, r.jugadas]), [[U(3), 2, 
 
 assert.deepEqual((await como(4, 'select * from porras_clasificacion()')).find((r) => r.usuario === U(2)).jugadas, 1);
 
+// "Nunca" en las de fecha: gana si no ha pasado y pierde siempre si pasa
+const nunca = (n, p) => como(n, 'select porras_apostar($1, nunca => true)', [p]);
+const deFecha = async (...apuestas) => {
+  const p = await crear(1, { pregunta: '¿Cuándo se casa?', tipo: 'fecha', cierre: manana, color: 'rosa' });
+  for (const [n, f] of apuestas) await (f ? apostar(n, p, { fecha: f }) : nunca(n, p));
+  return p;
+};
+const gana = async (p, v) => (await como(1, v ? 'select porras_resolver($1, fecha => $2) g' : 'select porras_resolver($1, nunca => true) g', v ? [p, v] : [p]))[0].g.sort();
+const N1 = await deFecha([2, null], [3, '2030-01-01'], [4, null]);
+assert.deepEqual((await como(1, 'select apuestas, apostadores, color from porras where id = $1', [N1]))[0], { apuestas: 3, apostadores: [U(2), U(3), U(4)], color: 'rosa' });
+assert.equal((await como(1, 'select * from porra_apuestas where porra_id = $1', [N1])).length, 0); // se sabe quien, no que
+assert.deepEqual(await gana(N1), [U(2), U(4)]);
+assert.deepEqual((await como(1, 'select resultado_nunca, resultado_fecha from porras where id = $1', [N1]))[0], { resultado_nunca: true, resultado_fecha: null });
+assert.deepEqual(await gana(await deFecha([2, null], [3, '2090-01-01']), '2030-01-01'), [U(3)]); // paso: pierde aunque el otro quedara lejisimos
+assert.deepEqual(await gana(await deFecha([2, null]), '2030-01-01'), []); // paso y solo habia "Nunca"
+assert.deepEqual(await gana(await deFecha([2, '2030-01-01'])), []); // no ha pasado y nadie lo dijo
+const N5 = await deFecha([2, null]);
+await apostar(2, N5, { fecha: '2031-02-03' });
+assert.equal((await como(2, 'select nunca from porra_apuestas where porra_id = $1', [N5]))[0].nunca, false);
+await falla(2, "select porras_apostar($1, fecha => '2030-01-01', nunca => true)", [N5], /no vale/);
+await falla(2, 'select porras_apostar($1, numero => 3, nunca => true)', [await crear(1, { pregunta: 'De número', tipo: 'numero', cierre: manana })], /no vale/);
+// Avisos: al crearla y al resolverla, y se van al borrarla
+assert.deepEqual((await como(2, 'select tipo from avisos where origen = $1 order by id', [N1])).map((r) => r.tipo), ['porras-nueva', 'porras-resultado']);
+assert.equal((await como(4, 'select * from avisos where origen = $1', [O])).length, 0); // no la ve: ni se entera
+await como(1, 'select porras_borrar($1)', [N1]);
+assert.equal((await db.query('select * from avisos where origen = $1', [N1])).rows.length, 0);
+
 // Azar: listas privadas o del grupo, opciones validadas, resultados publicados
 const L = (await como(1, `insert into azar_listas (nombre, visibilidad, opciones) values ('Cenas', 'privado', '[{"texto":"Pizza","color":"#AA0000"}]') returning id`))[0].id;
 assert.equal((await como(2, 'select * from azar_listas')).length, 0);
