@@ -258,3 +258,36 @@
   .cnt-franja:hover .cnt-asa, .cogida .cnt-asa { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .cnt-lista.ordenando .cnt-franja { transition: none; } }
+/* PC: la lista en columnas y, al abrir uno, un panel a la derecha. Cada parte se desplaza por su cuenta. */
+.cnt .cnt-mas-raton { display: none; }
+@media (max-width: 1023px) { .cnt-pc .cnt-pc-lista { display: none; } }
+@media (min-width: 1024px) {
+  .cnt-pc { --panel: 0px; display: flex; flex-direction: row-reverse; height: 100dvh; overflow: hidden; background: #0A0A0B; }
+  .cnt-pc.con { --panel: clamp(440px, 38vw, 620px); }
+  .cnt-pc-lista, .cnt-pc-panel { overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #3A3A3F transparent; }
+  .cnt-pc-lista { position: relative; flex: 1; min-width: 0; transition: opacity .2s; }
+  .cnt-pc-panel { flex: none; width: var(--panel); border-left: 1px solid #2A2A2E; animation: cnt-panel .2s ease; }
+  .editando .cnt-pc-lista { opacity: .35; }
+  .cnt-pc .cnt { max-width: none; min-height: 100%; }
+  .cnt-pc-lista .cnt-cab { padding: 28px 28px 0; }
+  .cnt-pc-lista .cnt-cab h1 { font-size: 30px; }
+  .cnt-tabs button:hover { color: var(--ink); }
+  .cnt-pc-lista .cnt-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 12px 28px 96px; }
+  .cnt-lista > :not(.cnt-franja) { grid-column: 1 / -1; }
+  .cnt-franja.abierta { box-shadow: 0 0 0 3px #F5F2EA; z-index: 2; }
+  .cnt-pc .cnt-barra { left: calc((100% - var(--panel)) / 2); width: min(calc(100% - var(--panel)), 640px); }
+  .cnt-pc-panel .cnt-previa { top: 0; }
+  .cnt.cnt-nota { left: auto; width: clamp(440px, 38vw, 620px); box-shadow: 0 0 0 100vmax rgba(0,0,0,.6); }
+}
+@media (min-width: 1024px) and (max-width: 1179px) { .cnt-pc.con .cnt-lista { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 1600px) { .cnt-pc:not(.con) .cnt-lista { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .cnt .cnt-mas-raton { position: absolute; z-index: 3; top: 16px; right: 18px; width: 60px; height: 44px; display: grid; place-items: center; background: #F5F2EA; color: #0A0A0B; font: 400 22px/1 Anton, Impact, sans-serif; opacity: 0; transition: opacity .15s, transform .1s; }
+  .cnt-franja:hover .cnt-mas-raton, .cnt-mas-raton:focus-visible { opacity: 1; }
+  .cnt-mas-raton:active { transform: scale(.94); }
+  .cnt-lista.ordenando .cnt-mas-raton { opacity: 0; }
+  .cnt-asa { width: 34px; }
+  .cnt-pc-lista .cnt-cont { padding-left: 38px; }
+}
+@keyframes cnt-panel { from { transform: translateX(30px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cnt-pc-panel { animation: none; } }

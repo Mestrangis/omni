@@ -1,6 +1,6 @@
 // Una plantilla: mi version (se arrastra o se toca), la del grupo y la de cada uno.
 import { html, pintar, crear } from '../../core/html.js';
-import { abrirCapa, aviso, confirmar, vibrar } from '../../core/ui.js';
+import { aviso, confirmar, vibrar } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import * as gentes from '../../core/gente.js';
 import * as avisos from '../../core/avisos.js';
@@ -8,14 +8,15 @@ import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { teclaLibre } from '../../core/pc.js';
 import { montar as montarCharla } from './comentarios.js';
-import { cabecera, icono, ficha, fichita, tablero, hojaVotos, detalleVotos, votosTexto, color, tamanos, tamano, ponerTamano, pixeles } from './piezas.js';
+import { cabecera, icono, ficha, fichita, tablero, tierDeTecla, detalleVotos, votosTexto, color, tamanos, tamano, ponerTamano, pixeles } from './piezas.js';
 import { arrastrable } from './arrastre.js';
+import { abrirVisor } from './visor.js';
 
 let pareja = false; // en el PC, la mia y la otra lado a lado
 // ancho: en el PC, con la bandeja, el detalle del elemento elegido o los comentarios en una columna a la derecha.
 export function montar(raiz, id, { ancho = false, charla = false } = {}) {
   let vivo = true, vista = null, quien = null, comparar = false, t = 54, cargada = false, fallo = false, enviando = false, reloj = 0;
-  let elegido = null, panel = charla ? 'charla' : 'cosa', finCharla = null, globo = null;
+  let elegido = null, panel = charla ? 'charla' : 'cosa', finCharla = null, globo = null, visor = null;
   pintar(raiz, html`<div class="pagina tl${ancho ? ' tl-pc-centro' : ''}"><div data-p="cab" class="tl-parte"></div><div data-p="caras" class="tl-parte"></div><div data-p="tabla" class="tl-parte tl-mesa"></div></div>${ancho && html`<aside class="tl tl-pc-lado"><div data-p="pestanas" class="tl-parte"></div><div data-p="bandeja" class="tl-parte tl-mesa"></div><div data-p="cosa" class="tl-parte tl-pc-cosa"></div><div class="tl-pc-charla" hidden></div></aside>`}`);
   const parte = (n) => raiz.querySelector(`[data-p="${n}"]`), puestas = {};
   const rueda = { caras: '.tl-caras', tabla: '.tl-bandeja:not(.tl-pc-bandeja) .tl-zona', bandeja: '.tl-pc-bandeja .tl-zona' };
@@ -104,7 +105,7 @@ export function montar(raiz, id, { ancho = false, charla = false } = {}) {
     poner('cosa', html`<section class="tl-pc-uno">${e ? html`<div class="tl-hoja-cab">${fichita(e, 52)}<div><h2>${datos.nombreEl(e)}</h2><span>${en ? `En ${en.nombre}` : 'Sin colocar'}</span></div></div>
         <div class="tl-pc-a">${d.niveles.map((n, i) => html`<button type="button" data-a="${n.id}" class="${n.nombre.length > 3 ? 'larga' : ''}" aria-pressed="${String(n === en)}" aria-label="Mandar a ${n.nombre}" style="${color(n.color)}">${n.nombre}${i < 9 && html`<small>${i + 1}</small>`}</button>`)}</div>
         ${(en || (!datos.gestiona(d) && e.autor === miId())) && html`<div class="tl-pc-mas">${en && html`<button type="button" class="tl-suelto" data-a="">Dejar sin colocar</button>`}${!datos.gestiona(d) && e.autor === miId() && html`<button type="button" class="tl-suelto" data-quitar-el>Quitar de la lista</button>`}</div>`}`
-        : html`<p class="tl-dato">Haz clic en un elemento para elegirlo, o arrástralo a su tier.</p>`}</section>
+        : html`<p class="tl-dato">Haz clic en un elemento para verlo en grande y votarlo, o arrástralo a su tier.</p>`}</section>
       <p class="tl-pc-teclas"><span><kbd>1</kbd>\u2013<kbd>${Math.min(9, d.niveles.length)}</kbd> o su letra: a esa tier</span><span><kbd>Tab</kbd> siguiente sin colocar</span><span><kbd>Supr</kbd> a la bandeja</span><span><kbd>\u2190</kbd><kbd>\u2191</kbd><kbd>\u2192</kbd><kbd>\u2193</kbd> moverte</span></p>`);
   }
   // Sin repintar: las fotos no parpadean al moverse entre elementos.
@@ -151,8 +152,7 @@ export function montar(raiz, id, { ancho = false, charla = false } = {}) {
     }
     if (!elegido) return;
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); return mandar(''); }
-    const k = e.key.toLocaleUpperCase('es'), l = d.niveles, inicial = l.filter((n) => n.nombre.toLocaleUpperCase('es').startsWith(k));
-    const n = /^[1-9]$/.test(k) ? l[k - 1] : k.length === 1 ? l.find((x) => x.nombre.toLocaleUpperCase('es') === k) ?? (inicial.length === 1 ? inicial[0] : null) : null;
+    const n = tierDeTecla(d.niveles, e.key);
     if (n) { e.preventDefault(); mandar(n.id); }
   };
   // Nombre completo (y, en la del grupo, media y votos) al pasar el raton.
@@ -194,23 +194,14 @@ export function montar(raiz, id, { ancho = false, charla = false } = {}) {
       <p class="tl-dato">${(comparar && puedo) || dos ? `La flecha dice si ${nombre} lo pone más arriba (\u2191) o más abajo (\u2193) que tú, y cuántas tiers. ` : ''}${l.some((u) => !datos.enviada(d, u)) ? 'Los atenuados aún no han votado.' : ''}</p>`);
   }
 
-  // Menu rapido: un globo junto al elemento que lo manda al final de una tier.
-  function menu(d, e, boton) {
-    const v = datos.mia(d), en = d.niveles.find((n) => v[n.id]?.includes(e.id))?.id ?? '', r = boton.getBoundingClientRect();
-    const el = crear(html`<div class="tl-velo-globo"><div class="tl-globo" role="dialog" aria-modal="true" aria-label="Mandar ${datos.nombreEl(e)} a una tier"><p><b>Mandar ${datos.nombreEl(e)} a</b><small>Mantén pulsado para arrastrar</small></p>
-      <div>${d.niveles.map((n) => html`<button type="button" data-a="${n.id}" class="${n.nombre.length > 3 ? 'larga' : ''}" aria-pressed="${String(n.id === en)}" style="${color(n.color)}">${n.nombre}</button>`)}</div>
-      ${(en || (!datos.gestiona(d) && e.autor === miId())) && html`<footer>${en && html`<button type="button" data-a="">Dejar sin colocar</button>`}${!datos.gestiona(d) && e.autor === miId() && html`<button type="button" data-quitar>Quitar de la lista</button>`}</footer>`}<i></i></div></div>`);
-    const capa = abrirCapa(el), globo = el.firstElementChild, g = globo.getBoundingClientRect();
-    const x = Math.max(12, Math.min(innerWidth - g.width - 12, r.left + r.width / 2 - g.width / 2)), arriba = r.top - g.height - 14 > 12;
-    globo.style.cssText = `left:${x}px;top:${arriba ? r.top - g.height - 14 : Math.min(innerHeight - g.height - 12, r.bottom + 14)}px;--x:${Math.max(18, Math.min(g.width - 18, r.left + r.width / 2 - x))}px`;
-    globo.classList.add(arriba ? 'arriba' : 'abajo');
-    el.addEventListener('click', (z) => {
-      const b = z.target.closest('[data-a]'), quitar = z.target.closest('[data-quitar]');
-      if (z.target === el || b || quitar) capa.cerrar();
-      const ahora = datos.detalle(id);
-      if (b && ahora && b.dataset.a !== en) { vibrar(10); datos.ponerMia(id, datos.mover(datos.mia(ahora), e.id, b.dataset.a)); }
-      if (quitar) quitarEl(d, e);
-    });
+  // Tocar un elemento lo abre a pantalla completa; en el orden en que se ven aqui.
+  function ver(e) {
+    quitarGlobo();
+    const orden = [...new Set([...raiz.querySelectorAll('.tl-mesa [data-el]')].filter((x) => !x.closest('.tl-pareja section:first-child')).map((x) => x.dataset.el))];
+    visor = abrirVisor(id, { orden: orden.includes(e) ? orden : [e, ...orden], elemento: e, modo: vista, quien,
+      alPasar(x) { if (ancho) { elegido = x; dibujar(); marcar(true); } },
+      alQuitar(x) { const d = datos.detalle(id), y = d?.elementos.find((k) => k.id === x); if (y) quitarEl(d, y); },
+      alCerrar() { visor = null; } });
   }
   function alAzar(d) {
     let v = datos.mia(d);
@@ -242,8 +233,9 @@ export function montar(raiz, id, { ancho = false, charla = false } = {}) {
       return;
     }
     const b = en('[data-el]'), x = b && d.elementos.find((k) => k.id === b.dataset.el);
-    if (x && ancho) return elegir(x.id === elegido && vista !== 'mia' ? null : x.id);
-    if (x && vista === 'mia' && !datos.cerrada(d)) menu(d, x, b); else if (x && d.ve_resto) hojaVotos(d, x);
+    if (!x || enviando) return;
+    if (ancho) elegir(x.id);
+    ver(x.id);
   };
   const arrastre = arrastrable(raiz, () => { const d = datos.detalle(id); return vista === 'mia' && !!d && !datos.cerrada(d) && !enviando; }, (e, zona, k, cambia) => {
     const d = datos.detalle(id);
@@ -264,6 +256,6 @@ export function montar(raiz, id, { ancho = false, charla = false } = {}) {
   avisos.ver(id);
   datos.cargarCache(id).then(() => datos.refrescarDetalle(id)).then(() => { cargada = true; dibujar(); }, () => { fallo = true; dibujar(); });
   const q = [datos.alCambiar(dibujar), gentes.alCambiar(dibujar), datos.enDirecto(id), avisos.alCambiar(() => { if (avisos.sinVer(id)) avisos.ver(id); })];
-  return () => { vivo = false; clearTimeout(reloj); q.forEach((f) => f()); arrastre.fin(); raiz.removeEventListener('click', pulsar); finCharla?.(); quitarGlobo(); removeEventListener('keydown', tecla); removeEventListener('resize', dibujar);
+  return () => { vivo = false; visor?.cerrar(); clearTimeout(reloj); q.forEach((f) => f()); arrastre.fin(); raiz.removeEventListener('click', pulsar); finCharla?.(); quitarGlobo(); removeEventListener('keydown', tecla); removeEventListener('resize', dibujar);
     for (const [n, f] of [['pointerover', encima], ['pointerleave', quitarGlobo], ['pointerdown', quitarGlobo]]) raiz.removeEventListener(n, f); };
 }

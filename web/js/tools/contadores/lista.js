@@ -1,5 +1,6 @@
 // Lista de franjas y sus gestos: tocar abre el detalle, deslizar a la derecha suma y mantener pulsado la coge:
-// si se suelta sin moverla, resta o anota; si se arrastra arriba o abajo, cambia de sitio. Con raton hay ademas un asa.
+// si se suelta sin moverla, resta o anota; si se arrastra arriba o abajo, cambia de sitio. Con raton hay ademas un asa
+// y, en el PC, un boton de +1; alli las franjas van en columnas y la lista se desplaza por su cuenta.
 import { html, pintar, crear } from '../../core/html.js';
 import { icono } from '../../core/iconos.js';
 import { vibrar, aviso } from '../../core/ui.js';
@@ -11,14 +12,16 @@ import { franja, ponerNumero } from './franja.js';
 import { abrirNota } from './anotar.js';
 import { cada } from '../../core/vida.js';
 import { volver } from '../../app.js';
+import { reemplazar } from '../../core/rutas.js';
 import { botonVolver } from '../../core/volver.js';
 
 const FILTROS = [['todos', 'Todos'], ['mio', 'Míos'], ['compartido', 'Compartidos'], ['grupo', 'Del grupo']];
 const MANTENER = 400, BARRA = 5000, BORDE = 110;
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
-let filtro = 'todos';
+let filtro = 'todos', altura = 0; // altura: por donde iba la lista del PC, para no perder el sitio al abrir uno
 
-export function montar(raiz, archivados) {
+// ancho: en el PC; actual: el que esta abierto en el panel.
+export function montar(raiz, archivados, { ancho = false, actual = null } = {}) {
   const el = crear(html`<div class="cnt"><header class="cnt-cab"></header><div class="cnt-lista"></div></div>`);
   raiz.append(el);
   const $cab = el.querySelector('.cnt-cab'), $lista = el.querySelector('.cnt-lista');
@@ -30,7 +33,9 @@ export function montar(raiz, archivados) {
       else enVista.delete(e.target);
     }
   });
-  let barra = null, tBarra, gesto = null, accion = null, fallo = false, cogida = null, falta = false;
+  let barra = null, tBarra, gesto = null, accion = null, fallo = false, cogida = null, falta = false, colocada = !ancho;
+  const rueda = ancho ? raiz : document.scrollingElement; // lo que se desplaza
+  if (ancho) raiz.addEventListener('scroll', () => { if (colocada) altura = raiz.scrollTop; }, { passive: true });
 
   function dibujar() {
     if (cogida) { falta = true; return; } // al soltar
@@ -65,10 +70,11 @@ export function montar(raiz, archivados) {
     for (const [id, h] of hechas) if (!ids.has(id)) { vistas.unobserve(h.sec); enVista.delete(h.sec); h.sec.remove(); hechas.delete(id); }
     orden.forEach(({ h }, i) => { if ($lista.children[i] !== h.sec) $lista.insertBefore(h.sec, $lista.children[i] ?? null); });
     while ($lista.children.length > orden.length) $lista.lastChild.remove();
-    for (const { c, h } of orden) { ponerNumero(h.sec, c, h.nuevo); h.nuevo = false; }
+    for (const { c, h } of orden) { ponerNumero(h.sec, c, h.nuevo); h.nuevo = false; h.sec.classList.toggle('abierta', c.id === actual); }
 
     if (!orden.length) $lista.append(crear(vacio(lista)));
     if (!archivados && guardados) $lista.append(crear(html`<a class="cnt-enlace" href="#/contadores/archivados">${icono('archivo', 16)}Archivados (${guardados})</a>`));
+    if (!colocada && lista) { rueda.scrollTop = altura; colocada = true; }
     if (barra) barra.querySelector('b').textContent = `Va por ${datos.valorDe(datos.uno(barra.dataset.id) ?? { valor: 0 })}`;
   }
   const vacio = (lista) => !lista ? html`<div class="cnt-vacio"><span>${fallo ? 'No se ha podido cargar. Se intentará otra vez al recuperar la conexión.' : 'Cargando…'}</span></div>`
@@ -139,7 +145,7 @@ export function montar(raiz, archivados) {
     tragar = true;
     const todas = [...$lista.querySelectorAll('.cnt-franja')], desde = todas.indexOf(sec);
     if (desde < 0) return;
-    cogida = { sec, id, y0: y, y, alto0: scrollY, todas, desde, hasta: desde, asa, movida: false, sitios: todas.map((s) => s.offsetTop), alto: sec.offsetHeight, cuadro: 0 };
+    cogida = { sec, id, x0: x, x, y0: y, y, alto0: rueda.scrollTop, todas, desde, hasta: desde, asa, movida: false, sitios: todas.map((s) => ({ x: s.offsetLeft, y: s.offsetTop })), alto: sec.offsetHeight, cuadro: 0 };
     try { sec.setPointerCapture(id); } catch { /* ya se ha soltado */ }
     $lista.classList.add('ordenando');
     sec.classList.add('cogida');
@@ -150,24 +156,28 @@ export function montar(raiz, archivados) {
     if (!cogida) return;
     cogida.cuadro = requestAnimationFrame(llevar);
     const { sec, todas, desde, sitios, alto } = cogida;
-    if (!cogida.movida && Math.abs(cogida.y - cogida.y0) < 8) return;
+    if (!cogida.movida && Math.hypot(ancho ? cogida.x - cogida.x0 : 0, cogida.y - cogida.y0) < 8) return;
     cogida.movida = true;
     // Cerca de un borde, la lista se desplaza.
     const v = cogida.y < BORDE ? cogida.y - BORDE : cogida.y > innerHeight - BORDE ? cogida.y - innerHeight + BORDE : 0;
-    if (v) scrollBy(0, Math.max(-16, Math.min(16, v / 5)));
-    const arriba = Math.max(sitios[0] - alto / 3, Math.min(sitios.at(-1) + alto / 3, sitios[desde] + cogida.y - cogida.y0 + scrollY - cogida.alto0));
-    sec.style.transform = `translateY(${arriba - sitios[desde]}px) scale(1.02)`;
-    const d = sitios.map((s) => Math.abs(s - arriba)), hasta = d.indexOf(Math.min(...d));
+    if (v) rueda.scrollTop += Math.max(-16, Math.min(16, v / 5));
+    const yo = sitios[desde], lado = ancho ? yo.x + cogida.x - cogida.x0 : yo.x; // en el movil solo se mueve arriba y abajo
+    const arriba = Math.max(sitios[0].y - alto / 3, Math.min(sitios.at(-1).y + alto / 3, yo.y + cogida.y - cogida.y0 + rueda.scrollTop - cogida.alto0));
+    sec.style.transform = `translate(${lado - yo.x}px, ${arriba - yo.y}px) scale(1.02)`;
+    const d = sitios.map((s) => Math.hypot(s.x - lado, s.y - arriba)), hasta = d.indexOf(Math.min(...d));
     if (hasta === cogida.hasta) return;
     cogida.hasta = hasta;
     vibrar(6);
-    todas.forEach((s, i) => { if (s !== sec) s.style.transform = i > desde && i <= hasta ? `translateY(${-alto}px)` : i < desde && i >= hasta ? `translateY(${alto}px)` : ''; });
+    todas.forEach((s, i) => {
+      const k = i > desde && i <= hasta ? i - 1 : i < desde && i >= hasta ? i + 1 : i;
+      if (s !== sec) s.style.transform = k === i ? '' : `translate(${sitios[k].x - sitios[i].x}px, ${sitios[k].y - sitios[i].y}px)`;
+    });
   }
   function dejar(bien) {
     const { sec, todas, desde, hasta, asa, movida, cuadro } = cogida;
     cogida = null;
     cancelAnimationFrame(cuadro);
-    const antes = sec.getBoundingClientRect().top;
+    const antes = sec.getBoundingClientRect();
     // Los sitios nuevos son los que ya se ven: se quitan los desplazamientos sin animar.
     $lista.classList.remove('ordenando');
     sec.classList.remove('cogida');
@@ -177,12 +187,12 @@ export function montar(raiz, archivados) {
       ids.splice(hasta, 0, ...ids.splice(desde, 1));
       datos.ordenar(ids);
     } else if (falta) dibujar();
-    const dy = sec.isConnected ? antes - sec.getBoundingClientRect().top : 0;
-    if (dy && !quieto.matches) sec.animate([{ transform: `translateY(${dy}px) scale(1.02)`, zIndex: 4 }, { transform: 'none', zIndex: 4 }], { duration: 180, easing: 'ease-out' });
+    const ahora = sec.getBoundingClientRect(), dx = sec.isConnected ? antes.left - ahora.left : 0, dy = sec.isConnected ? antes.top - ahora.top : 0;
+    if ((dx || dy) && !quieto.matches) sec.animate([{ transform: `translate(${dx}px, ${dy}px) scale(1.02)`, zIndex: 4 }, { transform: 'none', zIndex: 4 }], { duration: 180, easing: 'ease-out' });
     if (bien && !movida && !asa && sec.querySelector('.cnt-detras')) abrirAccion(sec);
   }
   function mueve(e) {
-    if (cogida) { if (e.pointerId === cogida.id) cogida.y = e.clientY; return; }
+    if (cogida) { if (e.pointerId === cogida.id) { cogida.x = e.clientX; cogida.y = e.clientY; } return; }
     if (!gesto || e.pointerId !== gesto.id) return;
     const dx = e.clientX - gesto.x, dy = e.clientY - gesto.y;
     if (Math.hypot(dx, dy) > 10) clearTimeout(gesto.t);
@@ -225,7 +235,12 @@ export function montar(raiz, archivados) {
     if (tragar && e.detail && !accion?.contains(e.target)) { tragar = false; e.preventDefault(); e.stopPropagation(); return; }
     tragar = false;
     const f = e.target.closest('[data-filtro]');
-    if (f) { filtro = f.dataset.filtro; scrollTo(0, 0); return dibujar(); }
+    if (f) { filtro = f.dataset.filtro; rueda.scrollTop = 0; return dibujar(); }
+    const mas = e.target.closest('[data-mas]');
+    if (mas) return sumar(mas.dataset.mas);
+    // Con uno ya abierto en el panel, abrir otro lo cambia: atras vuelve a la lista.
+    const otro = actual && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.target.closest('a.cnt-abrir');
+    if (otro) { e.preventDefault(); return reemplazar(otro.getAttribute('href')); }
     const u = e.target.closest('[data-unirme]');
     if (u) { const c = datos.uno(u.dataset.unirme); u.disabled = true; datos.unirme(c).then(() => aviso(`Ya compites en «${c.titulo}».`), (x) => { u.disabled = false; aviso(mensaje(x)); }); }
   }, true);

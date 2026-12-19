@@ -47,6 +47,14 @@ export const tamano = () => { let t; try { t = localStorage.getItem(claveTam());
 export const ponerTamano = (t) => { try { localStorage.setItem(claveTam(), t); } catch { /* sin almacenamiento */ } };
 export const pixeles = (t = tamano()) => Math.round(TAMANOS[t][1] * (innerWidth >= 1600 ? 1.9 : innerWidth >= 1024 ? 1.6 : innerWidth >= 900 ? 1.3 : 1));
 export const tamanos = () => html`<div class="tl-linea"><small>Tamaño</small><div class="tl-tams" role="group" aria-label="Tamaño de los elementos">${Object.entries(TAMANOS).map(([k, [n, , l]]) => html`<button type="button" data-tam-a="${k}" aria-label="${n}" aria-pressed="${String(k === tamano())}" style="${crudo(`--l:${l}px`)}"><i></i></button>`)}</div></div>`;
+// La tier que pide una tecla: su numero (1-9), su nombre, o su inicial si solo hay una que empiece asi.
+export function tierDeTecla(niveles, tecla) {
+  const k = tecla.toLocaleUpperCase('es'), como = (n) => n.nombre.toLocaleUpperCase('es');
+  if (/^[1-9]$/.test(k)) return niveles[k - 1];
+  if (k.length !== 1) return null;
+  const inicial = niveles.filter((n) => como(n).startsWith(k));
+  return niveles.find((n) => como(n) === k) ?? (inicial.length === 1 ? inicial[0] : null);
+}
 export const votosTexto = (n) => (n === 1 ? '1 voto' : `${n} votos`);
 // Filas de colores con cuadraditos. n: cuantos he puesto en cada tier; si no he puesto ninguno, un dibujo fijo.
 export function miniaturaTiers(niveles, t = 84) {

@@ -9,4 +9,4 @@ export function segunAncho(raiz, montar) {
 }
 // Si una tecla es para la pantalla: ni se esta escribiendo, ni hay nada abierto encima, ni es un atajo del navegador.
 export const teclaLibre = (e) => !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing
-  && !e.target.closest?.('input, textarea, select, [contenteditable]') && !document.querySelector('.velo, .tl-velo-globo, .crt-escena, .tut');
+  && !e.target.closest?.('input, textarea, select, [contenteditable]') && !document.querySelector('.velo, .tl-visor, .crt-escena, .tut');

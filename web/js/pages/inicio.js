@@ -13,8 +13,9 @@ import * as orden from '../core/orden.js';
 import * as avisos from '../core/avisos.js';
 import { reordenable } from '../core/arrastrar.js';
 import { mensaje, miId } from '../core/nube.js';
+import { pc } from '../core/pc.js';
 
-const POR_FILA = 4, VISIBLES = 8, FILAS = 5;
+const POR_FILA = 4, VISIBLES = 8, FILAS = 5, HUECO = 20;
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const NOMBRES = {
@@ -47,6 +48,28 @@ export function montar(raiz) {
   // Cada tarjeta se repinta solo si cambia lo suyo.
   const cajas = Object.fromEntries([...raiz.querySelectorAll('[data-b]')].map((el) => [el.dataset.b, { el, pon: hueco(el) }]));
 
+  // En el PC, dos o tres columnas: cada bloque va a la que este mas corta, en el orden de cada uno, y las herramientas, arriba.
+  function repartir() {
+    if (arrastre?.activo) return;
+    const n = !pc.matches ? 0 : innerWidth < 1200 ? 2 : 3, altos = Array(n).fill(0);
+    const bloques = [...$rejilla.children].filter((el) => el.firstElementChild);
+    $rejilla.style.setProperty('--n', n);
+    if (n) bloques.sort((a, b) => (b.dataset.b === 'herramientas') - (a.dataset.b === 'herramientas'));
+    for (const el of bloques) {
+      if (!n) { el.style.gridArea = ''; continue; }
+      const fijos = el.dataset.b === 'contadores' ? el.childElementCount : 0, w = el.dataset.b === 'herramientas' ? n : fijos > 4 ? 2 : 1;
+      el.style.setProperty('--w', w);
+      let c = 0, y = Infinity;
+      for (let i = 0; i + w <= n; i++) { const t = Math.max(...altos.slice(i, i + w)); if (t < y) { y = t; c = i; } }
+      el.style.gridColumn = `${c + 1} / span ${w}`;
+      const alto = Math.ceil(el.getBoundingClientRect().height) + HUECO;
+      el.style.gridRow = `${y + 1} / span ${alto}`;
+      altos.fill(y + alto, c, c + w);
+    }
+  }
+  const medir = new ResizeObserver(repartir);
+  for (const k in cajas) medir.observe(cajas[k].el);
+
   // Lo que me toca a mi: las porras que veo y no he apostado, las mias sin resultado y las competiciones en marcha donde estoy.
   function pendientes() {
     const l = por?.todas() ?? [], cuando = (a, b) => new Date(a.cierre) - new Date(b.cierre);
@@ -64,7 +87,7 @@ export function montar(raiz) {
 
   const DIBUJAR = {
     herramientas() {
-      const l = orden.lista(), sobran = l.length > VISIBLES && !todas;
+      const l = orden.lista(), sobran = l.length > VISIBLES && !todas && !pc.matches;
       return html`<nav class="ini-lanzador" aria-label="Herramientas" style="--cols:${POR_FILA}">${(sobran ? l.slice(0, VISIBLES - 1) : l).map((h) => html`<a href="#/${h.ruta}" data-herramienta>${baldosa(h, 62)}${avisos.deHerramienta(h.id).length > 0 && html`<i class="ini-globo" aria-label="${avisos.deHerramienta(h.id).length} sin ver">${Math.min(99, avisos.deHerramienta(h.id).length)}</i>`}<span>${h.nombre}</span></a>`)}
         ${sobran && html`<button type="button" data-todas><span class="ini-todas">${icono('mas', 22)}</span><span>Todas</span></button>`}</nav>`;
     },
@@ -121,6 +144,7 @@ export function montar(raiz) {
       cajas.herramientas.pon(DIBUJAR.herramientas());
     }
     for (const k of sitio) if (k !== 'herramientas') cajas[k].pon(ocultos.includes(k) ? '' : DIBUJAR[k]());
+    repartir();
   }
 
   const guardar = (promesa) => { dibujar(); promesa.catch((e) => { aviso(mensaje(e)); dibujar(); }); };
@@ -171,6 +195,8 @@ export function montar(raiz) {
     if (c) { vibrar(12); cnt.apuntar(c, 'suma').promesa.catch(() => {}); }
   }
   raiz.addEventListener('click', alPulsar);
+  addEventListener('resize', repartir);
+  pc.addEventListener('change', dibujar);
   // Manteniendo pulsada una herramienta se cambia de sitio; desde entonces se respeta ese orden.
   arrastre = reordenable(cajas.herramientas.el, '[data-herramienta]', (desde, hasta) => guardar(orden.ordenar(mover(orden.lista().map((h) => h.id), desde, hasta))));
   dibujar(); // saludo y herramientas, sin esperar a nada
@@ -206,5 +232,5 @@ export function montar(raiz) {
     }));
   })().catch((e) => { console.warn(e); aviso('No se ha podido cargar el inicio.'); });
   bajas.push(gente.alCambiar(dibujar), avisos.alCambiar(dibujar));
-  return () => { vivo = false; raiz.removeEventListener('click', alPulsar); arrastre.fin(); bajas.forEach((f) => f()); };
+  return () => { vivo = false; raiz.removeEventListener('click', alPulsar); arrastre.fin(); medir.disconnect(); removeEventListener('resize', repartir); pc.removeEventListener('change', dibujar); bajas.forEach((f) => f()); };
 }
