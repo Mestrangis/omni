@@ -9,6 +9,7 @@ import { subir, fotoEditada } from '../../core/imagenes.js';
 import { reemplazar, irAPestana } from '../../core/rutas.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
+import { claves, quitar as quitarBorrador } from './rapido-datos.js';
 import { cabecera, icono, ficha, fichita, letra, hoja, color } from './piezas.js';
 
 const DE_SERIE = [['S', '#FF7F7F', 'Lo mejor de lo mejor'], ['A', '#FFBF7F', 'Muy bueno'], ['B', '#FFDF7F', 'Está bien'], ['C', '#FFFF7F', 'Regular'], ['D', '#BFFF7F', 'Lo peor de lo peor']];
@@ -20,7 +21,8 @@ const MAX = 200, MAX_TIERS = 12;
 
 export function montar(raiz, id = null, soloAnadir = false) {
   const f = { titulo: '', descripcion: '', abierta: false, cierra: '', ver_otros: 'votar', niveles: DE_SERIE.map(([nombre, c, descripcion]) => ({ nombre, color: c, descripcion })), elementos: [], gente: new Set() };
-  let vivo = true, ocupado = false, listo = !id, orig = null, tocada = false, orden = null;
+  let vivo = true, ocupado = false, listo = !id, orig = null, tocada = false, orden = null, sinMeter = 0;
+  const clave = `${miId()}:${id ?? 'nueva'}${soloAnadir ? ':mas' : ''}`; // de que son los borradores del modo rapido
   const creador = () => (orig ? orig.creador : miId());
   const personas = () => gente().filter((p) => p.activo || p.id === creador() || orig?.miembros.includes(p.id)).map((p) => p.id);
   const paraTodos = () => personas().every((u) => f.gente.has(u));
@@ -37,6 +39,8 @@ export function montar(raiz, id = null, soloAnadir = false) {
   }
   const limpio = (t) => t.trim().replace(/\s+/g, ' ');
   const soltar = (e) => { if (e.blob) URL.revokeObjectURL(e.foto_url); };
+  // Deja de ser el del modo rapido (se ha quitado o se le ha cambiado la foto).
+  const desligar = (e) => { if (e.borrador) quitarBorrador(e.borrador); delete e.borrador; delete e.subida; };
 
   const filaTier = (n, i) => html`<div class="tl-tier" data-tier style="${color(n.color)}"><span class="tl-asa" aria-hidden="true">${icono('asa', 18)}</span>
     <button type="button" data-tier-editar="${i}" aria-label="Nombre y color de la tier ${n.nombre || i + 1}">${letra({ nombre: n.nombre || '?' })}</button>
@@ -52,7 +56,7 @@ export function montar(raiz, id = null, soloAnadir = false) {
         <label class="tl-campo"><span>Descripción, si quieres</span><textarea data-k="descripcion" rows="2" maxlength="500">${f.descripcion}</textarea></label>`}
       <section class="tl-seccion"><div class="tl-linea"><h2>${soloAnadir ? 'Elementos nuevos' : 'Elementos'}</h2><small>${f.elementos.length || ''}</small></div>
         <div class="tl-rejilla">${f.elementos.map((e, i) => ficha(e, { t: 66, atributo: html`data-editar="${i}"` }))}<button type="button" class="tl-nuevo" data-nuevo>${icono('camara', 20)}Añadir</button></div>
-        <button type="button" class="tl-punteado" data-usuarios>${icono('gente', 16)}Usuarios de la app</button>
+        <div class="tl-masivo"><button type="button" class="tl-suelto" data-rapido>${icono('imagen', 16)}Modo rápido${sinMeter > 0 && ` \u00b7 ${sinMeter} sin añadir`}</button><button type="button" class="tl-punteado" data-usuarios>${icono('gente', 16)}Usuarios de la app</button></div>
         ${f.elementos.length > 0 && html`<p class="tl-dato">Toca un elemento para cambiarlo o quitarlo.</p>`}</section>
       ${!soloAnadir && html`<section class="tl-seccion"><h2>Tiers</h2>
         <div class="tl-tiers">${f.niveles.map(filaTier)}</div>
@@ -81,6 +85,22 @@ export function montar(raiz, id = null, soloAnadir = false) {
     return false;
   };
 
+  // Los que se quedaron en el modo rapido sin anadir.
+  const contar = () => claves(clave).then((l) => {
+    const ya = new Set(f.elementos.map((e) => e.borrador)), n = l.filter((x) => !ya.has(x)).length;
+    if (n === sinMeter || !vivo) return;
+    leer(); sinMeter = n; dibujar();
+  }, () => {});
+  async function modoRapido(b) {
+    b.disabled = true;
+    const mios = f.elementos.filter((e) => e.borrador);
+    try {
+      const m = await import('./rapido.js');
+      if (!vivo) return;
+      m.abrir({ clave, hueco: MAX - (soloAnadir ? orig.elementos.length : 0) - f.elementos.length + mios.length, nombres: new Map(mios.map((e) => [e.borrador, e.nombre])),
+        alTerminar: (l) => { mios.forEach(soltar); f.elementos = [...f.elementos.filter((e) => !e.borrador), ...l]; dibujar(); }, alCerrar: contar });
+    } catch (x) { aviso(mensaje(x)); } finally { b.disabled = false; }
+  }
   function elegirUsuarios() {
     const puestos = new Set((soloAnadir ? orig.elementos : []).map((e) => e.usuario)), si = new Set(f.elementos.map((e) => e.usuario).filter(Boolean));
     const ids = [...new Set([...gente().filter((p) => p.activo && !puestos.has(p.id)).map((p) => p.id), ...si])];
@@ -143,13 +163,13 @@ export function montar(raiz, id = null, soloAnadir = false) {
       const t = (q) => x.target.closest(q);
       if (x.target === el || t('.tl-tirador') || t('[data-listo]')) return listo();
       if (t('[data-otro]')) return otro();
-      if (t('[data-quitar]')) { soltar(f.elementos.splice(f.elementos.indexOf(e), 1)[0]); return capa.cerrar(); }
+      if (t('[data-quitar]')) { soltar(f.elementos.splice(f.elementos.indexOf(e), 1)[0]); desligar(e); return capa.cerrar(); }
       if (!t('[data-foto]') || e.usuario) return;
       const suyo = e;
       let b;
       try { b = await fotoEditada('elemento', { quitar: !!e.foto_url }); } catch (z) { return aviso(mensaje(z)); }
       if (!b || !vivo || suyo !== e) return;
-      soltar(e);
+      soltar(e); desligar(e);
       e.blob = b === 'quitar' ? null : b;
       e.foto_url = b === 'quitar' ? null : URL.createObjectURL(b);
       verFoto();
@@ -177,19 +197,21 @@ export function montar(raiz, id = null, soloAnadir = false) {
       const suben = els.filter((e) => e.blob);
       for (const [i, e] of suben.entries()) {
         b.textContent = `Subiendo fotos: ${i + 1} de ${suben.length}`;
-        const url = await subir(e.blob);
+        const url = await (e.subida?.() ?? subir(e.blob));
         soltar(e);
         e.blob = null; e.foto_url = url;
       }
       b.textContent = 'Guardando\u2026';
       const elementos = els.map((e) => ({ ...(e.id && { id: e.id }), nombre: e.usuario ? datos.nombreEl(e).slice(0, 40) : limpio(e.nombre), foto_url: e.foto_url ?? null, usuario: e.usuario ?? null }));
+      const hechos = () => els.forEach((e) => e.borrador && quitarBorrador(e.borrador));
       if (soloAnadir) {
-        await datos.anadir(id, elementos);
+        await datos.anadir(id, elementos); hechos();
         aviso(elementos.length === 1 ? 'Elemento añadido' : 'Elementos añadidos');
         return volver(`#/tierlists/${id}`);
       }
       const r = await datos.guardar({ ...(id && { id }), titulo: limpio(f.titulo), descripcion: f.descripcion.trim(), abierta: f.abierta, cierra_en: cierra?.toISOString() ?? null, ver_otros: f.ver_otros, visibilidad: todos ? 'grupo' : 'personas', miembros: todos ? [] : otros,
         niveles: f.niveles.map((n) => ({ ...(n.id && { id: n.id }), nombre: limpio(n.nombre), color: n.color, descripcion: limpio(n.descripcion ?? '') })), elementos, quitar });
+      hechos();
       aviso(id ? 'Cambios guardados' : 'Plantilla creada');
       if (id) volver(`#/tierlists/${id}`); else reemplazar(`#/tierlists/${r}`);
     } catch (x) { mal(mensaje(x)); } finally { ocupado = b.disabled = false; b.textContent = rotulo; }
@@ -204,6 +226,7 @@ export function montar(raiz, id = null, soloAnadir = false) {
     const x = b.dataset;
     if ('nuevo' in x) return caben() && editarElemento();
     if ('editar' in x) return editarElemento(+x.editar);
+    if ('rapido' in x) return modoRapido(b);
     if ('usuarios' in x) return elegirUsuarios();
     if ('tierEditar' in x) return editarTier(f.niveles[+x.tierEditar]);
     if ('quitarTier' in x) { f.niveles.splice(+x.quitarTier, 1); return dibujar(); }
@@ -223,6 +246,7 @@ export function montar(raiz, id = null, soloAnadir = false) {
   };
   raiz.addEventListener('click', pulsar);
   dibujar();
+  contar();
   // Se edita sobre lo ultimo del servidor, no sobre la copia guardada.
   if (id) datos.refrescarDetalle(id).then(() => { if (!vivo) return; cargar(); if (listo) dibujar(); else if (!datos.detalle(id)) reemplazar('#/tierlists'); }, (x) => aviso(mensaje(x)));
   return () => { vivo = false; orden?.fin(); raiz.removeEventListener('click', pulsar); f.elementos.forEach(soltar); };

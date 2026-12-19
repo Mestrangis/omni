@@ -62,7 +62,6 @@ export const HERRAMIENTAS = [
     icono: 'M3 4h4.500v4.500H3zm6 0h12v4.500H9zM3 9.800h4.500v4.500H3zm6 0h8.500v4.500H9zM3 15.500h4.500V20H3zm6 0h5V20H9z',
     color: '#151515',
     ruta: 'tierlists',
-    propio: '#FBFAF7',
     cargar: () => import('./tierlists/index.js'),
   },
   {

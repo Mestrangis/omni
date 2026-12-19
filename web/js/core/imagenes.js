@@ -5,31 +5,51 @@ import { sb, pedir, mensaje } from './nube.js';
 import { nativa, abrirCapa, aviso, elegir } from './ui.js';
 import * as cache from './cache.js';
 
-const LADO = 1600;
+const LADO = 1600, CALIDAD = 0.82;
 // Codigos con los que el plugin de camara dice que se ha cancelado.
 const CANCELADO = new Set(['OS-PLUG-CAMR-0006', 'OS-PLUG-CAMR-0020']);
-// Abre la imagen ya girada segun su EXIF. Si createImageBitmap no puede (Safari antiguo, HEIC en algunos
-// navegadores), se prueba con un <img>, que en Safari tambien lee HEIC y aplica la orientacion.
-async function abrir(archivo) {
-  try { return await createImageBitmap(archivo, { imageOrientation: 'from-image' }); } catch { /* se prueba con <img> */ }
+// Reducir: en un obrero aparte, para no parar la pantalla, y de una en una, para no llenar la memoria.
+// Si el obrero no puede (Safari antiguo, HEIC en algunos navegadores), se prueba aqui con un <img>, que en Safari tambien
+// lee HEIC y aplica la orientacion.
+let obrero = null, turno = Promise.resolve(), cuenta = 0;
+const esperan = new Map();
+function enObrero(archivo, medidas, calidad) {
+  if (obrero === false) return Promise.reject(new Error('sin obrero'));
+  if (!obrero) {
+    try { obrero = new Worker(new URL('./imagen-obrero.js', import.meta.url), { type: 'module' }); } catch (e) { obrero = false; return Promise.reject(e); }
+    obrero.onmessage = ({ data }) => { const p = esperan.get(data.n); esperan.delete(data.n); if (data.error) p?.mal(new Error(data.error)); else p?.ok(data.r); };
+    // Si el obrero se cae, se hace aqui; el siguiente intento abre otro.
+    obrero.onerror = (e) => { e.preventDefault?.(); obrero?.terminate(); obrero = null; for (const p of esperan.values()) p.mal(new Error('obrero caido')); esperan.clear(); };
+  }
+  return new Promise((ok, mal) => { const n = ++cuenta; esperan.set(n, { ok, mal }); obrero.postMessage({ n, archivo, medidas, calidad }); });
+}
+async function aqui(archivo, medidas, calidad) {
   const url = URL.createObjectURL(archivo), img = new Image();
-  try { img.src = url; await img.decode(); return img; }
-  catch { throw new Error('Ese archivo no se puede abrir como imagen.'); }
-  finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+  try {
+    img.src = url;
+    try { await img.decode(); } catch { throw new Error('Ese archivo no se puede abrir como imagen.'); }
+    const r = [], W = img.naturalWidth, H = img.naturalHeight;
+    for (const { lado, cuadrado } of medidas) {
+      const w0 = cuadrado ? Math.min(W, H) : W, h0 = cuadrado ? Math.min(W, H) : H, k = Math.min(1, lado / Math.max(w0, h0));
+      const c = document.createElement('canvas'), x = c.getContext('2d');
+      c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
+      x.fillStyle = '#fff';
+      x.fillRect(0, 0, c.width, c.height);
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(img, (W - w0) / 2, (H - h0) / 2, w0, h0, 0, 0, c.width, c.height);
+      r.push({ blob: await aArchivo(c, calidad), ancho: c.width, alto: c.height });
+      c.width = c.height = 0;
+    }
+    return r;
+  } finally { URL.revokeObjectURL(url); img.src = ''; }
 }
-export async function comprimir(archivo, lado = LADO, calidad = 0.84) {
-  const img = await abrir(archivo);
-  const k = Math.min(1, lado / Math.max(img.width, img.height));
-  const c = document.createElement('canvas');
-  c.width = Math.round(img.width * k);
-  c.height = Math.round(img.height * k);
-  const x = c.getContext('2d');
-  x.fillStyle = '#fff';
-  x.fillRect(0, 0, c.width, c.height);
-  x.drawImage(img, 0, 0, c.width, c.height);
-  img.close?.();
-  return aArchivo(c, calidad);
+// medidas: [{ lado, cuadrado }] -> [{ blob, ancho, alto }]. Abre la foto una sola vez para todas.
+export function reducir(archivo, medidas, calidad = CALIDAD) {
+  const p = turno.then(() => enObrero(archivo, medidas, calidad).catch(() => aqui(archivo, medidas, calidad)));
+  turno = p.catch(() => {});
+  return p;
 }
+export const comprimir = async (archivo, lado = LADO, calidad = CALIDAD) => (await reducir(archivo, [{ lado }], calidad))[0].blob;
 const aArchivo = (lienzo, calidad) => new Promise((ok, mal) =>
   lienzo.toBlob((b) => (b ? ok(b) : mal(new Error('No se ha podido preparar la imagen.'))), 'image/jpeg', calidad));
 
@@ -39,16 +59,26 @@ export async function ajustes() {
   return a ?? {};
 }
 
-export async function subir(blob) {
+// que: un archivo ya reducido o la direccion (https) de una imagen de internet, que Cloudinary copia por su cuenta.
+export async function subir(que, alAvanzar) {
   const a = await ajustes();
   if (!a.imagenes_nube || !a.imagenes_preset) throw new Error('El admin aún no ha configurado las imágenes.');
-  const f = new FormData();
-  f.append('file', blob, 'imagen.jpg');
+  const f = new FormData(), remota = typeof que === 'string';
+  if (remota) f.append('file', que); else f.append('file', que, 'imagen.jpg');
   f.append('upload_preset', a.imagenes_preset);
-  const r = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(a.imagenes_nube)}/image/upload`, { method: 'POST', body: f });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok || !d.secure_url) throw new Error('No se ha podido subir la imagen. Prueba otra vez.');
-  return d.secure_url;
+  return new Promise((ok, mal) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', `https://api.cloudinary.com/v1_1/${encodeURIComponent(a.imagenes_nube)}/image/upload`);
+    if (alAvanzar) x.upload.onprogress = (e) => { if (e.lengthComputable) alAvanzar(e.loaded / e.total); };
+    x.onload = () => {
+      let d = {};
+      try { d = JSON.parse(x.responseText); } catch { /* sin cuerpo */ }
+      if (x.status >= 200 && x.status < 300 && d.secure_url) return ok(d.secure_url);
+      mal(new Error(remota ? 'Esa web no deja copiar la imagen. Descárgala, o cópiala y pégala.' : 'No se ha podido subir la imagen. Prueba otra vez.'));
+    };
+    x.onerror = () => mal(new Error('Sin conexión: no se ha podido subir la imagen.'));
+    x.send(f);
+  });
 }
 
 // En el APK siempre; en la web, si el navegador sabe abrir la camara (moviles).
@@ -100,11 +130,11 @@ function selector(camara) {
 export const ENCUADRES = {
   perfil: { razon: 1, redondo: true, lado: 800, titulo: 'Foto de perfil' },
   carta: { razon: 3 / 2, lado: LADO, titulo: 'Foto de la carta' },
-  franja: { razon: 390 / 148, lado: 2400, titulo: 'Fondo del contador' },
+  franja: { razon: 390 / 148, lado: LADO, titulo: 'Fondo del contador' },
   opcion: { razon: 1, redondo: true, lado: 600, titulo: 'Foto de la opción' },
   elemento: { razon: 1, lado: 600, titulo: 'Foto del elemento' },
   grupo: { razon: 3 / 2, lado: LADO, titulo: 'Imagen del grupo' },
-  comentario: { libre: true, lado: 1600, titulo: 'Imagen del comentario' },
+  comentario: { libre: true, lado: LADO, titulo: 'Imagen del comentario' },
   ticket: { libre: true, lado: LADO, titulo: 'Foto del ticket' }, // entero, sin recortar
   porra: { razon: 3 / 2, lado: LADO, titulo: 'Imagen de la porra' },
 };
@@ -128,6 +158,9 @@ export async function fotoEditada(encuadre, { origen, quitar = false, oscura = f
   // Se reduce antes de editar: las fotos de 50 MP no caben en la memoria de muchos moviles.
   return archivo && editar(await comprimir(archivo, 2800, 0.95), e);
 }
+
+// Recorta una imagen que ya se tiene, con el mismo editor. null si se cancela.
+export const encuadrar = (blob, encuadre) => editar(blob, ENCUADRES[encuadre]);
 
 let cargando = null;
 function cargarCropper() {
@@ -187,14 +220,15 @@ async function editar(blob, { razon, redondo, lado, titulo }) {
       if (que === 'usar') {
         $usar.disabled = true;
         try {
-          const trozo = corte.getCroppedCanvas({ fillColor: '#fff' }), c = document.createElement('canvas');
+          const trozo = corte.getCroppedCanvas({ fillColor: '#fff', maxWidth: 2800, maxHeight: 2800 }), c = document.createElement('canvas');
           c.width = Math.min(lado, trozo.width);
           c.height = Math.round(c.width / razon);
           const x = c.getContext('2d');
           x.imageSmoothingQuality = 'high';
           // Sin el ultimo pixel de cada borde, que el redondeo puede dejar medio vacio.
           x.drawImage(trozo, 1, 1, trozo.width - 2, trozo.height - 2, 0, 0, c.width, c.height);
-          hecho = await aArchivo(c, 0.84);
+          hecho = await aArchivo(c, CALIDAD);
+          trozo.width = trozo.height = c.width = c.height = 0;
           capa.cerrar();
         } catch (x) { aviso(mensaje(x)); $usar.disabled = false; }
       }

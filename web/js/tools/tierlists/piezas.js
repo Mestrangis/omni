@@ -40,6 +40,13 @@ export const ficha = (e, { t = 52, marca, dice, polemico, atributo } = {}) => ht
 export const fichita = (e, t = 24) => html`<span class="tl-el quieta" style="${crudo(`--t:${t}px`)}">${foto(e, t)}</span>`;
 // de(nivel) -> las fichas de esa tier; vacio: lo que pone si no hay ninguna.
 export const tablero = (niveles, de, vacio = '') => html`<div class="tl-tablero">${niveles.map((n) => { const l = de(n); return html`<div class="tl-nivel" style="${color(n.color)}">${letra(n)}<div class="tl-zona" data-zona="${n.id}">${l}${!l.length && vacio && html`<small>${vacio}</small>`}</div></div>`; })}</div>`;
+// Tamano de los elementos en las tres vistas. Se recuerda para cada usuario en este aparato (no hace falta el mismo en el movil y en el PC).
+const TAMANOS = { p: ['Pequeño', 40, 9], m: ['Mediano', 54, 13], g: ['Grande', 78, 18] };
+const claveTam = () => `tl-tamano-${miId()}`;
+export const tamano = () => { let t; try { t = localStorage.getItem(claveTam()); } catch { /* sin almacenamiento */ } return TAMANOS[t] ? t : 'm'; };
+export const ponerTamano = (t) => { try { localStorage.setItem(claveTam(), t); } catch { /* sin almacenamiento */ } };
+export const pixeles = (t = tamano()) => Math.round(TAMANOS[t][1] * (innerWidth >= 900 ? 1.3 : 1));
+export const tamanos = () => html`<div class="tl-linea"><small>Tamaño</small><div class="tl-tams" role="group" aria-label="Tamaño de los elementos">${Object.entries(TAMANOS).map(([k, [n, , l]]) => html`<button type="button" data-tam-a="${k}" aria-label="${n}" aria-pressed="${String(k === tamano())}" style="${crudo(`--l:${l}px`)}"><i></i></button>`)}</div></div>`;
 export const votosTexto = (n) => (n === 1 ? '1 voto' : `${n} votos`);
 // Filas de colores con cuadraditos. n: cuantos he puesto en cada tier; si no he puesto ninguno, un dibujo fijo.
 export function miniaturaTiers(niveles, t = 84) {

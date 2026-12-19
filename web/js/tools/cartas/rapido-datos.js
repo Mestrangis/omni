@@ -1,12 +1,12 @@
 // Modo rapido de Cartas: borradores en IndexedDB, validacion (las mismas reglas que el servidor), recorte de la foto,
 // subidas en segundo plano con progreso e importacion de hojas CSV o JSON.
-import { comprimir, ajustes as ajustesImagenes } from '../../core/imagenes.js';
+import { reducir, subir } from '../../core/imagenes.js';
 import * as datos from './datos.js';
 import { RAREZAS } from './carta.js';
 
 export const ORDEN_RAREZAS = Object.keys(RAREZAS); // comun, rara, epica, legendaria, mitica (teclas 1 a 5)
 export const RAZON = 3 / 2; // la foto de la carta es apaisada, 3:2
-const LADO_FINAL = 1600, LADO_GUARDADO = 2800;
+const LADO_FINAL = 1600, LADO_GUARDADO = 2000, LADO_MINI = 160;
 
 // ---------------------------------------------------------------- IndexedDB
 let bd;
@@ -48,13 +48,12 @@ export function nuevo(orden, campos = {}) {
 }
 // Reduce la imagen (las de 50 MP no caben en la memoria de muchos moviles) y anota su tamano.
 export async function prepararImagen(b, archivo) {
-  const blob = await comprimir(archivo, LADO_GUARDADO, 0.92);
-  const img = await createImageBitmap(blob);
-  b.archivo = blob;
+  const [g, mini] = await reducir(archivo, [{ lado: LADO_GUARDADO }, { lado: LADO_MINI }], 0.9);
+  b.archivo = g.blob;
+  b.mini = mini.blob;
   b.nombreArchivo ||= archivo.name || '';
-  b.ancho = img.width; b.alto = img.height;
-  b.recorte = recorteInicial(img.width, img.height);
-  img.close();
+  b.ancho = g.ancho; b.alto = g.alto;
+  b.recorte = recorteInicial(g.ancho, g.alto);
   b.url = null; b.firmaSubida = null;
   return b;
 }
@@ -109,42 +108,37 @@ export function pintarRecorte(lienzo, b, img, w) {
   x.drawImage(img, -b.ancho / 2, -b.alto / 2);
   x.restore();
 }
+// La foto abierta del borrador que se esta editando. Solo hay una a la vez: cada una ocupa decenas de megas.
+let abierta = null, pedida = null;
+export function soltarImagen(b) {
+  if (!abierta || (b && abierta !== b)) return;
+  abierta._img?.bmp.close?.();
+  abierta._img = null;
+  abierta = null;
+}
 export async function imagenDe(b) {
   if (!b.archivo) return null;
   if (b._img?.blob === b.archivo) return b._img.bmp;
-  b._img?.bmp.close?.();
-  const bmp = await createImageBitmap(b.archivo);
-  b._img = { blob: b.archivo, bmp };
+  pedida = b;
+  const blob = b.archivo, bmp = await createImageBitmap(blob);
+  if (pedida !== b) { bmp.close(); return null; } // ya se ha pasado a otro
+  soltarImagen();
+  abierta = b;
+  b._img = { blob, bmp };
   return bmp;
 }
 export async function recorteFinal(b) {
-  const img = await imagenDe(b), [W, H] = girada(b);
-  const visible = Math.min(W, (H * RAZON)) / b.recorte.z; // ancho del encuadre en pixeles de la foto
-  const c = document.createElement('canvas');
+  const suya = b._img?.blob === b.archivo ? b._img.bmp : null, img = suya ?? await createImageBitmap(b.archivo), c = document.createElement('canvas');
+  const [W, H] = girada(b), visible = Math.min(W, (H * RAZON)) / b.recorte.z; // ancho del encuadre en pixeles de la foto
   pintarRecorte(c, b, img, Math.max(300, Math.min(LADO_FINAL, Math.round(visible))));
-  return new Promise((ok, mal) => c.toBlob((x) => (x ? ok(x) : mal(new Error('No se ha podido preparar la imagen.'))), 'image/jpeg', 0.84));
+  if (!suya) img.close();
+  const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.82));
+  c.width = c.height = 0;
+  if (!blob) throw new Error('No se ha podido preparar la imagen.');
+  return blob;
 }
 
 // ---------------------------------------------------------------- Subidas en segundo plano
-export function subirConProgreso(blob, alAvanzar) {
-  return ajustesImagenes().then((a) => new Promise((ok, mal) => {
-    if (!a.imagenes_nube || !a.imagenes_preset) return mal(new Error('El admin aún no ha configurado las imágenes.'));
-    const f = new FormData();
-    f.append('file', blob, 'carta.jpg');
-    f.append('upload_preset', a.imagenes_preset);
-    const x = new XMLHttpRequest();
-    x.open('POST', `https://api.cloudinary.com/v1_1/${encodeURIComponent(a.imagenes_nube)}/image/upload`);
-    x.upload.onprogress = (e) => { if (e.lengthComputable) alAvanzar(e.loaded / e.total); };
-    x.onload = () => {
-      let d = {};
-      try { d = JSON.parse(x.responseText); } catch { /* sin cuerpo */ }
-      if (x.status >= 200 && x.status < 300 && d.secure_url) ok(d.secure_url);
-      else mal(new Error('No se ha podido subir la imagen.'));
-    };
-    x.onerror = () => mal(new Error('Sin conexión: la imagen se subirá cuando vuelva.'));
-    x.send(f);
-  }));
-}
 // Cola: como mucho dos a la vez. alCambiar(b) se llama con cada avance.
 export function crearCola(alCambiar) {
   const pendientes = [];
@@ -156,7 +150,7 @@ export function crearCola(alCambiar) {
       activas++;
       b._subida = { progreso: 0, firma };
       alCambiar(b);
-      recorteFinal(b).then((blob) => subirConProgreso(blob, (p) => { if (b._subida) { b._subida.progreso = p; alCambiar(b); } }))
+      recorteFinal(b).then((blob) => subir(blob, (p) => { if (b._subida) { b._subida.progreso = p; alCambiar(b); } }))
         .then((url) => {
           // Si mientras subia se ha cambiado el recorte, esta subida ya no vale.
           if (firmaRecorte(b) === firma) { b.url = url; b.firmaSubida = firma; guardar(b); }

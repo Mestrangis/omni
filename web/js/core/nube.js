@@ -30,11 +30,12 @@ export function miId() {
   try { return JSON.parse(localStorage.getItem(GUARDA))?.user?.id ?? null; } catch { return null; }
 }
 
-export async function acceso(accion, datos = {}) {
+// Llama a una funcion del servidor. Los errores llegan ya escritos para ensenarlos.
+export async function funcion(nombre, accion, datos = {}) {
   let r;
   const { data } = await sb.auth.getSession();
   try {
-    r = await fetch(`${SUPABASE_URL}/functions/v1/acceso`, {
+    r = await fetch(`${SUPABASE_URL}/functions/v1/${nombre}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json', apikey: SUPABASE_CLAVE,
@@ -45,6 +46,10 @@ export async function acceso(accion, datos = {}) {
   } catch { throw new Error('No hay conexión. Prueba otra vez.'); }
   const cuerpo = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(cuerpo.error ?? 'Algo ha fallado. Prueba otra vez.');
+  return cuerpo;
+}
+export async function acceso(accion, datos = {}) {
+  const cuerpo = await funcion('acceso', accion, datos);
   if (cuerpo.sesion) {
     const { error } = await sb.auth.setSession(cuerpo.sesion);
     if (error) throw error;

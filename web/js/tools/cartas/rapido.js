@@ -104,7 +104,7 @@ export function montar(raiz) {
     if (!hojas.length && !imgs.length) return aviso('Ahí no hay imágenes ni hojas.');
     // Una sola imagen soltada sobre el recorte de un borrador sin foto: es la suya.
     if (sobre && !hojas.length && imgs.length === 1) {
-      try { await R.prepararImagen(sobre, imgs[0]); await prepararMini(sobre); } catch (x) { return aviso(mensaje(x)); }
+      try { await R.prepararImagen(sobre, imgs[0]); } catch (x) { return aviso(mensaje(x)); }
       R.guardar(sobre);
       if (b === sobre) abrirBorrador(i, paso);
       return pintarTira();
@@ -116,7 +116,7 @@ export function montar(raiz) {
     if (hojas.length) ({ informe, usadas } = await importar(hojas, imgs));
     for (const f of imgs.filter((f) => !usadas.has(f)).sort((a, c) => a.name.localeCompare(c.name, 'es', { numeric: true }))) {
       const x = R.nuevo(siguienteOrden());
-      try { await R.prepararImagen(x, f); await prepararMini(x); } catch (e) { aviso(`${f.name}: ${mensaje(e)}`); continue; }
+      try { await R.prepararImagen(x, f); } catch (e) { aviso(`${f.name}: ${mensaje(e)}`); continue; }
       if (!vivo) return;
       lista.push(x);
       R.guardar(x);
@@ -127,13 +127,6 @@ export function montar(raiz) {
     if (lista.length > cuantas) { i = cuantas; abrirBorrador(i); } else if (!lista.length) mostrarInicio();
   }
   const siguienteOrden = () => (lista.length ? Math.max(...lista.map((x) => x.orden)) + 1 : 1);
-  async function prepararMini(x) {
-    const bmp = await createImageBitmap(x.archivo), k = 160 / Math.max(bmp.width, bmp.height), c = document.createElement('canvas');
-    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    bmp.close();
-    x.mini = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.8));
-  }
 
   async function importar(hojas, imgs) {
     const informe = [], usadas = new Set();
@@ -151,7 +144,7 @@ export function montar(raiz) {
         if (!imagen) avisos.push('Sin imagen: añádela al revisar.');
         else if (!a) avisos.push(`No está la imagen «${imagen}»: súbela con la hoja o añádela al revisar.`);
         else {
-          try { await R.prepararImagen(x, a); await prepararMini(x); usadas.add(a); } catch (e) { avisos.push(`${a.name}: ${mensaje(e)}`); }
+          try { await R.prepararImagen(x, a); usadas.add(a); } catch (e) { avisos.push(`${a.name}: ${mensaje(e)}`); }
         }
         if (!vivo) return { informe, usadas };
         lista.push(x);
@@ -285,8 +278,10 @@ export function montar(raiz) {
   // ---------------------------------------------------------------- Recorte
   async function prepararRecorte() {
     const yo = b;
-    try { img = await R.imagenDe(yo); } catch (e) { return aviso(mensaje(e)); }
+    let suya;
+    try { suya = await R.imagenDe(yo); } catch (e) { return aviso(mensaje(e)); }
     if (!vivo || yo !== b) return;
+    img = suya;
     if (!b.recorte) b.recorte = R.recorteInicial(b.ancho, b.alto);
     R.limitar(b);
     dibujarRecorte();
@@ -480,7 +475,7 @@ export function montar(raiz) {
           await datos.guardarSinRefrescar(R.paraServidor(x));
           hechas++;
           await R.quitar(x.id);
-          soltar(x._url); soltar(x._vista); x._img?.bmp.close?.();
+          soltar(x._url); soltar(x._vista); R.soltarImagen(x);
           lista = lista.filter((y) => y !== x);
         } catch (e) {
           x.errorPublicar = mensaje(e); fallos++;
@@ -588,7 +583,7 @@ export function montar(raiz) {
     clearTimeout(vistaTm);
     if (b) { leerCampos(); R.guardar(b); }
     urls.forEach((u) => URL.revokeObjectURL(u));
-    lista.forEach((x) => x._img?.bmp.close?.());
+    R.soltarImagen();
   };
 }
 

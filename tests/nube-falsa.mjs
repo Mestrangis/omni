@@ -163,10 +163,23 @@ async function rest(ruta, q, req, cuerpo) {
 }
 
 const tipos = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
+// Con FOTOS (carpeta con fotos de prueba, en /fotos/), las imagenes no se suben a ningun sitio: solo se apunta lo que pesan (GET /subidas).
+const subidas = [];
+let turnos = 0;
+if (process.env.FOTOS) await db.exec("update ajustes set imagenes_nube = 'prueba', imagenes_preset = 'prueba'; update secretos set gemini_clave = 'prueba'");
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PUERTO}`);
   const json = (o, s = 200) => { res.writeHead(s, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
   try {
+    if (url.pathname.startsWith('/cloudinary/')) {
+      let n = 0;
+      for await (const x of req) n += x.length;
+      subidas.push(n);
+      await new Promise((ok) => setTimeout(ok, 150));
+      return json({ secure_url: `${foto}sample.jpg` });
+    }
+    if (url.pathname === '/subidas') return json(subidas);
+    if (process.env.FOTOS && url.pathname.startsWith('/fotos/')) { res.writeHead(200, { 'Content-Type': 'image/jpeg' }); return res.end(fs.readFileSync(path.join(process.env.FOTOS, path.basename(url.pathname)))); }
     let crudo = '';
     for await (const x of req) crudo += x;
     const cuerpo = crudo ? JSON.parse(crudo) : null;
@@ -175,6 +188,14 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/functions/v1/acceso') {
       if (!acciones[cuerpo.accion]) return json({ error: 'No está en el servidor de pruebas.' }, 400);
       try { return json(await acciones[cuerpo.accion](cuerpo)); } catch (e) { return json({ error: e.message }, 400); }
+    }
+    if (url.pathname === '/functions/v1/nombres') {
+      if (cuerpo.accion !== 'sugerir') return json({ hay: true, modelo: 'prueba', minuto: 8, dia: 200 });
+      return json(turnos++ === 1 ? { espera: 2 } : { nombres: cuerpo.imagenes.map((x, i) => (i === 1 ? null : `Sugerido ${i + 1}`)) });
+    }
+    if (process.env.FOTOS && url.pathname === '/js/core/imagenes.js') {
+      res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' });
+      return res.end(fs.readFileSync(path.join(WEB, 'js/core/imagenes.js'), 'utf8').replace('https://api.cloudinary.com/', `http://localhost:${PUERTO}/cloudinary/`));
     }
     if (url.pathname === '/auth/v1/user') return json(usuario(deToken(req)));
     if (url.pathname.startsWith('/auth/')) return json({});

@@ -16,3 +16,7 @@ enable_confirmations = false
 [functions.acceso]
 # La funcion comprueba ella misma la sesion cuando hace falta.
 verify_jwt = false
+
+[functions.nombres]
+# Igual que "acceso": comprueba ella misma quien llama.
+verify_jwt = false

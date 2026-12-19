@@ -1,0 +1,290 @@
+// Modo rapido de una plantilla: muchas imagenes de golpe (archivos, carpeta, pegar o desde otra pestana) y los nombres
+// seguidos con el teclado. Es una capa encima del formulario: al terminar, le pasa los elementos.
+import { html, pintar, crear } from '../../core/html.js';
+import { abrirCapa, aviso, confirmar, nativa } from '../../core/ui.js';
+import { sb, pedir, mensaje } from '../../core/nube.js';
+import { yo } from '../../core/gente.js';
+import { encuadrar } from '../../core/imagenes.js';
+import { icono } from './piezas.js';
+import * as R from './rapido-datos.js';
+
+const limpio = (t) => t.trim().replace(/\s+/g, ' ');
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+// clave: de quien y de que plantilla son los borradores. hueco: cuantos caben. nombres: los que ya estan en el formulario,
+// por si alli se han cambiado. alTerminar(lista). alCerrar(): siempre, al final.
+export async function abrir({ clave, hueco, nombres, alTerminar, alCerrar }) {
+  let lista = [], vivo = true, pidiendo = false, terminando = false, quitada = null, guardado = 0, sucio = null;
+  const vistas = new Map(), conRaton = matchMedia('(pointer: fine)').matches, hayCarpetas = !nativa && 'webkitdirectory' in document.createElement('input');
+  const el = crear(html`<div class="tl tl-rapido" role="dialog" aria-modal="true" aria-label="Modo rápido" tabindex="-1">
+    <header class="tl-cab"><button type="button" class="tl-redondo" data-cerrar aria-label="Cerrar">${icono('equis', 14)}</button><h1>Modo rápido</h1><button type="button" class="tl-suelto" data-vaciar hidden>Vaciar</button></header>
+    <div class="tl-r-entrar"><b>${conRaton ? 'Suelta aquí las imágenes' : 'Añade muchas de golpe'}</b>
+      <span>${conRaton ? 'Archivos, carpetas o imágenes de otra pestaña. También puedes pegarlas con Ctrl+V.' : 'Elige varias a la vez. Cada una será un elemento.'}</span>
+      <div><button type="button" class="tl-btn" data-elegir>${icono('imagen', 18)}Elegir imágenes</button>${hayCarpetas && conRaton && html`<button type="button" class="tl-btn claro" data-carpeta>Elegir carpeta</button>`}</div></div>
+    <div class="tl-linea tl-r-ia" hidden><button type="button" class="tl-suelto" data-ia>Sugerir nombres</button><small role="status">Rellena los que no hayas cambiado. Envía las miniaturas a Google.</small></div>
+    <p class="tl-dato" data-nota hidden></p>
+    <div class="tl-r-rejilla"></div>
+    ${conRaton && html`<p class="tl-r-teclas"><span><kbd>Enter</kbd> siguiente</span><span><kbd>Mayús</kbd>+<kbd>Enter</kbd> anterior</span><span><kbd>Supr</kbd> quitar</span><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> terminar</span></p>`}
+    <div class="tl-r-pie"><div class="tl-linea"><small role="status" data-estado></small><button type="button" class="tl-suelto" data-deshacer hidden>Deshacer</button></div>
+      <div class="tl-progreso"><i><i></i></i></div><button type="button" class="tl-btn" data-terminar>Terminar</button></div>
+    <input type="file" accept="image/*" multiple hidden data-f="sueltas"><input type="file" webkitdirectory multiple hidden data-f="carpeta"></div>`);
+  const $ = (q) => el.querySelector(q), rejilla = $('.tl-r-rejilla');
+  const nodo = (x) => rejilla.querySelector(`[data-id="${x.id}"]`), campo = (x) => nodo(x)?.querySelector('input');
+
+  // Rejilla: cada elemento se crea una vez y luego solo se toca lo que cambia, para no perder el foco al escribir.
+  function anadirNodo(x, antes = null) {
+    const n = crear(html`<div class="tl-r-el" data-id="${x.id}"><button type="button" data-recortar aria-label="Ajustar el recorte"></button><button type="button" class="tl-r-x" data-quitar aria-label="Quitar">${icono('equis', 11)}</button>
+      <input maxlength="${R.MAX_NOMBRE}" value="${x.nombre}" placeholder="Nombre" aria-label="Nombre" autocomplete="off" enterkeyhint="next"><small></small></div>`);
+    rejilla.insertBefore(n, antes);
+    pintarFoto(x); pintarEstado(x);
+  }
+  function olvidarVista(x) { const v = vistas.get(x); if (v) URL.revokeObjectURL(v.url); vistas.delete(x); }
+  function pintarFoto(x) {
+    const b = nodo(x)?.querySelector('[data-recortar]');
+    if (!b || !x.mini || vistas.get(x)?.de === x.mini) return;
+    olvidarVista(x);
+    const url = URL.createObjectURL(x.mini);
+    vistas.set(x, { de: x.mini, url });
+    pintar(b, html`<img src="${url}" alt="" decoding="async">`);
+  }
+  function pintarEstado(x) {
+    const n = nodo(x);
+    if (!n) return;
+    n.classList.toggle('mal', !!(x._mal || x._fallo));
+    n.classList.toggle('espera', !x.mini && !x._mal);
+    n.style.setProperty('--p', x._sube ? x._p : 0);
+    const s = n.querySelector('small');
+    if (x._mal) s.textContent = x._mal; else if (x._fallo) pintar(s, html`<button type="button" data-subir>Sin subir. Reintentar</button>`); else s.textContent = '';
+  }
+  function pintarPie() {
+    const n = lista.length, subidas = lista.filter((x) => x.url).length, prep = lista.filter((x) => !x.mini && !x._mal).length, sin = lista.filter((x) => !limpio(x.nombre)).length;
+    $('[data-estado]').textContent = !n ? 'Aún no hay ningún elemento.' : [plural(n, 'elemento', 'elementos'), prep && `preparando ${prep}`, subidas < n ? `${subidas} de ${n} subidos` : 'todo subido', sin && `${sin} sin nombre`].filter(Boolean).join(' \u00b7 ');
+    $('.tl-progreso i i').style.width = `${n ? (lista.reduce((a, x) => a + (x.url ? 1 : x._sube ? x._p : 0), 0) / n) * 100 : 0}%`;
+    $('[data-vaciar]').hidden = !n;
+    $('[data-deshacer]').hidden = !quitada;
+    $('[data-terminar]').disabled = terminando || !n;
+    el.classList.toggle('con', n > 0);
+  }
+  R.alAvanzar((x) => { if (vivo && lista.includes(x)) { pintarEstado(x); pintarPie(); } });
+
+  // Entradas ------------------------------------------------------------------
+  const orden = () => (lista.length ? Math.max(...lista.map((x) => x.orden)) + 1 : 1);
+  function trabajar(x, hacer) {
+    x._mal = null;
+    x._listo = hacer().then(async () => {
+      if (!lista.includes(x)) return;
+      await R.guardar(x);
+      R.poner(x);
+    }, (e) => { x._mal = mensaje(e); }).then(() => { if (vivo) { pintarFoto(x); pintarEstado(x); pintarPie(); } });
+  }
+  function meter(x, hacer) { lista.push(x); anadirNodo(x); trabajar(x, hacer); }
+  const caben = (n) => {
+    const q = Math.max(0, hueco - lista.length);
+    if (n > q) aviso(q > 0 ? `Solo caben ${q} más.` : 'No caben más elementos.');
+    return Math.min(n, q);
+  };
+  function empezarAEscribir(x) { if (conRaton && x && !rejilla.contains(document.activeElement)) ir(x); }
+  function recibir(archivos) {
+    const l = [...archivos].filter(R.esImagen).sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true }));
+    if (!l.length) return aviso('Ahí no hay imágenes.');
+    const de = lista.length;
+    for (const a of l.slice(0, caben(l.length))) { const x = R.nuevo(clave, orden(), R.nombreDe(a.name)); meter(x, () => R.preparar(x, a)); }
+    pintarPie();
+    empezarAEscribir(lista[de]);
+  }
+  async function recibirUrl(u) {
+    if (/^data:/i.test(u)) {
+      try { const b = await (await fetch(u)).blob(); return recibir([new File([b], 'image', { type: b.type })]); } catch { return aviso('No se ha podido abrir esa imagen.'); }
+    }
+    if (!caben(1)) return;
+    const x = R.nuevo(clave, orden(), R.nombreDeUrl(u), { remota: u });
+    R.guardar(x);
+    meter(x, () => R.traer(x));
+    pintarPie();
+    empezarAEscribir(x);
+  }
+
+  // Teclado -------------------------------------------------------------------
+  function ir(x) { const c = x && campo(x); if (!c) return; c.focus(); c.select(); c.scrollIntoView({ block: 'nearest' }); }
+  const anotar = () => { clearTimeout(guardado); if (sucio) R.guardar(sucio); sucio = null; };
+  function quitar(x) {
+    const i = lista.indexOf(x);
+    if (i < 0) return;
+    const tenia = nodo(x).contains(document.activeElement);
+    if (sucio === x) { clearTimeout(guardado); sucio = null; }
+    lista.splice(i, 1);
+    nodo(x).remove();
+    olvidarVista(x);
+    R.parar(x); R.quitar(x.id);
+    quitada = { x, i };
+    pintarPie();
+    if (tenia) { if (lista.length) ir(lista[Math.min(i, lista.length - 1)]); else el.focus(); }
+  }
+  function deshacer() {
+    const { x, i } = quitada;
+    if (!caben(1)) return;
+    quitada = null;
+    const sig = lista[i];
+    lista.splice(i, 0, x);
+    anadirNodo(x, sig ? nodo(sig) : null);
+    R.recuperar(x).then(() => R.poner(x));
+    pintarPie(); ir(x);
+  }
+  const tapado = () => !!document.querySelector('.velo, .editor-foto');
+  const deEvento = (e) => { const n = e.target.closest?.('.tl-r-el'); return n && lista.find((y) => y.id === n.dataset.id); };
+  function tecla(e) {
+    if (tapado() || e.isComposing || terminando) return;
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); return terminar(); }
+    const x = deEvento(e), c = e.target, campoTexto = c.tagName === 'INPUT';
+    if (!x) return;
+    if (e.key === 'Enter' && campoTexto) {
+      e.preventDefault();
+      anotar();
+      const sig = lista[lista.indexOf(x) + (e.shiftKey ? -1 : 1)];
+      if (sig) ir(sig); else if (!e.shiftKey) aviso(conRaton ? 'Era el último. Ctrl+Enter para terminar.' : 'Era el último.');
+    }
+    // Supr borra letras si las hay a la derecha del cursor; con el nombre entero marcado (como queda al llegar) o al final, quita el elemento.
+    if (e.key === 'Delete') {
+      const fin = c.value?.length;
+      if (!campoTexto || (c.selectionEnd === fin && (c.selectionStart === 0 || c.selectionStart === fin))) { e.preventDefault(); quitar(x); }
+    }
+  }
+  function escribir(e) {
+    const x = deEvento(e);
+    if (!x) return;
+    if (sucio && sucio !== x) anotar();
+    x.nombre = e.target.value; sucio = x;
+    clearTimeout(guardado);
+    guardado = setTimeout(anotar, 400);
+    pintarPie();
+  }
+  function pegar(e) {
+    if (tapado() || terminando) return;
+    const fs = [...e.clipboardData.files].filter(R.esImagen), u = fs.length ? null : R.direccionDe(e.clipboardData, { soloImagen: e.target.tagName === 'INPUT' });
+    if (!fs.length && !u) return;
+    e.preventDefault();
+    if (fs.length) recibir(fs); else recibirUrl(u);
+  }
+  async function soltar(e) {
+    e.preventDefault();
+    el.classList.remove('encima');
+    if (tapado() || terminando) return;
+    const u = R.direccionDe(e.dataTransfer); // antes de esperar a nada: despues ya no se puede leer
+    let fs = [];
+    try { fs = (await R.archivosDe(e.dataTransfer)).filter(R.esImagen); } catch { return aviso('No se ha podido leer esa carpeta.'); }
+    if (!vivo) return;
+    if (fs.length) recibir(fs); else if (u) recibirUrl(u); else aviso('Ahí no hay imágenes.');
+  }
+  const encima = (e) => { e.preventDefault(); if (!tapado()) el.classList.add('encima'); };
+  const fuera = (e) => { if (!e.relatedTarget) el.classList.remove('encima'); };
+
+  async function sugerir() {
+    if (pidiendo) { pidiendo = false; return; }
+    const b = $('[data-ia]'), s = $('.tl-r-ia small'), l = lista.filter((x) => x.grande && !x._visto && R.intacto(x));
+    if (!l.length) return aviso('No hay nombres por sugerir.');
+    let n = 0;
+    pidiendo = true; b.textContent = 'Parar';
+    try {
+      await R.sugerir(l, { dice: (t) => { s.textContent = t; }, sigue: () => vivo && pidiendo, pon: (x, nombre) => {
+        if (!lista.includes(x) || !R.intacto(x)) return;
+        x.nombre = nombre; x.deArchivo = null; n++;
+        campo(x).value = nombre;
+        R.guardar(x);
+      } });
+      s.textContent = n ? `${plural(n, 'nombre puesto', 'nombres puestos')}. Repásalos: se pueden cambiar.` : 'No ha reconocido ninguno.';
+    } catch (e) { s.textContent = mensaje(e); }
+    pidiendo = false; b.textContent = 'Sugerir nombres';
+    if (vivo) pintarPie();
+  }
+
+  async function terminar() {
+    if (terminando || !lista.length) return;
+    anotar();
+    const sin = lista.find((x) => !limpio(x.nombre));
+    if (sin) { aviso('Falta un nombre.'); return ir(sin); }
+    terminando = true; pintarPie();
+    const b = $('[data-terminar]');
+    b.textContent = 'Preparando las imágenes\u2026';
+    await Promise.all(lista.map((x) => x._listo));
+    terminando = false;
+    if (!vivo) return;
+    b.textContent = 'Terminar';
+    pintarPie();
+    const mal = lista.find((x) => x._mal);
+    if (mal) { aviso('Hay una imagen que no se ha podido abrir. Quítala para seguir.'); return nodo(mal).scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    const otra = lista.find((x) => !limpio(x.nombre)); // se ha podido borrar mientras esperaba
+    if (otra) return ir(otra);
+    anotar();
+    alTerminar(lista.map((x) => (x.url ? { borrador: x.id, nombre: limpio(x.nombre), foto_url: x.url }
+      : { borrador: x.id, nombre: limpio(x.nombre), blob: x.blob, foto_url: URL.createObjectURL(x.blob), subida: () => R.subida(x) })));
+    capa.cerrar();
+  }
+
+  async function ajustar(x) {
+    let b;
+    try { b = await encuadrar(x.grande, 'elemento'); } catch (z) { return aviso(mensaje(z)); }
+    if (!b || !lista.includes(x)) return;
+    await R.recortar(x, b);
+    await R.guardar(x);
+    R.poner(x);
+    if (vivo) { pintarFoto(x); pintarEstado(x); pintarPie(); if (conRaton) ir(x); }
+  }
+  el.addEventListener('click', async (e) => {
+    const t = (q) => e.target.closest(q), x = deEvento(e);
+    if (t('[data-cerrar]')) return capa.cerrar();
+    if (terminando) return;
+    if (t('[data-elegir]')) return $('[data-f=sueltas]').click();
+    if (t('[data-carpeta]')) return $('[data-f=carpeta]').click();
+    if (t('[data-terminar]')) return terminar();
+    if (t('[data-ia]')) return sugerir();
+    if (t('[data-deshacer]')) return deshacer();
+    if (t('[data-vaciar]')) {
+      if (!(await confirmar('¿Vaciar el modo rápido?', `Se ${lista.length === 1 ? 'quitará' : 'quitarán'} ${plural(lista.length, 'elemento', 'elementos')}.`, 'Vaciar'))) return;
+      sucio = null;
+      for (const y of lista.splice(0)) { nodo(y).remove(); olvidarVista(y); R.parar(y); R.quitar(y.id); }
+      quitada = null;
+      return pintarPie();
+    }
+    if (!x) return;
+    if (t('[data-quitar]')) return quitar(x);
+    if (t('[data-subir]')) { R.poner(x); pintarEstado(x); return pintarPie(); }
+    if (t('[data-recortar]') && x.grande) return ajustar(x);
+  });
+  el.addEventListener('change', (e) => { const f = e.target.closest('[data-f]'); if (!f) return; const l = [...f.files]; f.value = ''; if (l.length) recibir(l); });
+  el.addEventListener('input', escribir);
+  const conRed = () => lista.forEach((x) => { if (x._fallo) R.poner(x); });
+  const oyentes = [[document, 'keydown', tecla], [document, 'paste', pegar], [document, 'dragover', encima], [document, 'dragleave', fuera], [document, 'drop', soltar], [window, 'online', conRed]];
+  for (const [d, n, f] of oyentes) d.addEventListener(n, f);
+  const pagina = document.documentElement;
+  pagina.classList.add('editando');
+  const capa = abrirCapa(el, () => {
+    vivo = false;
+    anotar();
+    for (const [d, n, f] of oyentes) d.removeEventListener(n, f);
+    R.alAvanzar(null);
+    vistas.forEach((v) => URL.revokeObjectURL(v.url));
+    pagina.classList.remove('editando');
+    alCerrar?.();
+  });
+  el.focus({ preventScroll: true });
+  pintarPie();
+
+  pedir(sb.rpc('ia_lista')).then((si) => {
+    if (!vivo) return;
+    $('.tl-r-ia').hidden = !si;
+    if (!si && yo()?.es_admin) { $('[data-nota]').hidden = false; $('[data-nota]').textContent = 'Para sugerir nombres con IA, pon la clave de Gemini en el panel de admin, en Tier lists.'; }
+  }).catch(console.warn);
+  try {
+    const l = await R.leer(clave);
+    if (!vivo) return;
+    const primero = lista[0] ? nodo(lista[0]) : null;
+    lista = [...l, ...lista];
+    for (const x of l) {
+      if (nombres.has(x.id)) x.nombre = nombres.get(x.id);
+      anadirNodo(x, primero);
+      if (x.blob) R.poner(x); else if (x.remota) trabajar(x, () => R.traer(x));
+    }
+    pintarPie();
+    empezarAEscribir(l.find((x) => !limpio(x.nombre)) ?? l[0]);
+  } catch (e) { console.warn(e); aviso('Este navegador no deja guardar borradores: no cierres sin terminar.'); }
+}

@@ -1,4 +1,4 @@
-// Entrada de la herramienta Tier lists (ver tools/manifiesto.js). Con su propio estilo, siempre claro.
+// Entrada de la herramienta Tier lists (ver tools/manifiesto.js). Con su propio estilo, claro u oscuro segun el modo de la app.
 import { diferido } from '../../core/diferido.js';
 
 await new Promise((ok) => {
