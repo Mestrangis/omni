@@ -24,7 +24,7 @@ async function op(modo, f) {
   return new Promise((ok, mal) => { const p = f(t); p.onsuccess = () => ok(p.result); p.onerror = () => mal(p.error); });
 }
 // Lo que vive solo en memoria (URLs locales, progreso) no se guarda.
-const SOLO_MEMORIA = ['_url', '_urlDe', '_vista', '_subida', '_img'];
+const SOLO_MEMORIA = ['_url', '_urlDe', '_vista', '_subida', '_img', '_listo'];
 export async function leerTodos() {
   const l = (await op('readonly', (a) => a.getAll())) ?? [];
   return l.sort((a, b) => a.orden - b.orden);

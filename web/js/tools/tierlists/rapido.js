@@ -2,9 +2,10 @@
 // seguidos con el teclado. Es una capa encima del formulario: al terminar, le pasa los elementos.
 import { html, pintar, crear } from '../../core/html.js';
 import { abrirCapa, aviso, confirmar, nativa } from '../../core/ui.js';
-import { sb, pedir, mensaje } from '../../core/nube.js';
+import { mensaje } from '../../core/nube.js';
 import { yo } from '../../core/gente.js';
 import { encuadrar } from '../../core/imagenes.js';
+import * as P from '../../core/pegar.js';
 import { icono } from './piezas.js';
 import * as R from './rapido-datos.js';
 
@@ -19,12 +20,12 @@ export async function abrir({ clave, hueco, nombres, alTerminar, alCerrar }) {
   const el = crear(html`<div class="tl tl-rapido" role="dialog" aria-modal="true" aria-label="Modo rápido" tabindex="-1">
     <header class="tl-cab"><button type="button" class="tl-redondo" data-cerrar aria-label="Cerrar">${icono('equis', 14)}</button><h1>Modo rápido</h1><button type="button" class="tl-suelto" data-vaciar hidden>Vaciar</button></header>
     <div class="tl-r-entrar"><b>${conRaton ? 'Suelta aquí las imágenes' : 'Añade muchas de golpe'}</b>
-      <span>${conRaton ? 'Archivos, carpetas o imágenes de otra pestaña. También puedes pegarlas con Ctrl+V.' : 'Elige varias a la vez. Cada una será un elemento.'}</span>
-      <div><button type="button" class="tl-btn" data-elegir>${icono('imagen', 18)}Elegir imágenes</button>${hayCarpetas && conRaton && html`<button type="button" class="tl-btn claro" data-carpeta>Elegir carpeta</button>`}</div></div>
+      <span>${conRaton ? 'Archivos, carpetas o imágenes de otra pestaña. O copia una imagen y pulsa Ctrl+V, sin abrir nada.' : 'Elige varias a la vez o pega la que hayas copiado.'}</span>
+      <div><button type="button" class="tl-btn" data-elegir>${icono('imagen', 18)}Elegir imágenes</button><button type="button" class="tl-btn claro" data-pegar>Pegar</button>${hayCarpetas && conRaton && html`<button type="button" class="tl-btn claro" data-carpeta>Elegir carpeta</button>`}</div></div>
     <div class="tl-linea tl-r-ia" hidden><button type="button" class="tl-suelto" data-ia>Sugerir nombres</button><small role="status">Rellena los que no hayas cambiado. Envía las miniaturas a Google.</small></div>
     <p class="tl-dato" data-nota hidden></p>
     <div class="tl-r-rejilla"></div>
-    ${conRaton && html`<p class="tl-r-teclas"><span><kbd>Enter</kbd> siguiente</span><span><kbd>Mayús</kbd>+<kbd>Enter</kbd> anterior</span><span><kbd>Supr</kbd> quitar</span><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> terminar</span></p>`}
+    ${conRaton && html`<p class="tl-r-teclas"><span><kbd>Ctrl</kbd>+<kbd>V</kbd> añadir la copiada</span><span><kbd>Enter</kbd> siguiente</span><span><kbd>Mayús</kbd>+<kbd>Enter</kbd> anterior</span><span><kbd>Supr</kbd> quitar</span><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> terminar</span></p>`}
     <div class="tl-r-pie"><div class="tl-linea"><small role="status" data-estado></small><button type="button" class="tl-suelto" data-deshacer hidden>Deshacer</button></div>
       <div class="tl-progreso"><i><i></i></i></div><button type="button" class="tl-btn" data-terminar>Terminar</button></div>
     <input type="file" accept="image/*" multiple hidden data-f="sueltas"><input type="file" webkitdirectory multiple hidden data-f="carpeta"></div>`);
@@ -53,7 +54,9 @@ export async function abrir({ clave, hueco, nombres, alTerminar, alCerrar }) {
     n.classList.toggle('mal', !!(x._mal || x._fallo));
     n.classList.toggle('espera', !x.mini && !x._mal);
     n.style.setProperty('--p', x._sube ? x._p : 0);
-    const s = n.querySelector('small');
+    const s = n.querySelector('small'), c = n.querySelector('input');
+    c.classList.toggle('sugerido', !!x.sugerido);
+    c.placeholder = x._buscando ? 'Buscando nombre\u2026' : 'Nombre';
     if (x._mal) s.textContent = x._mal; else if (x._fallo) pintar(s, html`<button type="button" data-subir>Sin subir. Reintentar</button>`); else s.textContent = '';
   }
   function pintarPie() {
@@ -85,24 +88,40 @@ export async function abrir({ clave, hueco, nombres, alTerminar, alCerrar }) {
   };
   function empezarAEscribir(x) { if (conRaton && x && !rejilla.contains(document.activeElement)) ir(x); }
   function recibir(archivos) {
-    const l = [...archivos].filter(R.esImagen).sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true }));
+    const l = [...archivos].filter(P.esImagen).sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true }));
     if (!l.length) return aviso('Ahí no hay imágenes.');
     const de = lista.length;
     for (const a of l.slice(0, caben(l.length))) { const x = R.nuevo(clave, orden(), R.nombreDe(a.name)); meter(x, () => R.preparar(x, a)); }
     pintarPie();
     empezarAEscribir(lista[de]);
   }
-  async function recibirUrl(u) {
-    if (/^data:/i.test(u)) {
-      try { const b = await (await fetch(u)).blob(); return recibir([new File([b], 'image', { type: b.type })]); } catch { return aviso('No se ha podido abrir esa imagen.'); }
-    }
+  // Una imagen copiada o traida de otra pestana. El nombre sale del texto que venia con ella y se puede cambiar siempre.
+  function recibirCopiada(p) {
     if (!caben(1)) return;
-    const x = R.nuevo(clave, orden(), R.nombreDeUrl(u), { remota: u });
-    R.guardar(x);
-    meter(x, () => R.traer(x));
+    const a = p.archivos[0], remota = !a && !/^data:/i.test(p.url);
+    const x = R.nuevo(clave, orden(), '', remota ? { remota: p.url } : {});
+    x._buscando = true;
+    if (remota) R.guardar(x);
+    meter(x, () => (remota ? R.traer(x) : (a ? Promise.resolve(a) : P.bajar(p.url)).then((f) => R.preparar(x, f))));
     pintarPie();
-    empezarAEscribir(x);
+    nodo(x).scrollIntoView({ block: 'nearest' });
+    x._nombre = P.nombrar(p.pistas, () => x._listo.then(() => x.grande)).catch(() => '').then((n) => {
+      x._buscando = false;
+      if (!vivo || !lista.includes(x)) return;
+      const c = campo(x), activo = document.activeElement;
+      if (n && !x.nombre.trim()) {
+        Object.assign(x, { nombre: n, deArchivo: null, sugerido: true });
+        c.value = n;
+        if (activo === c) c.select();
+        R.guardar(x);
+      }
+      pintarEstado(x); pintarPie();
+      if (!x.nombre.trim() && !(rejilla.contains(activo) && activo.tagName === 'INPUT' && !limpio(activo.value))) ir(x); // sin nombre: a escribirlo
+    });
   }
+  const recibirLo = (p) => (p.archivos.length && !P.esSuelta(p) ? recibir(p.archivos) : recibirCopiada(p));
+  // El nombre sugerido deja de estar marcado al tocarlo o al pasar al siguiente.
+  function revisado(x) { if (!x.sugerido) return; x.sugerido = false; pintarEstado(x); R.guardar(x); }
 
   // Teclado -------------------------------------------------------------------
   function ir(x) { const c = x && campo(x); if (!c) return; c.focus(); c.select(); c.scrollIntoView({ block: 'nearest' }); }
@@ -140,6 +159,7 @@ export async function abrir({ clave, hueco, nombres, alTerminar, alCerrar }) {
     if (e.key === 'Enter' && campoTexto) {
       e.preventDefault();
       anotar();
+      revisado(x);
       const sig = lista[lista.indexOf(x) + (e.shiftKey ? -1 : 1)];
       if (sig) ir(sig); else if (!e.shiftKey) aviso(conRaton ? 'Era el último. Ctrl+Enter para terminar.' : 'Era el último.');
     }
@@ -154,26 +174,27 @@ export async function abrir({ clave, hueco, nombres, alTerminar, alCerrar }) {
     if (!x) return;
     if (sucio && sucio !== x) anotar();
     x.nombre = e.target.value; sucio = x;
+    revisado(x);
     clearTimeout(guardado);
     guardado = setTimeout(anotar, 400);
     pintarPie();
   }
   function pegar(e) {
     if (tapado() || terminando) return;
-    const fs = [...e.clipboardData.files].filter(R.esImagen), u = fs.length ? null : R.direccionDe(e.clipboardData, { soloImagen: e.target.tagName === 'INPUT' });
-    if (!fs.length && !u) return;
+    const p = P.alPegar(e);
+    if (!p) return;
     e.preventDefault();
-    if (fs.length) recibir(fs); else recibirUrl(u);
+    recibirLo(p);
   }
   async function soltar(e) {
     e.preventDefault();
     el.classList.remove('encima');
     if (tapado() || terminando) return;
-    const u = R.direccionDe(e.dataTransfer); // antes de esperar a nada: despues ya no se puede leer
+    const p = P.deEvento(e.dataTransfer); // antes de esperar a nada: despues ya no se puede leer
     let fs = [];
-    try { fs = (await R.archivosDe(e.dataTransfer)).filter(R.esImagen); } catch { return aviso('No se ha podido leer esa carpeta.'); }
+    try { fs = (await R.archivosDe(e.dataTransfer)).filter(P.esImagen); } catch { return aviso('No se ha podido leer esa carpeta.'); }
     if (!vivo) return;
-    if (fs.length) recibir(fs); else if (u) recibirUrl(u); else aviso('Ahí no hay imágenes.');
+    if (P.esSuelta(p) || (!fs.length && p.url)) recibirCopiada(p); else recibir(fs);
   }
   const encima = (e) => { e.preventDefault(); if (!tapado()) el.classList.add('encima'); };
   const fuera = (e) => { if (!e.relatedTarget) el.classList.remove('encima'); };
@@ -200,6 +221,13 @@ export async function abrir({ clave, hueco, nombres, alTerminar, alCerrar }) {
   async function terminar() {
     if (terminando || !lista.length) return;
     anotar();
+    if (lista.some((x) => x._buscando)) {
+      terminando = true; pintarPie();
+      await Promise.all(lista.map((x) => x._nombre));
+      terminando = false;
+      if (!vivo) return;
+      pintarPie();
+    }
     const sin = lista.find((x) => !limpio(x.nombre));
     if (sin) { aviso('Falta un nombre.'); return ir(sin); }
     terminando = true; pintarPie();
@@ -234,6 +262,7 @@ export async function abrir({ clave, hueco, nombres, alTerminar, alCerrar }) {
     if (t('[data-cerrar]')) return capa.cerrar();
     if (terminando) return;
     if (t('[data-elegir]')) return $('[data-f=sueltas]').click();
+    if (t('[data-pegar]')) { try { recibirLo(await P.delPortapapeles()); } catch (z) { aviso(mensaje(z)); } return; }
     if (t('[data-carpeta]')) return $('[data-f=carpeta]').click();
     if (t('[data-terminar]')) return terminar();
     if (t('[data-ia]')) return sugerir();
@@ -252,6 +281,7 @@ export async function abrir({ clave, hueco, nombres, alTerminar, alCerrar }) {
   });
   el.addEventListener('change', (e) => { const f = e.target.closest('[data-f]'); if (!f) return; const l = [...f.files]; f.value = ''; if (l.length) recibir(l); });
   el.addEventListener('input', escribir);
+  el.addEventListener('pointerdown', (e) => { const x = e.target.tagName === 'INPUT' && deEvento(e); if (x) revisado(x); });
   const conRed = () => lista.forEach((x) => { if (x._fallo) R.poner(x); });
   const oyentes = [[document, 'keydown', tecla], [document, 'paste', pegar], [document, 'dragover', encima], [document, 'dragleave', fuera], [document, 'drop', soltar], [window, 'online', conRed]];
   for (const [d, n, f] of oyentes) d.addEventListener(n, f);
@@ -269,11 +299,11 @@ export async function abrir({ clave, hueco, nombres, alTerminar, alCerrar }) {
   el.focus({ preventScroll: true });
   pintarPie();
 
-  pedir(sb.rpc('ia_lista')).then((si) => {
+  P.pedirOpciones().then((o) => {
     if (!vivo) return;
-    $('.tl-r-ia').hidden = !si;
-    if (!si && yo()?.es_admin) { $('[data-nota]').hidden = false; $('[data-nota]').textContent = 'Para sugerir nombres con IA, pon la clave de Gemini en el panel de admin, en Tier lists.'; }
-  }).catch(console.warn);
+    $('.tl-r-ia').hidden = !o.gemini;
+    if (o.gemini === false && yo()?.es_admin) { $('[data-nota]').hidden = false; $('[data-nota]').textContent = 'Para sugerir nombres con IA, pon la clave de Gemini en el panel de admin, en Tier lists.'; }
+  });
   try {
     const l = await R.leer(clave);
     if (!vivo) return;

@@ -3,6 +3,7 @@
 import { reducir, subir } from '../../core/imagenes.js';
 import { miniatura } from '../../core/gente.js';
 import { funcion } from '../../core/nube.js';
+import { base64 } from '../../core/pegar.js';
 
 export const MAX_NOMBRE = 40;
 const LADO_GRANDE = 1600, LADO_FICHA = 600, LADO_MINI = 240, LADO_IA = 384, POR_PETICION = 6;
@@ -43,12 +44,7 @@ export function nombreDe(archivo) {
   if (/^(image|imagen|unnamed|blob)$/i.test(t)) t = ''; // asi llama el navegador a lo que se pega
   return [...t.charAt(0).toLocaleUpperCase('es') + t.slice(1)].slice(0, MAX_NOMBRE).join('').trim();
 }
-export function nombreDeUrl(u) {
-  try { const t = decodeURIComponent(new URL(u).pathname.split('/').pop()); return /\.[a-z0-9]{2,5}$/i.test(t) ? nombreDe(t) : ''; } catch { return ''; }
-}
 
-// Lo que se pega o se suelta ----------------------------------------------------
-export const esImagen = (f) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i.test(f.name);
 // Los archivos de un arrastre, tambien los de dentro de las carpetas.
 export function archivosDe(dt) {
   const sueltos = [...dt.files], entradas = [...(dt.items ?? [])].filter((i) => i.kind === 'file').map((i) => i.webkitGetAsEntry?.()).filter(Boolean);
@@ -59,16 +55,6 @@ export function archivosDe(dt) {
     for (;;) { const t = await new Promise((ok, mal) => l.readEntries(ok, mal)); if (!t.length) return; for (const x of t) await andar(x); }
   };
   return (async () => { for (const e of entradas) await andar(e); return r; })();
-}
-// La direccion de la imagen que se trae de otra pestana: la de la propia imagen antes que la del enlace que la envuelve.
-export function direccionDe(dt, { soloImagen = false } = {}) {
-  const de = dt.getData('text/html'), img = de ? new DOMParser().parseFromString(de, 'text/html').querySelector('img') : null;
-  let src = img?.getAttribute('src')?.trim() ?? '';
-  if (src.startsWith('//')) src = `https:${src}`;
-  if (/^(https?:\/\/|data:image\/)/i.test(src)) return src;
-  const t = (dt.getData('text/uri-list').split(/\r?\n/).find((l) => l && l[0] !== '#') || dt.getData('text/plain')).trim();
-  if (/^data:image\/[^\s]+$/i.test(t)) return t;
-  return /^https?:\/\/\S+$/i.test(t) && (!soloImagen || /\.(jpe?g|png|webp|gif|avif|bmp)([?#]|$)/i.test(t)) ? t : null;
 }
 
 // Preparar ----------------------------------------------------------------------
@@ -126,7 +112,6 @@ export async function subida(x) {
 }
 
 // Nombres con IA -------------------------------------------------------------------
-const base64 = (b) => new Promise((ok, mal) => { const l = new FileReader(); l.onload = () => ok(l.result.split(',')[1]); l.onerror = () => mal(l.error); l.readAsDataURL(b); });
 // De seis en seis y de una en una peticion. Si hay que esperar turno, espera y repite. dice(texto) cuenta por donde va.
 export async function sugerir(lista, { dice, sigue, pon }) {
   for (let i = 0; i < lista.length && sigue(); i += POR_PETICION) {

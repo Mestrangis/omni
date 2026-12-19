@@ -166,6 +166,7 @@ const tipos = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 
 // Con FOTOS (carpeta con fotos de prueba, en /fotos/), las imagenes no se suben a ningun sitio: solo se apunta lo que pesan (GET /subidas).
 const subidas = [];
 let turnos = 0;
+const peticiones = []; // lo que ha llegado a la IA (GET /peticiones)
 if (process.env.FOTOS) await db.exec("update ajustes set imagenes_nube = 'prueba', imagenes_preset = 'prueba'; update secretos set gemini_clave = 'prueba'");
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PUERTO}`);
@@ -179,6 +180,8 @@ http.createServer(async (req, res) => {
       return json({ secure_url: `${foto}sample.jpg` });
     }
     if (url.pathname === '/subidas') return json(subidas);
+    if (url.pathname === '/peticiones') return json(peticiones);
+    if (process.env.FOTOS && url.pathname === '/ia') { await db.query('update secretos set gemini_clave = $1', [url.searchParams.get('gemini') ? 'prueba' : null]); return json({}); }
     if (process.env.FOTOS && url.pathname.startsWith('/fotos/')) { res.writeHead(200, { 'Content-Type': 'image/jpeg' }); return res.end(fs.readFileSync(path.join(process.env.FOTOS, path.basename(url.pathname)))); }
     let crudo = '';
     for await (const x of req) crudo += x;
@@ -190,7 +193,10 @@ http.createServer(async (req, res) => {
       try { return json(await acciones[cuerpo.accion](cuerpo)); } catch (e) { return json({ error: e.message }, 400); }
     }
     if (url.pathname === '/functions/v1/nombres') {
-      if (cuerpo.accion !== 'sugerir') return json({ hay: true, modelo: 'prueba', minuto: 8, dia: 200 });
+      peticiones.push(cuerpo);
+      if (cuerpo.accion === 'limpiar') return json({ nombres: cuerpo.textos.map((x) => (x.alt || x.titulo).split(' ').slice(0, 2).join(' ')) });
+      if (cuerpo.accion === 'famoso') return json({ nombre: 'Famoso de prueba' });
+      if (cuerpo.accion !== 'sugerir') return json({ hay: true, modelo: 'prueba', minuto: 8, dia: 200, famosos: { hay: false, activo: false, region: 'eu-west-1', confianza: 95, dia: 100 } });
       return json(turnos++ === 1 ? { espera: 2 } : { nombres: cuerpo.imagenes.map((x, i) => (i === 1 ? null : `Sugerido ${i + 1}`)) });
     }
     if (process.env.FOTOS && url.pathname === '/js/core/imagenes.js') {

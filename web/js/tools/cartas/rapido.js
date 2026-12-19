@@ -9,6 +9,7 @@ import * as datos from './datos.js';
 import { icono, gema, anverso, RAREZAS, cuando } from './carta.js';
 import { volver } from '../../app.js';
 import { boton } from '../../core/tutorial.js';
+import * as P from '../../core/pegar.js';
 import * as R from './rapido-datos.js';
 
 const PASOS = ['nombre', 'descripcion', 'rareza', 'estadisticas', 'claves', 'necesarias', 'comunitaria', 'lugar', 'fecha'];
@@ -41,11 +42,12 @@ export function montar(raiz) {
       <span class="crt-r-progreso" aria-live="polite"></span>${boton('cartas-crear', 'rapido')}<button class="boton secundario crt-r-revisar" data-revisar hidden>Revisar</button></header>
     <div class="crt-r-tira" role="list" aria-label="Borradores"></div>
     <div class="crt-r-cuerpo"></div>
-    <p class="crt-r-leyenda" aria-label="Atajos"><span><kbd>Enter</kbd> siguiente campo</span><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> guardar y siguiente</span><span><kbd>Esc</kbd> saltar imagen</span>
+    <p class="crt-r-leyenda" aria-label="Atajos"><span><kbd>Enter</kbd> siguiente campo</span><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> guardar y siguiente</span><span><kbd>Ctrl</kbd>+<kbd>V</kbd> añadir la imagen copiada</span><span><kbd>Esc</kbd> saltar imagen</span>
       <span><kbd>Ctrl</kbd>+<kbd>←</kbd><kbd>→</kbd> anterior o siguiente</span><span>Recorte: <kbd>←↑↓→</kbd> mover, <kbd>+</kbd><kbd>-</kbd> zoom, <kbd>R</kbd> girar</span></p>
     <input type="file" data-archivos accept="image/*,.csv,.json,.tsv" multiple hidden><input type="file" data-carpeta webkitdirectory multiple hidden>
     <input type="file" data-hoja accept=".csv,.json,.tsv,.txt,image/*" multiple hidden><input type="file" data-una accept="image/*" hidden></div>`);
 
+  P.pedirOpciones();
   (async () => {
     try { lista = await R.leerTodos(); } catch (e) { console.warn(e); lista = []; aviso('No se pueden guardar borradores en este navegador: no cierres la pantalla.'); }
     datos.refrescar().catch(() => {}).then(() => { if (vivo && vista === 'editor') pintarEstado(); });
@@ -69,7 +71,7 @@ export function montar(raiz) {
   function miniUrl(x) { if (!x._url || x._urlDe !== x.mini) { soltar(x._url); x._url = url(x.mini); x._urlDe = x.mini; } return x._url; }
   function pintarTira() {
     $('.crt-r-revisar').hidden = !lista.length;
-    pintar($('.crt-r-tira'), html`${lista.map(mini)}<button type="button" class="crt-r-mini crt-r-anadir" data-anadir aria-label="Añadir imágenes">${icono('mas', 20)}</button>`);
+    pintar($('.crt-r-tira'), html`${lista.map(mini)}<button type="button" class="crt-r-mini crt-r-anadir" data-anadir aria-label="Añadir imágenes">${icono('mas', 20)}</button><button type="button" class="crt-r-mini crt-r-anadir crt-r-pegar" data-pegar>Pegar</button>`);
     $('.crt-r-tira .actual')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     pintarProgreso();
   }
@@ -89,8 +91,8 @@ export function montar(raiz) {
     vista = 'inicio'; b = null;
     pintarTira();
     pintar($('.crt-r-cuerpo'), html`<div class="crt-r-soltar" data-elegir tabindex="0" role="button" aria-label="Elegir imágenes">
-        ${icono('galeria', 34)}<b>Suelta aquí muchas imágenes</b><span>Una carta por imagen. También puedes soltar una carpeta.</span>
-        <div class="crt-dos"><button type="button" class="boton principal" data-elegir>Elegir imágenes</button><button type="button" class="boton secundario" data-elegir-carpeta>Elegir carpeta</button></div></div>
+        ${icono('galeria', 34)}<b>Suelta o pega aquí las imágenes</b><span>Una carta por imagen. Copia una y pulsa Ctrl+V, las veces que quieras. También puedes soltar una carpeta.</span>
+        <div class="crt-dos"><button type="button" class="boton principal" data-elegir>Elegir imágenes</button><button type="button" class="boton secundario" data-pegar>Pegar</button><button type="button" class="boton secundario" data-elegir-carpeta>Elegir carpeta</button></div></div>
       <div class="panel crt-r-hoja"><div><b>Importar hoja</b><small>Un CSV o JSON con una fila por carta, junto con sus imágenes. Las filas entran como borradores para recortarlas y revisarlas antes de publicar.</small></div>
         <div class="crt-dos"><button type="button" class="boton secundario" data-importar>${icono('archivo', 18)}Importar hoja</button><button type="button" class="boton secundario" data-plantilla>${icono('bajar', 18)}Plantilla CSV</button></div>
         <details><summary>Formato de la hoja</summary><pre>${R.FORMATO}</pre><button type="button" class="boton fantasma" data-copiar>Copiar la explicación</button></details></div>`);
@@ -126,6 +128,45 @@ export function montar(raiz) {
     if (informe) mostrarInforme(informe);
     if (lista.length > cuantas) { i = cuantas; abrirBorrador(i); } else if (!lista.length) mostrarInicio();
   }
+  // Una imagen copiada o traida de otra pestana: entra al final de la cola con el nombre que se saque del texto que traia.
+  // No se abre si hay otra carta a medias, para no cortar lo que se esta escribiendo. De una en una, en el orden en que se pegan.
+  let pegando = Promise.resolve();
+  function recibirCopiada(p) {
+    const x = R.nuevo(0);
+    x._listo = pegando = pegando.then(async () => {
+      try { await R.prepararImagen(x, p.archivos[0] ?? await P.bajar(p.url)); } catch (e) { aviso(mensaje(e)); return false; }
+      if (!vivo) return false;
+      x.orden = siguienteOrden();
+      x.nombreArchivo = '';
+      lista.push(x);
+      R.guardar(x);
+      if (vista === 'editor') { pintarTira(); aviso(`Añadida a la cola: ${lista.length} cartas.`); } else abrirBorrador(lista.length - 1);
+      return true;
+    });
+    Promise.all([P.nombrar(p.pistas, () => x._listo.then((si) => (si ? x.archivo : null))).catch(() => ''), x._listo]).then(([n, si]) => {
+      if (!n || !si || !vivo || !lista.includes(x) || x.nombre.trim()) return;
+      x.nombre = n; x.sugerido = true;
+      R.guardar(x);
+      const c = x === b && vista === 'editor' && $('[data-c="nombre"]');
+      if (!c) return vista === 'revision' ? mostrarRevision() : pintarMini(x);
+      c.value = n; marcarSugerido();
+      if (document.activeElement === c) c.select();
+      pintarEstado(); actualizarVista();
+    });
+  }
+  const recibirLo = (p) => (p.archivos.length && !P.esSuelta(p) ? recibir(p.archivos) : recibirCopiada(p));
+  const marcarSugerido = () => $('[data-c="nombre"]')?.classList.toggle('sugerido', !!b?.sugerido);
+  // Deja de estar marcado al tocarlo o al pasar al siguiente campo.
+  function revisado() { if (!b?.sugerido) return; b.sugerido = false; R.guardar(b); marcarSugerido(); }
+  const pegar = (e) => {
+    if (publicando || document.querySelector('.velo, .editor-foto, .tut')) return;
+    const p = P.alPegar(e);
+    if (!p) return;
+    e.preventDefault();
+    const r = recibirLo(p);
+    r?.catch?.((x) => aviso(mensaje(x)));
+  };
+  document.addEventListener('paste', pegar);
   const siguienteOrden = () => (lista.length ? Math.max(...lista.map((x) => x.orden)) + 1 : 1);
 
   async function importar(hojas, imgs) {
@@ -203,6 +244,7 @@ export function montar(raiz) {
         <button type="button" class="boton fantasma crt-r-quitar" data-quitar>${icono('borrar', 16)}Quitar este borrador</button></aside></div>`);
     pintarRarezas(); pintarChips(); pintarClaves(); pintarNecesarias(); pintarEstado();
     marcarPaso(paso);
+    marcarSugerido();
     if (b.archivo) prepararRecorte();
     else actualizarVista();
     enfocar(paso);
@@ -211,6 +253,7 @@ export function montar(raiz) {
   const enfocar = (p) => { const el = $(`[data-c="${p}"]`); el?.focus({ preventScroll: false }); if (el?.select && el.tagName === 'INPUT' && p !== 'comunitaria') el.select(); };
   function marcarPaso(p) {
     paso = p;
+    if (p !== 'nombre') revisado();
     raiz.querySelectorAll('.crt-r-campo').forEach((c) => c.classList.toggle('activo', c.dataset.paso === p));
     if (p === 'claves') pintarClaves();
   }
@@ -412,6 +455,7 @@ export function montar(raiz) {
     leerCampos();
     b.claves = b.claves.filter((x) => x.length);
     b.revisada = true;
+    b.sugerido = false;
     R.guardar(b);
     if (b.archivo) cola.poner(b);
     const k = i + salto;
@@ -518,9 +562,11 @@ export function montar(raiz) {
   raiz.addEventListener('input', (e) => {
     const d = e.target.dataset;
     if (!b || !d.c) return;
+    if (d.c === 'nombre') revisado();
     if (d.c === 'nombre' || d.c === 'descripcion' || d.c === 'lugar') { b[d.c] = e.target.value; cambiado(); }
     if (d.c === 'necesarias') { const v = e.target.value.trim(); b.necesarias = /^\d+$/.test(v) ? +v : null; cambiado(); }
   });
+  raiz.addEventListener('pointerdown', (e) => { if (e.target.matches('[data-c="nombre"]')) revisado(); });
   raiz.addEventListener('click', async (e) => {
     const com = e.target.closest('[data-c="comunitaria"]');
     if (com && b) { b.comunitaria = !b.comunitaria; com.value = b.comunitaria ? 'Sí' : 'No'; return cambiado(); }
@@ -530,6 +576,7 @@ export function montar(raiz) {
     if ('salir' in d) return volver('#/cartas');
     if (d.ir !== undefined) { if (vista === 'editor') { leerCampos(); R.guardar(b); } return abrirBorrador(+d.ir); }
     if ('revisar' in d) { if (vista === 'editor') { leerCampos(); R.guardar(b); } return mostrarRevision(); }
+    if ('pegar' in d) { if (publicando) return; try { await recibirLo(await P.delPortapapeles()); } catch (x) { aviso(mensaje(x)); } return; }
     if ('anadir' in d || 'elegir' in d) return $('[data-archivos]').click();
     if ('elegirCarpeta' in d) return $('[data-carpeta]').click();
     if ('importar' in d) return $('[data-hoja]').click();
@@ -565,7 +612,7 @@ export function montar(raiz) {
   });
 
   // Soltar archivos (y carpetas) en cualquier parte de la pantalla.
-  const sobreZona = (e) => { if ([...(e.dataTransfer?.types ?? [])].includes('Files')) { e.preventDefault(); raiz.classList.add('soltando'); } };
+  const sobreZona = (e) => { if ([...(e.dataTransfer?.types ?? [])].some((t) => t === 'Files' || t === 'text/uri-list' || t === 'text/html')) { e.preventDefault(); raiz.classList.add('soltando'); } };
   const fuera = (e) => { if (!e.relatedTarget || !raiz.contains(e.relatedTarget)) raiz.classList.remove('soltando'); };
   raiz.addEventListener('dragover', sobreZona);
   raiz.addEventListener('dragleave', fuera);
@@ -573,12 +620,15 @@ export function montar(raiz) {
     e.preventDefault();
     raiz.classList.remove('soltando');
     const sobre = e.target.closest('.crt-r-recorte') && b && !b.archivo ? b : null;
+    const p = P.deEvento(e.dataTransfer); // antes de esperar a nada: despues ya no se puede leer
+    if (!sobre && (P.esSuelta(p) || (!p.archivos.length && p.img && p.url))) return recibirCopiada(p);
     const fs = await archivosSoltados(e.dataTransfer);
     if (vivo) recibir(fs, { sobre }).catch((x) => aviso(mensaje(x)));
   });
 
   return () => {
     vivo = false;
+    document.removeEventListener('paste', pegar);
     ro.disconnect();
     clearTimeout(vistaTm);
     if (b) { leerCampos(); R.guardar(b); }

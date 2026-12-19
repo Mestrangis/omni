@@ -262,6 +262,7 @@ html:has(.tl), html body:has(.tl) { background: var(--tl-fondo); }
 .tl-r-x { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; display: grid; place-items: center; }
 .tl-r-el input { width: 100%; height: 38px; padding: 0 9px; border: 1px solid var(--tl-raya); border-radius: 10px; background: var(--tl-caja); font-size: 16px; outline: 0; }
 .tl-r-el input:focus { border-color: var(--tl-tinta); }
+.tl-r-el input.sugerido { border-style: dashed; border-color: var(--tl-tinta3); color: var(--tl-tinta2); }
 .tl-r-el small { color: var(--tl-mal-t); font-size: 11.5px; }
 .tl-r-el small:empty { display: none; }
 .tl-r-el small button { padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-align: left; }
