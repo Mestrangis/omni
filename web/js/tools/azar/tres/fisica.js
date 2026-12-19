@@ -132,43 +132,41 @@ export function lanzar(C, m, dados, tam) {
   };
 }
 // Agitar para mover: la gravedad la pone el movil (agitar.js) y cada meneo empuja los dados y los hace girar.
-// No es una tirada. Sensibilidad de cada persona: suave, normal o bestia.
-const FUERZAS = { suave: 1, normal: 1.8, bestia: 3 };
+// No es una tirada. Lo unico que se ajusta son los valores del laboratorio (m.v), iguales para todos.
 export function agitador(C, m, tam, dados) {
   const { mundo } = m, friccion = new C.Vec3(), imp = new C.Vec3(), choques = [];
-  let ref = [0, -m.v.gravedad, 0], alfa = 0, k = FUERZAS.bestia, ultimo = 0, ahora = 0;
+  let ref = [0, -m.v.gravedad, 0], alfa = 0, ultimo = 0, ahora = 0;
   const lim = (x, t) => Math.max(-t, Math.min(t, x));
   const alea = (t) => (Math.random() * 2 - 1) * t;
   return {
     // Choque de un dado (desde su evento): si es contra una pared, tras el paso salta y rueda.
     choque(c, v, otro) { if (v > 3 && m.paredes.includes(otro)) choques.push([c, v, otro]); },
     // Una lectura del sensor. Devuelve si hay que poner el mundo en marcha.
-    mover({ g, alfa: a, meneo = 0, empuje = [0, 0, 0], fuerza }, t) {
+    mover({ g, alfa: a, meneo = 0, empuje = [0, 0, 0] }, t) {
       const { v } = m, se = v.sensibilidad, gr = v.gravedad / 42;
-      if (fuerza) k = FUERZAS[fuerza] ?? k;
       ahora = t; meneo *= se; a *= se;
       // Inclinar: la parte horizontal de la gravedad, multiplicada.
-      const incl = 0.6 + 0.6 * k;
+      const incl = 2.4;
       g = [lim(g[0] * incl * se, 260) * gr, g[1] * gr, lim(g[2] * incl * se, 260) * gr];
       mundo.gravity.set(g[0], g[1], g[2]);
       // Friccion segun lo que aprieta contra la mesa (en cannon-es la normal sujeta un dado incluso a 45 grados).
       // Inclinando poco, aguanta; al menear agarra mucho mas, que es lo que convierte el empujon en giro.
       friccion.set(0, (Math.max(0, -g[1]) * incl * (1 + Math.min(meneo, 30) / 6)) / 300, 0);
       mundo.frictionGravity = friccion;
-      m.techo.position.y = (2.6 + 0.9 * k) * tam() + 0.6;
-      alfa = a * (0.7 + 0.5 * k);
+      m.techo.position.y = 5.3 * tam() + 0.6;
+      alfa = a * 2.2;
       const ex = empuje[0] * se, ey = empuje[1] * se, ez = empuje[2] * se, fuerte = Math.hypot(ex, ey, ez);
       let tiron = false;
       if (fuerte > 6 && t - ultimo > 45) {
         ultimo = t; tiron = true;
-        const f = 0.05 * k * v.fuerza, plano = Math.hypot(ex, ez) || 1;
+        const f = 0.15 * v.fuerza, plano = Math.hypot(ex, ez) || 1;
         // Giro proporcional al meneo: sobre todo rodando hacia donde va el empujon, y algo al azar.
-        const giro = Math.min(meneo, 45) * 0.42 * Math.sqrt(k) * v.giro;
+        const giro = Math.min(meneo, 45) * 0.73 * v.giro;
         for (const d of dados()) {
           const c = d.cuerpo, h = 0.75 + Math.random() * 0.5;
           c.wakeUp();
           imp.set(ex * f * h, Math.max(0, ey) * f * 0.6, ez * f * h);
-          if (meneo > 6) imp.y += Math.min(meneo, 45) * 0.14 * k * h * v.fuerza;
+          if (meneo > 6) imp.y += Math.min(meneo, 45) * 0.42 * h * v.fuerza;
           c.applyImpulse(imp.scale(c.mass, imp));
           const w = c.angularVelocity;
           w.x += (ez / plano) * giro * h + alea(giro * 0.6);
@@ -186,7 +184,7 @@ export function agitador(C, m, tam, dados) {
     },
     // Avanza dt. Devuelve true mientras alguno se mueva.
     paso(dt) {
-      const vmax = 30 + 22 * k, wmax = 45;
+      const vmax = 96, wmax = 45;
       for (const { cuerpo: c } of dados()) {
         const p = c.position, v = c.velocity, w = c.angularVelocity;
         // Girar el movil de golpe empuja los dados al lado contrario (fuerza de Euler de una bandeja que gira).

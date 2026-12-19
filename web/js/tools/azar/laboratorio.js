@@ -28,7 +28,7 @@ export function montar(raiz) {
   if (yo() && !yo().es_admin) { reemplazar('#/azar'); return () => {}; }
   let vivo = true, motor = null, parar = null, ocupado = false, meneo = 0;
   let puesto = { ...FISICA }, v = { ...FISICA };
-  const { fuerza = 'bestia', estilo = 'marfil' } = pref();
+  const { estilo = 'marfil' } = pref();
   const iguales = (a, b) => MANDOS.every(([k]) => Math.abs(a[k] - b[k]) < 1e-6);
 
   pintar(raiz, html`<div class="pagina az az-dym az-lab">${cabecera('Laboratorio de dados', '', 'Panel de admin')}
@@ -57,7 +57,7 @@ export function montar(raiz) {
     if (limpio) { v = { ...n }; motor?.fisica(v); }
     if (vivo) pintarValores();
   }
-  const oir = () => { if (!parar && vivo && motor && enPrimerPlano()) parar = escuchar((x) => { if (!meneo) motor?.mover({ ...x, fuerza }); }); };
+  const oir = () => { if (!parar && vivo && motor && enPrimerPlano()) parar = escuchar((x) => { if (!meneo) motor?.mover(x); }); };
   const callar = () => { parar?.(); parar = null; cancelAnimationFrame(meneo); meneo = 0; motor?.soltar(); };
   // Un meneo de mentira, para probar sin sensor: dos sacudidas por segundo durante un segundo y pico.
   function menear() {
@@ -65,9 +65,9 @@ export function montar(raiz) {
     const t0 = performance.now(), giro = Math.random() * Math.PI;
     const paso = (t) => {
       const s = (t - t0) / 1000;
-      if (!vivo || s > 1.3) { meneo = 0; motor?.mover({ g: [0, -42, 0], alfa: 0, meneo: 0, fuerza }); motor?.soltar(); return; }
+      if (!vivo || s > 1.3) { meneo = 0; motor?.mover({ g: [0, -42, 0], alfa: 0, meneo: 0 }); motor?.soltar(); return; }
       const a = 14 * Math.sin(s * Math.PI * 2 * 3) * 4.28, e = [a * Math.cos(giro), 0, a * Math.sin(giro)];
-      motor.mover({ g: [e[0] * 0.6, -42, e[2] * 0.6], alfa: 0, meneo: Math.abs(a) / 4.28, empuje: e, fuerza });
+      motor.mover({ g: [e[0] * 0.6, -42, e[2] * 0.6], alfa: 0, meneo: Math.abs(a) / 4.28, empuje: e });
       meneo = requestAnimationFrame(paso);
     };
     meneo = requestAnimationFrame(paso);

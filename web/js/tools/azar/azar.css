@@ -351,12 +351,9 @@
 .az-agitar[aria-checked=true] { color: var(--az-brass-l); }
 .az-agitar[aria-checked=true] .az-interr { background: var(--az-brass-d); }
 .az-agitar[aria-checked=true] .az-interr::after { transform: translateX(12px); background: var(--az-brass-l); }
-/* Agitar para mover y su sensibilidad */
+/* Agitar para mover */
 .az-agitar-fila { align-self: stretch; margin: -8px 0 -6px; display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
 .az-agitar-fila .az-agitar { margin: 0; align-self: auto; }
-.az-fuerza { display: inline-flex; border: 1px solid rgba(232,207,138,.28); border-radius: 999px; padding: 2px; }
-.az-fuerza button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: var(--az-muted); font: 500 10.5px/1 var(--az-ui); text-transform: uppercase; letter-spacing: .1em; }
-.az-fuerza button[aria-checked=true] { background: var(--az-brass-d); color: var(--az-brass-l); }
 
 /* Laboratorio de dados (admin) */
 .az-lab-mesa { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 6px); z-index: 2; display: flex; flex-direction: column; gap: 8px; padding-bottom: 10px; background: #0F2E27; }

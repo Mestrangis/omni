@@ -15,12 +15,11 @@ import * as fisicaApp from './fisica-app.js';
 
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 const MAX = 10;
-const FUERZAS = [['suave', 'Suave'], ['normal', 'Normal'], ['bestia', 'Bestia']];
 // Preferencias y ultimas tiradas: se guardan en este movil.
 const CLAVE = 'azar-dados';
 function leerPref() {
-  try { return { cuenta: { d6: 2 }, estilo: 'marfil', ultimas: [], monedas: [], agitar: true, fuerza: 'bestia', ...JSON.parse(localStorage.getItem(CLAVE)) }; }
-  catch { return { cuenta: { d6: 2 }, estilo: 'marfil', ultimas: [], monedas: [], agitar: true, fuerza: 'bestia' }; }
+  try { return { cuenta: { d6: 2 }, estilo: 'marfil', ultimas: [], monedas: [], agitar: true, ...JSON.parse(localStorage.getItem(CLAVE)) }; }
+  catch { return { cuenta: { d6: 2 }, estilo: 'marfil', ultimas: [], monedas: [], agitar: true }; }
 }
 const guardarPref = (p) => { try { localStorage.setItem(CLAVE, JSON.stringify(p)); } catch { /* sin espacio */ } };
 
@@ -30,6 +29,7 @@ const modos = (modo) => html`<div class="az-seg" role="group" aria-label="Dados 
 
 export function montar(raiz, modo) {
   const pref = leerPref();
+  delete pref.fuerza; // de cuando habia selector de sensibilidad
   let vivo = true, motor = null, tirando = false, vista = 'tirada', resultado = null, tm = 0;
   const conTres = hayWebGL();
 
@@ -103,8 +103,7 @@ export function montar(raiz, modo) {
     pintar(raiz, html`<div class="pagina az az-dym">${cabecera('Dados y moneda')}${modos('dados')}
       <div class="az-vista-tirada">
         <div class="az-que"><span class="az-etq">Qué tiras</span><b class="az-formula"></b></div>
-        <div class="az-agitar-fila" data-agitar-fila hidden><button type="button" class="az-agitar" role="switch" aria-checked="${String(!!pref.agitar)}" data-agitar><span class="az-interr"></span>Agitar para mover</button>
-          <div class="az-fuerza" role="radiogroup" aria-label="Sensibilidad al agitar">${FUERZAS.map(([id, n]) => html`<button type="button" role="radio" data-fuerza="${id}" aria-checked="${String(pref.fuerza === id)}">${n}</button>`)}</div></div>
+        <div class="az-agitar-fila" data-agitar-fila hidden><button type="button" class="az-agitar" role="switch" aria-checked="${String(!!pref.agitar)}" data-agitar><span class="az-interr"></span>Agitar para mover</button></div>
         <div class="az-tipos"></div>
         <div class="az-tapete" data-tirar role="button" aria-label="Tirar los dados"><div class="az-plano"></div><span class="az-rodando" aria-live="polite"></span></div>
         <div class="az-estilos-sec"><span class="az-etq">Estilo</span><div class="az-estilos" role="radiogroup" aria-label="Estilo de los dados"></div></div>
@@ -113,13 +112,14 @@ export function montar(raiz, modo) {
     pintarControles();
     const tapete = raiz.querySelector('.az-tapete');
     if (conTres) {
-      Promise.all([import('./tres/dados3d.js'), fisicaApp.guardados()]).then(([m, f]) => m.crearMesa(tapete, f)).then((m) => {
+      // La fisica es la del laboratorio (panel de admin), tal cual.
+      let ultima = null;
+      Promise.all([import('./tres/dados3d.js'), fisicaApp.alAbrir((f) => { ultima = f; motor?.fisica(f); })]).then(([m, f]) => m.crearMesa(tapete, f)).then((m) => {
         if (!vivo) return m.destruir();
         motor = m;
+        if (ultima) motor.fisica(ultima);
         motor.poner(lista(pref.cuenta), pref.estilo);
         sensor.preparar();
-        // Los valores del laboratorio, por si han cambiado.
-        fisicaApp.pedirlos().then((f) => motor?.fisica(f)).catch(() => {});
       }).catch((e) => { console.warn(e); pintarPlano(false); });
     } else pintarPlano(false);
   }
@@ -209,14 +209,12 @@ export function montar(raiz, modo) {
       if (!b) return;
       fila.hidden = !visibleInterruptor();
       b.setAttribute('aria-checked', String(!!pref.agitar));
-      raiz.querySelector('.az-fuerza').hidden = !pref.agitar;
-      raiz.querySelectorAll('[data-fuerza]').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.fuerza === pref.fuerza)));
     }
     function alMover(x) {
       if (tirando || !motor) return;
       // Un meneo fuerte con el resultado delante devuelve a la mesa.
       if (vista === 'resultado') { if (x.meneo > 14) mostrarVista('tirada'); return; }
-      motor.mover({ ...x, fuerza: pref.fuerza });
+      motor.mover(x);
     }
     function encender() {
       if (parar || !vivo || !motor || !pref.agitar || denegado || !enPrimerPlano()) return;
@@ -247,7 +245,6 @@ export function montar(raiz, modo) {
         if (pref.agitar) { this.pedir(); encender(); } else apagar();
       },
       plano(v) { if (v) encender(); else apagar(); },
-      pintar: pintarInterruptor,
       apagar,
     };
   })();
@@ -257,7 +254,6 @@ export function montar(raiz, modo) {
     const t = (q) => e.target.closest(q);
     if (modo === 'dados') {
       if (t('[data-agitar]')) return sensor.cambiar();
-      if (t('[data-fuerza]')) { pref.fuerza = t('[data-fuerza]').dataset.fuerza; guardarPref(pref); return sensor.pintar(); }
       sensor.pedir();
     }
     if (t('[data-volver]')) return vista === 'resultado' ? mostrarVista('tirada') : volver('#/azar');
