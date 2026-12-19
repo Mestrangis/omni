@@ -27,6 +27,15 @@ export const icono = (n, t = 18) => (DOS[n] ? crudo(`<svg width="${t}" height="$
 export const cabecera = (titulo, extra = '') => html`<header class="tl-cab">${botonVolver('')}<h1>${titulo}</h1>${extra || html`<span class="tl-hueco"></span>`}</header>`;
 export const color = (c) => crudo(`--c:${c}`); // los colores vienen comprobados del servidor
 export const letra = (n) => html`<span class="tl-letra${n.nombre.length > 3 ? ' larga' : ''}">${n.nombre}</span>`;
+// En los tableros, debajo va el texto de la tier. Si no cabe se corta, y al tocarla se lee entero.
+const letraTabla = (n) => (n.descripcion ? html`<button type="button" class="tl-letra con${n.nombre.length > 3 ? ' larga' : ''}" data-tier-texto="${n.id}" title="${n.descripcion}" aria-label="${n.nombre}: ${n.descripcion}"><b>${n.nombre}</b><small>${n.descripcion}</small></button>` : letra(n));
+// Lo de dentro de los botones para mandar a una tier.
+export const enBoton = (n) => html`${n.nombre}${n.descripcion && html`<span class="tl-txt">${n.descripcion}</span>`}`;
+export const conTexto = (n) => `${n.nombre}${n.descripcion ? `: ${n.descripcion}` : ''}`;
+export function hojaTier(n) {
+  const el = hoja(`Tier ${n.nombre}`, html`<div class="tl-tier-entera" style="${color(n.color)}">${letra(n)}<p>${n.descripcion}</p></div>`), capa = abrirCapa(el);
+  el.addEventListener('click', (x) => { if (x.target === el || x.target.closest('.tl-tirador')) capa.cerrar(); });
+}
 const huella = (s) => [...s].reduce((h, c) => (h * 31 + c.codePointAt(0)) >>> 0, 7);
 
 // La foto a sangre; sin ella, un color fijo para ese nombre y su inicial.
@@ -39,7 +48,7 @@ export const ficha = (e, { t = 52, marca, dice, polemico, atributo } = {}) => ht
   aria-label="${datos.nombreEl(e) || 'Sin nombre'}${dice ? `, ${dice}` : ''}${polemico ? ', polémico' : ''}">${foto(e, t)}<b>${datos.nombreEl(e)}</b>${marca && html`<em>${marca}</em>`}${polemico && html`<u>!</u>`}</button>`;
 export const fichita = (e, t = 24) => html`<span class="tl-el quieta" style="${crudo(`--t:${t}px`)}">${foto(e, t)}</span>`;
 // de(nivel) -> las fichas de esa tier; vacio: lo que pone si no hay ninguna.
-export const tablero = (niveles, de, vacio = '') => html`<div class="tl-tablero">${niveles.map((n) => { const l = de(n); return html`<div class="tl-nivel" style="${color(n.color)}">${letra(n)}<div class="tl-zona" data-zona="${n.id}">${l}${!l.length && vacio && html`<small>${vacio}</small>`}</div></div>`; })}</div>`;
+export const tablero = (niveles, de, vacio = '') => html`<div class="tl-tablero">${niveles.map((n) => { const l = de(n); return html`<div class="tl-nivel" style="${color(n.color)}">${letraTabla(n)}<div class="tl-zona" data-zona="${n.id}">${l}${!l.length && vacio && html`<small>${vacio}</small>`}</div></div>`; })}</div>`;
 // Tamano de los elementos en las tres vistas. Se recuerda para cada usuario en este aparato (no hace falta el mismo en el movil y en el PC).
 const TAMANOS = { p: ['Pequeño', 40, 9], m: ['Mediano', 54, 13], g: ['Grande', 78, 18] };
 const claveTam = () => `tl-tamano-${miId()}`;

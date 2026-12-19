@@ -8,13 +8,15 @@ import { encuadrar } from '../../core/imagenes.js';
 import * as P from '../../core/pegar.js';
 import { icono } from './piezas.js';
 import * as R from './rapido-datos.js';
+import { deGuardado } from './tiermaker.js';
 
 const limpio = (t) => t.trim().replace(/\s+/g, ' ');
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
 // clave: de quien y de que plantilla son los borradores. hueco: cuantos caben. nombres: los que ya estan en el formulario,
-// por si alli se han cambiado. alTerminar(lista). alCerrar(): siempre, al final.
-export async function abrir({ clave, hueco, nombres, alTerminar, alCerrar }) {
+// por si alli se han cambiado. traidas: [{ remota, nombre }] que ya se sabe que hay que meter. alPlantilla({ titulo, tiers }): si se suelta
+// una plantilla guardada de TierMaker. alTerminar(lista). alCerrar(): siempre, al final.
+export async function abrir({ clave, hueco, nombres, traidas = [], guardada = false, alPlantilla, alTerminar, alCerrar }) {
   let lista = [], vivo = true, pidiendo = false, terminando = false, quitada = null, guardado = 0, sucio = null;
   const vistas = new Map(), conRaton = matchMedia('(pointer: fine)').matches, hayCarpetas = !nativa && 'webkitdirectory' in document.createElement('input');
   const el = crear(html`<div class="tl tl-rapido" role="dialog" aria-modal="true" aria-label="Modo rápido" tabindex="-1">
@@ -24,6 +26,7 @@ export async function abrir({ clave, hueco, nombres, alTerminar, alCerrar }) {
       <div><button type="button" class="tl-btn" data-elegir>${icono('imagen', 18)}Elegir imágenes</button><button type="button" class="tl-btn claro" data-pegar>Pegar</button>${hayCarpetas && conRaton && html`<button type="button" class="tl-btn claro" data-carpeta>Elegir carpeta</button>`}</div></div>
     <div class="tl-linea tl-r-ia" hidden><button type="button" class="tl-suelto" data-ia>Sugerir nombres</button><small role="status">Rellena los que no hayas cambiado. Envía las miniaturas a Google.</small></div>
     <p class="tl-dato" data-nota hidden></p>
+    ${guardada && html`<p class="tl-dato tl-r-tm"><b>De TierMaker:</b> arrastra aquí la carpeta de imágenes que se ha creado al guardar. Si sueltas con ella el archivo de la página (.html), vienen también el título, las tiers y el orden.</p>`}
     <div class="tl-r-rejilla"></div>
     ${conRaton && html`<p class="tl-r-teclas"><span><kbd>Ctrl</kbd>+<kbd>V</kbd> añadir la copiada</span><span><kbd>Enter</kbd> siguiente</span><span><kbd>Mayús</kbd>+<kbd>Enter</kbd> anterior</span><span><kbd>Supr</kbd> quitar</span><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> terminar</span></p>`}
     <div class="tl-r-pie"><div class="tl-linea"><small role="status" data-estado></small><button type="button" class="tl-suelto" data-deshacer hidden>Deshacer</button></div>
@@ -87,11 +90,17 @@ export async function abrir({ clave, hueco, nombres, alTerminar, alCerrar }) {
     return Math.min(n, q);
   };
   function empezarAEscribir(x) { if (conRaton && x && !rejilla.contains(document.activeElement)) ir(x); }
-  function recibir(archivos) {
-    const l = [...archivos].filter(P.esImagen).sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true }));
-    if (!l.length) return aviso('Ahí no hay imágenes.');
-    const de = lista.length;
-    for (const a of l.slice(0, caben(l.length))) { const x = R.nuevo(clave, orden(), R.nombreDe(a.name)); meter(x, () => R.preparar(x, a)); }
+  async function recibir(archivos) {
+    const todos = [...archivos], tm = await deGuardado(todos).catch((e) => { console.warn(e); return null; });
+    if (!vivo || terminando) return;
+    const l = tm?.imagenes ?? todos.filter(P.esImagen).sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true })).map((archivo) => ({ archivo, nombre: R.nombreDe(archivo.name) }));
+    if (!l.length) return aviso(tm ? 'Falta la carpeta de imágenes: suéltala junto con la página.' : 'Ahí no hay imágenes.');
+    const de = lista.length, n = caben(l.length);
+    for (const { archivo, nombre } of l.slice(0, n)) { const x = R.nuevo(clave, orden(), nombre); meter(x, () => R.preparar(x, archivo)); }
+    if (tm) {
+      alPlantilla?.(tm);
+      if (n === l.length) aviso(`${plural(n, 'elemento', 'elementos')} de TierMaker${tm.fuera ? `. Fuera: ${plural(tm.fuera, 'logo, icono o anuncio', 'logos, iconos o anuncios')}` : ''}`);
+    }
     pintarPie();
     empezarAEscribir(lista[de]);
   }
@@ -192,9 +201,9 @@ export async function abrir({ clave, hueco, nombres, alTerminar, alCerrar }) {
     if (tapado() || terminando) return;
     const p = P.deEvento(e.dataTransfer); // antes de esperar a nada: despues ya no se puede leer
     let fs = [];
-    try { fs = (await R.archivosDe(e.dataTransfer)).filter(P.esImagen); } catch { return aviso('No se ha podido leer esa carpeta.'); }
+    try { fs = await R.archivosDe(e.dataTransfer); } catch { return aviso('No se ha podido leer esa carpeta.'); }
     if (!vivo) return;
-    if (P.esSuelta(p) || (!fs.length && p.url)) recibirCopiada(p); else recibir(fs);
+    if (P.esSuelta(p) || (!fs.some(P.esImagen) && p.url)) recibirCopiada(p); else recibir(fs);
   }
   const encima = (e) => { e.preventDefault(); if (!tapado()) el.classList.add('encima'); };
   const fuera = (e) => { if (!e.relatedTarget) el.classList.remove('encima'); };
@@ -314,7 +323,8 @@ export async function abrir({ clave, hueco, nombres, alTerminar, alCerrar }) {
       anadirNodo(x, primero);
       if (x.blob) R.poner(x); else if (x.remota) trabajar(x, () => R.traer(x));
     }
+    for (const { remota, nombre } of traidas.slice(0, traidas.length && caben(traidas.length))) { const x = R.nuevo(clave, orden(), nombre, { remota }); R.guardar(x); meter(x, () => R.traer(x)); }
     pintarPie();
-    empezarAEscribir(l.find((x) => !limpio(x.nombre)) ?? l[0]);
+    empezarAEscribir(l.find((x) => !limpio(x.nombre)) ?? l[0] ?? lista[0]);
   } catch (e) { console.warn(e); aviso('Este navegador no deja guardar borradores: no cierres sin terminar.'); }
 }

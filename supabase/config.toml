@@ -20,3 +20,6 @@ verify_jwt = false
 [functions.nombres]
 # Igual que "acceso": comprueba ella misma quien llama.
 verify_jwt = false
+
+[functions.tiermaker]
+verify_jwt = false

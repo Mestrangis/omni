@@ -50,7 +50,7 @@ export function archivosDe(dt) {
   const sueltos = [...dt.files], entradas = [...(dt.items ?? [])].filter((i) => i.kind === 'file').map((i) => i.webkitGetAsEntry?.()).filter(Boolean);
   if (!entradas.some((e) => e.isDirectory)) return Promise.resolve(sueltos);
   const r = [], andar = async (e) => {
-    if (e.isFile) return r.push(await new Promise((ok, mal) => e.file(ok, mal)));
+    if (e.isFile) return r.push(Object.assign(await new Promise((ok, mal) => e.file(ok, mal)), { ruta: e.fullPath }));
     const l = e.createReader();
     for (;;) { const t = await new Promise((ok, mal) => l.readEntries(ok, mal)); if (!t.length) return; for (const x of t) await andar(x); }
   };
@@ -68,7 +68,14 @@ export async function recortar(x, blob) {
   Object.assign(x, { blob, mini: m.blob, url: null });
 }
 // Una imagen de internet: la copia Cloudinary y de ahi se trae reducida, para la miniatura y por si se recorta.
+// De cuatro en cuatro: una plantilla importada puede traer doscientas.
+let trayendo = 0;
+const cola = [];
 export async function traer(x) {
+  if (trayendo >= 4) await new Promise((ok) => cola.push(ok)); else trayendo++;
+  try { if (!quitados.has(x.id)) await copiar(x); } finally { if (cola.length) cola.shift()(); else trayendo--; }
+}
+async function copiar(x) {
   x.url ??= await subir(x.remota);
   const r = await fetch(miniatura(x.url, LADO_GRANDE), { mode: 'cors', credentials: 'omit' });
   if (!r.ok) throw new Error('No se ha podido abrir esa imagen.');

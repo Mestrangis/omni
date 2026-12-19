@@ -25,5 +25,5 @@ Caja de herramientas del grupo. HTML, CSS y JavaScript sin framework; Supabase (
 
 - Web: cada push a `main` va a GitHub Pages.
 - Android: cada release con etiqueta `vX.Y.Z` compila y adjunta `putedex.apk` firmado (y una copia como `omni.apk`, que es la que buscan las versiones anteriores a la 1.3). El paquete sigue siendo `app.omni.grupo` para que se instale encima.
-- Base de datos: `npx supabase db push --remote` y `npx supabase functions deploy acceso --remote`.
+- Base de datos: `npx supabase db push --remote` y `npx supabase functions deploy acceso --remote` (igual con `nombres` y `tiermaker`).
 - `despierto.yml` pregunta algo a Supabase dos veces por semana para que el plan gratuito no lo pause.

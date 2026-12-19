@@ -8,7 +8,7 @@ import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { teclaLibre } from '../../core/pc.js';
 import { montar as montarCharla } from './comentarios.js';
-import { cabecera, icono, ficha, fichita, tablero, tierDeTecla, detalleVotos, votosTexto, color, tamanos, tamano, ponerTamano, pixeles } from './piezas.js';
+import { cabecera, icono, ficha, fichita, tablero, tierDeTecla, enBoton, conTexto, hojaTier, detalleVotos, votosTexto, color, tamanos, tamano, ponerTamano, pixeles } from './piezas.js';
 import { arrastrable } from './arrastre.js';
 import { abrirVisor } from './visor.js';
 
@@ -102,8 +102,8 @@ export function montar(raiz, id, { ancho = false, charla = false } = {}) {
     poner('bandeja', mia ? bandeja(d, v, ya, sueltos) : '');
     if (!mia) return poner('cosa', e && d.ve_resto ? detalleVotos(d, e) : e ? html`<div class="tl-hoja-cab">${fichita(e, 60)}<div><h2>${datos.nombreEl(e)}</h2></div></div>` : html`<p class="tl-vacio">Haz clic en un elemento para ver ${d.ve_resto ? 'su media y qué puso cada uno' : 'su nombre completo'}.</p>`);
     const en = e && d.niveles.find((n) => v[n.id]?.includes(e.id));
-    poner('cosa', html`<section class="tl-pc-uno">${e ? html`<div class="tl-hoja-cab">${fichita(e, 52)}<div><h2>${datos.nombreEl(e)}</h2><span>${en ? `En ${en.nombre}` : 'Sin colocar'}</span></div></div>
-        <div class="tl-pc-a">${d.niveles.map((n, i) => html`<button type="button" data-a="${n.id}" class="${n.nombre.length > 3 ? 'larga' : ''}" aria-pressed="${String(n === en)}" aria-label="Mandar a ${n.nombre}" style="${color(n.color)}">${n.nombre}${i < 9 && html`<small>${i + 1}</small>`}</button>`)}</div>
+    poner('cosa', html`<section class="tl-pc-uno">${e ? html`<div class="tl-hoja-cab">${fichita(e, 52)}<div><h2>${datos.nombreEl(e)}</h2><span>${en ? `En ${conTexto(en)}` : 'Sin colocar'}</span></div></div>
+        <div class="tl-pc-a">${d.niveles.map((n, i) => html`<button type="button" data-a="${n.id}" class="${n.nombre.length > 3 ? 'larga' : ''}" aria-pressed="${String(n === en)}" title="${n.descripcion ?? ''}" aria-label="Mandar a ${conTexto(n)}" style="${color(n.color)}">${enBoton(n)}${i < 9 && html`<small>${i + 1}</small>`}</button>`)}</div>
         ${(en || (!datos.gestiona(d) && e.autor === miId())) && html`<div class="tl-pc-mas">${en && html`<button type="button" class="tl-suelto" data-a="">Dejar sin colocar</button>`}${!datos.gestiona(d) && e.autor === miId() && html`<button type="button" class="tl-suelto" data-quitar-el>Quitar de la lista</button>`}</div>`}`
         : html`<p class="tl-dato">Haz clic en un elemento para verlo en grande y votarlo, o arrástralo a su tier.</p>`}</section>
       <p class="tl-pc-teclas"><span><kbd>1</kbd>\u2013<kbd>${Math.min(9, d.niveles.length)}</kbd> o su letra: a esa tier</span><span><kbd>Tab</kbd> siguiente sin colocar</span><span><kbd>Supr</kbd> a la bandeja</span><span><kbd>\u2190</kbd><kbd>\u2191</kbd><kbd>\u2192</kbd><kbd>\u2193</kbd> moverte</span></p>`);
@@ -216,6 +216,7 @@ export function montar(raiz, id, { ancho = false, charla = false } = {}) {
     if (en('.tl-pc-charla')) return; // los comentarios se apanan solos
     if (en('[data-volver]')) return volver('#/tierlists');
     if (!d) return;
+    if (en('[data-tier-texto]')) return hojaTier(d.niveles.find((n) => n.id === en('[data-tier-texto]').dataset.tierTexto));
     if (en('[data-panel]')) { panel = en('[data-panel]').dataset.panel; return dibujar(); }
     if (en('[data-pareja]')) { pareja = !pareja; return dibujar(); }
     if (en('.tl-pc-lado [data-a]')) return mandar(en('[data-a]').dataset.a);

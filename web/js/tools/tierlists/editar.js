@@ -9,6 +9,7 @@ import { subir, fotoEditada } from '../../core/imagenes.js';
 import { reemplazar, irAPestana } from '../../core/rutas.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
+import { importar, direccionBuena } from './tiermaker.js';
 import { claves, quitar as quitarBorrador } from './rapido-datos.js';
 import { cabecera, icono, ficha, fichita, letra, hoja, color } from './piezas.js';
 
@@ -56,7 +57,7 @@ export function montar(raiz, id = null, soloAnadir = false) {
         <label class="tl-campo"><span>Descripción, si quieres</span><textarea data-k="descripcion" rows="2" maxlength="500">${f.descripcion}</textarea></label>`}
       <section class="tl-seccion"><div class="tl-linea"><h2>${soloAnadir ? 'Elementos nuevos' : 'Elementos'}</h2><small>${f.elementos.length || ''}</small></div>
         <div class="tl-rejilla">${f.elementos.map((e, i) => ficha(e, { t: 66, atributo: html`data-editar="${i}"` }))}<button type="button" class="tl-nuevo" data-nuevo>${icono('camara', 20)}Añadir</button></div>
-        <div class="tl-masivo"><button type="button" class="tl-suelto" data-rapido>${icono('imagen', 16)}Modo rápido${sinMeter > 0 && ` \u00b7 ${sinMeter} sin añadir`}</button><button type="button" class="tl-punteado" data-usuarios>${icono('gente', 16)}Usuarios de la app</button></div>
+        <div class="tl-masivo"><button type="button" class="tl-suelto" data-rapido>${icono('imagen', 16)}Modo rápido${sinMeter > 0 && ` \u00b7 ${sinMeter} sin añadir`}</button><button type="button" class="tl-punteado" data-usuarios>${icono('gente', 16)}Usuarios de la app</button>${!id && html`<button type="button" class="tl-punteado" data-tiermaker>${icono('mas', 14)}Importar de TierMaker</button>`}</div>
         ${f.elementos.length > 0 && html`<p class="tl-dato">Toca un elemento para cambiarlo o quitarlo.</p>`}</section>
       ${!soloAnadir && html`<section class="tl-seccion"><h2>Tiers</h2>
         <div class="tl-tiers">${f.niveles.map(filaTier)}</div>
@@ -91,15 +92,55 @@ export function montar(raiz, id = null, soloAnadir = false) {
     if (n === sinMeter || !vivo) return;
     leer(); sinMeter = n; dibujar();
   }, () => {});
-  async function modoRapido(b) {
+  async function modoRapido(b, mas = {}) {
     b.disabled = true;
     const mios = f.elementos.filter((e) => e.borrador);
     try {
       const m = await import('./rapido.js');
       if (!vivo) return;
-      m.abrir({ clave, hueco: MAX - (soloAnadir ? orig.elementos.length : 0) - f.elementos.length + mios.length, nombres: new Map(mios.map((e) => [e.borrador, e.nombre])),
+      m.abrir({ clave, hueco: MAX - (soloAnadir ? orig.elementos.length : 0) - f.elementos.length + mios.length, nombres: new Map(mios.map((e) => [e.borrador, e.nombre])), ...mas, alPlantilla: id ? undefined : ponerPlantilla,
         alTerminar: (l) => { mios.forEach(soltar); f.elementos = [...f.elementos.filter((e) => !e.borrador), ...l]; dibujar(); }, alCerrar: contar });
     } catch (x) { aviso(mensaje(x)); } finally { b.disabled = false; }
+  }
+  // Titulo y tiers de una plantilla importada. No pisa lo que ya se haya escrito.
+  function ponerPlantilla({ titulo, tiers }) {
+    leer();
+    if (!limpio(f.titulo)) f.titulo = titulo;
+    const deSerie = f.niveles.length === DE_SERIE.length && f.niveles.every((n, i) => n.nombre === DE_SERIE[i][0] && n.color === DE_SERIE[i][1] && n.descripcion === DE_SERIE[i][2]);
+    if (tiers.length >= 2 && deSerie) f.niveles = tiers;
+    dibujar();
+  }
+  function deTierMaker(b) {
+    const el = hoja('Importar de TierMaker', html`<h2>Importar de TierMaker</h2><form><label class="tl-campo"><span>Dirección de la plantilla</span><input inputmode="url" placeholder="tiermaker.com/create/…" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="500"></label>
+      <p class="tl-dato">Entra todo en el modo rápido: ahí lo revisas, le pones nombres y lo recortas.</p><p class="tl-error" role="alert" hidden></p><button class="tl-btn">Importar</button></form>`);
+    const campo = el.querySelector('input'), err = el.querySelector('.tl-error'), boton = el.querySelector('form button');
+    let abierta = true;
+    const capa = abrirCapa(el, () => { abierta = false; });
+    campo.focus();
+    const seguir = (mas) => { capa.cerrar(); modoRapido(b.isConnected ? b : raiz.querySelector('[data-tiermaker]'), mas); };
+    el.addEventListener('click', (e) => {
+      if (e.target === el || e.target.closest('.tl-tirador')) return capa.cerrar();
+      if (e.target.closest('[data-guardada]')) seguir({ guardada: true });
+    });
+    el.querySelector('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      err.hidden = true;
+      const mal = (m) => { err.textContent = m; err.hidden = false; campo.focus(); };
+      if (!direccionBuena(campo.value)) return mal('Pega la dirección de una plantilla, como tiermaker.com/create/nombre-123.');
+      boton.disabled = true; boton.textContent = 'Leyendo la plantilla…';
+      let r;
+      try { r = await importar(campo.value); } catch (x) { r = null; if (abierta) mal(mensaje(x)); }
+      if (!abierta || !vivo) return;
+      boton.disabled = false; boton.textContent = 'Importar';
+      if (!r) return;
+      if (r.plan_b === 'no_existe') return mal('TierMaker dice que esa plantilla no existe. Revisa la dirección.');
+      ponerPlantilla(r);
+      if (!r.plan_b) return seguir({ traidas: r.imagenes });
+      const porque = { sin_imagenes: 'Ya están puestos el título y las tiers, pero TierMaker no da las imágenes a otras webs.', bloqueo: 'TierMaker no deja que otras webs lean sus plantillas.', cambio: 'TierMaker ha cambiado su web y no se encuentran las imágenes.' }[r.plan_b] ?? 'TierMaker no ha respondido.';
+      pintar(el.querySelector('form'), html`<p class="${r.plan_b === 'sin_imagenes' ? 'tl-dato' : 'tl-error'}" role="alert">${porque} ${r.plan_b === 'sin_imagenes' ? 'Tráelas a mano' : 'Hay que guardarla a mano'}, desde un ordenador:</p>
+        <ol class="tl-pasos"><li>Abre la plantilla en TierMaker.</li><li>Pulsa <kbd>Ctrl</kbd>+<kbd>S</kbd> y elige «Guardar como página completa».</li><li>Arrastra al modo rápido la carpeta de imágenes que se crea, mejor junto con el archivo de la página.</li></ol>
+        <div class="tl-botones"><a class="tl-btn claro" href="${r.url}" target="_blank" rel="noopener noreferrer">Abrir en TierMaker</a><button type="button" class="tl-btn" data-guardada>Ya la tengo</button></div>`);
+    });
   }
   function elegirUsuarios() {
     const puestos = new Set((soloAnadir ? orig.elementos : []).map((e) => e.usuario)), si = new Set(f.elementos.map((e) => e.usuario).filter(Boolean));
@@ -227,6 +268,7 @@ export function montar(raiz, id = null, soloAnadir = false) {
     if ('nuevo' in x) return caben() && editarElemento();
     if ('editar' in x) return editarElemento(+x.editar);
     if ('rapido' in x) return modoRapido(b);
+    if ('tiermaker' in x) return deTierMaker(b);
     if ('usuarios' in x) return elegirUsuarios();
     if ('tierEditar' in x) return editarTier(f.niveles[+x.tierEditar]);
     if ('quitarTier' in x) { f.niveles.splice(+x.quitarTier, 1); return dibujar(); }

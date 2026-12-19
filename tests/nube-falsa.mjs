@@ -192,6 +192,11 @@ http.createServer(async (req, res) => {
       if (!acciones[cuerpo.accion]) return json({ error: 'No está en el servidor de pruebas.' }, 400);
       try { return json(await acciones[cuerpo.accion](cuerpo)); } catch (e) { return json({ error: e.message }, 400); }
     }
+    if (url.pathname === '/functions/v1/tiermaker') {
+      if (!/prueba/.test(cuerpo.url)) return json({ url: 'https://tiermaker.com/create/otra-1', plan_b: 'sin_imagenes', titulo: 'Snacks', tiers: [{ nombre: 'AMAZING', color: null }, { nombre: 'YUMMY', color: null }], imagenes: [] });
+      return json({ url: cuerpo.url, titulo: 'Bocadillos', tiers: [{ nombre: 'Glorioso', color: null }, { nombre: 'Pasable', color: null }, { nombre: 'Una tier con un nombre demasiado largo', color: null }],
+        imagenes: Array.from({ length: 9 }, (_, i) => ({ url: `https://tiermaker.com/images/template_images/x/${i}.png`, nombre: i ? '' : 'Lomo con queso' })) });
+    }
     if (url.pathname === '/functions/v1/nombres') {
       peticiones.push(cuerpo);
       if (cuerpo.accion === 'limpiar') return json({ nombres: cuerpo.textos.map((x) => (x.alt || x.titulo).split(' ').slice(0, 2).join(' ')) });

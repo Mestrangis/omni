@@ -7,7 +7,7 @@ import { hueco } from '../../core/lista.js';
 import { avatar, nombreDe, miniatura, anchoPara, PALETA_PERSONAS } from '../../core/gente.js';
 import { miId } from '../../core/nube.js';
 import * as datos from './datos.js';
-import { icono, letra, color, votosTexto, tierDeTecla } from './piezas.js';
+import { icono, letra, enBoton, conTexto, color, votosTexto, tierDeTecla } from './piezas.js';
 
 const ACERCA = 2.5, TOPE = 5;
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
@@ -80,14 +80,14 @@ export function abrirVisor(id, { orden, elemento, modo, quien, alPasar, alQuitar
     if (cambia && foco !== undefined) (el.querySelector(`[data-a="${foco}"]`) ?? el).focus({ preventScroll: true });
     for (const b of el.querySelectorAll('[data-paso]')) b.disabled = !vecino(+b.dataset.paso);
   }
-  const botones = (d, e, en) => html`<div class="tl-v-tiers" role="group" aria-label="Mandar a una tier">${d.niveles.map((n) => html`<button type="button" data-a="${n.id}" class="${n.nombre.length > 3 ? 'larga' : ''}" aria-pressed="${String(n === en)}" aria-label="Mandar a ${n.nombre}" style="${color(n.color)}">${n.nombre}</button>`)}</div>
+  const botones = (d, e, en) => html`<div class="tl-v-tiers${d.niveles.some((n) => n.descripcion) ? ' con' : ''}${d.niveles.length > 6 ? ' muchas' : ''}" role="group" aria-label="Mandar a una tier">${d.niveles.map((n) => html`<button type="button" data-a="${n.id}" class="${n.nombre.length > 3 ? 'larga' : ''}" aria-pressed="${String(n === en)}" title="${n.descripcion ?? ''}" aria-label="Mandar a ${conTexto(n)}" style="${color(n.color)}">${enBoton(n)}</button>`)}</div>
     <div class="tl-v-mas"><button type="button" data-a="" aria-pressed="${String(!en)}">Sin colocar</button>${!datos.gestiona(d) && e.autor === miId() && html`<button type="button" data-quitar>Quitar de la lista</button>`}</div>
     <p class="tl-v-teclas"><kbd>1</kbd>–<kbd>${Math.min(9, d.niveles.length)}</kbd> o su letra para votar · <kbd>←</kbd> <kbd>→</kbd> para pasar · <kbd>Esc</kbd> para cerrar</p>`;
   function lectura(d, e, nivel, g) {
     const votos = d.ve_resto ? d.votos.filter((v) => v.e === e.id && datos.enviada(d, v.u)) : [], puesto = new Map(d.niveles.map((n, i) => [n.id, i]));
     votos.sort((a, b) => puesto.get(a.n) - puesto.get(b.n));
     const media = d.ve_resto && (g ? `Media ${datos.decimal(g.media)} · ${votosTexto(g.votos)}` : 'Nadie lo ha colocado todavía');
-    return html`<div class="tl-v-dato">${nivel ? html`<span style="${color(nivel.color)}">${letra(nivel)}</span>` : html`<span class="sin">Sin colocar</span>`}<div>${modo !== 'grupo' && html`<b>${modo === 'mia' ? 'En tu versión' : `Para ${nombreDe(quien)}`}</b>`}${media && html`<small>${modo !== 'grupo' && 'Del grupo: '}${media}</small>`}</div>${g?.polemico && html`<em>Polémico</em>`}</div>
+    return html`<div class="tl-v-dato">${nivel ? html`<span style="${color(nivel.color)}">${letra(nivel)}</span>` : html`<span class="sin">Sin colocar</span>`}<div>${modo !== 'grupo' && html`<b>${modo === 'mia' ? 'En tu versión' : `Para ${nombreDe(quien)}`}</b>`}${nivel?.descripcion && html`<strong>${nivel.descripcion}</strong>`}${media && html`<small>${modo !== 'grupo' && 'Del grupo: '}${media}</small>`}</div>${g?.polemico && html`<em>Polémico</em>`}</div>
       ${votos.length > 0 && html`<ul class="tl-v-votos">${votos.map((v) => html`<li class="${modo === 'otros' && v.u === quien ? 'suyo' : ''}" style="${color(d.niveles[puesto.get(v.n)].color)}">${avatar(v.u, 26)}<span>${v.u === miId() ? 'Tú' : nombreDe(v.u)}</span><b>${d.niveles[puesto.get(v.n)].nombre}</b></li>`)}</ul>`}`;
   }
 
