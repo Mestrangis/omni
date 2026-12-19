@@ -4,6 +4,7 @@ import * as cache from '../../core/cache.js';
 import { yo, nombreDe, persona, refrescar as refrescarGente } from '../../core/gente.js';
 import { aviso } from '../../core/ui.js';
 
+let orden = [], ordenando = 0, vez = 0; // mi orden (ids), cuantos guardados van de camino y cuantas veces ha cambiado
 let lista = null, miembros = [], participantes = [], estados = {}, cargando = null, cola = Promise.resolve();
 // id -> { contador, delta, para, ahora } aun sin confirmar (para y ahora: en competiciones, de quien es y si cuenta en el periodo en curso)
 const pendientes = new Map();
@@ -23,6 +24,25 @@ function avisarWidgets() {
   }, 400);
 }
 
+// En mi orden; los que aun no he colocado, arriba (vienen del mas nuevo al mas antiguo).
+function colocar() {
+  if (!lista) return;
+  const sitio = new Map(orden.map((id, i) => [id, i])), de = (c) => sitio.get(c.id) ?? -1;
+  lista = lista.map((c, i) => [c, i]).sort(([a, i], [b, j]) => de(a) - de(b) || i - j).map(([c]) => c);
+}
+// ids: los que se ven, en su orden nuevo. Los que no se ven (por el filtro o archivados) se quedan donde estaban.
+export async function ordenar(ids) {
+  const van = new Set(ids), cola = [...ids];
+  orden = lista.map((c) => (van.has(c.id) ? cola.shift() : c.id));
+  colocar();
+  cache.guardar('contadores', { lista, miembros, participantes, estados, orden });
+  emitir(); avisarWidgets();
+  ordenando++; vez++;
+  let mal = null;
+  try { await pedir(sb.rpc('contadores_ordenar', { nuevo: orden })); } catch (e) { mal = e; }
+  ordenando--;
+  if (mal) { aviso(mensaje(mal)); refrescar().catch(console.warn); }
+}
 export const todos = () => lista;
 export const uno = (id) => lista?.find((c) => c.id === id) ?? null;
 export const miembrosDe = (id) => miembros.filter((m) => m.contador_id === id);
@@ -111,18 +131,21 @@ export const sujeto = (c) => persona(c.sujeto_usuario)?.nombre ?? c.sujeto_texto
 export async function cargarCache() {
   if (lista) return;
   const g = await cache.leer('contadores');
-  if (g && !lista) { ({ lista, miembros, participantes = [], estados = {} } = g); emitir(); }
+  if (g && !lista) { ({ lista, miembros, participantes = [], estados = {}, orden = [] } = g); emitir(); }
 }
 export function refrescar() {
   cargando ??= (async () => {
     try {
-      const [l, m, p, e] = await Promise.all([
+      const antes = vez, [l, m, p, e, o] = await Promise.all([
         pedir(sb.from('contadores').select('*').order('creado_en', { ascending: false })),
         pedir(sb.from('contador_miembros').select('*')),
         pedir(sb.from('contador_participantes').select('*')),
-        pedir(sb.rpc('competiciones_estado'))]);
+        pedir(sb.rpc('competiciones_estado')),
+        pedir(sb.from('contadores_orden').select('orden'))]);
       lista = l; miembros = m; participantes = p; estados = e ?? {};
-      cache.guardar('contadores', { lista, miembros, participantes, estados });
+      if (!ordenando && antes === vez) orden = o[0]?.orden ?? [];
+      colocar();
+      cache.guardar('contadores', { lista, miembros, participantes, estados, orden });
       emitir();
       avisarWidgets();
     } finally { cargando = null; }

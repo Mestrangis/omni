@@ -22,7 +22,7 @@ export function montar(raiz) {
     const admin = gente.yo()?.es_admin;
     const palabra = (p) => (p.descubierta ? html`<s>${p.palabra}</s>` : p.palabra);
     const ahora = t?.pistas.filter((p) => p.turno === t.turno) ?? [], otras = t?.pistas.filter((p) => p.turno !== t.turno) ?? [];
-    pintar(raiz, html`<div class="pagina crt-pag">${cabecera('pistas')}
+    pintar(raiz, html`<div class="pagina crt-pag crt-tablon">${cabecera('pistas')}
       <div><h2>Pistas de ahora</h2><p class="suave" style="margin-top:6px">Palabras sueltas de cartas que nadie ha descubierto y que tú no tienes. No se dice de qué carta son. ${t ? `Cambian ${cuando(t.proxima)}.` : ''}</p></div>
       ${!t && html`<p class="vacio">${fallo ?? 'Cargando…'}</p>`}
       ${t?.todas && html`<div class="panel crt-todas"><b>Todas las cartas han sido descubiertas</b><span>Toca crear más.</span><a class="boton principal" href="#/cartas/nueva">${icono('mas', 18)}Crear carta</a></div>`}

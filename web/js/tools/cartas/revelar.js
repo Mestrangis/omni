@@ -4,6 +4,7 @@ import { abrirCapa, vibrar } from '../../core/ui.js';
 import { avatar, gente, miniatura } from '../../core/gente.js';
 import * as datos from './datos.js';
 import { traer } from './fotos.js';
+import { pc } from '../../core/pc.js';
 import { icono, anverso, dorso, animar, RAREZAS } from './carta.js';
 
 // Borde dentado del sobre: por arriba en la tira, por abajo en la bolsa.
@@ -25,7 +26,7 @@ export function revelado(r, texto) {
     <div class="crt-centro"><button class="crt-sobre" aria-label="Abrir el sobre"><div class="crt-bolsa" style="${dientes(false)}"><div class="serie">${total ? `${total} ${total === 1 ? 'carta' : 'cartas'} en juego` : ''}</div>
         <div class="crt-abanico"><div>${dorso()}</div><div>${dorso()}</div><div>${dorso()}</div></div><b>PUTEDEX</b><small>Cartas del grupo</small><i class="oro"></i><i class="luz"></i></div>
       <div class="crt-tirilla" style="${dientes(true)}"></div><i class="crt-guia"></i></button></div>
-    <div class="crt-texto"><h2>Ha salido un sobre</h2><p>Desliza el dedo por la línea de arriba para abrirlo</p></div></div>`);
+    <div class="crt-texto"><h2>Ha salido un sobre</h2><p>${pc.matches ? 'Haz clic en el sobre, o pulsa Intro, para abrirlo' : 'Desliza el dedo por la línea de arriba para abrirlo'}</p></div></div>`);
   const capa = abrirCapa(el, () => { relojes.forEach(clearTimeout); parar?.(); });
   const $centro = el.querySelector('.crt-centro'), $texto = el.querySelector('.crt-texto'), $sobre = el.querySelector('.crt-sobre');
   $sobre.focus({ preventScroll: true });

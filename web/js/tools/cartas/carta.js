@@ -82,8 +82,8 @@ const texto = (t, clase, max, min, hueco = '') => html`<crt-texto class="${clase
 
 // Px reales de la foto cuando la carta mide "css" px de ancho (la foto ocupa el 86 %).
 export const anchoFoto = (css) => Math.round(css * 0.86 * (devicePixelRatio || 1));
-// En la rejilla: dos por fila, o tres desde 560 px (ver .crt-rejilla).
-export const anchoRejilla = () => anchoFoto(innerWidth < 560 ? (innerWidth - 56) / 2 : 488 / 3);
+// En la rejilla: dos por fila, o tres desde 560 px; en el PC, de cinco a siete (ver .crt-rejilla).
+export const anchoRejilla = () => anchoFoto(innerWidth < 560 ? (innerWidth - 56) / 2 : innerWidth < 1024 ? 488 / 3 : 190);
 // En grande, mientras llega la foto buena se ve la miniatura de la lista, que ya suele estar descargada.
 export function anverso(c, { viva = false, ancho = anchoRejilla() } = {}) {
   return marco(c.rareza, html`<div class="crt-nombre">${texto(c.nombre, 'una', 16, 12)}${gema(c.rareza)}</div>

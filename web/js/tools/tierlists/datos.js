@@ -42,7 +42,15 @@ export function refrescarDetalle(id) {
   return p;
 }
 const alDia = (id) => Promise.all([refrescar(), id && refrescarDetalle(id)]);
-export const enDirecto = (id) => escuchar('tierlists', ['tier_plantillas'], () => (id ? refrescarDetalle(id) : refrescar()).catch(console.warn));
+// Un unico canal, abierto mientras alguien mire: en el PC miran a la vez la lista, el tablero y los comentarios.
+const miradas = new Set();
+let parar = null;
+export function enDirecto(id) {
+  const mirada = { id };
+  miradas.add(mirada);
+  parar ??= escuchar('tierlists', ['tier_plantillas'], () => { for (const x of new Set([...miradas].map((m) => m.id))) (x ? refrescarDetalle(x) : refrescar()).catch(console.warn); });
+  return () => { miradas.delete(mirada); if (!miradas.size) { parar?.(); parar = null; } };
+}
 
 export const gestiona = (p) => p.creador === miId() || !!yo()?.es_admin;
 const llamar = async (f, d, id) => { const r = await pedir(sb.rpc(f, d)); await alDia(id).catch(console.warn); return r; };

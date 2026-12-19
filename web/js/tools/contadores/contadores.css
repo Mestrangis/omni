@@ -249,3 +249,12 @@
 .cnt-horas input { width: 100%; }
 .cnt-edi .cnt-horas input { margin: 0; width: 100%; }
 .cnt-selector { padding: 8px 20px; }
+/* Cambiar de sitio una franja: la cogida sube y las demas se apartan. */
+.cnt-lista.ordenando .cnt-franja { transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+.cnt-lista.ordenando .cnt-franja.cogida { z-index: 4; transition: none; transform: scale(1.02); box-shadow: 0 18px 40px rgba(0,0,0,.6); cursor: grabbing; }
+.cnt-asa { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .cnt-asa { position: absolute; z-index: 2; left: 0; top: 0; bottom: 0; width: 24px; display: grid; place-items: center; color: #fff; background: linear-gradient(90deg, rgba(0,0,0,.6), rgba(0,0,0,0)); opacity: 0; cursor: grab; transition: opacity .15s; }
+  .cnt-franja:hover .cnt-asa, .cogida .cnt-asa { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .cnt-lista.ordenando .cnt-franja { transition: none; } }

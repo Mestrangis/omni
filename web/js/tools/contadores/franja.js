@@ -28,7 +28,7 @@ export function franja(c, { modo = '', gemela = false, personas } = {}) {
   return html`<section class="cnt-franja${gemela ? ' gemela' : ''}" data-id="${c.id}">
     ${modo === 'sumar' && html`<div class="cnt-detras" aria-hidden="true">${icono('mas', 22)}<b>+1</b></div>`}
     <div class="cnt-capa">${fondo(c, anchoPara(Math.min(innerWidth, 620)))}
-      ${modo && html`<a class="cnt-abrir" draggable="false" href="#/contadores/${c.id}" aria-label="Abrir ${c.titulo}"></a>`}
+      ${modo && html`<span class="cnt-asa" aria-hidden="true">${icono('asa', 18)}</span><a class="cnt-abrir" draggable="false" href="#/contadores/${c.id}" aria-label="Abrir ${c.titulo}"></a>`}
       <div class="cnt-cont">
         <div class="cnt-izq">
           <div class="cnt-tipo">${icono(c.tipo, 13)}${TIPOS[c.tipo]}</div>

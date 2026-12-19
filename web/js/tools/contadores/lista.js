@@ -1,4 +1,5 @@
-// Lista de franjas y sus gestos: tocar abre el detalle, deslizar a la derecha suma y mantener pulsado resta o anota.
+// Lista de franjas y sus gestos: tocar abre el detalle, deslizar a la derecha suma y mantener pulsado la coge:
+// si se suelta sin moverla, resta o anota; si se arrastra arriba o abajo, cambia de sitio. Con raton hay ademas un asa.
 import { html, pintar, crear } from '../../core/html.js';
 import { icono } from '../../core/iconos.js';
 import { vibrar, aviso } from '../../core/ui.js';
@@ -13,7 +14,7 @@ import { volver } from '../../app.js';
 import { botonVolver } from '../../core/volver.js';
 
 const FILTROS = [['todos', 'Todos'], ['mio', 'Míos'], ['compartido', 'Compartidos'], ['grupo', 'Del grupo']];
-const MANTENER = 450, BARRA = 5000;
+const MANTENER = 400, BARRA = 5000, BORDE = 110;
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 let filtro = 'todos';
 
@@ -29,9 +30,11 @@ export function montar(raiz, archivados) {
       else enVista.delete(e.target);
     }
   });
-  let barra = null, tBarra, gesto = null, accion = null, fallo = false;
+  let barra = null, tBarra, gesto = null, accion = null, fallo = false, cogida = null, falta = false;
 
   function dibujar() {
+    if (cogida) { falta = true; return; } // al soltar
+    falta = false;
     const lista = datos.todos()?.filter((c) => c.archivado === archivados) ?? null;
     const guardados = datos.todos()?.filter((c) => c.archivado).length ?? 0;
     const cuantos = (f) => lista?.filter((c) => f === 'todos' || datos.origen(c) === f).length ?? 0;
@@ -123,17 +126,69 @@ export function montar(raiz, archivados) {
     tragar = false;
     if (accion && !accion.contains(e.target)) { cerrarAccion(); tragar = true; return; }
     const sec = e.target.closest('.cnt-franja');
-    if (!sec?.querySelector('.cnt-detras') || accion || !e.isPrimary || e.button) return;
-    gesto = { sec, x: e.clientX, y: e.clientY, id: e.pointerId, capa: sec.querySelector('.cnt-capa'), dx: 0, arrastra: false };
-    if (!e.target.closest('button')) gesto.t = setTimeout(() => { const s = gesto?.sec; soltar(); if (s) { tragar = true; abrirAccion(s); } }, MANTENER);
+    if (!sec || accion || !e.isPrimary || e.button) return;
+    if (cogida) dejar(false);
+    soltar();
+    gesto = { sec, x: e.clientX, y: e.clientY, id: e.pointerId, capa: sec.querySelector('.cnt-capa'), dx: 0, arrastra: false, suma: !!sec.querySelector('.cnt-detras') };
+    if (e.target.closest('.cnt-asa')) { e.preventDefault(); coger(true); } else if (!e.target.closest('button')) gesto.t = setTimeout(coger, MANTENER, false);
+  }
+  // Coger una franja: sube con el dedo y las demas le abren hueco. El orden se guarda al soltarla.
+  function coger(asa) {
+    const { sec, id, x, y } = gesto;
+    soltar();
+    tragar = true;
+    const todas = [...$lista.querySelectorAll('.cnt-franja')], desde = todas.indexOf(sec);
+    if (desde < 0) return;
+    cogida = { sec, id, y0: y, y, alto0: scrollY, todas, desde, hasta: desde, asa, movida: false, sitios: todas.map((s) => s.offsetTop), alto: sec.offsetHeight, cuadro: 0 };
+    try { sec.setPointerCapture(id); } catch { /* ya se ha soltado */ }
+    $lista.classList.add('ordenando');
+    sec.classList.add('cogida');
+    vibrar(25);
+    llevar();
+  }
+  function llevar() {
+    if (!cogida) return;
+    cogida.cuadro = requestAnimationFrame(llevar);
+    const { sec, todas, desde, sitios, alto } = cogida;
+    if (!cogida.movida && Math.abs(cogida.y - cogida.y0) < 8) return;
+    cogida.movida = true;
+    // Cerca de un borde, la lista se desplaza.
+    const v = cogida.y < BORDE ? cogida.y - BORDE : cogida.y > innerHeight - BORDE ? cogida.y - innerHeight + BORDE : 0;
+    if (v) scrollBy(0, Math.max(-16, Math.min(16, v / 5)));
+    const arriba = Math.max(sitios[0] - alto / 3, Math.min(sitios.at(-1) + alto / 3, sitios[desde] + cogida.y - cogida.y0 + scrollY - cogida.alto0));
+    sec.style.transform = `translateY(${arriba - sitios[desde]}px) scale(1.02)`;
+    const d = sitios.map((s) => Math.abs(s - arriba)), hasta = d.indexOf(Math.min(...d));
+    if (hasta === cogida.hasta) return;
+    cogida.hasta = hasta;
+    vibrar(6);
+    todas.forEach((s, i) => { if (s !== sec) s.style.transform = i > desde && i <= hasta ? `translateY(${-alto}px)` : i < desde && i >= hasta ? `translateY(${alto}px)` : ''; });
+  }
+  function dejar(bien) {
+    const { sec, todas, desde, hasta, asa, movida, cuadro } = cogida;
+    cogida = null;
+    cancelAnimationFrame(cuadro);
+    const antes = sec.getBoundingClientRect().top;
+    // Los sitios nuevos son los que ya se ven: se quitan los desplazamientos sin animar.
+    $lista.classList.remove('ordenando');
+    sec.classList.remove('cogida');
+    todas.forEach((s) => { s.style.transform = ''; });
+    if (bien && hasta !== desde) {
+      const ids = todas.map((s) => s.dataset.id);
+      ids.splice(hasta, 0, ...ids.splice(desde, 1));
+      datos.ordenar(ids);
+    } else if (falta) dibujar();
+    const dy = sec.isConnected ? antes - sec.getBoundingClientRect().top : 0;
+    if (dy && !quieto.matches) sec.animate([{ transform: `translateY(${dy}px) scale(1.02)`, zIndex: 4 }, { transform: 'none', zIndex: 4 }], { duration: 180, easing: 'ease-out' });
+    if (bien && !movida && !asa && sec.querySelector('.cnt-detras')) abrirAccion(sec);
   }
   function mueve(e) {
+    if (cogida) { if (e.pointerId === cogida.id) cogida.y = e.clientY; return; }
     if (!gesto || e.pointerId !== gesto.id) return;
     const dx = e.clientX - gesto.x, dy = e.clientY - gesto.y;
     if (Math.hypot(dx, dy) > 10) clearTimeout(gesto.t);
     if (!gesto.arrastra) {
       if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) return soltar();
-      if (dx < 12 || dx < Math.abs(dy) * 1.3) return;
+      if (!gesto.suma || dx < 12 || dx < Math.abs(dy) * 1.3) return;
       gesto.arrastra = tragar = true;
       gesto.capa.classList.remove('vuelve');
       gesto.sec.setPointerCapture(e.pointerId);
@@ -151,6 +206,7 @@ export function montar(raiz, archivados) {
     gesto = null;
   }
   function arriba(e) {
+    if (cogida) { if (e.pointerId === cogida.id) dejar(true); return; }
     if (!gesto || e.pointerId !== gesto.id) return;
     const { sec, dx, arrastra } = gesto;
     soltar();
@@ -159,7 +215,8 @@ export function montar(raiz, archivados) {
   $lista.addEventListener('pointerdown', abajo);
   $lista.addEventListener('pointermove', mueve);
   $lista.addEventListener('pointerup', arriba);
-  $lista.addEventListener('pointercancel', soltar);
+  $lista.addEventListener('pointercancel', (e) => { if (cogida?.id === e.pointerId) dejar(false); else if (!cogida) soltar(); });
+  $lista.addEventListener('touchmove', (e) => { if (cogida) e.preventDefault(); }, { passive: false }); // si no, se desplazaria la pagina
   $lista.addEventListener('contextmenu', (e) => { if (e.target.closest('.cnt-franja')) e.preventDefault(); });
   $lista.addEventListener('dragstart', (e) => e.preventDefault());
   el.addEventListener('click', (e) => {
@@ -184,7 +241,7 @@ export function montar(raiz, archivados) {
   datos.cargarCache().then(dibujar);
   datos.refrescar().catch(() => { fallo = true; dibujar(); });
   return () => {
-    pararTic(); vistas.disconnect(); clearTimeout(tBarra); clearTimeout(gesto?.t);
+    pararTic(); vistas.disconnect(); clearTimeout(tBarra); clearTimeout(gesto?.t); cancelAnimationFrame(cogida?.cuadro);
     removeEventListener('resize', reajustar);
     document.fonts?.removeEventListener('loadingdone', reajustar);
     bajas.forEach((f) => f());

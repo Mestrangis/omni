@@ -1,5 +1,5 @@
 // Una carta de tu coleccion: girar, regalar y editar.
-import { html, crear, pintar } from '../../core/html.js';
+import { html, crear, pintar, crudo } from '../../core/html.js';
 import { abrirCapa, aviso, elegir, confirmar } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import * as gente from '../../core/gente.js';
@@ -8,29 +8,65 @@ import { icono, anverso, reverso, animar, numero, dosCaras, giratoria } from './
 import { atras } from '../../core/rutas.js';
 import { botonVolver } from '../../core/volver.js';
 import { deDonde } from './piezas.js';
-import { vecina } from './coleccion.js';
+import { vecina as vecinaColeccion, vecinaCreada } from './coleccion.js';
+import { teclaLibre } from '../../core/pc.js';
 import { reemplazar } from '../../core/rutas.js';
 
 let llega = 0; // -1 o 1: la carta entra por ese lado
 
-export function montar(raiz, id) {
+// En el PC la carta se abre en grande encima de la pantalla: flechas para pasar, clic o G para girarla y Esc para cerrar.
+export function visor(id, { creadas = false, alCerrar } = {}) {
+  const vecina = creadas ? vecinaCreada : vecinaColeccion, mando = (p, n, d) => html`<button class="crt-visor-paso" data-paso="${p}" aria-label="${n}">${crudo(`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`)}</button>`;
+  const el = crear(html`<div class="crt-visor" role="dialog" aria-modal="true" aria-label="Carta" tabindex="-1">${mando(-1, 'Carta anterior', 'M15 4l-8 8 8 8')}<div class="crt-visor-caja"></div>${mando(1, 'Carta siguiente', 'M9 4l8 8-8 8')}</div>`), caja = el.children[1];
+  let fin = null, x0 = 0, y0 = 0;
+  const capa = abrirCapa(el, () => { removeEventListener('keydown', tecla); fin?.(); alCerrar?.(); });
+  const poner = (otra) => {
+    fin?.(); caja.replaceChildren(); id = otra;
+    fin = montar(caja, id, { cerrar: () => capa.cerrar(), ir: poner, vecina });
+    for (const b of el.querySelectorAll('[data-paso]')) b.disabled = !vecina(id, +b.dataset.paso);
+  };
+  const pasar = (p) => { const otra = vecina(id, p); if (otra) { llega = p; poner(otra); } };
+  const girar = () => caja.querySelector('[data-a="girar"]')?.click();
+  const tecla = (e) => {
+    if (!teclaLibre(e)) return;
+    const p = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (p) { e.preventDefault(); pasar(p); } else if (e.key.toLowerCase() === 'g' && !e.repeat) girar();
+  };
+  addEventListener('keydown', tecla);
+  el.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; });
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-paso]');
+    if (b) return pasar(+b.dataset.paso);
+    if (!e.detail || Math.hypot(e.clientX - x0, e.clientY - y0) > 6) return; // era un arrastre
+    if (e.target.closest('.crt-mesa')) girar();
+    else if (e.target === el || e.target.matches('.crt-visor-caja, .crt-ver')) capa.cerrar();
+  });
+  poner(id);
+  el.focus({ preventScroll: true });
+  return capa;
+}
+
+// enVisor: { cerrar, ir, vecina } si esta dentro del visor del PC.
+export function montar(raiz, id, enVisor = null) {
+  const vecina = enVisor?.vecina ?? vecinaColeccion, salir = enVisor?.cerrar ?? (() => atras('#/cartas', '#/cartas'));
   const donde = deDonde();
   let giro = null, vivo = true, parar = null, antes = '', cargada = false;
+  const cerrarX = html`<button class="cuadrado" data-a="volver" aria-label="Cerrar">${icono('cerrar', 18)}</button>`;
   function dibujar() {
     if (!vivo) return;
     const e = datos.todo(), c = datos.una(id);
     if (!c) {
       antes = '';
-      pintar(raiz, html`<div class="crt-ver"><header>${botonVolver(donde, html`data-a="volver"`)}</header><p class="vacio">${cargada ? 'Esta carta no está en tu colección.' : 'Cargando…'}</p></div>`);
+      pintar(raiz, html`<div class="crt-ver"><header>${enVisor ? cerrarX : botonVolver(donde, html`data-a="volver"`)}</header><p class="vacio">${cargada ? 'Esta carta no está en tu colección.' : 'Cargando…'}</p></div>`);
       return;
     }
     const mia = c.creador === miId(), s = String(html`<div class="crt-ver r-${c.rareza}">
-      <header>${botonVolver(donde, html`data-a="volver"`)}<span class="crt-num">N.º ${numero(c)}</span>
-        ${(mia || gente.yo()?.es_admin) && html`<button class="cuadrado" data-a="opciones" aria-label="Más opciones">${icono('opciones', 18)}</button>`}</header>
+      <header>${!enVisor && botonVolver(donde, html`data-a="volver"`)}<span class="crt-num">${!enVisor && 'N.º '}${numero(c)}</span>
+        ${(mia || gente.yo()?.es_admin) && html`<button class="cuadrado" data-a="opciones" aria-label="Más opciones">${icono('opciones', 18)}</button>`}${enVisor && cerrarX}</header>
       <div class="crt-mesa">${dosCaras(anverso(c, { viva: true, ancho: 1000 }), reverso(c, e))}</div>
       <div class="crt-autores"><div class="crt-autor">${gente.avatar(c.creador, 24)}<span>Creada por <b>${gente.nombreDe(c.creador)}</b></span></div>
         ${c.descubierta_en && html`<div class="crt-autor">${gente.avatar(c.descubierta_por, 24)}<span>Descubierta por <b>${gente.nombreDe(c.descubierta_por)}</b>${c.comunitaria && ' · comunitaria'}</span></div>`}</div>
-      <p class="suave" style="text-align:center">Desliza la carta para girarla y el fondo para pasar a otra. Mantén el dedo en la carta y muévelo para ver el brillo.</p>
+      <p class="suave" style="text-align:center">${enVisor ? html`<kbd>G</kbd> o clic para girarla \u00b7 <kbd>\u2190</kbd> <kbd>\u2192</kbd> para pasar \u00b7 <kbd>Esc</kbd> para cerrar` : 'Desliza la carta para girarla y el fondo para pasar a otra. Mantén el dedo en la carta y muévelo para ver el brillo.'}</p>
       <footer><button class="boton secundario" data-a="girar">${icono('reiniciar', 18)}Girar</button>${mia && html`<button class="boton principal" data-a="regalar">${icono('regalo', 18)}Regalar</button>`}</footer></div>`);
     if (s === antes) return;
     antes = raiz.innerHTML = s;
@@ -78,14 +114,14 @@ export function montar(raiz, id) {
     m.style.translate = `${-paso * innerWidth * 0.8}px 0`;
     m.style.opacity = '0';
     llega = paso;
-    setTimeout(() => { if (vivo) reemplazar(`#/cartas/${otra}`); }, 180);
+    setTimeout(() => { if (!vivo) return; if (enVisor) enVisor.ir(otra); else reemplazar(`#/cartas/${otra}`); }, 180);
   };
   raiz.addEventListener('pointerdown', empieza);
   raiz.addEventListener('pointermove', mueve);
   raiz.addEventListener('pointerup', suelta);
   raiz.addEventListener('pointercancel', suelta);
   const acciones = {
-    volver: () => atras('#/cartas', '#/cartas'),
+    volver: salir,
     girar: () => giro?.girar(),
     regalar: (c) => regalar(c),
     async opciones(c) {
@@ -94,7 +130,7 @@ export function montar(raiz, id) {
         { id: 'borrar', nombre: 'Borrar la carta', clase: 'peligro', icono: icono('borrar', 18) }].filter(Boolean) });
       if (que === 'editar') location.hash = `#/cartas/${id}/editar`;
       if (que === 'borrar' && await confirmar('¿Borrar la carta?', 'Desaparece de todas las colecciones y no se puede deshacer.', 'Borrar para siempre')) {
-        try { await datos.borrar(id); atras('#/cartas', '#/cartas'); aviso('Carta borrada.'); } catch (x) { aviso(mensaje(x)); }
+        try { await datos.borrar(id); salir(); aviso('Carta borrada.'); } catch (x) { aviso(mensaje(x)); }
       }
     },
   };

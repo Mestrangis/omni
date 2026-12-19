@@ -45,7 +45,7 @@ const TAMANOS = { p: ['Pequeño', 40, 9], m: ['Mediano', 54, 13], g: ['Grande', 
 const claveTam = () => `tl-tamano-${miId()}`;
 export const tamano = () => { let t; try { t = localStorage.getItem(claveTam()); } catch { /* sin almacenamiento */ } return TAMANOS[t] ? t : 'm'; };
 export const ponerTamano = (t) => { try { localStorage.setItem(claveTam(), t); } catch { /* sin almacenamiento */ } };
-export const pixeles = (t = tamano()) => Math.round(TAMANOS[t][1] * (innerWidth >= 900 ? 1.3 : 1));
+export const pixeles = (t = tamano()) => Math.round(TAMANOS[t][1] * (innerWidth >= 1600 ? 1.9 : innerWidth >= 1024 ? 1.6 : innerWidth >= 900 ? 1.3 : 1));
 export const tamanos = () => html`<div class="tl-linea"><small>Tamaño</small><div class="tl-tams" role="group" aria-label="Tamaño de los elementos">${Object.entries(TAMANOS).map(([k, [n, , l]]) => html`<button type="button" data-tam-a="${k}" aria-label="${n}" aria-pressed="${String(k === tamano())}" style="${crudo(`--l:${l}px`)}"><i></i></button>`)}</div></div>`;
 export const votosTexto = (n) => (n === 1 ? '1 voto' : `${n} votos`);
 // Filas de colores con cuadraditos. n: cuantos he puesto en cada tier; si no he puesto ninguno, un dibujo fijo.
@@ -56,12 +56,15 @@ export function miniaturaTiers(niveles, t = 84) {
 export const hoja = (titulo, dentro) => crear(html`<div class="velo tl-velo"><section class="hoja tl-hoja" role="dialog" aria-modal="true" aria-label="${titulo}"><span class="tl-tirador"></span>${dentro}</section></div>`);
 
 // La media de un elemento y que tier le ha dado cada uno.
-export function hojaVotos(d, e) {
+export function detalleVotos(d, e) {
   const g = d.grupo.find((x) => x.elemento === e.id), votos = d.votos.filter((v) => v.e === e.id && datos.enviada(d, v.u));
-  const el = hoja(`Detalle de ${datos.nombreEl(e)}`, html`<div class="tl-hoja-cab">${fichita(e, 60)}<div><h2>${datos.nombreEl(e)}</h2>
+  return html`<div class="tl-hoja-cab">${fichita(e, 60)}<div><h2>${datos.nombreEl(e)}</h2>
       <span>${g ? `Media ${datos.decimal(g.media)} \u00b7 ${votosTexto(g.votos)}` : 'Nadie lo ha colocado todavía'}${g?.polemico && html`<em>Polémico</em>`}</span></div></div>
     <div class="tl-quienes">${d.niveles.map((n) => { const l = votos.filter((v) => v.n === n.id); return html`<div style="${color(n.color)}">${letra(n)}<span>${l.map((v) => html`<span class="tl-uno">${avatar(v.u, 28)}${v.u === miId() ? 'Tú' : nombreDe(v.u)}</span>`)}</span><b>${l.length || ''}</b></div>`; })}</div>
-    <small>${d.niveles[0].nombre} vale ${d.niveles.length} y ${d.niveles.at(-1).nombre} vale 1. Polémico: los votos se separan más de ${datos.decimal(d.limite, 2)} de la media.</small>`);
+    <small>${d.niveles[0].nombre} vale ${d.niveles.length} y ${d.niveles.at(-1).nombre} vale 1. Polémico: los votos se separan más de ${datos.decimal(d.limite, 2)} de la media.</small>`;
+}
+export function hojaVotos(d, e) {
+  const el = hoja(`Detalle de ${datos.nombreEl(e)}`, detalleVotos(d, e));
   const capa = abrirCapa(el);
   el.addEventListener('click', (x) => { if (x.target === el || x.target.closest('.tl-tirador')) capa.cerrar(); });
 }

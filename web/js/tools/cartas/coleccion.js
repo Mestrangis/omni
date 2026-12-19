@@ -10,6 +10,7 @@ import { cabecera, sub, casiPulsables, palabrasCasi } from './piezas.js';
 import { atras, irAPestana } from '../../core/rutas.js';
 import { brillar } from './brillo.js';
 import { hueco, porLotes } from '../../core/lista.js';
+import { pc } from '../../core/pc.js';
 
 const ANCHO_CREADA = 72; // .crt-creada .crt-caja
 const FILTROS = [['todas', 'Todas'], ['creada', 'Creadas', 'editar'], ['descubierta', 'Descubiertas', 'buscar'], ['regalada', 'Regaladas', 'regalo'], ['comunitaria', 'Comunitarias', 'grupo']];
@@ -50,6 +51,10 @@ export function vecina(id, paso) {
   return i < 0 ? null : l[i + paso]?.id ?? null;
 }
 
+// Lo mismo en "Mis cartas creadas".
+let creadasAhora = [];
+export const vecinaCreada = (id, paso) => { const i = creadasAhora.indexOf(id); return i < 0 ? null : creadasAhora[i + paso] ?? null; };
+
 // Llama a "dibujar" con los datos guardados y otra vez cuando cambia algo. Cada pantalla repinta solo lo suyo.
 export function conEstado(raiz, dibujar) {
   let vivo = true, fallo = null;
@@ -79,15 +84,17 @@ const enRejilla = (c) => html`<a href="#/cartas/${c.id}">${anverso(c)}<span>${c.
 export const preparar = () => adelantar(elegidas(datos.todo()?.cartas ?? []).slice(0, 4).map((c) => c.foto_url), anchoRejilla());
 
 export function montar(raiz) {
+  const ancho = pc.matches; // en el PC los filtros estan siempre a la vista
   pintar(raiz, html`<div class="pagina crt-pag">${cabecera('')}
     <section class="panel crt-prog" hidden></section>
     <div class="crt-tit" hidden><h2 class="etiqueta"></h2><a class="crt-ir" href="#/cartas/creadas">Mis cartas creadas${icono('adelante', 12)}</a></div>
     <button class="crt-filtros" aria-haspopup="dialog" hidden></button>
-    <div class="crt-rejilla" hidden></div><p class="vacio"></p></div>`);
+    <div class="crt-rejilla" hidden></div><p class="vacio"></p></div>${ancho && html`<aside class="crt-panel-filtros crt-hoja-filtros" aria-label="Filtros">${camposFiltros()}<button class="boton secundario" data-quitar>Restablecer</button></aside>`}`);
+  raiz.classList.toggle('crt-con-filtros', ancho);
   const $ = (q) => raiz.querySelector(q), $rejilla = $('.crt-rejilla'), $vacio = $('.vacio');
   const prog = hueco($('.crt-prog')), boton = hueco($('.crt-filtros')), titulo = hueco($('.crt-tit h2'));
   const controles = raiz.querySelectorAll('.crt-prog, .crt-filtros, .crt-tit');
-  const rejilla = porLotes($rejilla, { plantilla: enRejilla, lote: 6 });
+  const rejilla = porLotes($rejilla, { plantilla: enRejilla, ...(ancho ? { lote: 24, paso: 14 } : { lote: 6 }) });
   let primera = true, bajadas = null;
   // El boton dice que hay puesto; el punto, si algo no esta como de entrada.
   function mandos() {
@@ -114,28 +121,36 @@ export function montar(raiz) {
     if (e.cartas !== bajadas) { bajadas = e.cartas; guardarTodas(e.cartas.map((c) => c.foto_url), anchoRejilla()); }
   });
   const cambiar = (cambios) => { Object.assign(pref, cambios); guardar(); mandos(); otra = true; vista.ver(); otra = false; };
+  if (ancho) enlazarFiltros(raiz.querySelector('.crt-panel-filtros'), cambiar);
   const pulsar = (ev) => { if (ev.target.closest('.crt-filtros')) hoja = hojaFiltros(cambiar, () => { hoja = null; }); };
   raiz.addEventListener('click', pulsar);
-  return () => { raiz.removeEventListener('click', pulsar); hoja?.cerrar(); rejilla.fin(); vista.fin(); };
+  return () => { raiz.removeEventListener('click', pulsar); raiz.classList.remove('crt-con-filtros'); hoja?.cerrar(); rejilla.fin(); vista.fin(); };
 }
 // Rareza, origen y orden. Se aplican al momento, con la hoja abierta.
-function hojaFiltros(cambiar, alCerrar) {
+function camposFiltros() {
   const opcion = (grupo, id, dentro) => html`<button data-g="${grupo}" data-v="${id}">${dentro}</button>`;
-  const el = crear(html`<div class="velo"><section class="hoja crt-hoja-filtros" role="dialog" aria-modal="true" aria-label="Filtros"><h2>Filtros</h2>
+  return html`<h2>Filtros</h2>
     <h3 class="etiqueta">Rareza</h3><div class="crt-chips" role="group" aria-label="Rareza">${opcion('rareza', 'todas', 'Todas')}${PESO.map((r) => opcion('rareza', r, html`${gema(r)}${RAREZAS[r].nombre}`))}</div>
     <h3 class="etiqueta">Origen</h3><div class="crt-chips" role="group" aria-label="Origen">${FILTROS.map(([id, n, i]) => opcion('origen', id, html`${i && icono(i, 14)}${n}`))}</div>
     <h3 class="etiqueta">Ordenar por</h3><div class="crt-chips" role="group" aria-label="Ordenar por">${ORDENES.map(([id, n]) => opcion('orden', id, n))}</div>
-    <div class="crt-chips" role="group" aria-label="Sentido">${opcion('desc', '', html`${flecha(false)}Ascendente`)}${opcion('desc', '1', html`${flecha(true)}Descendente`)}</div>
+    <div class="crt-chips" role="group" aria-label="Sentido">${opcion('desc', '', html`${flecha(false)}Ascendente`)}${opcion('desc', '1', html`${flecha(true)}Descendente`)}</div>`;
+}
+function hojaFiltros(cambiar, alCerrar) {
+  const el = crear(html`<div class="velo"><section class="hoja crt-hoja-filtros" role="dialog" aria-modal="true" aria-label="Filtros">${camposFiltros()}
     <div class="crt-dos"><button class="boton secundario" data-quitar>Restablecer</button><button class="boton principal" data-listo>Listo</button></div></section></div>`);
   const capa = abrirCapa(el, alCerrar);
+  el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-listo]')) capa.cerrar(); });
+  enlazarFiltros(el, cambiar);
+  el.querySelector('[data-listo]').focus({ preventScroll: true });
+  return capa;
+}
+function enlazarFiltros(el, cambiar) {
   const marcar = () => {
     el.querySelectorAll('[data-g]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === (b.dataset.g === 'desc' ? (pref.desc ? '1' : '') : pref[b.dataset.g]))));
     el.querySelector('[data-quitar]').disabled = deEntrada() && pref.origen === 'todas' && pref.rareza === 'todas';
   };
   marcar();
-  el.querySelector('[data-listo]').focus({ preventScroll: true });
   el.addEventListener('click', (e) => {
-    if (e.target === el || e.target.closest('[data-listo]')) return capa.cerrar();
     const b = e.target.closest('[data-g]');
     if (e.target.closest('[data-quitar]')) cambiar({ ...DE_ENTRADA });
     else if (b) {
@@ -144,7 +159,6 @@ function hojaFiltros(cambiar, alCerrar) {
     } else return;
     marcar();
   });
-  return capa;
 }
 
 export function montarCasi(raiz, id = null) {
@@ -196,6 +210,7 @@ export function montarCreadas(raiz) {
         ${!c.descubierta_en && s.dias_para_pistas === 0 && html`<small>Puede salir en pistas</small>`}</div></a>` });
   const vista = conEstado(raiz, (e, fallo) => {
     const l = e && est?.map((s) => [datos.una(s.id), s]).filter(([c]) => c);
+    creadasAhora = l ? l.map(([c]) => c.id) : [];
     const suma = (k) => l.reduce((n, [, s]) => n + s[k], 0);
     p.poner(!l ? cargando(error ?? fallo) : html`
       <section class="panel crt-tres"><span><b>${l.length}</b>creadas</span><span><b>${l.reduce((n, [, s]) => n + tienen(s), 0)}</b>la tienen</span><span><b>${suma('a_medias')}</b>a medias</span></section>

@@ -8,9 +8,10 @@ import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { cabecera, icono, ficha, fichita, hoja, hojaVotos, miniaturaTiers } from './piezas.js';
 
-export function montar(raiz, id) {
+// panel: dentro de la columna derecha del PC, sin cabecera y con su propio desplazamiento.
+export function montar(raiz, id, { panel = false } = {}) {
   let vivo = true, cargada = false, fallo = false, enviando = false, imagen = null, padre = null, elemento = null; // imagen: { blob, url }
-  pintar(raiz, html`<div class="pagina tl tl-charla">${cabecera('Comentarios')}<div class="tl-parte" data-p="lista"></div>
+  pintar(raiz, html`<div class="pagina tl tl-charla">${!panel && cabecera('Comentarios')}<div class="tl-parte" data-p="lista"></div>
     <form class="tl-escribir" hidden><div class="tl-adjuntos" data-p="adjuntos"></div><div><button type="button" class="tl-cuadro" data-imagen aria-label="Añadir una imagen">${icono('imagen')}</button>
       <button type="button" class="tl-cuadro" data-mencion aria-label="Mencionar un elemento">${icono('elemento')}</button>
       <textarea rows="1" maxlength="1000" placeholder="Escribe algo\u2026" aria-label="Comentario"></textarea><button class="tl-cuadro negro" aria-label="Enviar">${icono('enviar')}</button></div></form></div>`);
@@ -33,9 +34,9 @@ export function montar(raiz, id) {
     form.hidden = !d?.ve_comentarios;
     if (!d) return poner('lista', html`<p class="tl-vacio">${cargada ? 'Esta tier list no existe o no es para ti.' : fallo ? 'No se ha podido cargar. Comprueba la conexión.' : 'Cargando\u2026'}</p>`);
     const v = datos.mia(d), l = d.comentarios;
-    const carta = html`<div class="tl-tira">${miniaturaTiers(d.niveles.map((n) => ({ ...n, n: v[n.id]?.length ?? 0 })), 52)}<span class="crece"><b>${d.titulo}</b><small>${!d.ve_comentarios ? 'Los comentarios se ven después de votar' : datos.enviada(d) ? 'Solo ves comentarios porque ya has votado' : 'Ya está cerrada: los comentarios están abiertos'}</small></span></div>`;
+    const carta = !panel && html`<div class="tl-tira">${miniaturaTiers(d.niveles.map((n) => ({ ...n, n: v[n.id]?.length ?? 0 })), 52)}<span class="crece"><b>${d.titulo}</b><small>${!d.ve_comentarios ? 'Los comentarios se ven después de votar' : datos.enviada(d) ? 'Solo ves comentarios porque ya has votado' : 'Ya está cerrada: los comentarios están abiertos'}</small></span></div>`;
     if (!d.ve_comentarios) {
-      return poner('lista', html`${carta}<div class="tl-cerrojo">${icono('candado', 30)}<b>${d.comentarios_n === 1 ? 'Hay 1 comentario' : d.comentarios_n ? `Hay ${d.comentarios_n} comentarios` : 'Aún no hay comentarios'}</b><span>Envía tu versión para leerlos y escribir.</span><a class="tl-btn" href="#/tierlists/${id}">Ir a mi versión</a></div>`);
+      return poner('lista', html`${carta}<div class="tl-cerrojo">${icono('candado', 30)}<b>${d.comentarios_n === 1 ? 'Hay 1 comentario' : d.comentarios_n ? `Hay ${d.comentarios_n} comentarios` : 'Aún no hay comentarios'}</b><span>Envía tu versión para leerlos y escribir.</span>${!panel && html`<a class="tl-btn" href="#/tierlists/${id}">Ir a mi versión</a>`}</div>`);
     }
     if (padre && !l.some((c) => c.id === padre && !c.borrado)) padre = null;
     if (elemento && !d.elementos.some((e) => e.id === elemento)) elemento = null;
@@ -94,7 +95,7 @@ export function montar(raiz, id) {
       await datos.comentar(id, { texto: s, imagen: url, padre, elemento });
       const suelto = !padre;
       texto.value = ''; padre = elemento = null; soltar(); crecer(); dibujar();
-      if (suelto && vivo) scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+      if (suelto && vivo) (panel ? parte('lista') : window).scrollTo({ top: 1e7, behavior: 'smooth' });
     } catch (x) { aviso(mensaje(x)); } finally { enviando = b.disabled = false; }
   };
   raiz.addEventListener('click', pulsar);

@@ -34,7 +34,7 @@ export function arrastrable(raiz, vale, alSoltar) {
     a.cuadro = requestAnimationFrame(seguir);
     colocar();
     // Cerca del borde, la pagina se desplaza. La bandeja fija de abajo cuenta como borde.
-    const abajo = Math.min(innerHeight, raiz.querySelector('.tl-bandeja')?.getBoundingClientRect().top ?? innerHeight);
+    const abajo = Math.min(innerHeight, raiz.querySelector('.tl-bandeja:not(.tl-pc-bandeja)')?.getBoundingClientRect().top ?? innerHeight);
     const v = a.y < BORDE ? a.y - BORDE : a.y > abajo - BORDE && a.y < abajo ? a.y - abajo + BORDE : 0;
     if (v) scrollBy(0, Math.max(-14, Math.min(14, v / 4)));
   }

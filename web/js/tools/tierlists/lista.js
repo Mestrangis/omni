@@ -6,14 +6,17 @@ import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { icono, miniaturaTiers } from './piezas.js';
 
-export function montar(raiz) {
-  let vivo = true, fallo = false, vista = null;
+// En el PC la lista sigue a la vista al cambiar de plantilla: se recuerda el filtro y por donde iba.
+let recuerdo = { vista: null, alto: 0 };
+// ancho: es la columna de la izquierda del PC; actual: la plantilla abierta.
+export function montar(raiz, { ancho = false, actual } = {}) {
+  let vivo = true, fallo = false, vista = ancho ? recuerdo.vista : null, colocada = false;
   const toca = (p) => !datos.cerrada(p) && (!p.enviada || p.mios < p.elementos);
   function carta(p) {
     const fin = datos.cerrada(p), faltan = p.elementos - p.mios;
     const chip = fin ? html`<em class="cerrada">Cerrada</em>` : !p.enviada ? html`<em class="toca">Te toca</em>` : faltan > 0 ? html`<em class="toca">${faltan === 1 ? 'Te falta 1' : `Te faltan ${faltan}`}</em>` : html`<em>Votada</em>`;
     const sub = [`${p.elementos} elementos`, datos.cierre(p), p.comentarios > 0 && (p.comentarios === 1 ? '1 comentario' : `${p.comentarios} comentarios`)].filter(Boolean).join(' \u00b7 ');
-    return html`<a class="tl-carta" href="#/tierlists/${p.id}">${miniaturaTiers(p.niveles)}<span class="crece"><span><b>${p.titulo}</b>${chip}</span><small>${sub}</small>
+    return html`<a class="tl-carta" href="#/tierlists/${p.id}" ${ancho && html`data-pestana="#/tierlists" ${p.id === actual && html`aria-current="page"`}`}>${miniaturaTiers(p.niveles, ancho ? 44 : 84)}<span class="crece"><span><b>${p.titulo}</b>${chip}</span><small>${sub}</small>
       <span class="tl-progreso"><i><i style="${crudo(`width:${p.votantes ? Math.round(p.votaron / p.votantes * 100) : 0}%`)}"></i></i><small>${p.votaron}/${p.votantes} han votado</small></span></span></a>`;
   }
   function dibujar() {
@@ -27,11 +30,12 @@ export function montar(raiz) {
         : !l.length ? html`<div class="tl-vacio"><b>Aún no hay ninguna</b>Crea la primera: pones los elementos y cada uno hace su versión.</div><a class="tl-btn" href="#/tierlists/nueva">Crear una plantilla</a>`
         : html`<div class="tl-chips" role="group" aria-label="Qué plantillas ver">${chip('tocan', 'Te tocan', tocan.length)}${chip('todas', 'Todas')}${chip('cerradas', 'Cerradas')}</div>
           ${ven.length ? html`<div class="tl-cartas">${ven.map(carta)}</div>` : html`<p class="tl-vacio">${v === 'tocan' ? 'No te queda ninguna por votar.' : 'Todavía no se ha cerrado ninguna.'}</p>`}`}</div>`);
+    if (ancho && l && !colocada) { colocada = true; raiz.scrollTop = recuerdo.alto; }
   }
   const pulsar = (e) => {
     if (e.target.closest('[data-volver]')) return volver('#/');
     const b = e.target.closest('[data-vista]');
-    if (b) { vista = b.dataset.vista; dibujar(); }
+    if (b) { recuerdo.vista = vista = b.dataset.vista; dibujar(); }
   };
   raiz.addEventListener('click', pulsar);
   dibujar();
@@ -41,5 +45,5 @@ export function montar(raiz) {
   const vistos = () => avisos.deHerramienta('tierlists').forEach((a) => avisos.ver(a.origen));
   vistos();
   const q = [datos.alCambiar(dibujar), avisos.alCambiar(vistos), datos.enDirecto()];
-  return () => { vivo = false; raiz.removeEventListener('click', pulsar); q.forEach((f) => f()); };
+  return () => { vivo = false; if (ancho) recuerdo.alto = raiz.scrollTop; raiz.removeEventListener('click', pulsar); q.forEach((f) => f()); };
 }

@@ -2,7 +2,7 @@
 import { html, crear, pintar } from '../../core/html.js';
 import { abrirCapa, confirmar, aviso, vibrar } from '../../core/ui.js';
 import { mensaje } from '../../core/nube.js';
-import { nombreDe, yo } from '../../core/gente.js';
+import { nombreDe, yo, alCambiar } from '../../core/gente.js';
 import * as datos from './datos.js';
 import { icono, anverso, animar } from './carta.js';
 import { boton } from '../../core/tutorial.js';
@@ -14,6 +14,16 @@ export const cabecera = (activa) => html`<header class="cabecera crt-cabeza">${b
     ${activa === 'pistas' && yo()?.es_admin && html`<span class="crt-admin" role="img" aria-label="Admin">${icono('escudo', 14)}</span>`}
     ${boton('cartas')}<a class="cuadrado" href="#/cartas/rapido" aria-label="Modo rápido: crear varias cartas">${icono('rayo', 18)}</a><a class="cuadrado" href="#/cartas/nueva" aria-label="Nueva carta">${icono('mas', 18)}</a></header>
   <nav class="crt-tabs" aria-label="Secciones">${TABS.map(([r, n]) => html`<a href="#/cartas${r && `/${r}`}" data-pestana="#/cartas" ${r === activa ? html`aria-current="page"` : ''}>${n}</a>`)}</nav>`;
+// En el PC, la columna de la izquierda.
+export function lateral(el, activa) {
+  const t = [['', 'Colección', 'cartas'], ['descubrir', 'Descubrir', 'buscar'], ['pistas', 'Pistas', 'aviso'], ['creadas', 'Mis creadas', 'editar']];
+  const dibujar = () => pintar(el, html`<header>${botonVolver()}<h1>Cartas</h1>${boton('cartas')}</header>
+    <nav aria-label="Secciones">${t.map(([r, n, i]) => html`<a href="#/cartas${r && `/${r}`}" data-pestana="#/cartas" ${r === activa ? html`aria-current="page"` : ''}>${icono(i, 18)}${n}</a>`)}</nav>
+    <div class="crt-lado-mas"><a class="boton principal" href="#/cartas/nueva">${icono('mas', 16)}Crear carta</a><a class="boton secundario" href="#/cartas/rapido">${icono('rayo', 16)}Modo rápido</a></div>
+    ${activa === 'pistas' && yo()?.es_admin && html`<span class="crt-admin">${icono('escudo', 14)}Admin</span>`}`);
+  dibujar();
+  return alCambiar(dibujar);
+}
 // Pantallas de dentro: se vuelve a la anterior de Cartas, y el boton dice cual es.
 const NOMBRES = { casi: 'Casi encontradas', descubrir: 'Descubrir', pistas: 'Pistas', creadas: 'Mis cartas creadas', rapido: 'Modo rápido', ajustes: 'Ajustes del juego' };
 export const deDonde = () => {
