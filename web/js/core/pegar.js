@@ -6,6 +6,24 @@ import { sb, pedir, funcion } from './nube.js';
 import { limpiar } from './nombres.js';
 
 export const esImagen = (f) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i.test(f.name);
+// El tipo de una imagen por sus primeros bytes: hay webs que las guardan sin extension ("1003png") y el navegador no las reconoce.
+async function tipoDe(f) {
+  const b = new Uint8Array(await f.slice(0, 300).arrayBuffer()), t = String.fromCharCode(...b);
+  if (t.startsWith('\x89PNG')) return 'image/png';
+  if (t.startsWith('\xff\xd8\xff')) return 'image/jpeg';
+  if (/^GIF8[79]a/.test(t)) return 'image/gif';
+  if (/^RIFF[^]{4}WEBP/.test(t)) return 'image/webp';
+  if (/^[^]{4}ftypavi[fs]/.test(t)) return 'image/avif';
+  if (/^[^]{4}ftyp(?:hei[cxms]|mif1|msf1)/.test(t)) return 'image/heic';
+  if (t.startsWith('BM') && b.length > 5 && new DataView(b.buffer).getUint32(2, true) === f.size) return 'image/bmp';
+  return /^\s*(?:<\?xml[^]*?)?<svg[\s>]/i.test(t) ? 'image/svg+xml' : '';
+}
+// Los mismos archivos, con su tipo puesto a las imagenes que no lo traian.
+export const conTipo = (l) => Promise.all([...l].map(async (f) => {
+  if (f.type.startsWith('image/')) return f;
+  const type = await tipoDe(f).catch(() => '');
+  return type ? Object.assign(new File([f], f.name, { type, lastModified: f.lastModified }), { ruta: f.ruta || f.webkitRelativePath }) : f;
+}));
 const sinConsulta = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.origin + x.pathname : ''; } catch { return ''; } };
 const corto = (t) => (t ?? '').replace(/\s+/g, ' ').trim().slice(0, 300);
 

@@ -45,16 +45,20 @@ export function nombreDe(archivo) {
   return [...t.charAt(0).toLocaleUpperCase('es') + t.slice(1)].slice(0, MAX_NOMBRE).join('').trim();
 }
 
-// Los archivos de un arrastre, tambien los de dentro de las carpetas.
+// Los archivos de un arrastre, tambien los de dentro de las carpetas, y los nombres de los que no se han podido leer.
 export function archivosDe(dt) {
   const sueltos = [...dt.files], entradas = [...(dt.items ?? [])].filter((i) => i.kind === 'file').map((i) => i.webkitGetAsEntry?.()).filter(Boolean);
-  if (!entradas.some((e) => e.isDirectory)) return Promise.resolve(sueltos);
-  const r = [], andar = async (e) => {
-    if (e.isFile) return r.push(Object.assign(await new Promise((ok, mal) => e.file(ok, mal)), { ruta: e.fullPath }));
+  if (!entradas.some((e) => e.isDirectory)) return Promise.resolve({ archivos: sueltos, ilegibles: [] });
+  const archivos = [], ilegibles = [], andar = async (e) => {
+    if (e.isFile) {
+      try { archivos.push(Object.assign(await new Promise((ok, mal) => e.file(ok, mal)), { ruta: e.fullPath })); } catch (z) { console.warn(e.fullPath, z); ilegibles.push(e.name); }
+      return;
+    }
     const l = e.createReader();
+    // Cada llamada da unos cien: hasta que venga vacia.
     for (;;) { const t = await new Promise((ok, mal) => l.readEntries(ok, mal)); if (!t.length) return; for (const x of t) await andar(x); }
   };
-  return (async () => { for (const e of entradas) await andar(e); return r; })();
+  return (async () => { for (const e of entradas) await andar(e); return { archivos, ilegibles }; })();
 }
 
 // Preparar ----------------------------------------------------------------------

@@ -137,9 +137,9 @@ export function montar(raiz, id = null, soloAnadir = false) {
       ponerPlantilla(r);
       if (!r.plan_b) return seguir({ traidas: r.imagenes });
       const porque = { sin_imagenes: 'Ya están puestos el título y las tiers, pero TierMaker no da las imágenes a otras webs.', bloqueo: 'TierMaker no deja que otras webs lean sus plantillas.', cambio: 'TierMaker ha cambiado su web y no se encuentran las imágenes.' }[r.plan_b] ?? 'TierMaker no ha respondido.';
-      pintar(el.querySelector('form'), html`<p class="${r.plan_b === 'sin_imagenes' ? 'tl-dato' : 'tl-error'}" role="alert">${porque} ${r.plan_b === 'sin_imagenes' ? 'Tráelas a mano' : 'Hay que guardarla a mano'}, desde un ordenador:</p>
-        <ol class="tl-pasos"><li>Abre la plantilla en TierMaker.</li><li>Pulsa <kbd>Ctrl</kbd>+<kbd>S</kbd> y elige «Guardar como página completa».</li><li>Arrastra al modo rápido la carpeta de imágenes que se crea, mejor junto con el archivo de la página.</li></ol>
-        <div class="tl-botones"><a class="tl-btn claro" href="${r.url}" target="_blank" rel="noopener noreferrer">Abrir en TierMaker</a><button type="button" class="tl-btn" data-guardada>Ya la tengo</button></div>`);
+      pintar(el.querySelector('form'), html`<p class="${r.plan_b === 'sin_imagenes' ? 'tl-dato' : 'tl-error'}" role="alert">${porque} Descárgalas tú, desde un ordenador:</p>
+        <ol class="tl-pasos"><li>Instala en el navegador una extensión para descargar imágenes, como Imageye o Download All Images.</li><li>Abre la plantilla en TierMaker y espera a que se vean todas.</li><li>Con la extensión, descarga todas las imágenes.</li><li>Suelta en el modo rápido la carpeta o el .zip.</li></ol>
+        <div class="tl-botones"><a class="tl-btn claro" href="${r.url}" target="_blank" rel="noopener noreferrer">Abrir en TierMaker</a><button type="button" class="tl-btn" data-guardada>Ya las tengo</button></div>`);
     });
   }
   function elegirUsuarios() {

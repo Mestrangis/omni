@@ -1,6 +1,5 @@
-// Plantillas de TierMaker: pedirselas al servidor o, si su web no deja, leer la pagina guardada a mano (el plan B).
+// Plantillas de TierMaker: pedirselas al servidor o, si su web no deja, ordenar lo que se haya descargado a mano (el plan B).
 import { funcion } from '../../core/nube.js';
-import { esImagen } from '../../core/pegar.js';
 import { limpiarTexto, textoDeUrl } from '../../core/nombres.js';
 
 const COLORES = ['#FF7F7F', '#FFBF7F', '#FFDF7F', '#FFFF7F', '#BFFF7F', '#7FFF7F', '#7FFFFF', '#7FBFFF', '#FF7FBF', '#D8B98A', '#D9D6CE', '#BF7FFF'];
@@ -17,50 +16,56 @@ export async function importar(url) {
 
 // Del nombre del archivo, solo si lo escribio alguien. TierMaker pega la extension de antes: "beef-jerky-spicyjpg.png".
 export function nombreTM(archivo) {
-  const t = archivo.replace(/\(\d+\)(?=\.\w+$)/, '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/(?<=\p{L}{2})(?:jpe?g|png|webp|gif|avif)(?:-\d+)?$/iu, '');
-  return /\d{5}/.test(t) ? '' : limpiarTexto(textoDeUrl(`https://x.es/${encodeURIComponent(t)}.png`));
+  const t = archivo.replace(/\(\d+\)(?=\.\w+$)/, '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/(?<=\p{L}{2}|\d)(?:jpe?g|png|webp|gif|avif)(?:-\d+)?$/iu, '');
+  return /\d{5}|^[\d\W_]*$/.test(t) ? '' : limpiarTexto(textoDeUrl(`https://x.es/${encodeURIComponent(t)}.png`));
 }
-const base = (u) => { let t = u.split(/[?#]/)[0].split(/[\\/]/).pop(); try { t = decodeURIComponent(t); } catch { /* tal cual */ } return t; };
 const aHex = (c) => { const m = c?.match(/^rgb\((\d+), ?(\d+), ?(\d+)\)$/); return m ? `#${m.slice(1).map((x) => (+x).toString(16).padStart(2, '0')).join('')}` : null; };
-// La pagina guardada ya lleva puestos los elementos, en orden. null si no es de una plantilla. DOMParser no carga ni ejecuta nada.
+// De la pagina guardada solo salen el titulo y las tiers. null si no es de una plantilla. DOMParser no carga ni ejecuta nada.
 export function leerPagina(codigo) {
-  const doc = new DOMParser().parseFromString(codigo, 'text/html'), imgs = [...doc.querySelectorAll('.character img')];
-  if (!imgs.length || !/tiermaker/i.test(codigo)) return null;
+  if (!/tiermaker/i.test(codigo)) return null;
+  const doc = new DOMParser().parseFromString(codigo, 'text/html'), filas = [...doc.querySelectorAll('.label-holder')];
   const limpio = (e) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
-  return { titulo: recorta(limpio(doc.querySelector('h1')).replace(/\s+Tier ?List(?:\s+Maker)?$/i, ''), 80),
-    tiers: enTiers([...doc.querySelectorAll('.label-holder')].map((e) => ({ nombre: limpio(e), color: aHex(e.style.backgroundColor) })).filter((t) => t.nombre)),
-    imagenes: imgs.map((i) => ({ archivo: base(i.getAttribute('src') ?? ''), nombre: limpiarTexto(i.alt || i.title) })) };
+  return filas.length ? { titulo: recorta(limpio(doc.querySelector('h1')).replace(/\s+Tier ?List(?:\s+Maker)?$/i, ''), 80),
+    tiers: enTiers(filas.map((e) => ({ nombre: limpio(e), color: aHex(e.style.backgroundColor) })).filter((t) => t.nombre)) } : null;
 }
 
-// Lo que guarda el navegador ademas de los elementos: logos de TierMaker y de sus otras webs, iconos, caras y anuncios.
-const DE_LA_WEB = /^(?:tiermaker-logo|search-icon|triviacreator-logo|alignmentchart-lockup|bf-logo|logo-full|logo\.|google_play|download-on-the-app|favicon)/i;
-const ANUNCIO = new Set(['728x90', '970x90', '970x250', '320x50', '320x100', '300x50', '160x600', '300x600', '336x280', '300x250', '468x60']);
-const MIN_LADO = 100, MIN_CORTO = 36;
-async function esElemento(a) {
-  if (DE_LA_WEB.test(a.name) || /svg|icon/.test(a.type) || /\.(?:svg|ico)$/i.test(a.name)) return false;
+// Una descarga masiva trae los elementos y, con ellos, logos, caras, iconos y anuncios de la web.
+const DE_LA_WEB = /^(?:tiermaker-logo|search-icon|triviacreator-logo|alignmentchart-lockup|bf-logo|logo-full|logo\.|google_play|download-on-the-app|favicon|default-avatar)/i;
+const ANUNCIO = new Set(['728x90', '970x90', '970x250', '320x50', '320x100', '300x50', '160x600', '468x60']);
+const MIN = 48, PARECIDAS = 0.06, MAYORIA = 0.6;
+const huella = async (a) => [...new Uint8Array(await crypto.subtle.digest('SHA-1', await a.arrayBuffer()))].join();
+async function medir(a) {
+  if (DE_LA_WEB.test(a.name)) return { motivo: 'Logo de la web' };
+  if (/svg|icon/.test(a.type) || /\.(?:svg|ico)$/i.test(a.name)) return { motivo: 'Icono' };
   let b;
-  try { b = await createImageBitmap(a); } catch { return false; }
+  try { b = await createImageBitmap(a); } catch { return { motivo: 'No se puede abrir' }; }
   const w = b.width, h = b.height;
   b.close();
-  return Math.max(w, h) >= MIN_LADO && Math.min(w, h) >= MIN_CORTO && (/\.png$/i.test(a.name) || !ANUNCIO.has(`${w}x${h}`));
+  if (Math.max(w, h) < MIN) return { motivo: 'Muy pequeña' };
+  return ANUNCIO.has(`${w}x${h}`) ? { motivo: 'Anuncio' } : { forma: Math.log(w / h), huella: await huella(a) };
 }
-// Si lo que se ha soltado es una plantilla guardada (la carpeta, la pagina o las dos): { titulo, tiers, imagenes: [{ archivo, nombre }],
-// fuera }. Si no, null y se trata como cualquier carpeta. Con la pagina se sabe cuales son; sin ella, por nombre y tamano.
-export async function deGuardado(archivos) {
-  let pagina = null;
-  for (const a of archivos.filter((x) => /\.html?$/i.test(x.name) && x.size < 12e6)) { pagina = leerPagina(await a.text()); if (pagina) break; }
-  const ruta = (a) => a.ruta || a.webkitRelativePath || '';
-  if (!pagina && !archivos.some((a) => /^tiermaker-logo/i.test(a.name) || /tiermaker[^/]*[_ -](?:files|archivos|ficheros)\//i.test(ruta(a)))) return null;
-  const fotos = archivos.filter(esImagen), porNombre = new Map(fotos.map((a) => [a.name, a]));
-  let l = (pagina?.imagenes ?? []).map((i) => ({ archivo: porNombre.get(i.archivo), nombre: i.nombre })).filter((i) => i.archivo);
-  if (!l.length) {
-    const si = await Promise.all(fotos.map(esElemento));
-    l = fotos.filter((_, i) => si[i]).sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true })).map((archivo) => ({ archivo, nombre: '' }));
-  }
-  for (const i of l) i.nombre ||= nombreTM(i.archivo.name);
-  // Un mismo nombre para varias no dice nada ("archivo descargado 1, 2, 3...").
-  const veces = new Map();
-  for (const i of l) veces.set(i.nombre, (veces.get(i.nombre) ?? 0) + 1);
-  for (const i of l) if (veces.get(i.nombre) > 1) i.nombre = '';
-  return { titulo: pagina?.titulo ?? '', tiers: pagina?.tiers ?? [], imagenes: l, fuera: fotos.length - l.length };
+// { buenas, fuera: [{ archivo, motivo }] }. Se queda con las de la proporcion que mas se repite; si ninguna es clara mayoria
+// (plantillas con fotos de todas las formas), la proporcion no quita nada.
+export async function filtrar(fotos) {
+  const l = fotos.map((archivo) => ({ archivo })), vistas = new Set();
+  let i = 0;
+  await Promise.all([0, 1, 2, 3].map(async () => { while (i < l.length) { const x = l[i++]; Object.assign(x, await medir(x.archivo)); } }));
+  for (const x of l) if (x.huella) { if (vistas.has(x.huella)) x.motivo = 'Repetida'; vistas.add(x.huella); }
+  const quedan = l.filter((x) => !x.motivo), cerca = (a, b) => Math.abs(a.forma - b.forma) <= PARECIDAS;
+  let grupo = [];
+  for (const x of quedan) { const g = quedan.filter((y) => cerca(x, y)); if (g.length > grupo.length) grupo = g; }
+  if (quedan.length > 3 && grupo.length >= quedan.length * MAYORIA) { const si = new Set(grupo); for (const x of quedan) if (!si.has(x)) x.motivo = 'Otra forma'; }
+  return { buenas: l.filter((x) => !x.motivo).map((x) => x.archivo), fuera: l.filter((x) => x.motivo).map(({ archivo, motivo }) => ({ archivo, motivo })) };
+}
+// { titulo, tiers } si entre los archivos viene la pagina guardada de una plantilla.
+export async function paginaEn(archivos) {
+  for (const a of archivos) if (/\.html?$/i.test(a.name) && a.size < 12e6) { const p = leerPagina(await a.text()); if (p) return p; }
+  return null;
+}
+export const esDeTierMaker = (archivos) => archivos.some((a) => /^tiermaker-logo/i.test(a.name) || /tier ?maker/i.test(a.ruta || a.webkitRelativePath || ''));
+// Un nombre por archivo. El mismo para varias no dice nada ("archivo descargado 1, 2, 3..."): vacio.
+export function nombresTM(l) {
+  const n = l.map((a) => nombreTM(a.name)), veces = new Map();
+  for (const x of n) veces.set(x, (veces.get(x) ?? 0) + 1);
+  return n.map((x) => (veces.get(x) > 1 ? '' : x));
 }
