@@ -20,14 +20,14 @@ export function montar(raiz) {
   function dibujar() {
     if (!vivo) return;
     const abierto = !!raiz.querySelector('.crt-detodos')?.open;
-    const admin = gente.yo()?.es_admin;
+    const admin = gente.yo()?.es_admin, todas = datos.todo() ? datos.todas() : t?.todas;
     const palabra = (p) => (p.descubierta ? html`<s>${p.palabra}</s>` : p.palabra);
     const ahora = t?.pistas.filter((p) => p.turno === t.turno) ?? [], otras = t?.pistas.filter((p) => p.turno !== t.turno) ?? [];
     pintar(raiz, html`<div class="pagina crt-pag crt-tablon">${cabecera('pistas')}
       <div><h2>Pistas de ahora</h2><p class="suave" style="margin-top:6px">Tus pistas: palabras sueltas de cartas que no tienes, primero las que nadie ha descubierto. No se dice de qué carta son. ${t ? `Cambian ${cuando(t.proxima)}.` : ''}</p></div>
       ${!t && html`<p class="vacio">${fallo ?? 'Cargando…'}</p>`}
-      ${t?.todas && html`<div class="panel crt-todas"><b>Ya tienes todas las cartas</b><span>Toca crear más.</span><a class="boton principal" href="#/cartas/nueva">${icono('mas', 18)}Crear carta</a></div>`}
-      ${t && !t.todas && !ahora.length && html`<p class="panel vacio">Ahora no hay pistas.</p>`}
+      ${t && todas && html`<div class="panel crt-todas"><b>Ya tienes todas las cartas</b><span>Toca crear más.</span><a class="boton principal" href="#/cartas/nueva">${icono('mas', 18)}Crear carta</a></div>`}
+      ${t && !todas && !ahora.length && html`<p class="panel vacio">Ahora no hay pistas.</p>`}
       ${ahora.map((p) => html`<div class="panel crt-pista">${admin ? html`<button data-p="${p.id}">${palabra(p)}</button>` : html`<span>${palabra(p)}</span>`}
         ${admin && p.avisos > 0 && html`<button class="crt-rojo" style="border:0;min-height:44px" data-p="${p.id}">${icono('aviso', 14)}${p.avisos} ${p.avisos === 1 ? 'aviso' : 'avisos'}</button>`}
         ${p.descubierta ? html`<span class="crt-aviso">${p.por && gente.avatar(p.por, 24)}</span>`
@@ -59,7 +59,7 @@ export function montar(raiz) {
   const bajas = [gente.alCambiar(dibujar), datos.alCambiar(dibujar), datos.enDirecto(cargar)];
   dibujar();
   cache.leer('cartas-pistas').then((g) => { if (g && !t) { t = g; dibujar(); } });
-  datos.cargarCache();
+  datos.refrescar().catch(console.warn);
   cargar();
   return () => { vivo = false; raiz.removeEventListener('click', pulsar); bajas.forEach((f) => f()); };
 }

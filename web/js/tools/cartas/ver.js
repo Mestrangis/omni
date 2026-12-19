@@ -63,7 +63,7 @@ export function montar(raiz, id, enVisor = null) {
       return;
     }
     const mia = c.creador === miId(), s = String(html`<div class="crt-ver r-${c.rareza}">
-      <header>${!enVisor && botonVolver(donde, html`data-a="volver"`)}<span class="crt-num">${numero(c)}</span>
+      <header>${!enVisor && botonVolver(donde, html`data-a="volver"`)}<span class="crt-num">${numero(c, datos.cuenta().total)}</span>
         ${(mia || gente.yo()?.es_admin) && html`<button class="cuadrado" data-a="opciones" aria-label="Más opciones">${icono('opciones', 18)}</button>`}${enVisor && cerrarX}</header>
       <div class="crt-mesa">${dosCaras(anverso(c, { viva: true, ancho: 1000 }), reverso(c, e, botonTienen(c)))}</div>
       <div class="crt-autores"><div class="crt-autor">${gente.avatar(c.creador, 24)}<span>Creada por <b>${gente.nombreDe(c.creador)}</b></span></div>

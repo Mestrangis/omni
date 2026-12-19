@@ -109,12 +109,12 @@ export function montar(raiz) {
       const l = pista.palabras, p = l[0] ?? '';
       return html`<a class="ini-tarjeta cuadra ini-pista" href="#/cartas/pistas"><span class="ini-rot">Pista de hoy</span>
         ${p ? html`<b class="${p.length > 9 ? 'largo' : ''}">${p}</b><small>De una carta que no tienes${l.length > 1 && ` · y ${l.length - 1} más`}</small>`
-          : html`<small>${pista.yaTienes ? 'Ya tienes todas las cartas. Toca crear más' : pista.tachadas ? 'Las pistas de hoy ya están tachadas' : 'Ahora no hay pistas'}</small>`}</a>`;
+          : html`<small>${(car?.todo() ? car.todas() : pista.yaTienes) ? 'Ya tienes todas las cartas. Toca crear más' : pista.tachadas ? 'Las pistas de hoy ya están tachadas' : 'Ahora no hay pistas'}</small>`}</a>`;
     },
     cartas() {
       const e = car?.todo();
       if (!e) return '';
-      const { tengo: n, total } = car.cuenta(), vuelta = 2 * Math.PI * 34, casi = e.casi.length;
+      const { tengo: n, total, casi } = car.cuenta(), vuelta = 2 * Math.PI * 34;
       return html`<section class="ini-tarjeta cuadra ini-cartas"><span class="ini-rot">Tus cartas · de ${total}</span>
         ${crudo(`<svg class="aro" viewBox="0 0 84 84" role="img" aria-label="${n} de ${total}"><circle cx="42" cy="42" r="34" fill="none" stroke="var(--c-line-2)" stroke-width="6"/>${n ? `<circle cx="42" cy="42" r="34" fill="none" stroke="var(--c-ink)" stroke-width="6" stroke-dasharray="${(vuelta * n / total).toFixed(1)} ${vuelta.toFixed(1)}" transform="rotate(-90 42 42)"/>` : ''}<text x="42" y="48" text-anchor="middle">${n}</text></svg>`)}
         ${casi ? html`<a href="#/cartas/casi">${casi === 1 ? '1 casi encontrada' : `${casi} casi encontradas`} ›</a>` : html`<a href="#/cartas/descubrir">Ir a Descubrir ›</a>`}</section>`;
@@ -228,6 +228,7 @@ export function montar(raiz) {
       if (!vivo) return;
       cargarPista();
       car.refrescar().catch(() => {});
+      bajas.push(car.enDirecto(cargarPista)); // y en directo: si alguien crea, borra o regala una, la cuenta cambia sola
       Promise.all([import('../tools/cartas/coleccion.js'), car.cargarCache(), import('../tools/cartas/index.js')]).then(([m]) => m.preparar()).catch(() => {});
     }));
   })().catch((e) => { console.warn(e); aviso('No se ha podido cargar el inicio.'); });

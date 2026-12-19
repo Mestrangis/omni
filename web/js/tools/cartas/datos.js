@@ -9,16 +9,18 @@ export const alCambiar = (f) => { oyentes.add(f); return () => oyentes.delete(f)
 const llamar = (f, d) => pedir(sb.rpc(f, d));
 
 export const todo = () => estado;
-// Lo que tengo y lo que hay, igual en toda la app: solo cartas que existen (publicadas y sin borrar). El numero de la
-// ultima carta no vale como total: al borrar alguna quedan huecos.
-export const cuenta = () => ({ tengo: estado?.cartas.length ?? 0, total: estado?.total ?? 0 });
+// Cuantas cartas hay, tengo, me faltan, tengo a medias y he creado. Lo cuenta el servidor (cartas_cuenta) y es lo unico
+// que se ensena en toda la app: aqui no se cuenta nada.
+const NADA = { total: 0, tengo: 0, faltan: 0, casi: 0, creadas: 0 };
+export const cuenta = () => estado?.cuenta ?? NADA;
+export const todas = () => cuenta().total > 0 && cuenta().faltan === 0;
 let indice = new Map();
 export const una = (id) => indice.get(id) ?? null;
 function poner(e) { estado = e; indice = new Map(e.cartas.map((c) => [c.id, c])); emitir(); }
 export async function cargarCache() {
   if (estado) return;
   const g = await cache.leer('cartas');
-  if (g && !estado) poner(g);
+  if (g?.cuenta && !estado) poner(g); // lo guardado por versiones sin cuenta no vale
 }
 // Une las novedades a lo que ya habia. Las cartas que no han cambiado siguen siendo el mismo objeto, y asi
 // las listas saben que no hay que volver a pintarlas.
@@ -31,30 +33,34 @@ function juntar(n, entero = !estado?.marca) {
     if (ya && JSON.stringify(ya) === JSON.stringify(c)) { m.set(c.id, ya); continue; }
     m.set(c.id, c); cambia = true;
   }
-  if (!entero && m.size !== n.cuantas) return null;
+  if (!entero && m.size !== n.cuenta.tengo) return null;
   cambia ||= m.size !== indice.size;
   return { cambia, estado: { ...n, cartas: cambia || !estado ? [...m.values()].sort(porFecha) : estado.cartas } };
 }
 const resumen = ({ cartas, marca, ...resto }) => JSON.stringify(resto);
+async function pedirNovedades() {
+  await cargarCache();
+  const n = await llamar('cartas_novedades', { desde: estado?.marca ?? null });
+  // Si sobran cartas, se ha borrado alguna: se pide todo.
+  const e = juntar(n) ?? juntar(await llamar('cartas_novedades', { desde: null }), true);
+  const igual = estado && !e.cambia && resumen(e.estado) === resumen(estado);
+  if (igual) estado.marca = e.estado.marca; else { cache.guardar('cartas', e.estado); poner(e.estado); }
+}
 export function refrescar() {
-  cargando ??= (async () => {
-    try {
-      await cargarCache();
-      const n = await llamar('cartas_novedades', { desde: estado?.marca ?? null });
-      // Si sobran cartas, se ha borrado alguna: se pide todo.
-      const e = juntar(n) ?? juntar(await llamar('cartas_novedades', { desde: null }), true);
-      const igual = estado && !e.cambia && resumen(e.estado) === resumen(estado);
-      if (igual) estado.marca = e.estado.marca; else { cache.guardar('cartas', e.estado); poner(e.estado); }
-    } finally { cargando = null; }
-  })();
+  cargando ??= pedirNovedades().finally(() => { cargando = null; });
   return cargando;
+}
+// Tras un cambio: lo que ya se estuviera pidiendo puede ser de antes, asi que se espera y se vuelve a pedir.
+async function refrescarYa() {
+  await cargando?.catch(() => {});
+  return refrescar();
 }
 const miradas = new Set();
 let parar = null;
 export function enDirecto(f) {
   miradas.add(f);
   parar ??= escuchar('cartas', ['cartas_pulso'], async () => {
-    await refrescar().catch(console.warn);
+    await refrescarYa().catch(console.warn);
     miradas.forEach((g) => g());
   });
   return () => { miradas.delete(f); if (!miradas.size) { parar?.(); parar = null; } };
@@ -65,11 +71,12 @@ export const busqueda = { texto: '', resultado: null };
 export const palabrasDe = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
 export async function revelar(texto) {
   const r = await llamar('cartas_revelar', { texto });
-  refrescar().catch(console.warn);
+  if (estado && r.cuenta) poner({ ...estado, cuenta: r.cuenta });
+  refrescarYa().catch(console.warn);
   return r;
 }
 
-const cambia = async (f, d) => { const r = await llamar(f, d); await refrescar().catch(console.warn); return r; };
+const cambia = async (f, d) => { const r = await llamar(f, d); await refrescarYa().catch(console.warn); return r; };
 export const guardar = (d) => cambia('cartas_guardar', { d });
 export const guardarSinRefrescar = (d) => llamar('cartas_guardar', { d }); // para publicar muchas seguidas
 export const borrar = (c) => cambia('cartas_borrar', { c });

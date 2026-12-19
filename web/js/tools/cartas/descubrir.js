@@ -109,7 +109,7 @@ export function montar(raiz) {
   const ponerPistas = hueco($('[data-pistas]')), ponerMedias = ancho && hueco($('[data-medias]'));
   function resto() {
     const r = b.resultado, medias = ancho && (datos.todo()?.casi ?? []);
-    if (medias) ponerMedias(html`<div class="crt-tit"><h2 class="etiqueta">Casi encontradas</h2>${medias.length > 0 && html`<a class="crt-ir" href="#/cartas/casi">${medias.length > 6 ? `Ver las ${medias.length}` : 'Ver'}${icono('adelante', 12)}</a>`}</div>
+    if (medias) ponerMedias(html`<div class="crt-tit"><h2 class="etiqueta">Casi encontradas</h2>${medias.length > 0 && html`<a class="crt-ir" href="#/cartas/casi">${medias.length > 6 ? `Ver las ${datos.cuenta().casi}` : 'Ver'}${icono('adelante', 12)}</a>`}</div>
       ${medias.length ? html`<div class="panel crt-d-medias">${medias.slice(0, 6).map((c) => html`<a href="#/cartas/casi/${c.id}" data-casi="${c.id}" aria-label="Buscar ${c.palabras}">${velada(c)}<span><b>${c.palabras}</b><small>${c.aciertos} de ${c.necesarias} \u00b7 ${hace(c.fecha)}</small></span></a>`)}</div>` : html`<p class="suave">Cuando aciertes parte de las claves de una carta, se quedará aquí.</p>`}`);
     ponerPistas(pistas.length ? html`<div class="crt-tit"><h2 class="etiqueta">Pista de hoy</h2><a class="crt-ir" href="#/cartas/pistas">Tablón${icono('adelante', 12)}</a></div>
       <div class="crt-palabras">${pistas.map((p) => html`<span>${p.descubierta ? html`<s>${p.palabra}</s>` : p.palabra}</span>`)}</div>` : '');

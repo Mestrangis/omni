@@ -233,7 +233,7 @@ await falla(/permiso/, 3, 'cartas_estado');
   assert.equal(nov.cuantas, todo.cuantas + 1);
   await db.exec("alter table cartas disable trigger marcar; update cartas set cambiado_en = now() - interval '1 day' where true; alter table cartas enable trigger marcar");
   await sql("update carta_coleccion set creado_en = now() - interval '1 day' where true");
-  await sql(`insert into cartas (id, numero, creador, nombre, foto_url, rareza, fecha, claves_total, claves_necesarias) values ($1, 999, $2, 'Ajena', 'https://res.cloudinary.com/a/x.jpg', 'rara', now(), 1, 1)`, [C('e'), U(3)]);
+  await sql(`insert into cartas (id, creador, nombre, foto_url, rareza, fecha, claves_total, claves_necesarias) values ($1, $2, 'Ajena', 'https://res.cloudinary.com/a/x.jpg', 'rara', now(), 1, 1)`, [C('e'), U(3)]);
   nov = await rpc(1, 'cartas_novedades', marca);
   assert.equal(nov.cartas.length, 0, 'lo que no es tuyo no llega');
   assert.equal(nov.total, todo.total + 2);
@@ -247,6 +247,26 @@ await falla(/permiso/, 3, 'cartas_estado');
   nov = await rpc(1, 'cartas_novedades', marca);
   assert.equal(nov.cuantas, todo.cuantas, 'al borrar, la cuenta baja y la app lo nota');
   assert.ok(!JSON.stringify(nov).includes('novedosa'));
+}
+// Numero y totales: de 1 a N sin huecos aunque se borre una de en medio, y la misma cuenta en todas partes.
+{
+  const [a, b, c] = ['7', '8', '9'].map((x) => `0000000${x}-0000-4000-8000-00000000000${x}`);
+  for (const [i, p] of [[a, 'primerisima'], [b, 'intermedia'], [c, 'ultimisima']]) await rpc(1, 'cartas_guardar', { ...carta('d', [[p]]), id: i });
+  await sql("insert into carta_coleccion (usuario, carta_id, origen) select $1, id, 'regalada' from cartas on conflict do nothing", [U(1)]);
+  const antes = await rpc(1, 'cartas_novedades', null), N = antes.cuenta.total;
+  const seguidos = (l) => assert.deepEqual(l.map((x) => x.numero).sort((x, y) => x - y), l.map((_, i) => i + 1));
+  seguidos(antes.cartas);
+  assert.equal(antes.cartas.find((x) => x.id === c).numero, N);
+  await db.exec("alter table cartas disable trigger marcar; update cartas set cambiado_en = now() - interval '1 day' where true; alter table cartas enable trigger marcar; update carta_coleccion set creado_en = now() - interval '1 day' where true");
+  await rpc(1, 'cartas_borrar', b);
+  const inc = await rpc(1, 'cartas_novedades', antes.marca), luego = await rpc(1, 'cartas_novedades', null);
+  assert.equal(inc.cartas.find((x) => x.id === c).numero, N - 1, 'a las apps les llega el numero nuevo');
+  seguidos(luego.cartas);
+  assert.deepEqual([luego.cuenta.total, luego.cuenta.tengo, luego.cuenta.faltan], [N - 1, N - 1, 0]);
+  const tab = await rpc(1, 'cartas_tablon');
+  assert.deepEqual(tab.cuenta, luego.cuenta); assert.equal(tab.todas, true);
+  assert.equal((await rpc(1, 'cartas_creadas')).length, luego.cuenta.creadas);
+  await rpc(1, 'cartas_borrar', a); await rpc(1, 'cartas_borrar', c);
 }
 
 // Borrar a quien descubrio no la vuelve "sin descubrir"

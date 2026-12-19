@@ -20,7 +20,7 @@ export function revelado(r, texto) {
   const c = r.carta, rar = RAREZAS[c.rareza], quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const relojes = [], luego = (ms, f) => relojes.push(setTimeout(f, quieto ? 0 : ms));
   let parar = null, abierto = false, x0 = null;
-  const total = datos.todo()?.total;
+  const total = datos.cuenta().total;
   const el = crear(html`<div class="crt-escena" role="dialog" aria-modal="true" aria-label="Revelar carta">
     <header><button class="cuadrado" data-cerrar aria-label="Cerrar">${icono('cerrar', 18)}</button><div>${texto.trim().split(/\s+/).map((p) => html`<span>${p}</span>`)}</div></header>
     <div class="crt-centro"><button class="crt-sobre" aria-label="Abrir el sobre"><div class="crt-bolsa" style="${dientes(false)}"><div class="serie">${total ? `${total} ${total === 1 ? 'carta' : 'cartas'} en juego` : ''}</div>

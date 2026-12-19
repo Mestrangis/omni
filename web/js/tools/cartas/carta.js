@@ -37,7 +37,8 @@ const laminado = (r) => html`${r !== 'comun' && r !== 'rara' && html`<i class="c
 const marco = (r, cuerpo, { viva = false, clase = '' } = {}) =>
   html`<div class="crt-caja"><div class="crt r-${r}${viva ? ' viva' : ''}"><div class="crt-int ${clase}">${cuerpo}</div>${viva ? laminado(r) : html`<i class="crt-brillo"></i>`}</div></div>`;
 
-export const numero = (c) => `Nº ${String(c.numero).padStart(2, '0')}`;
+// El numero lo da el servidor: la posicion entre las cartas que existen. Con el total, "Nº 05 de 51".
+export const numero = (c, total) => `Nº ${String(c.numero).padStart(2, '0')}${total ? ` de ${total}` : ''}`;
 export const cuando = (f, conHora = true) => {
   const d = new Date(f), dia = d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '');
   return conHora ? `${dia} · ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}` : dia;
@@ -97,14 +98,14 @@ export function anverso(c, { viva = false, ancho = anchoRejilla() } = {}) {
 export function reverso(c, est, quienes) {
   const fila = (n, v) => v && html`<div><dt>${n}</dt><dd>${v}</dd></div>`;
   const quien = (id) => html`${avatar(id, 22)}<b>${nombreDe(id)}</b>`;
-  return marco(c.rareza, html`<div class="crt-nombre"><b>${c.nombre}</b><span>${numero(c)}</span></div>
+  return marco(c.rareza, html`<div class="crt-nombre"><b>${c.nombre}</b><span>${numero(c, est.cuenta.total)}</span></div>
     ${texto(c.descripcion, 'lore', 11.5, 7.5)}<dl>
     ${fila('Creada por', quien(c.creador))}
     ${fila('Descubierta por', c.descubierta_en ? quien(c.descubierta_por) : 'Nadie todavía')}
     ${fila('Tipo', c.comunitaria ? 'Comunitaria' : 'Personal')}
     ${fila('Fecha', cuando(c.fecha))}
     ${fila('Lugar', c.lugar)}
-    ${fila('Rareza', html`${gema(c.rareza)}${RAREZAS[c.rareza].nombre} · ${est.rarezas[c.rareza] ?? 1} de ${est.total}`)}
+    ${fila('Rareza', html`${gema(c.rareza)}${RAREZAS[c.rareza].nombre} · ${est.rarezas[c.rareza] ?? 1} de ${est.cuenta.total}`)}
     ${fila('Claves', html`${icono('privado', 13)}<span class="suave">Secretas · ${c.claves_necesarias} de ${c.claves_total}</span>`)}</dl>${quienes}
     <div class="crt-sello">${gema(c.rareza)}Putedex · Cartas del grupo</div>`, { viva: true, clase: 'crt-rev' });
 }

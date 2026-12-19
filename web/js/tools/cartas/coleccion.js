@@ -109,10 +109,10 @@ export function montar(raiz) {
     if (!e) { $vacio.textContent = fallo ?? 'Cargando…'; return; }
     const l = elegidas(e.cartas);
     if (primera) adelantar(l.slice(0, 4).map((c) => c.foto_url), anchoRejilla());
-    const filtrada = pref.origen !== 'todas' || pref.rareza !== 'todas', { tengo, total } = datos.cuenta(), faltan = total - tengo;
+    const filtrada = pref.origen !== 'todas' || pref.rareza !== 'todas', { tengo, total, faltan, casi } = datos.cuenta();
     prog(html`<div><span>${!total ? 'Aún no hay cartas' : faltan ? `${faltan} por descubrir` : 'Las tienes todas'}</span><span class="crt-num">${tengo} / ${total}</span></div>
       <div class="crt-via"><i style="width:${total ? (tengo / total) * 100 : 0}%"></i></div>
-      ${e.casi.length > 0 && html`<div><a class="crt-ir" href="#/cartas/casi">${e.casi.length === 1 ? '1 casi encontrada' : `${e.casi.length} casi encontradas`}${icono('adelante', 12)}</a></div>`}`);
+      ${casi > 0 && html`<div><a class="crt-ir" href="#/cartas/casi">${casi === 1 ? '1 casi encontrada' : `${casi} casi encontradas`}${icono('adelante', 12)}</a></div>`}`);
     titulo(html`${pref.origen === 'todas' ? 'Tu colección' : nombreOrigen()} · ${l.length}`);
     $rejilla.hidden = !l.length; $vacio.hidden = !!l.length;
     $vacio.textContent = filtrada ? 'No hay ninguna con estos filtros.' : 'Todavía no tienes cartas. Prueba palabras en Descubrir o crea la primera con el botón de arriba.';
@@ -213,7 +213,7 @@ export function montarCreadas(raiz) {
     creadasAhora = l ? l.map(([c]) => c.id) : [];
     const suma = (k) => l.reduce((n, [, s]) => n + s[k], 0);
     p.poner(!l ? cargando(error ?? fallo) : html`
-      <section class="panel crt-tres"><span><b>${l.length}</b>creadas</span><span><b>${l.reduce((n, [, s]) => n + tienen(s), 0)}</b>la tienen</span><span><b>${suma('a_medias')}</b>a medias</span></section>
+      <section class="panel crt-tres"><span><b>${datos.cuenta().creadas}</b>creadas</span><span><b>${l.reduce((n, [, s]) => n + tienen(s), 0)}</b>la tienen</span><span><b>${suma('a_medias')}</b>a medias</span></section>
       ${!l.length && html`<p class="vacio">Todavía no has creado ninguna.</p><a class="boton principal" href="#/cartas/nueva">${icono('mas', 18)}Crear carta</a><a class="boton secundario" href="#/cartas/rapido">${icono('rayo', 16)}Modo rápido</a>`}`, l ?? []);
   });
   const cargar = () => datos.creadas().then((r) => { est = r; vista.ver(); }, (x) => { error = mensaje(x); vista.ver(); });

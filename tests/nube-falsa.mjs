@@ -82,12 +82,12 @@ await db.query(`update cartas set creado_en = now() - interval '41 days' where c
 
 // Coleccion grande: cartas de los tres, todas en la coleccion de Marcos.
 if (MUCHAS) {
-  await db.query(`insert into cartas (id, numero, creador, nombre, descripcion, foto_url, rareza, estadisticas, fecha, lugar, claves_total, claves_necesarias, creado_en)
-    select gen_random_uuid(), 1000 + n, (array[$2, $3, $4]::uuid[])[1 + n % 3], 'Carta de relleno con nombre ' || n, left(repeat('Nadie ha sabido explicar qué hacía allí a esas horas. ', 1 + n % 4), 180),
+  await db.query(`insert into cartas (id, creador, nombre, descripcion, foto_url, rareza, estadisticas, fecha, lugar, claves_total, claves_necesarias, creado_en)
+    select gen_random_uuid(), (array[$2, $3, $4]::uuid[])[1 + n % 3], 'Carta de relleno con nombre ' || n, left(repeat('Nadie ha sabido explicar qué hacía allí a esas horas. ', 1 + n % 4), 180),
       'https://res.cloudinary.com/demo/image/upload/v1/relleno-' || n || '.jpg', (array['comun', 'rara', 'epica', 'legendaria', 'mitica'])[1 + n % 5],
       '[{"nombre":"Fuego","valor":92},{"nombre":"Sigilo","valor":14},{"nombre":"Drama","valor":100}]', now() - make_interval(days => n), 'Piso de Ana', 1, 1, now() - make_interval(days => n)
     from generate_series(1, $1::int) n`, [MUCHAS, marcos, ana, luis]);
-  await db.query(`insert into carta_coleccion (usuario, carta_id, origen, creado_en) select $1, id, case when creador = $1 then 'creada' else 'descubierta' end, creado_en from cartas where numero > 1000 on conflict do nothing`, [marcos]);
+  await db.query(`insert into carta_coleccion (usuario, carta_id, origen, creado_en) select $1, id, case when creador = $1 then 'creada' else 'descubierta' end, creado_en from cartas where nombre like 'Carta de relleno%' on conflict do nothing`, [marcos]);
   // Como si llevaran tiempo ahi: si no, todo contaria como recien cambiado.
   if ((await db.query("select to_regprocedure('cartas_marcar()') f")).rows[0].f) await db.exec("alter table cartas disable trigger marcar; update cartas set cambiado_en = now() - interval '1 day' where true; alter table cartas enable trigger marcar");
   await db.query("update carta_coleccion set creado_en = now() - interval '1 day' where creado_en > now() - interval '1 day'");
