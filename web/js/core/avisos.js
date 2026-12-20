@@ -1,4 +1,4 @@
-// Avisos para mi (Cuentas, Porras, Tier lists, Bingo y Piques): cuenta de los que no he visto, un cartel al llegar con la app abierta y,
+// Avisos para mi (Cuentas, Porras, Tier lists, Bingo, Piques y Cápsulas): cuenta de los que no he visto, un cartel al llegar con la app abierta y,
 // en Android, el permiso para que salgan como notificacion con la app cerrada (los busca Avisos.java en segundo plano).
 import { html, crear } from './html.js';
 import { sb, pedir, miId, escuchar } from './nube.js';
@@ -16,6 +16,7 @@ export const TIPOS = [
   ['bingo-canta', 'Línea y bingo', 'Cuando alguien canta en una partida tuya'],
   ['piques-duelo', 'Duelo apuntado', 'Cuando apuntan o corrigen un pique tuyo'],
   ['piques-trono', 'Trono perdido', 'Cuando te quitan el primer puesto de un juego'],
+  ['capsulas-abre', 'Se abre una cápsula', 'El día que se abre una que es tuya o para ti'],
 ];
 const cap = window.Capacitor, P = cap?.isNativePlatform?.() && cap.isPluginAvailable?.('Avisos') ? cap.registerPlugin('Avisos') : null;
 

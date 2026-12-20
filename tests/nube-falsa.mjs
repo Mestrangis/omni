@@ -121,6 +121,18 @@ await revela(marcos, 'paella'); await revela(marcos, 'Miguel fiesta'); await rev
 await db.query('select cartas_publicar_pistas()');
 await db.query(`insert into carta_avisos select p.id, u.id from carta_pistas p join cartas c on c.id = p.carta_id, usuarios u where c.nombre = 'Cosa rara'`);
 
+// Capsulas: dos selladas, una de hoy y una que ya se abrio
+const capsula = async (uid, d, dejada, abre) => { const c = (await como(uid, () => db.query('select capsula_crear($1) id', [JSON.stringify({ para: null, dia: new Date(Date.now() + 200 * 864e5).toISOString().slice(0, 10), ...d })]))).rows[0].id;
+  await db.query('update capsulas set creado_en = now() + $2::interval, abre = now() + $3::interval, aviso_en = now() + $3::interval where id = $1', [c, dejada, abre]); return c; };
+await capsula(ana, { mensaje: 'Aún no' }, '-290 days', '11 days 6 hours 10 minutes'); await capsula(marcos, { mensaje: 'Para dentro de mucho' }, '-18 days', '4 years 362 days');
+await capsula(luis, { mensaje: 'Solo para dos', para: [marcos, ana] }, '-36 days', '528 days');
+await capsula(luis, { mensaje: 'Si estáis leyendo esto es que seguimos juntos, que ya es mucho. Apuesto a que Ana sigue llegando tarde y que Marcos sigue diciendo que esta es la última. Os quiero, idiotas.',
+  fotos: [1, 2, 3].map((i) => `${foto}v1/capsula-${i}.jpg`), predicciones: ['Ana tendrá carnet antes de verano', 'Marcos llegará puntual al menos una vez', 'Seguiremos yendo a Gijón'] }, '-365 days', '-1 hour');
+const vieja = await capsula(ana, { predicciones: ['En 2026 Luis seguirá sin carnet'] }, '-400 days', '-19 days');
+for (const u of [marcos, ana]) await como(u, () => db.query('select capsula_abrir($1)', [vieja]));
+await db.query("update capsulas_aperturas set abierta_en = now() - interval '19 days'; "); await db.query("update capsulas set abierta_en = now() - interval '19 days' where id = $1", [vieja]);
+await como(ana, () => db.query('select capsula_votar($1, 0, true)', [vieja]));
+
 const acciones = {
   async entrar(d) {
     const u = (await db.query('select id from usuarios where nombre_norm = normalizar_nombre($1)', [d.nombre])).rows[0];

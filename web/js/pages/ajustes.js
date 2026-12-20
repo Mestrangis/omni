@@ -75,7 +75,7 @@ export function montar(raiz) {
     },
   };
   acciones.tema = async () => {
-    const m = await elegir({ titulo: 'Apariencia', texto: 'Afecta a este dispositivo. Contadores, Azar, Juegos, Bingo, Porras, Piques y Cuentas mantienen su estilo.',
+    const m = await elegir({ titulo: 'Apariencia', texto: 'Afecta a este dispositivo. Contadores, Azar, Juegos, Bingo, Porras, Piques, Cápsulas y Cuentas mantienen su estilo.',
       opciones: tema.MODOS.map(([id, nombre]) => ({ id, nombre: id === tema.modo() ? `${nombre} (ahora)` : nombre })) });
     if (m) { tema.poner(m); dibujar(); }
   };

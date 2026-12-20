@@ -60,12 +60,14 @@ export async function ajustes() {
 }
 
 // que: un archivo ya reducido o la direccion (https) de una imagen de internet, que Cloudinary copia por su cuenta.
-export async function subir(que, alAvanzar) {
+// nombre: el que tendra en Cloudinary (si no, pone uno al azar).
+export async function subir(que, alAvanzar, nombre) {
   const a = await ajustes();
   if (!a.imagenes_nube || !a.imagenes_preset) throw new Error('El admin aún no ha configurado las imágenes.');
   const f = new FormData(), remota = typeof que === 'string';
   if (remota) f.append('file', que); else f.append('file', que, 'imagen.jpg');
   f.append('upload_preset', a.imagenes_preset);
+  if (nombre) f.append('public_id', nombre);
   return new Promise((ok, mal) => {
     const x = new XMLHttpRequest();
     x.open('POST', `https://api.cloudinary.com/v1_1/${encodeURIComponent(a.imagenes_nube)}/image/upload`);
@@ -138,6 +140,7 @@ export const ENCUADRES = {
   comentario: { libre: true, lado: LADO, titulo: 'Imagen del comentario' },
   ticket: { libre: true, lado: LADO, titulo: 'Foto del ticket' }, // entero, sin recortar
   porra: { razon: 3 / 2, lado: LADO, titulo: 'Imagen de la porra' },
+  capsula: { libre: true, lado: LADO, titulo: 'Foto para la cápsula' },
 };
 
 // Elige una imagen y la recorta. Devuelve el archivo listo para subir, null si se cancela o 'quitar'.

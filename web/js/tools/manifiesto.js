@@ -96,6 +96,15 @@ export const HERRAMIENTAS = [
     ruta: 'piques',
     cargar: () => import('./piques/index.js'),
   },
+  {
+    id: 'capsulas',
+    nombre: 'Cápsulas',
+    // Reloj de arena.
+    icono: 'M5 2h14v2.500h-1.500c0 4-2 5.800-3.700 7.500 1.700 1.700 3.700 3.500 3.700 7.500H19V22H5v-2.500h1.500c0-4 2-5.800 3.700-7.500-1.700-1.700-3.700-3.500-3.700-7.500H5z',
+    color: '#FF8A5B',
+    ruta: 'capsulas',
+    cargar: () => import('./capsulas/index.js'),
+  },
 ];
 
 // Todo lo que sale en el lanzador de quien tiene la sesion abierta.

@@ -114,7 +114,7 @@ for (const t of ['contextmenu', 'dragstart', 'selectstart']) {
 
 // Enlaces desde el widget de Contadores y las notificaciones (app.omni.grupo://abrir/contadores/<id>, .../cuentas/<id>).
 const deEnlace = (url) => {
-  const m = /^app\.omni\.grupo:\/\/abrir\/((?:contadores|cuentas|tierlists|porras|bingo|piques)\/[0-9a-f-]{36})$/.exec(url ?? '');
+  const m = /^app\.omni\.grupo:\/\/abrir\/((?:contadores|cuentas|tierlists|porras|bingo|piques|capsulas)\/[0-9a-f-]{36})$/.exec(url ?? '');
   return m ? `#/${m[1]}` : null;
 };
 if (nativa) {
