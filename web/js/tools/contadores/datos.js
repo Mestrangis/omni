@@ -6,7 +6,7 @@ import { aviso } from '../../core/ui.js';
 import { temaDe } from './temas.js';
 
 let orden = [], ordenando = 0, vez = 0; // mi orden (ids), cuantos guardados van de camino y cuantas veces ha cambiado
-let lista = null, miembros = [], participantes = [], estados = {}, cargando = null, cola = Promise.resolve();
+let lista = null, miembros = [], participantes = [], sigo = [], estados = {}, cargando = null, cola = Promise.resolve();
 // id -> { contador, delta, para, ahora } aun sin confirmar (para y ahora: en competiciones, de quien es y si cuenta en el periodo en curso)
 const pendientes = new Map();
 const oyentes = new Set();
@@ -36,7 +36,7 @@ export async function ordenar(ids) {
   const van = new Set(ids), cola = [...ids];
   orden = lista.map((c) => (van.has(c.id) ? cola.shift() : c.id));
   colocar();
-  cache.guardar('contadores', { lista, miembros, participantes, estados, orden });
+  cache.guardar('contadores', { lista, miembros, participantes, sigo, estados, orden });
   emitir(); avisarWidgets();
   ordenando++; vez++;
   let mal = null;
@@ -109,6 +109,14 @@ function ajustarEstado(c, para, periodo, d) {
   if (periodo && periodo === estadoDe(c).actual?.clave) p.actual += d;
 }
 export const esMio = (c) => c.creador === miId();
+// La campana: avisarme cuando sumen. Si no la he tocado, solo en los que he creado yo (igual que en el servidor).
+export const sigue = (c) => sigo.find((s) => s.contador_id === c.id)?.sigue ?? esMio(c);
+export async function seguir(c, si) {
+  await pedir(sb.rpc('contador_seguir', { c: c.id, si }));
+  sigo = [...sigo.filter((s) => s.contador_id !== c.id), { contador_id: c.id, sigue: si }];
+  cache.guardar('contadores', { lista, miembros, participantes, sigo, estados, orden });
+  emitir();
+}
 export const gestiona = (c) => esMio(c) || (!c.creador && !!yo()?.es_admin);
 export const puedeSumar = (c) => (c.tipo === 'competicion' ? participa(c) : gestiona(c) || (c.visibilidad === 'grupo' && c.grupo_permiso === 'sumar')
   || (c.visibilidad === 'personas' && miembrosDe(c.id).some((m) => m.usuario_id === miId() && m.permiso === 'sumar')));
@@ -134,21 +142,22 @@ export const sujeto = (c) => persona(c.sujeto_usuario)?.nombre ?? c.sujeto_texto
 export async function cargarCache() {
   if (lista) return;
   const g = await cache.leer('contadores');
-  if (g && !lista) { ({ lista, miembros, participantes = [], estados = {}, orden = [] } = g); emitir(); }
+  if (g && !lista) { ({ lista, miembros, participantes = [], sigo = [], estados = {}, orden = [] } = g); emitir(); }
 }
 export function refrescar() {
   cargando ??= (async () => {
     try {
-      const antes = vez, [l, m, p, e, o] = await Promise.all([
+      const antes = vez, [l, m, p, e, o, s] = await Promise.all([
         pedir(sb.from('contadores').select('*').order('creado_en', { ascending: false })),
         pedir(sb.from('contador_miembros').select('*')),
         pedir(sb.from('contador_participantes').select('*')),
         pedir(sb.rpc('competiciones_estado')),
-        pedir(sb.from('contadores_orden').select('orden'))]);
-      lista = l; miembros = m; participantes = p; estados = e ?? {};
+        pedir(sb.from('contadores_orden').select('orden')),
+        pedir(sb.from('contador_seguidores').select('contador_id, sigue'))]);
+      lista = l; miembros = m; participantes = p; sigo = s; estados = e ?? {};
       if (!ordenando && antes === vez) orden = o[0]?.orden ?? [];
       colocar();
-      cache.guardar('contadores', { lista, miembros, participantes, estados, orden });
+      cache.guardar('contadores', { lista, miembros, participantes, sigo, estados, orden });
       emitir();
       avisarWidgets();
     } finally { cargando = null; }

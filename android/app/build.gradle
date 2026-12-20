@@ -50,6 +50,8 @@ dependencies {
     implementation project(':capacitor-android')
     // Envio de las sumas del widget y su refresco periodico, respetando la bateria.
     implementation "androidx.work:work-runtime:2.10.0"
+    // Notificaciones push (solo ese modulo: ni ubicacion ni mensajes dentro de la app).
+    implementation "com.onesignal:notifications:5.11.2"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

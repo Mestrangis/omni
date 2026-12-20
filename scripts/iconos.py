@@ -30,3 +30,14 @@ os.makedirs('web/icons', exist_ok=True)
 for t, opciones in ((48, {'ancho': .84}), (192, {}), (512, {})): icono(t, **opciones).save(f'web/icons/putedex-{t}.png', optimize=True)
 icono(180, redondo=False).save('web/icons/putedex-180.png', optimize=True)
 icono(512, .6, False).save('web/icons/putedex-maskable-512.png', optimize=True)
+
+def aviso(n):
+    """El de la barra de estado de las notificaciones web: solo la silueta, en blanco."""
+    k = n * 4 / 72; ox, oy = -14 * k, -13 * k
+    def mono(d):
+        c = lambda a, b, e, f: [ox + a * k, oy + b * k, ox + e * k, oy + f * k]
+        d.rounded_rectangle(c(15.25, 13.25, 84.75, 54.75), 20.75 * k, fill=255)
+        d.rounded_rectangle(c(24.75, 22.75, 75.25, 45.25), 11.25 * k, fill=0)
+        d.rectangle(c(45.25, 13.25, 54.75, 84), fill=255)
+    im = Image.new('RGBA', (n, n), (255, 255, 255, 0)); im.putalpha(mascara(n, mono)); return im
+aviso(96).save('web/icons/aviso-96.png', optimize=True)

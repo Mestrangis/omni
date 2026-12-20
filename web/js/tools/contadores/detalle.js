@@ -12,6 +12,7 @@ import { temaDe } from './temas.js';
 import { escenario, latir, LATIDO } from './escenas.js';
 import { cada } from '../../core/vida.js';
 import { abrirNota } from './anotar.js';
+import { campana, tocarCampana } from './campana.js';
 import { botonVolver } from '../../core/volver.js';
 import { volver } from '../../app.js';
 
@@ -64,6 +65,7 @@ export function montar(raiz, id) {
     const deQuien = datos.sujeto(c), ult = d.entradas?.[0], rec = diasDe(c.record_segundos), a = acentos(c);
     return html`<section class="cnt-hero${a.clase}" style="${a.estilo}">${!a.clase && fondo(c, 1600)}
       <header>${botonVolver('Contadores', html`data-a="volver"`)}<div>
+        ${c.tipo === 'contador' && !c.archivado && campana(c)}
         ${datos.gestiona(c) && html`<a class="cnt-b44" href="#/contadores/${c.id}/editar" aria-label="Editar marcador">${icono('editar', 20)}</a>`}
         ${(suma || datos.gestiona(c)) && html`<button class="cnt-b44" data-a="opciones" aria-label="Más opciones">${icono('opciones', 20)}</button>`}</div></header>
       <div class="cnt-heroe">
@@ -173,6 +175,7 @@ export function montar(raiz, id) {
   }
   const acciones = {
     volver: () => volver('#/contadores'),
+    campana: tocarCampana,
     sumar: (c) => cambio(c, 'suma'),
     restar: (c) => cambio(c, 'resta'),
     anotar: (c) => abrirNota(c, { alGuardar: cargar }),

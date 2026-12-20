@@ -10,6 +10,7 @@ import { cabeceraDentro } from '../core/volver.js';
 import * as tutorial from '../core/tutorial.js';
 import { reemplazar } from '../core/rutas.js';
 import { montarEnlaces } from './admin-enlaces.js';
+import { montarAvisos } from './admin-avisos.js';
 
 // Editor de los textos de un tutorial (#/admin/tutoriales/<id>). Las ilustraciones van con la app; los textos, aqui.
 function montarTutorial(raiz, id) {
@@ -143,6 +144,9 @@ export function montar(raiz, [sub, id] = []) {
   const accesos = extras.appendChild(document.createElement('div'));
   accesos.style.display = 'contents';
   bajas.push(montarEnlaces(accesos));
+  const notis = extras.appendChild(document.createElement('div'));
+  notis.style.display = 'contents';
+  bajas.push(montarAvisos(notis));
   for (const h of HERRAMIENTAS) {
     const el = extras.appendChild(document.createElement('div'));
     el.style.display = 'contents';

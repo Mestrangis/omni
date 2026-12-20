@@ -7,6 +7,7 @@ import { AppNativa, nativa, cerrarUltima, cerrarCapas } from './core/ui.js';
 import * as tema from './core/tema.js';
 import * as actualizar from './core/actualizar.js';
 import * as avisos from './core/avisos.js';
+import * as push from './core/push.js';
 import { pila, anotar, reemplazar, volver } from './core/rutas.js';
 
 tema.aplicar(null); // antes de pintar nada, para que no destelle en claro
@@ -18,6 +19,7 @@ const PAGINAS = {
   '': () => import('./pages/inicio.js'),
   perfil: () => import('./pages/perfil.js'),
   admin: () => import('./pages/admin.js'),
+  avisos: () => import('./pages/avisos.js'),
   instalar: () => import('./pages/instalar.js'),
   acceso: () => import('./pages/acceso.js'),
   registro: () => import('./pages/registro.js'),
@@ -69,9 +71,11 @@ async function entrar() {
     if (!l.length) { await salir(); return; } // cuenta desactivada o borrada
     sb.rpc('latido').then(() => {});
     avisos.arrancar();
+    push.arrancar();
   } catch (e) { console.warn(e); }
 }
 export async function salir() {
+  await push.alSalir();
   await sb.auth.signOut({ scope: 'local' }).catch(() => {});
 }
 sb.auth.onAuthStateChange((evento) => {
@@ -112,9 +116,9 @@ for (const t of ['contextmenu', 'dragstart', 'selectstart']) {
   document.addEventListener(t, (e) => { if (!(e.target.closest ? e.target : e.target.parentElement)?.closest('input, textarea')) e.preventDefault(); });
 }
 
-// Enlaces desde el widget de Contadores y las notificaciones (app.omni.grupo://abrir/contadores/<id>, .../cuentas/<id>).
+// Enlaces desde el widget de Contadores (app.omni.grupo://abrir/contadores/<id>). Las notificaciones van por core/push.js.
 const deEnlace = (url) => {
-  const m = /^app\.omni\.grupo:\/\/abrir\/((?:contadores|cuentas|tierlists|porras|bingo|piques|capsulas)\/[0-9a-f-]{36})$/.exec(url ?? '');
+  const m = /^app\.omni\.grupo:\/\/abrir\/(contadores\/[0-9a-f-]{36})$/.exec(url ?? '');
   return m ? `#/${m[1]}` : null;
 };
 if (nativa) {
@@ -127,6 +131,7 @@ addEventListener('hashchange', navegar);
 // La primera pantalla se va cargando mientras se lee quien es quien.
 if (miId() && !location.hash.replace(/^#\/?/, '')) PAGINAS['']().catch(() => {});
 await gente.cargarCache();
+if (miId()) push.arrancar(); // cuanto antes, por si se ha abierto tocando un aviso
 navegar();
 entrar();
 actualizar.arrancar();

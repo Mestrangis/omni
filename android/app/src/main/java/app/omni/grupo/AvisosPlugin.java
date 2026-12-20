@@ -13,12 +13,20 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
-/** El permiso de las notificaciones y lo que la app ya ha ensenado (ver Avisos.java y web/js/core/avisos.js). */
+/** Notificaciones: el permiso, darse de alta y de baja en OneSignal y abrir lo que se toca (ver Avisos.java y web/js/core/push.js). */
 @CapacitorPlugin(name = "Avisos", permissions = @Permission(alias = "avisos", strings = { Manifest.permission.POST_NOTIFICATIONS }))
 public class AvisosPlugin extends Plugin {
 
     @Override
-    public void load() { Avisos.programar(getContext()); }
+    public void load() {
+        Avisos.preparar(getContext());
+        // Se guarda hasta que la web escuche: al tocar un aviso con la app cerrada, llega antes que ella.
+        Avisos.alTocar = (ruta) -> notifyListeners("toque", new JSObject().put("ruta", ruta), true);
+        new Thread(() -> Avisos.arrancar(getContext(), null)).start();
+    }
+
+    @Override
+    protected void handleOnDestroy() { Avisos.alTocar = null; }
 
     private JSObject respuesta() {
         JSObject r = new JSObject();
@@ -45,17 +53,31 @@ public class AvisosPlugin extends Plugin {
         call.resolve();
     }
 
+    /** Da de alta este movil y devuelve su id, que la web registra en el servidor con la sesion de quien la usa. */
     @PluginMethod
-    public void alDia(PluginCall call) {
-        // getLong() da null si el numero cabe en un int: se lee del JSON.
-        Avisos.alDia(getContext(), call.getData().optLong("ultimo", 0));
-        call.resolve();
+    public void activar(PluginCall call) {
+        String app = call.getString("app");
+        if (app == null || !app.matches("[0-9a-f-]{36}")) { call.reject("Falta el id de la app"); return; }
+        new Thread(() -> {
+            String id = Avisos.activar(getContext(), app);
+            if (id == null) call.reject("No se ha podido conectar con el servicio de notificaciones. Prueba otra vez.");
+            else call.resolve(new JSObject().put("dispositivo", id));
+        }).start();
     }
+
+    @PluginMethod
+    public void desactivar(PluginCall call) {
+        new Thread(() -> { Avisos.desactivar(getContext()); call.resolve(); }).start();
+    }
+
+    /** En que pantalla esta: un aviso de lo que ya se esta viendo no se ensena. */
+    @PluginMethod
+    public void viendo(PluginCall call) { Avisos.viendo = call.getString("ruta", ""); call.resolve(); }
 
     @PluginMethod
     public void quitar(PluginCall call) {
         String origen = call.getString("origen");
-        if (origen != null) Avisos.quitar(getContext(), origen);
+        if (origen != null) new Thread(() -> Avisos.quitar(getContext(), origen)).start();
         call.resolve();
     }
 }

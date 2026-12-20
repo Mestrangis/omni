@@ -1,6 +1,7 @@
 // Detalle de una competicion: mi cuenta con +1, ranking con podio (esta noche o historico), ganadores y cronologia.
 import { html, crear } from '../../core/html.js';
 import { icono } from '../../core/iconos.js';
+import { campana, tocarCampana } from './campana.js';
 import { vibrar, aviso, fecha, diaCorto, hora, elegir, confirmar, abrirCapa } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import * as gente from '../../core/gente.js';
@@ -69,6 +70,7 @@ export function montar(raiz, id) {
     const lider = datos.lider(c, v), n = datos.participantesDe(c.id).length, a = acentos(c);
     return html`<section class="cnt-hero corta${a.clase}" style="${a.estilo}">${!a.clase && fondo(c, 1600)}
       <header>${botonVolver('Contadores', html`data-a="volver"`)}<div>
+        ${!c.archivado && campana(c)}
         ${datos.gestiona(c) && html`<a class="cnt-b44" href="#/contadores/${c.id}/editar" aria-label="Editar competición">${icono('editar', 20)}</a>`}
         <button class="cnt-b44" data-a="opciones" aria-label="Más opciones">${icono('opciones', 20)}</button></div></header>
       <div class="cnt-heroe">
@@ -150,6 +152,7 @@ export function montar(raiz, id) {
 
   const acciones = {
     volver: () => volver('#/contadores'),
+    campana: tocarCampana,
     sumar(c) {
       const e = datos.apuntar(c, 'suma');
       vibrar();

@@ -34,7 +34,7 @@ public class SesionPlugin extends Plugin {
         String v = call.getString("valor");
         String antes = Almacen.leer(getContext(), k);
         Almacen.poner(getContext(), k, v);
-        if (Nube.SESION.equals(k) && v == null) Avisos.quitarTodas(getContext()); // al cerrar sesion
+        if (Nube.SESION.equals(k) && v == null) new Thread(() -> Avisos.desactivar(getContext())).start(); // al cerrar sesion
         // Al entrar o salir, los widgets se repintan (con datos o con el aviso de entrar).
         if (Nube.SESION.equals(k) && (antes == null) != (v == null)) Widgets.pintarTodos(getContext());
         call.resolve();

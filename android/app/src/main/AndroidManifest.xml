@@ -90,6 +90,8 @@
             </intent-filter>
         </activity-alias>
 
+        <meta-data android:name="com.onesignal.NotificationServiceExtension" android:value="app.omni.grupo.Avisos$Llegada" />
+
         <!-- Widgets de Contadores (ver Widgets.java). -->
         <activity android:name=".ConfigurarWidget" android:exported="true" android:label="Elige un contador"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:excludeFromRecents="true">

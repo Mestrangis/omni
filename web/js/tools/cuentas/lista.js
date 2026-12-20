@@ -1,7 +1,6 @@
 // Mis grupos de gastos y lo que me deben o debo en total.
 import { html, pintar } from '../../core/html.js';
-import { aviso, hace, diaCorto } from '../../core/ui.js';
-import { mensaje } from '../../core/nube.js';
+import { hace, diaCorto } from '../../core/ui.js';
 import * as gentes from '../../core/gente.js';
 import * as avisos from '../../core/avisos.js';
 import { botonVolver } from '../../core/volver.js';
@@ -12,7 +11,7 @@ import { icono, caras, dinero, tono, frase, ajustarSiempre, ajustar } from './pi
 const liso = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export function montar(raiz) {
-  let vivo = true, fallo = false, permiso = null, buscando = false, busca = '', archivo = false;
+  let vivo = true, fallo = false, buscando = false, busca = '', archivo = false;
   pintar(raiz, html`<div class="pagina cu"><header class="cu-cab">${botonVolver()}<h1></h1><button type="button" class="cu-redondo" data-buscar aria-label="Buscar un grupo" aria-expanded="false">${icono('buscar')}</button></header>
     <input class="cu-busca" type="search" placeholder="Buscar un grupo" aria-label="Buscar un grupo" autocomplete="off" hidden>
     <div class="cu-cuerpo" data-cuerpo></div><div class="cu-pie"><a class="cu-btn" href="#/cuentas/nuevo">${icono('mas', 16)}Nuevo grupo</a></div></div>`);
@@ -38,7 +37,6 @@ export function montar(raiz) {
       ${l?.length > 0 && !q && html`<section class="cu-total"><span>${total > 0 ? 'En total te deben' : total < 0 ? 'En total debes' : 'En total'}</span>
           ${total ? dinero(total, { signo: true, clase: `enorme ${tono(total)}`, ajusta: 28 }) : html`<span class="cu-din enorme">En paz</span>`}</section>
         ${deben > 0 && debo < 0 && html`<div class="cu-dos"><span><small>Te deben</small>${dinero(deben, { signo: true, clase: 'pos' })}</span><span><small>Debes</small>${dinero(debo, { signo: true, clase: 'neg' })}</span></div>`}`}
-      ${permiso === 'preguntar' && l?.length > 0 && html`<div class="cu-nota">${icono('campana', 16)}<span>Recibe un aviso en el móvil cuando haya un gasto o un pago.</span><button type="button" class="cu-corto" data-permiso>Activar</button></div>`}
       ${vivos.length > 0 && html`<section><div class="cu-linea"><h2>Grupos de gastos</h2><span>${vivos.length}</span></div><div class="cu-lista">${vivos.map(grupo)}</div></section>`}
       ${viejos.length > 0 && html`<section><button type="button" class="cu-linea" data-archivo aria-expanded="${String(abierto)}"><h2>Archivados</h2><span>${viejos.length}${icono('sigue', 12)}</span></button>
         ${abierto && html`<div class="cu-lista">${viejos.map(grupo)}</div>`}</section>`}
@@ -47,7 +45,7 @@ export function montar(raiz) {
       ${!l && html`<p class="cu-vacio">${fallo ? 'No se ha podido cargar. Se intentará otra vez al recuperar la conexión.' : 'Cargando\u2026'}</p>`}`);
     ajustar(raiz);
   }
-  const pulsar = async (e) => {
+  const pulsar = (e) => {
     const t = (q) => e.target.closest(q);
     if (t('[data-volver]')) return volver('#/');
     if (t('[data-archivo]')) { archivo = !archivo; return dibujar(); }
@@ -58,17 +56,11 @@ export function montar(raiz) {
       if (buscando) campo.focus(); else { campo.value = busca = ''; dibujar(); }
       return;
     }
-    if (t('[data-permiso]')) {
-      permiso = await avisos.pedirPermiso().catch((x) => { aviso(mensaje(x)); return permiso; });
-      dibujar();
-      if (permiso === 'si') aviso('Te avisaremos en este móvil.');
-    }
   };
   const escribir = () => { busca = campo.value; dibujar(); };
   raiz.addEventListener('click', pulsar);
   campo.addEventListener('input', escribir);
   dibujar();
-  avisos.permiso().then((p) => { permiso = p; if (p === 'preguntar') dibujar(); });
   datos.cargarCache();
   datos.refrescar().catch(() => { fallo = true; dibujar(); });
   const q = [datos.alCambiar(dibujar), gentes.alCambiar(dibujar), avisos.alCambiar(dibujar), datos.enDirecto(), ajustarSiempre(raiz)];

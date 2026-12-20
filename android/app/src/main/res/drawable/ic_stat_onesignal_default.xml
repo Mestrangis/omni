@@ -1,0 +1,6 @@
+<!-- Icono de las notificaciones: el monograma PP (Android solo usa la silueta). El nombre lo busca OneSignal. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="76" android:viewportHeight="76">
+    <group android:translateX="-12" android:translateY="-13">
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="9.5" android:pathData="M50,84V18H36a16,16 0,0 0,0 32H50M50,18H64a16,16 0,0 1,0 32H50" />
+    </group>
+</vector>

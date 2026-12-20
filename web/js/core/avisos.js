@@ -1,24 +1,36 @@
-// Avisos para mi (Cuentas, Porras, Tier lists, Bingo, Piques y Cápsulas): cuenta de los que no he visto, un cartel al llegar con la app abierta y,
-// en Android, el permiso para que salgan como notificacion con la app cerrada (los busca Avisos.java en segundo plano).
+// Avisos para mi dentro de la app: cuenta de los que no he visto y un cartel al llegar con la app abierta.
+// Las notificaciones del sistema van aparte (push.js); los dos salen de lo mismo, en el servidor.
 import { html, crear } from './html.js';
 import { sb, pedir, miId, escuchar } from './nube.js';
 import { enPrimerPlano } from './vida.js';
+import * as push from './push.js';
 
-// El tipo empieza por el id de la herramienta. Nombre y descripcion para Ajustes > Notificaciones.
+// El tipo empieza por el id de la herramienta. Nombre y descripcion para Perfil > Notificaciones.
 export const TIPOS = [
-  ['cuentas-grupo', 'Te añaden a un grupo', 'Cuando alguien te mete en un grupo de gastos'],
-  ['cuentas-gasto', 'Gasto nuevo', 'Cuando añaden un gasto en el que participas'],
-  ['cuentas-pago', 'Pago marcado', 'Cuando marcan un pago tuyo o para ti'],
+  ['cartas-regalo', 'Te regalan una carta', 'Cuando alguien te da una de las suyas'],
+  ['cartas-descubierta', 'Descubren una carta tuya', 'Cuando alguien da con una que creaste tú'],
+  ['cartas-comunitaria', 'Carta comunitaria', 'Cuando se desbloquea una para todo el grupo'],
+  ['cartas-nuevas', 'Cartas por descubrir', 'Una vez al día como mucho, si hay nuevas'],
+  ['cartas-pistas', 'Pistas nuevas', 'Cuando te llegan las pistas del día'],
   ['porras-nueva', 'Porra nueva', 'Cuando abren una en la que puedes apostar'],
+  ['porras-cierra', 'Se cierra y no has apostado', 'Dos horas antes de que cierre'],
   ['porras-resultado', 'Resultado de una porra', 'Cuando ponen el resultado de una que ves'],
+  ['porras-pendiente', 'Falta tu resultado', 'Cuando cierra una porra tuya'],
+  ['contadores-suma', 'Suman en un contador', 'En los que sigues con la campana, agrupado'],
+  ['contadores-adelanta', 'Te adelantan', 'En las competiciones en las que participas'],
   ['tierlists-nueva', 'Tier list nueva', 'Cuando crean una que puedes ver'],
+  ['tierlists-comentario', 'Comentarios', 'En tus tier lists y cuando te responden'],
+  ['juegos-invita', 'Te invitan a una sala', 'Cuando abren una sala contigo'],
   ['bingo-invita', 'Partida de bingo', 'Cuando te reparten un cartón'],
   ['bingo-canta', 'Línea y bingo', 'Cuando alguien canta en una partida tuya'],
   ['piques-duelo', 'Duelo apuntado', 'Cuando apuntan o corrigen un pique tuyo'],
   ['piques-trono', 'Trono perdido', 'Cuando te quitan el primer puesto de un juego'],
+  ['cuentas-grupo', 'Te añaden a un grupo', 'Cuando alguien te mete en un grupo de gastos'],
+  ['cuentas-gasto', 'Gasto nuevo', 'Cuando añaden un gasto en el que participas'],
+  ['cuentas-pago', 'Pago marcado', 'Cuando marcan un pago tuyo o para ti'],
   ['capsulas-abre', 'Se abre una cápsula', 'El día que se abre una que es tuya o para ti'],
 ];
-const cap = window.Capacitor, P = cap?.isNativePlatform?.() && cap.isPluginAvailable?.('Avisos') ? cap.registerPlugin('Avisos') : null;
+const DE_SERIE_NO = new Set(['cartas-pistas']); // como en aviso_quiere() del servidor
 
 let lista = [], parar = null;
 const oyentes = new Set();
@@ -34,10 +46,10 @@ async function refrescar() {
   const nuevos = l.filter((a) => a.id > ensenado && !location.hash.startsWith(a.ruta));
   if (l.length && enPrimerPlano()) {
     localStorage.setItem(clave(), Math.max(ensenado, l[0].id));
-    P?.alDia({ ultimo: l[0].id }).catch(() => {}); // ya se ha ensenado aqui: que no salga otra vez como notificacion
     if (nuevos.length) cartel(nuevos);
   }
   if (cambia) oyentes.forEach((f) => f());
+  verPantalla();
 }
 export function arrancar() {
   if (parar) return;
@@ -46,15 +58,21 @@ export function arrancar() {
 }
 // Al abrir aquello de lo que van, se dan por vistos.
 export function ver(origen) {
-  P?.quitar({ origen }).catch(() => {});
   if (!lista.some((a) => a.origen === origen)) return;
+  push.quitar(origen);
   lista = lista.filter((a) => a.origen !== origen);
   oyentes.forEach((f) => f());
   sb.rpc('avisos_ver', { origen }).then(() => {}, () => {});
 }
+// Los que no tienen pantalla propia que los de por vistos: al entrar en Cartas, en Juegos o en la lista de avisos.
+function verPantalla() {
+  if (!enPrimerPlano()) return;
+  const de = { cartas: 'cartas-', juegos: 'juegos-', avisos: 'admin-' }[location.hash.split('/')[1]];
+  if (de) new Set(lista.filter((a) => a.tipo.startsWith(de)).map((a) => a.origen)).forEach(ver);
+}
 
 let reloj = 0;
-addEventListener('hashchange', () => document.querySelector('.cartel')?.remove());
+addEventListener('hashchange', () => { document.querySelector('.cartel')?.remove(); verPantalla(); });
 function cartel([a, ...mas]) {
   document.querySelector('.cartel')?.remove();
   const el = crear(html`<button type="button" class="cartel" role="status"><b>${a.titulo}</b><span>${a.texto}</span>${mas.length > 0 && html`<small>${mas.length === 1 ? 'Y 1 aviso más' : `Y ${mas.length} avisos más`}</small>`}</button>`);
@@ -65,9 +83,16 @@ function cartel([a, ...mas]) {
 }
 
 // Ajustes ------------------------------------------------------------------
-export const apagados = async () => (await pedir(sb.from('avisos_apagados').select('tipo'))).map((x) => x.tipo);
+export const ultimos = () => pedir(sb.from('avisos').select('id, tipo, titulo, texto, ruta, creado_en').order('id', { ascending: false }).limit(60));
+// Los tipos apagados: lo que he elegido y, si no he tocado nada, lo de serie.
+export async function apagados() {
+  const mios = new Map((await pedir(sb.from('avisos_apagados').select('tipo, encendido'))).map((x) => [x.tipo, x.encendido]));
+  return TIPOS.map(([t]) => t).filter((t) => !(mios.get(t) ?? !DE_SERIE_NO.has(t)));
+}
 export const ajustar = (tipo, encendido) => pedir(sb.rpc('avisos_ajustar', { tipo, encendido }));
-// Permiso del movil: 'si', 'preguntar', 'no' (hay que ir a los ajustes de Android) o null (en la web no hay).
-export const permiso = async () => (P ? (await P.estado().catch(() => ({}))).permiso ?? null : null);
-export const pedirPermiso = async () => (await P.pedir()).permiso;
-export const abrirAjustes = () => P?.ajustes();
+// { desde, hasta } como '02:00', o null si esta apagado.
+export async function silencio() {
+  const [a] = await pedir(sb.from('avisos_ajustes').select('silencio_desde, silencio_hasta'));
+  return a?.silencio_desde ? { desde: a.silencio_desde.slice(0, 5), hasta: a.silencio_hasta.slice(0, 5) } : null;
+}
+export const callar = (s) => pedir(sb.rpc('avisos_silencio', { desde: s?.desde ?? null, hasta: s?.hasta ?? null, zona: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid' }));

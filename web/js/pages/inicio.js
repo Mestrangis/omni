@@ -12,6 +12,7 @@ import { cada } from '../core/vida.js';
 import * as orden from '../core/orden.js';
 import * as enlaces from '../core/enlaces.js';
 import * as avisos from '../core/avisos.js';
+import { presentar } from '../core/push.js';
 import { reordenable } from '../core/arrastrar.js';
 import { mensaje, miId } from '../core/nube.js';
 import { pc } from '../core/pc.js';
@@ -236,5 +237,7 @@ export function montar(raiz) {
     }));
   })().catch((e) => { console.warn(e); aviso('No se ha podido cargar el inicio.'); });
   bajas.push(gente.alCambiar(dibujar), avisos.alCambiar(dibujar));
+  const hola = setTimeout(presentar, 1200);
+  bajas.push(() => clearTimeout(hola));
   return () => { vivo = false; raiz.removeEventListener('click', alPulsar); arrastre.fin(); medir.disconnect(); removeEventListener('resize', repartir); pc.removeEventListener('change', dibujar); bajas.forEach((f) => f()); };
 }

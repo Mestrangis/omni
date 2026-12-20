@@ -25,6 +25,7 @@ export function montar(raiz, [sub] = []) {
       <div class="panel">
         ${actual !== null && html`<a class="fila" href="#/perfil/icono">${crudo(iconoApp(actual, 20))}<span class="crece">Icono de la app<small>${ICONOS_APP.find((v) => v.id === actual)?.nombre ?? 'Oscuro'}</small></span>${icono('adelante', 14)}</a>`}
         <a class="fila" href="#/perfil/ajustes">${dibujo(RUEDA, 18)}<span class="crece">Ajustes<small>Foto, nombre, código, color y apariencia</small></span>${icono('adelante', 14)}</a>
+        <a class="fila" href="#/perfil/notificaciones">${icono('campana', 18)}<span class="crece">Notificaciones<small>Cuáles quieres y a qué horas no</small></span>${icono('adelante', 14)}</a>
         ${yo?.es_admin && html`<a class="fila" href="#/admin">${icono('escudo', 18)}<span class="crece">Panel de admin<small>${n === 1 ? '1 persona' : `${n} personas`}</small></span>${icono('adelante', 14)}</a>`}
       </div></div>`);
   }

@@ -184,6 +184,11 @@ const subidas = [];
 let turnos = 0;
 const peticiones = []; // lo que ha llegado a la IA (GET /peticiones)
 if (process.env.FOTOS) await db.exec("update ajustes set imagenes_nube = 'prueba', imagenes_preset = 'prueba'; update secretos set gemini_clave = 'prueba'");
+// OneSignal de mentira: apunta las opciones y deja disparar a mano lo que haria el de verdad (window.osFalso).
+const ONESIGNAL = `const oyen = {}; const s = { id: '', token: '', optIn: async () => { s.id = '11111111-2222-4333-8444-555555555555'; s.token = 't'; }, optOut: async () => { osFalso.fuera = true; } };
+  window.osFalso = { lanza: (n, e) => (oyen[n] ?? []).forEach((f) => f(e)) };
+  const OS = { init: async (o) => { osFalso.opciones = o; }, User: { PushSubscription: s }, Notifications: { addEventListener: (n, f) => (oyen[n] ??= []).push(f) } };
+  for (const f of window.OneSignalDeferred ?? []) f(OS); window.OneSignalDeferred = { push: (f) => f(OS) };`;
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PUERTO}`);
   const json = (o, s = 200) => { res.writeHead(s, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
@@ -212,6 +217,17 @@ http.createServer(async (req, res) => {
       if (!/prueba/.test(cuerpo.url)) return json({ url: 'https://tiermaker.com/create/otra-1', plan_b: 'sin_imagenes', titulo: 'Snacks', tiers: [{ nombre: 'AMAZING', color: null }, { nombre: 'YUMMY', color: null }], imagenes: [] });
       return json({ url: cuerpo.url, titulo: 'Bocadillos', tiers: [{ nombre: 'Glorioso', color: null }, { nombre: 'Pasable', color: null }, { nombre: 'Una tier con un nombre demasiado largo', color: null }],
         imagenes: Array.from({ length: 9 }, (_, i) => ({ url: `https://tiermaker.com/images/template_images/x/${i}.png`, nombre: i ? '' : 'Lomo con queso' })) });
+    }
+    if (url.pathname === '/functions/v1/push') {
+      if (cuerpo.accion === 'configurar') await db.query('update secretos set onesignal_app = $1, onesignal_clave = $2, push_web = $3', [cuerpo.app, cuerpo.clave || 'x'.repeat(40), cuerpo.web]);
+      if (cuerpo.accion === 'quitar') await db.query('update secretos set onesignal_clave = null');
+      const s = (await db.query('select onesignal_app, onesignal_clave, (select count(*)::int from push_dispositivos) n from secretos')).rows[0];
+      return json({ hay: !!s.onesignal_clave, app: s.onesignal_app, dispositivos: s.n });
+    }
+    if (url.pathname === '/onesignal-falso.js') { res.writeHead(200, { 'Content-Type': 'text/javascript' }); return res.end(ONESIGNAL); }
+    if (url.pathname === '/js/core/push.js') {
+      res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' });
+      return res.end(fs.readFileSync(path.join(WEB, 'js/core/push.js'), 'utf8').replace(/https:\/\/cdn\.onesignal\.com[^']*/, '/onesignal-falso.js'));
     }
     if (url.pathname === '/functions/v1/nombres') {
       peticiones.push(cuerpo);
