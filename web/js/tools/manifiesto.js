@@ -87,6 +87,15 @@ export const HERRAMIENTAS = [
     oscura: '#0F1115', // de noche por defecto; el claro se elige dentro (bingo/index.js)
     cargar: () => import('./bingo/index.js'),
   },
+  {
+    id: 'piques',
+    nombre: 'Piques',
+    // Corona.
+    icono: 'M2 6l5.500 4.500L12 3l4.500 7.500L22 6l-2.200 11H4.200zM4.500 18.500h15V21h-15z',
+    color: '#0B0D12',
+    ruta: 'piques',
+    cargar: () => import('./piques/index.js'),
+  },
 ];
 
 // Todo lo que sale en el lanzador de quien tiene la sesion abierta.
