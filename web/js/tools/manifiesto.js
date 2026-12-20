@@ -5,7 +5,11 @@
 //   montarAdmin(el) -> funcion de limpieza                (opcional: su parte del panel de admin)
 // "oscura": true (negro) o un color de fondo para herramientas de pantallas oscuras.
 // "propio" (color de fondo): la herramienta tiene su estilo y no lleva el modo oscuro general.
+//
+// Hay otro tipo, la "herramienta enlace": { id, nombre, icono_url, color, url }. Abre otra web y no tiene carpeta ni ruta.
+// Esas no se escriben aqui: las crea el admin desde su panel (core/enlaces.js) y herramientas() las junta con estas.
 import { trazo } from '../core/iconos.js';
+import { enlaces } from '../core/enlaces.js';
 
 export const HERRAMIENTAS = [
   {
@@ -74,3 +78,6 @@ export const HERRAMIENTAS = [
     cargar: () => import('./juegos/index.js'),
   },
 ];
+
+// Todo lo que sale en el lanzador de quien tiene la sesion abierta.
+export const herramientas = () => [...HERRAMIENTAS, ...enlaces()];

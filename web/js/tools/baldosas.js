@@ -1,6 +1,7 @@
 // Baldosas de cada herramienta (lanzador del inicio y tarjeta Te toca), segun el diseno. Se dibujan a 60 px y se escalan.
-import { crudo } from '../core/html.js';
+import { crudo, escapar } from '../core/html.js';
 import { dibujo } from '../core/iconos.js';
+import { miniatura } from '../core/gente.js';
 
 const R = 'border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative;width:60px;height:60px';
 const DIBUJOS = {
@@ -13,9 +14,14 @@ const DIBUJOS = {
   juegos: `<div style="${R};background:#EFE8DA;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)"><span style="position:absolute;box-sizing:border-box;width:25px;height:32px;border-radius:3px;background:#FFF;border:2px solid #17171A;transform:translate(-6px,1px) rotate(-12deg)"></span><span style="position:relative;box-sizing:border-box;width:25px;height:32px;border-radius:3px;background:#E9B824;border:2px solid #17171A;box-shadow:2px 2px 0 #17171A;transform:translate(5px,0) rotate(8deg);display:flex;align-items:center;justify-content:center;font:700 18px/1 Arimo,'Helvetica Neue',Arial,sans-serif;color:#17171A">?</span></div>`,
 };
 
+// Un acceso a otra web: su icono a sangre sobre su color. Sin icono, su inicial.
+const deEnlace = (h) => `<div style="${R};background:${escapar(h.color)};box-shadow:inset 0 0 0 1px rgba(127,127,127,.25)">${h.icono_url
+  ? `<img src="${escapar(miniatura(h.icono_url, 240))}" alt="" draggable="false" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block">`
+  : `<span style="font:700 26px/1 Arimo,'Helvetica Neue',Arial,sans-serif;color:#FFF">${escapar([...(h.nombre || '?').trim()][0]?.toUpperCase() ?? '?')}</span>`}</div>`;
+
 // h: entrada del manifiesto. Las herramientas sin dibujo propio llevan su icono sobre su color.
 export function baldosa(h, lado = 60) {
-  const d = DIBUJOS[h.id] ?? `<div style="${R};background:${h.color ?? '#1E1F22'};color:#FFF">${dibujo(h.icono, 28, true)}</div>`;
+  const d = 'url' in h || 'icono_url' in h ? deEnlace(h) : DIBUJOS[h.id] ?? `<div style="${R};background:${h.color ?? '#1E1F22'};color:#FFF">${dibujo(h.icono, 28, true)}</div>`;
   const k = lado / 60;
   return crudo(`<span class="baldosa" style="width:${lado}px;height:${lado}px;border-radius:${Math.round(16 * k)}px" aria-hidden="true"><span style="transform:scale(${k});transform-origin:0 0;display:block;width:60px;height:60px">${d}</span></span>`);
 }

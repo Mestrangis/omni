@@ -284,6 +284,15 @@ html.editando body { position: relative; }
 .ini-orden b { font-weight: 500; font-size: 15px; line-height: 1.25; }
 .ini-orden small { font-size: 12.5px; line-height: 1.3; color: var(--c-ink-3); }
 .ini-orden .oculto .crece { opacity: .5; }
+.enl-lista > div { padding: 0 16px; }
+.enl-fila, .enl-icono { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 0; border: 0; background: none; color: inherit; text-align: left; }
+.enl-fila > svg { flex: none; color: var(--c-ink-3); }
+.enl-fila small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.enl-icono, .enl-quien { display: flex; align-items: center; gap: 14px; }
+.enl-icono .crece, .enl-quien .crece { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.enl-icono b, .enl-quien b { font-weight: 500; font-size: 15px; }
+.enl-icono small, .enl-quien small { font-size: 13px; color: var(--c-ink-3); }
+.campo input[type=color] { padding: 6px; cursor: pointer; }
 
 /* Tutoriales (core/tutorial.js). Cada herramienta pone su piel con una clase en .tut y sus variables --tut-*. */
 .tut-ayuda { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid currentColor; background: transparent; color: inherit; font: 700 16px/1 var(--font-ui); display: grid; place-items: center; cursor: pointer; opacity: .75; }

@@ -2,7 +2,7 @@
 // Las herramientas van por uso (las mas usadas primero) o el que haya puesto a mano.
 // Se guarda en su cuenta (herramientas_orden); aqui queda una copia para pintar al instante.
 import { sb, pedir, miId } from './nube.js';
-import { HERRAMIENTAS } from '../tools/manifiesto.js';
+import { herramientas } from '../tools/manifiesto.js';
 
 const clave = () => `herramientas-${miId()}`;
 // usos: los de la cuenta; pend: los de este movil que aun no se han mandado; orden: a mano (null = por uso).
@@ -30,8 +30,8 @@ export const aMano = () => !!leer().orden;
 export function lista() {
   const { usos, pend, orden } = leer(), n = (h) => (usos[h.id] ?? 0) + (pend[h.id] ?? 0);
   const sitio = (h) => { const i = orden?.indexOf(h.id) ?? -1; return i < 0 ? Infinity : i; };
-  // A igualdad, el orden del manifiesto; las herramientas nuevas, detras de las ordenadas a mano.
-  return HERRAMIENTAS.map((h, i) => ({ h, i })).sort((a, b) => {
+  // A igualdad, el orden del manifiesto; lo nuevo, detras de las ordenadas a mano.
+  return herramientas().map((h, i) => ({ h, i })).sort((a, b) => {
     const x = sitio(a.h), y = sitio(b.h);
     return x !== y ? (x < y ? -1 : 1) : n(b.h) - n(a.h) || a.i - b.i;
   }).map((x) => x.h);

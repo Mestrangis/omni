@@ -10,12 +10,13 @@ import * as cache from '../core/cache.js';
 import { hueco, enCalma } from '../core/lista.js';
 import { cada } from '../core/vida.js';
 import * as orden from '../core/orden.js';
+import * as enlaces from '../core/enlaces.js';
 import * as avisos from '../core/avisos.js';
 import { reordenable } from '../core/arrastrar.js';
 import { mensaje, miId } from '../core/nube.js';
 import { pc } from '../core/pc.js';
 
-const POR_FILA = 4, VISIBLES = 8, FILAS = 5, HUECO = 20;
+const POR_FILA = 4, VISIBLES = 12, FILAS = 5, HUECO = 20;
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const NOMBRES = {
@@ -88,7 +89,7 @@ export function montar(raiz) {
   const DIBUJAR = {
     herramientas() {
       const l = orden.lista(), sobran = l.length > VISIBLES && !todas && !pc.matches;
-      return html`<nav class="ini-lanzador" aria-label="Herramientas" style="--cols:${POR_FILA}">${(sobran ? l.slice(0, VISIBLES - 1) : l).map((h) => html`<a href="#/${h.ruta}" data-herramienta>${baldosa(h, 62)}${avisos.deHerramienta(h.id).length > 0 && html`<i class="ini-globo" aria-label="${avisos.deHerramienta(h.id).length} sin ver">${Math.min(99, avisos.deHerramienta(h.id).length)}</i>`}<span>${h.nombre}</span></a>`)}
+      return html`<nav class="ini-lanzador" aria-label="Herramientas" style="--cols:${POR_FILA}">${(sobran ? l.slice(0, VISIBLES - 1) : l).map((h) => html`<a ${h.url ? html`href="${h.url}" target="_blank" rel="noopener noreferrer" data-enlace="${h.id}"` : html`href="#/${h.ruta}"`} data-herramienta>${baldosa(h, 62)}${avisos.deHerramienta(h.id).length > 0 && html`<i class="ini-globo" aria-label="${avisos.deHerramienta(h.id).length} sin ver">${Math.min(99, avisos.deHerramienta(h.id).length)}</i>`}<span>${h.nombre}</span></a>`)}
         ${sobran && html`<button type="button" data-todas><span class="ini-todas">${icono('mas', 22)}</span><span>Todas</span></button>`}</nav>`;
     },
     toca() {
@@ -187,6 +188,7 @@ export function montar(raiz) {
 
   function alPulsar(e) {
     const t = (q) => e.target.closest(q);
+    if (t('[data-enlace]')) return orden.contar(t('[data-enlace]').dataset.enlace); // se abre solo: en Android, con el navegador o la app que tenga esa web
     if (t('[data-todas]')) { todas = true; return dibujar(); }
     if (t('[data-mas]')) { todoToca = true; return dibujar(); }
     if (t('[data-editar]')) return editar();
@@ -223,6 +225,7 @@ export function montar(raiz) {
     // Lo nuevo se pide ya; lo guardado se pinta en cuanto se lee. Cartas va despues, y se deja la coleccion lista para abrirla al instante.
     const llega = refrescar();
     orden.sincronizar().then((cambia) => { if (cambia) dibujar(); }, () => {});
+    enlaces.refrescar().then((cambia) => { if (cambia) dibujar(); }, () => {});
     guardado.then(([gp]) => { pista ??= gp ?? null; dibujar(); }, () => {});
     llega.finally(() => enCalma(() => {
       if (!vivo) return;
