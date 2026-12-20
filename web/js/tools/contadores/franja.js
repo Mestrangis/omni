@@ -10,12 +10,12 @@ import { escena, medir } from './escenas.js';
 import { procedencia, valorDe, lider, vistaDe, nombrePeriodo, participa } from './datos.js';
 
 // Fondo completo: color o imagen, tinte, capa del tema y velado. Las URL no llevan comillas ni parentesis (lo exige la base de datos).
-// capa: 'lista' o 'detalle' (con las frases que salen en los bocadillos); sin capa, el tema solo pone su color.
-export function fondo(c, ancho, capa = null, frases = null) {
+// capa: 'lista' o 'detalle'; sin capa, el tema solo pone su color.
+export function fondo(c, ancho, capa = null) {
   const t = temaDe(c), color = t?.fondo ?? c.color_fondo;
   return html`<div class="cnt-fondo" style="${crudo(escapar(
     `background-color:${color};${c.imagen_url ? `background-image:url("${miniatura(c.imagen_url, ancho)}")` : ''}`))}"></div>
-  ${c.imagen_url && !t && html`<div class="cnt-tinte" style="background:${color}"></div>`}${t && capa && escena(c, capa, { frases })}
+  ${c.imagen_url && !t && html`<div class="cnt-tinte" style="background:${color}"></div>`}${t && capa && escena(c, capa)}
   <div class="cnt-velo${t ? ' tema' : ''}${c.imagen_url ? ' foto' : ''}"></div>`;
 }
 // Clase y colores de acento para la franja o la cabecera de un contador con tema.

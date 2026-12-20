@@ -51,7 +51,7 @@ export function montar(raiz, id) {
       return;
     }
     const h = String(hero(c));
-    tema.poner(c, temaDe(c) && fondo(c, 1600, 'detalle', entradas?.filter((e) => e.texto).map((e) => e.texto)));
+    tema.poner(c, temaDe(c) && fondo(c, 1600, 'detalle'));
     if (h !== moldeHero) {
       $hero.innerHTML = moldeHero = h; numero(c, true);
       if (performance.now() - golpe < LATIDO) latir($hero.querySelector('.cnt-num'), c, performance.now() - golpe);
