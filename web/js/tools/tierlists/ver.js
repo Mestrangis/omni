@@ -8,6 +8,7 @@ import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { teclaLibre } from '../../core/pc.js';
 import { montar as montarCharla } from './comentarios.js';
+import * as novedades from '../../core/novedades.js';
 import { cabecera, icono, ficha, fichita, tablero, tierDeTecla, enBoton, conTexto, hojaTier, detalleVotos, votosTexto, color, tamanos, tamano, ponerTamano, pixeles } from './piezas.js';
 import { arrastrable } from './arrastre.js';
 import { abrirVisor } from './visor.js';
@@ -50,7 +51,7 @@ export function montar(raiz, id, { ancho = false, charla = false } = {}) {
     vista ??= fin && !datos.enviada(d) ? 'grupo' : 'mia';
     const boton = (v, n) => html`<button type="button" data-vista="${v}" aria-pressed="${String(v === vista)}">${n}</button>`;
     poner('cab', html`${cabecera(d.titulo, html`${gestiona && html`<a class="tl-redondo" href="#/tierlists/${id}/editar" aria-label="Editar la plantilla">${icono('lapiz')}</a>`}
-        <a class="tl-redondo" href="#/tierlists/${id}/comentarios" aria-label="Comentarios: ${d.comentarios_n}">${icono('comentarios')}${d.comentarios_n > 0 && html`<b>${d.comentarios_n}</b>`}</a>`)}
+        <a class="tl-redondo" href="#/tierlists/${id}/comentarios" aria-label="Comentarios: ${d.comentarios_n}">${icono('comentarios')}${d.comentarios_n > 0 && html`<b class="${d.comentarios?.some((c) => novedades.es(c.id)) ? 'con-nuevo' : ''}">${d.comentarios_n}</b>`}</a>`)}
       <div class="tl-chips" role="group" aria-label="Qué versión ver">${boton('mia', 'Mi versión')}${boton('grupo', 'Del grupo')}${boton('otros', 'De otros')}</div>
       <p class="tl-dato">${d.descripcion && html`<span>${d.descripcion}</span>`}${d.creador ? `De ${d.creador === miId() ? 'ti' : gentes.nombreDe(d.creador)} \u00b7 ` : ''}${datos.cierre(d)}${d.visibilidad === 'personas' ? ' \u00b7 la ven solo algunos' : ''}</p>
       ${!ancho && vista === 'mia' && datos.puedeAnadir(d) && ANADIR}

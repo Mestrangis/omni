@@ -2,6 +2,7 @@
 import { html, pintar } from '../../core/html.js';
 import { miId } from '../../core/nube.js';
 import * as avisos from '../../core/avisos.js';
+import * as novedades from '../../core/novedades.js';
 import { hueco, porLotes } from '../../core/lista.js';
 import { pc } from '../../core/pc.js';
 import { volver } from '../../app.js';
@@ -12,7 +13,7 @@ import { icono, volverA, corona, cara, deJuego, degradado, quien, cambio, forma,
 export function montar(raiz, id, vista) {
   const PESTANAS = [['ranking', 'Ranking'], ['duelos', 'Duelos'], ['reglas', 'Reglas']];
   pintar(raiz, html`<div class="pagina pq pq-juego"><div class="izq"><div data-h="cab"></div>
-      <nav class="pq-tabs" role="tablist" aria-label="Partes del juego">${PESTANAS.map(([k, n]) => html`<button type="button" role="tab" data-tab="${k}" aria-selected="${String(k === vista)}">${n}</button>`)}</nav>
+      <nav class="pq-tabs" role="tablist" aria-label="Partes del juego">${PESTANAS.map(([k, n]) => html`<button type="button" role="tab" data-tab="${k}" aria-selected="${String(k === vista)}">${n}${k === 'duelos' && html`<i class="marca-punto" role="img" aria-label="Con algo nuevo" hidden></i>`}</button>`)}</nav>
       <div data-h="cuerpo"></div><div class="pq-lista" data-l="aqui"></div></div>
     <div class="der"><h2 data-h="titulo"></h2><div class="pq-lista" data-l="lado"></div><footer data-h="pie"></footer></div></div>`);
   const h = Object.fromEntries([...raiz.querySelectorAll('[data-h]')].map((el) => [el.dataset.h, hueco(el)]));
@@ -24,6 +25,7 @@ export function montar(raiz, id, vista) {
       return;
     }
     const l = datos.duelosDe(id), rey = j.ranking[0], suyos = (u) => l.filter((d) => datos.lado(d, u));
+    raiz.querySelector('.marca-punto').hidden = vista === 'duelos' || pc.matches || !l.some((d) => novedades.es(d.id));
     const deRey = rey ? suyos(rey.u) : [];
     raiz.querySelector('.pq-juego').style.setProperty('--c', j.color);
     h.cab(html`<div class="pq-portico" style="background:${degradado(j.color)}"><header class="pq-cab">${volverA()}<span class="crece"></span>${datos.gestiona(j) && html`<a class="pq-cuadro" href="#/piques/${id}/editar" aria-label="Editar el juego">${icono('editar')}</a>`}</header>

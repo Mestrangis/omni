@@ -11,6 +11,7 @@ import * as tutorial from '../core/tutorial.js';
 import { reemplazar } from '../core/rutas.js';
 import { montarEnlaces } from './admin-enlaces.js';
 import { montarAvisos } from './admin-avisos.js';
+import { diferido } from '../core/diferido.js';
 
 // Editor de los textos de un tutorial (#/admin/tutoriales/<id>). Las ilustraciones van con la app; los textos, aqui.
 function montarTutorial(raiz, id) {
@@ -60,7 +61,8 @@ function montarTutorial(raiz, id) {
   return () => { vivo = false; raiz.removeEventListener('click', alPulsar); raiz.removeEventListener('submit', alEnviar); };
 }
 
-export function montar(raiz, [sub, id] = []) {
+export function montar(raiz, [sub, id, otro] = []) {
+  if (sub === 'moderacion') return diferido(raiz, () => import('./moderacion.js'), (m) => m.montar(raiz, [id, otro]));
   if (sub === 'tutoriales' && id) return montarTutorial(raiz, id);
   let aj = null, vivo = true, tutos = null;
   const bajas = [];
@@ -74,6 +76,7 @@ export function montar(raiz, [sub, id] = []) {
     const l = gente.gente();
     pintar(raiz, html`<div class="pagina">
       ${cabeceraDentro('Perfil', 'Panel de admin', '', html`data-a="volver"`)}
+      <section class="bloque"><h2 class="etiqueta">Moderación</h2><div class="panel"><a class="fila" href="#/admin/moderacion">${icono('escudo', 20)}<span class="crece">Contenido, castigos y registro<small>Ver, corregir o borrar lo de cualquiera</small></span>${icono('adelante', 16)}</a></div></section>
       <div data-extras style="display:contents"></div>
       <section class="bloque"><h2 class="etiqueta">Entrada al grupo</h2><div class="panel">
         <button class="fila" data-a="clave">${icono('llave', 20)}<span class="crece">Clave del grupo<small>${aj?.clave_grupo ?? 'Cargando…'}</small></span>${icono('editar', 16)}</button>
@@ -112,9 +115,11 @@ export function montar(raiz, [sub, id] = []) {
   async function usuario(id) {
     const p = gente.persona(id);
     const que = await elegir({ titulo: p.nombre, opciones: [
+      { id: 'cosas', nombre: 'Lo que ha creado y castigos', icono: icono('escudo', 18) },
       { id: 'codigo', nombre: 'Poner un código nuevo', icono: icono('llave', 18) },
       { id: 'activo', nombre: p.activo ? 'Desactivar' : 'Volver a activar', icono: icono('privado', 18) },
       { id: 'eliminar', nombre: 'Eliminar', clase: 'peligro', icono: icono('cerrar', 16) }] });
+    if (que === 'cosas') { location.hash = `#/admin/moderacion/persona/${id}`; return; }
     try {
       if (que === 'codigo') {
         const ok = await pedirDatos({ titulo: `Código de ${p.nombre}`, texto: 'Díselo tú: no se le avisa desde la app.',

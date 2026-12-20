@@ -25,7 +25,7 @@ export function montar(raiz, id) {
     const c = colores(l.opciones);
     if (!puede) {
       pintar(raiz, html`<div class="pagina az">${cabecera(l.nombre, html`<a class="az-cuadro" href="#/azar/ruleta/${l.id}" aria-label="Girar con esta lista">${icono('otra', 18)}</a>`)}
-        <p class="az-texto">Lista del grupo de ${nombreDe(l.creador)}. Solo quien la creó o el admin pueden cambiarla.</p>
+        <p class="az-texto">Lista del grupo de ${nombreDe(l.creador)}. Solo puede cambiarla quien la creó.</p>
         <ul class="az-ops">${l.opciones.map((o, i) => html`<li style="--c:${c[i]}"><div><span class="raya"></span>${o.imagen_url && html`<span class="foto"><img src="${miniatura(o.imagen_url, 132)}" alt="" loading="lazy"></span>`}<span style="flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere">${o.texto}</span></div></li>`)}</ul>
         <div class="az-pie"><a class="az-btn oro" href="#/azar/ruleta/${l.id}"><span>Girar con esta lista</span></a></div></div>`);
       return ajustar(raiz);
@@ -35,7 +35,7 @@ export function montar(raiz, id) {
       <label class="az-grupo"><span class="az-etq">Nombre</span><input class="az-campo az-nombre-lista" data-nombre maxlength="60" value="${l.nombre}" placeholder="Dónde cenamos" autocomplete="off"></label>
       <div class="az-grupo"><h2 class="az-etq">Quién la ve</h2>
         <div class="az-seg" role="group" aria-label="Quién la ve"><button type="button" data-vis="privado" aria-pressed="${String(l.visibilidad === 'privado')}">Privada</button><button type="button" data-vis="grupo" aria-pressed="${String(l.visibilidad === 'grupo')}">Del grupo</button></div>
-        <p class="az-texto" style="font-size:12.5px">${l.visibilidad === 'grupo' ? 'Del grupo: cualquiera puede usarla en la ruleta. Solo quien la creó y el admin pueden cambiarla.' : 'Privada: solo la ves tú.'}</p></div>
+        <p class="az-texto" style="font-size:12.5px">${l.visibilidad === 'grupo' ? 'Del grupo: cualquiera puede usarla en la ruleta. Solo puede cambiarla quien la creó.' : 'Privada: solo la ves tú.'}</p></div>
       <section class="az-sec" style="gap:10px"><div class="az-tit"><h2 class="az-etq">Opciones · ${l.opciones.length}</h2>${!nueva && html`<a href="#/azar/ruleta/${l.id}">Girar con ella</a>`}</div>
         <ul class="az-ops">${l.opciones.map((o, i) => html`<li class="${abierta === i ? 'abierta' : ''}" style="--c:${c[i]}"><div>
             <span class="raya" aria-hidden="true"></span>

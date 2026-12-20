@@ -196,7 +196,10 @@ html.editando body { position: relative; }
 .ini-lanzador > a, .ini-lanzador > button { display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: var(--c-ink); font-size: 11.5px; line-height: 1.1; background: none; border: 0; padding: 0; min-width: 0; max-width: 100%; }
 .ini-lanzador > * > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ini-lanzador > a { position: relative; }
-.ini-globo { position: absolute; top: -5px; left: calc(50% + 18px); min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 999px; background: #C2362B; color: #fff; display: flex; align-items: center; justify-content: center; font: 700 11.5px/1 var(--f-ui, Arimo, sans-serif); font-style: normal; }
+.ini-punto { position: absolute; top: -3px; left: calc(50% + 22px); width: 13px; height: 13px; box-sizing: border-box; border-radius: 50%; background: #E0382B; border: 2px solid var(--c-bg); }
+.marca-punto { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: #E0382B; vertical-align: middle; }
+/* Cosa nueva dentro de una herramienta. Toma la letra de donde va y lleva su propio color, para que se lea igual en todas. */
+.marca-nuevo.marca-nuevo { display: inline-flex; align-items: center; flex: none; width: auto; max-width: none; height: auto; margin: 0 0 0 8px; padding: 3px 7px; border: 0; border-radius: 999px; background: #E0382B; color: #fff; font: 700 10.5px/1.15 var(--font-ui); letter-spacing: 0; text-transform: none; text-shadow: none; white-space: nowrap; vertical-align: middle; opacity: 1; }
 .ini-lanzador > a:active .baldosa { transform: scale(.94); }
 .ini-lanzador .baldosa { transition: transform .14s ease; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
 [data-herramienta] { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
@@ -410,3 +413,30 @@ html.noche body { background: radial-gradient(70% 320px at 50% 0, rgba(70,74,84,
 .push-cara { flex: none; width: 36px; display: flex; align-items: center; justify-content: center; }
 .push-texto { display: block; font-size: 14px; line-height: 1.4; color: var(--c-ink-2); overflow-wrap: anywhere; }
 .campo textarea { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--c-line); border-radius: var(--r-ui); background: transparent; resize: vertical; line-height: 1.4; }
+
+/* Moderacion (panel de admin) */
+.mod .etiqueta:empty, .mod .vacio:empty, .mod [data-extra]:empty, .mod [data-h]:empty { display: none; }
+.mod [data-h=persona], .mod [data-extra] { display: flex; flex-direction: column; gap: 16px; }
+.mod-tabs, .mod-chips { display: flex; gap: 8px; margin: 0 -20px; padding: 2px 20px; overflow-x: auto; scrollbar-width: none; }
+.mod-tabs::-webkit-scrollbar, .mod-chips::-webkit-scrollbar { display: none; }
+.mod-tabs a, .mod-chips button { flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 15px; border: 1px solid var(--c-line); border-radius: 999px; background: var(--c-surface); color: var(--c-ink); font-size: 14.5px; text-decoration: none; white-space: nowrap; }
+.mod-tabs a[aria-current], .mod-chips button[aria-pressed=true] { background: var(--c-ink); border-color: var(--c-ink); color: var(--c-sobre-ink); }
+.mod-chips button { min-height: 40px; } .mod-chips span { opacity: .65; font-size: 13px; }
+.mod-filtros { display: flex; gap: 10px; }
+.mod-filtros input, .mod-filtros select, .campo select { height: 48px; min-width: 0; padding: 0 14px; border: 1px solid var(--c-line); border-radius: var(--r-ui); background: var(--c-surface); color: var(--c-ink); font: inherit; font-size: 16px; }
+.mod-filtros select, .campo select { appearance: none; padding-right: 36px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); background-position: right 19px center, right 14px center; background-size: 5px 5px; background-repeat: no-repeat; }
+.mod-filtros input { flex: 1; } .mod-filtros select { width: 40%; max-width: 220px; } .campo select { width: 100%; }
+.mod-mini { flex: none; width: 48px; height: 48px; border-radius: 8px; object-fit: cover; }
+.mod-fila .crece b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mod-hoja form { display: contents; } .mod-hoja h2 { overflow-wrap: anywhere; }
+.mod-cab, .mod-persona { display: flex; align-items: center; gap: 12px; } .mod-cab > span { display: flex; flex-direction: column; gap: 3px; } .mod-cab b { font-weight: 500; } .mod-cab small, .mod-persona { color: var(--c-ink-3); font-size: 13px; }
+.mod-foto { align-self: center; max-width: 100%; max-height: 260px; border-radius: 12px; object-fit: contain; }
+.mod-texto { white-space: pre-wrap; overflow-wrap: anywhere; }
+.mod-datos { display: flex; flex-direction: column; gap: 10px; margin: 0; } .mod-datos div { display: flex; flex-direction: column; gap: 3px; } .mod-datos dt { color: var(--c-ink-3); font-size: 13px; } .mod-datos dd { margin: 0; overflow-wrap: anywhere; line-height: 1.4; }
+.mod-partes { flex: none; max-height: 340px; overflow-y: auto; }
+.mod-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.boton.mod-corto { width: auto; min-height: 44px; font-size: 14px; }
+.mod-cambiar { display: flex; align-items: center; gap: 12px; } .mod-cambiar img { width: 96px; height: 72px; border-radius: 8px; object-fit: cover; } .mod-cambiar > span { display: flex; gap: 8px; } .mod-cambiar .boton { width: auto; min-height: 44px; }
+.mod-casilla { display: flex; align-items: center; gap: 10px; min-height: 44px; } .mod-casilla input { width: 22px; height: 22px; accent-color: var(--c-ink); }
+.mod-reg .crece { gap: 4px; }
+@media (min-width: 1024px) { .pagina.mod { max-width: 900px; } .mod-tabs, .mod-chips { flex-wrap: wrap; margin: 0; padding: 0; } }

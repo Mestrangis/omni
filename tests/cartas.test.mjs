@@ -39,7 +39,7 @@ await falla(/valor de 0 a 100/, 1, 'cartas_guardar', carta(1, [['fuego']], { est
 assert.equal((await sql('select * from cartas')).length, 0);
 
 // Nadie lee las tablas directamente
-for (const t of ['cartas', 'carta_variantes', 'carta_coleccion', 'carta_casi', 'carta_pistas', 'carta_castigos', 'cartas_ajustes']) {
+for (const t of ['cartas', 'carta_variantes', 'carta_coleccion', 'carta_casi', 'carta_pistas', 'castigos', 'cartas_ajustes']) {
   await assert.rejects(() => como(1, `select * from ${t}`), /permission denied/);
 }
 for (const f of ['cartas_claves_de($1)', 'cartas_publicar_pistas()']) {
@@ -87,7 +87,7 @@ let c4 = (await rpc(1, 'cartas_creadas')).find((k) => k.id === C(4));
 assert.deepEqual([c4.la_tienen, c4.a_medias], [1, 0]);
 assert.equal((await rpc(2, 'cartas_estado')).cartas.find((k) => k.id === C(4)).origen, 'regalada');
 
-// Quien la tiene: solo si es tuya, o siendo admin
+// Quien la tiene: solo si es tuya, o siendo admin desde moderacion
 let q = await rpc(2, 'cartas_tienen', C(1));
 assert.deepEqual([q.tienen.map((x) => [x.usuario, x.como]), q.faltan], [[[U(1), 'creada'], [U(2), 'primera']], [U(3)]]);
 q = await rpc(2, 'cartas_tienen', C(4));
@@ -185,26 +185,26 @@ assert.equal(await nivel('migelon', 9), 0.5); assert.equal(await nivel('plazas m
 await rpc(1, 'cartas_guardar', carta('b', [['zebra']])); await rpc(1, 'cartas_guardar', carta('c', [['zeta']]));
 assert.equal((await calor('z')).cartas.length, 3);
 assert.equal((await rpc(1, 'cartas_calor', 'miguelon')).cartas.some((c) => c.id === C(9)), false);
-for (const n of [9, 'a', 'b', 'c']) await rpc(1, 'cartas_borrar', C(n));
+for (const n of [9, 'a', 'b', 'c']) await rpc(1, 'mod_borrar', 'carta', C(n));
 // La misma palabra en las pistas de dos personas: los avisos se suman y lo que decide el admin vale para las dos
 await sql("update carta_pistas set palabra = 'asdfgh' where carta_id = $1", [C(6)]);
 const pDe = async (n) => (await sql('select id from carta_pistas where carta_id = $1 and usuario = $2', [C(6), U(n)]))[0].id, p6 = await pDe(3);
 await rpc(3, 'cartas_avisar', p6, true); await rpc(3, 'cartas_avisar', p6, true); await rpc(1, 'cartas_avisar', await pDe(1), true);
 {
-  const a = await rpc(1, 'cartas_tablon'), x = a.de_todos[0];
+  const a = await rpc(1, 'cartas_admin'), x = a.de_todos[0];
   assert.deepEqual([x.palabra, x.avisos, x.personas], ['asdfgh', 2, [U(3), U(1), U(4)]]);
-  assert.equal(a.pistas.find((p) => p.palabra === 'asdfgh').avisos, 2);
+  const tab = await rpc(1, 'cartas_tablon'); assert.equal(tab.de_todos, undefined, 'en Cartas, el admin es uno mas'); assert.ok(tab.pistas.every((p) => p.avisos === undefined));
 }
 
 // Admin
-for (const a of [['cartas_admin'], ['cartas_admin_ver', p6], ['cartas_admin_castigar', p6, 3], ['cartas_admin_borrar', p6], ['cartas_admin_ignorar', p6], ['cartas_admin_levantar', U(2)], ['cartas_admin_ajustes', {}]]) await falla(/Solo el admin/, 3, ...a);
+for (const a of [['cartas_admin'], ['cartas_admin_ver', p6], ['cartas_admin_castigar', p6, 3], ['cartas_admin_borrar', p6], ['cartas_admin_ignorar', p6], ['cartas_admin_ajustes', {}]]) await falla(/Solo el admin/, 3, ...a);
 assert.deepEqual((await rpc(1, 'cartas_admin')).sospechosas.map((x) => x.avisos), [2]);
 assert.deepEqual((await rpc(1, 'cartas_admin_ver', p6)).claves, [['asdfgh', 'qwerty'], ['zxcvb']]);
 await rpc(1, 'cartas_admin_castigar', p6, 7);
 assert.equal((await rpc(1, 'cartas_admin')).sospechosas.length, 0);
-await falla(/no puedes crear/, 2, 'cartas_guardar', carta(8, [['nuevaa']]));
+await falla(/No puedes crear nada aquí hasta/, 2, 'cartas_guardar', carta(8, [['nuevaa']]));
 await rpc(2, 'cartas_guardar', carta(7, [['reciente']], { nombre: 'Editada' }));
-await rpc(1, 'cartas_admin_levantar', U(2));
+await rpc(1, 'mod_levantar', U(2), 'cartas');
 await rpc(2, 'cartas_guardar', carta(8, [['nuevaa']]));
 await falla(/quien la cre/, 3, 'cartas_para_editar', C(8)); await falla(/quien la cre/, 3, 'cartas_guardar', carta(8, [['robada']]));
 await falla(/quien la cre/, 3, 'cartas_borrar', C(8)); await rpc(2, 'cartas_borrar', C(8));
@@ -243,7 +243,7 @@ await falla(/permiso/, 3, 'cartas_estado');
   await sql('update usuarios set activo = false where id = $1', [U(4)]);
   assert.equal((await rpc(1, 'cartas_novedades', marca)).cartas.find((c) => c.id === C('d')).tienen, 1, 'y si alguien deja de estar');
   await sql('update usuarios set activo = true where id = $1', [U(4)]);
-  await rpc(1, 'cartas_borrar', C('d')); await sql('delete from cartas where id = $1', [C('e')]);
+  await rpc(1, 'mod_borrar', 'carta', C('d')); await sql('delete from cartas where id = $1', [C('e')]);
   nov = await rpc(1, 'cartas_novedades', marca);
   assert.equal(nov.cuantas, todo.cuantas, 'al borrar, la cuenta baja y la app lo nota');
   assert.ok(!JSON.stringify(nov).includes('novedosa'));
@@ -258,7 +258,7 @@ await falla(/permiso/, 3, 'cartas_estado');
   seguidos(antes.cartas);
   assert.equal(antes.cartas.find((x) => x.id === c).numero, N);
   await db.exec("alter table cartas disable trigger marcar; update cartas set cambiado_en = now() - interval '1 day' where true; alter table cartas enable trigger marcar; update carta_coleccion set creado_en = now() - interval '1 day' where true");
-  await rpc(1, 'cartas_borrar', b);
+  await rpc(1, 'mod_borrar', 'carta', b);
   const inc = await rpc(1, 'cartas_novedades', antes.marca), luego = await rpc(1, 'cartas_novedades', null);
   assert.equal(inc.cartas.find((x) => x.id === c).numero, N - 1, 'a las apps les llega el numero nuevo');
   seguidos(luego.cartas);
@@ -266,7 +266,7 @@ await falla(/permiso/, 3, 'cartas_estado');
   const tab = await rpc(1, 'cartas_tablon');
   assert.deepEqual(tab.cuenta, luego.cuenta); assert.equal(tab.todas, true);
   assert.equal((await rpc(1, 'cartas_creadas')).length, luego.cuenta.creadas);
-  await rpc(1, 'cartas_borrar', a); await rpc(1, 'cartas_borrar', c);
+  await rpc(1, 'mod_borrar', 'carta', a); await rpc(1, 'mod_borrar', 'carta', c);
 }
 
 // Borrar a quien descubrio no la vuelve "sin descubrir"

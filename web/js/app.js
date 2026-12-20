@@ -9,6 +9,7 @@ import * as tema from './core/tema.js';
 import * as actualizar from './core/actualizar.js';
 import * as avisos from './core/avisos.js';
 import * as push from './core/push.js';
+import * as novedades from './core/novedades.js';
 import { pila, anotar, reemplazar, volver } from './core/rutas.js';
 
 tema.aplicar(null); // antes de pintar nada, para que no destelle en claro
@@ -84,6 +85,7 @@ async function entrar() {
     if (!l.length) { await salir(); return; } // cuenta desactivada o borrada
     sb.rpc('latido').then(() => {});
     avisos.arrancar();
+    novedades.arrancar();
     push.arrancar();
   } catch (e) { console.warn(e); }
 }

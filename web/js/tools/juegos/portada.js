@@ -4,6 +4,7 @@ import { aviso } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import { nombreDe, alCambiar } from '../../core/gente.js';
 import { volver } from '../../app.js';
+import * as novedades from '../../core/novedades.js';
 import { botonVolver } from '../../core/volver.js';
 import * as datos from './datos.js';
 import { icono, caraDe } from './piezas.js';
@@ -17,7 +18,7 @@ export function montar(raiz) {
       <header class="az-cab">${botonVolver()}<h1>Juegos</h1></header>
       <p class="az-texto">Para cuando la conversación decae.</p>
       ${[...fuera, ...dentro].map((s) => html`<a class="jg-aviso" href="#/juegos/sala/${s.id}">${caraDe(s.creador, 40, { p: 2 })}
-        <span class="crece"><b>${fuera.includes(s) ? `${nombreDe(s.creador)} te espera en una sala` : 'Sigues en una sala'}</b><small>¿Quién es más probable que…? · ${s.dentro.length} dentro · código ${s.codigo}</small></span>
+        <span class="crece"><b>${fuera.includes(s) ? `${nombreDe(s.creador)} te espera en una sala` : 'Sigues en una sala'}${novedades.marca(s.id)}</b><small>¿Quién es más probable que…? · ${s.dentro.length} dentro · código ${s.codigo}</small></span>
         <span class="jg-entrar">${fuera.includes(s) ? 'Entrar' : 'Volver'}</span></a>`)}
       <a class="az-tarjeta jg-juego" href="#/juegos/quien-soy"><span class="jg-ico">${icono('pregunta', 34)}</span>
         <span><b>¿Quién soy?</b><small>Saca una palabra del bote y enséñala. Un solo móvil.</small></span></a>
@@ -49,6 +50,6 @@ export function montar(raiz) {
   raiz.addEventListener('submit', enviar);
   dibujar();
   cargar();
-  const bajas = [datos.enDirecto(cargar), alCambiar(dibujar)];
+  const bajas = [datos.enDirecto(cargar), alCambiar(dibujar), novedades.alCambiar(dibujar)];
   return () => { vivo = false; bajas.forEach((f) => f()); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('submit', enviar); };
 }

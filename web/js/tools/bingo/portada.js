@@ -4,6 +4,7 @@ import { aviso, diaCorto, hace } from '../../core/ui.js';
 import { mensaje } from '../../core/nube.js';
 import { volver } from '../../app.js';
 import * as gente from '../../core/gente.js';
+import * as novedades from '../../core/novedades.js';
 import * as datos from './datos.js';
 import { totales } from '../juegos/datos.js';
 import { claro, cambiarTema } from './apariencia.js';
@@ -21,7 +22,7 @@ export function montar(raiz) {
     pintar(raiz, html`<div class="pagina bg">
       ${cabecera('Putebingo', { volver: 'Volver al inicio', extra: html`<button type="button" class="bg-cuadro" data-tema aria-label="${claro() ? 'Poner el tema oscuro' : 'Poner el tema claro'}">${icono(claro() ? 'luna' : 'luz', 18)}</button>` })}
       ${!l && html`<p class="bg-texto">Cargando…</p>`}
-      ${abiertas.map((p) => html`<a class="bg-partida" href="#/bingo/${p.id}"><span class="crece"><b>${p.nombre}</b><small>${gana(p, 'Nadie ha cantado línea')} · empezó ${hace(p.creada_en)}</small>${caras(p.jugadores, 6, 24)}</span><i>Entrar</i></a>`)}
+      ${abiertas.map((p) => html`<a class="bg-partida" href="#/bingo/${p.id}"><span class="crece"><b>${p.nombre}${novedades.marca(p.id)}</b><small>${gana(p, 'Nadie ha cantado línea')} · empezó ${hace(p.creada_en)}</small>${caras(p.jugadores, 6, 24)}</span><i>Entrar</i></a>`)}
       ${l && !l.length && html`<div class="bg-vacio"><b>Aún no hay partidas</b><p>Llenad el bote con cosas que suelen pasar cuando salís, reparte los cartones y a marcar.</p></div>`}
       <a class="bg-boton" href="#/bingo/nueva">${icono('mas', 20)}Nueva partida</a>
       <a class="bg-fila" href="#/bingo/bote"><span class="bg-cuadro">${icono('bote', 20)}</span><span class="crece"><b>Bote de frases</b><small>${tot ? `${tot.bingo} ${tot.bingo === 1 ? 'frase' : 'frases'} entre todos` : '…'}</small></span>${icono('sigue', 14)}</a>
@@ -37,6 +38,6 @@ export function montar(raiz) {
   raiz.addEventListener('click', pulsar);
   dibujar();
   cargar();
-  const bajas = [datos.enDirecto(cargar), gente.alCambiar(dibujar)];
+  const bajas = [datos.enDirecto(cargar), gente.alCambiar(dibujar), novedades.alCambiar(dibujar)];
   return () => { vivo = false; bajas.forEach((f) => f()); raiz.removeEventListener('click', pulsar); };
 }

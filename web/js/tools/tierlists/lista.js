@@ -2,6 +2,7 @@
 import { html, pintar, crudo } from '../../core/html.js';
 import { botonVolver } from '../../core/volver.js';
 import * as avisos from '../../core/avisos.js';
+import * as novedades from '../../core/novedades.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { icono, miniaturaTiers } from './piezas.js';
@@ -17,7 +18,7 @@ export function montar(raiz, { ancho = false, actual } = {}) {
     const fin = datos.cerrada(p), faltan = p.elementos - p.mios;
     const chip = fin ? html`<em class="cerrada">Cerrada</em>` : !p.enviada ? html`<em class="toca">Te toca</em>` : faltan > 0 ? html`<em class="toca">${faltan === 1 ? 'Te falta 1' : `Te faltan ${faltan}`}</em>` : html`<em>Votada</em>`;
     const sub = [`${p.elementos} elementos`, datos.cierre(p), p.comentarios > 0 && (p.comentarios === 1 ? '1 comentario' : `${p.comentarios} comentarios`)].filter(Boolean).join(' \u00b7 ');
-    const c = html`<a class="tl-carta" href="#/tierlists/${p.id}" ${ancho && html`data-pestana="#/tierlists" ${p.id === actual && html`aria-current="page"`}`}>${miniaturaTiers(p.niveles, ancho ? 44 : 84)}<span class="crece"><span><b>${p.titulo}</b>${chip}</span><small>${sub}</small>
+    const c = html`<a class="tl-carta" href="#/tierlists/${p.id}" ${ancho && html`data-pestana="#/tierlists" ${p.id === actual && html`aria-current="page"`}`}>${miniaturaTiers(p.niveles, ancho ? 44 : 84)}<span class="crece"><span><b>${p.titulo}${novedades.marca(p.id)}</b>${chip}</span><small>${sub}</small>
       <span class="tl-progreso"><i><i style="${crudo(`width:${p.votantes ? Math.round(p.votaron / p.votantes * 100) : 0}%`)}"></i></i><small>${p.votaron}/${p.votantes} han votado</small></span></span></a>`;
     return datos.puedeAnadir(p) ? html`<div class="tl-con">${c}<button type="button" data-anadir="${p.id}" aria-label="Añadir elemento a ${p.titulo}">${icono('mas', 13)}Añadir elemento</button></div>` : c;
   }
@@ -48,6 +49,6 @@ export function montar(raiz, { ancho = false, actual } = {}) {
   // Los avisos de plantillas que ya no estan o que se ven aqui no deben dejar el globo del inicio encendido.
   const vistos = () => avisos.deHerramienta('tierlists').forEach((a) => avisos.ver(a.origen));
   vistos();
-  const q = [datos.alCambiar(dibujar), avisos.alCambiar(vistos), datos.enDirecto()];
+  const q = [datos.alCambiar(dibujar), novedades.alCambiar(dibujar), avisos.alCambiar(vistos), datos.enDirecto()];
   return () => { vivo = false; if (ancho) recuerdo.alto = raiz.scrollTop; raiz.removeEventListener('click', pulsar); q.forEach((f) => f()); };
 }

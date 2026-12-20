@@ -93,7 +93,6 @@ export const admin = {
   ajustes: (d) => cambia('cartas_admin_ajustes', { d }),
   ver: (pista) => llamar('cartas_admin_ver', { pista }),
   castigar: (pista, dias) => llamar('cartas_admin_castigar', { pista, dias }),
-  levantar: (persona) => llamar('cartas_admin_levantar', { persona }),
   borrar: (pista) => cambia('cartas_admin_borrar', { pista }),
   ignorar: (pista) => llamar('cartas_admin_ignorar', { pista }),
 };

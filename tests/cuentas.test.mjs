@@ -103,12 +103,13 @@ await falla(0, 'select * from cuentas_grupos', [], /permission/, 'anon');
 await falla(0, 'select cuentas_resumen()', [], /permission/, 'anon');
 await falla(2, "select avisar(array[$1]::uuid[], 'cuentas-grupo', 'a', 'b', '#/x', $1)", [U(3)], /permission/);
 await falla(2, 'update cuentas_gastos set importe = 1', [], /permission/);
-// Editar y borrar: quien lo creo (o el admin, si esta)
+// Editar y borrar: solo quien lo creo
 await assert.rejects(() => gasto(3, G, 900, 2, 'igual', [2, 3], { id: a }), /Solo quien/);
 await falla(3, 'select cuentas_gasto_borrar($1)', [a], /Solo quien/);
 await falla(3, 'select cuentas_grupo_borrar($1)', [G], /Solo quien/);
 const C = await grupo(2, { nombre: 'Cena', miembros: [U(1), U(3)] }), c1 = await gasto(3, C, 900, 3, 'igual', [1, 2, 3]);
-await gasto(1, C, 1200, 3, 'igual', [1, 2, 3], { id: c1 });
+await assert.rejects(() => gasto(1, C, 1200, 3, 'igual', [1, 2, 3], { id: c1 }), /Solo quien/); // ni el admin
+await gasto(3, C, 1200, 3, 'igual', [1, 2, 3], { id: c1 });
 assert.deepEqual(await saldos(1, C), { 1: -400, 2: -400, 3: 800 });
 await falla(2, 'select cuentas_grupo_guardar($1)', [JSON.stringify({ id: C, nombre: 'Cena', miembros: [U(1), U(2)] })], /Hugo ya tiene gastos/);
 

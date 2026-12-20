@@ -48,7 +48,8 @@ await apostar(1, F, { fecha: '2027-03-01' }); await apostar(3, F, { fecha: '2027
 await db.query("update porras set cierre = now() - interval '1 second' where id = $1", [F]);
 assert.equal((await como(4, 'select * from porra_apuestas where porra_id = $1', [F])).length, 2);
 await falla(4, "select porras_apostar($1, null, '2027-01-01')", [F], /cerrada/);
-assert.deepEqual((await como(1, "select porras_resolver($1, null, '2027-03-06') g", [F]))[0].g, [U(3)]);
+await falla(1, "select porras_resolver($1, null, '2027-03-06') g", [F], /Solo quien la creó/); // ni el admin
+assert.deepEqual((await como(2, "select porras_resolver($1, null, '2027-03-06') g", [F]))[0].g, [U(3)]);
 const O = await crear(3, { pregunta: '¿Quién llega antes?', tipo: 'opcion', opciones: ['Ana', ' Ana ', 'Luis', ''], cierre: manana, visibilidad: 'personas' }, [U(2)]);
 assert.deepEqual((await como(3, 'select opciones from porras where id = $1', [O]))[0].opciones, ['Ana', 'Luis']);
 assert.equal((await como(4, 'select * from porras where id = $1', [O])).length, 0);

@@ -26,7 +26,7 @@ export function montar(raiz, id) {
       if (id) { const c = await datos.paraEditar(id); if (vivo) formulario(c); return; }
       await datos.refrescar();
       const k = datos.todo().castigo;
-      if (k) return mensajeSuelto(`No puedes crear cartas hasta el ${cuando(k.hasta)}, por «${k.palabra}».`);
+      if (k) return mensajeSuelto(`No puedes crear cartas hasta el ${cuando(k.hasta)}${k.motivo ? `. ${k.motivo}` : ''}.`);
       if (vivo) formulario(null);
     } catch (x) { mensajeSuelto(mensaje(x)); }
   })();

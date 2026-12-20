@@ -3,6 +3,7 @@ import { html, pintar } from '../../core/html.js';
 import { abrirCapa, aviso, confirmar, hace } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import * as gentes from '../../core/gente.js';
+import * as novedades from '../../core/novedades.js';
 import { subir, fotoEditada } from '../../core/imagenes.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
@@ -21,11 +22,11 @@ export function montar(raiz, id, { panel = false } = {}) {
   function uno(d, c, hijos = []) {
     const e = c.elemento && d.elementos.find((x) => x.id === c.elemento), g = e && d.grupo.find((x) => x.elemento === e.id), n = g && d.niveles.find((x) => x.id === g.nivel);
     return html`<article class="tl-coment${c.padre ? ' hijo' : ''}">${c.borrado ? html`<p class="tl-ido">Comentario borrado</p>` : html`${gentes.avatar(c.autor, c.padre ? 28 : 36)}<div>
-        <header><b>${c.autor === miId() ? 'Tú' : gentes.nombreDe(c.autor)}</b><small>${hace(c.creado_en)}</small></header>${c.texto && html`<p>${c.texto}</p>`}
+        <header><b>${c.autor === miId() ? 'Tú' : gentes.nombreDe(c.autor)}</b><small>${hace(c.creado_en)}</small>${novedades.marca(c.id)}</header>${c.texto && html`<p>${c.texto}</p>`}
         ${c.imagen_url && html`<button type="button" class="tl-imagen" data-ver="${c.imagen_url}" aria-label="Ver la imagen"><img src="${gentes.miniatura(c.imagen_url, 800)}" alt="Imagen del comentario" loading="lazy"></button>`}
         ${e && html`<button type="button" class="tl-mencion" data-el="${e.id}" aria-label="${datos.nombreEl(e) || 'Elemento sin nombre'}">${fichita(e, datos.nombreEl(e) ? 24 : 44)}${(datos.nombreEl(e) || n) && html`<span>${datos.nombreEl(e)}${n ? html`${datos.nombreEl(e) ? ', en ' : 'En '}<b>${n.nombre}</b> del grupo` : ''}</span>`}</button>`}
         <footer><button type="button" data-gusta="${c.id}" aria-pressed="${String(c.me_gusta)}" aria-label="Me gusta: ${c.gustos}">${icono('llama', 14)}${c.gustos || 'Me gusta'}</button><button type="button" data-responder="${c.id}">Responder</button>
-          ${(c.autor === miId() || gentes.yo()?.es_admin) && html`<button type="button" data-borrar="${c.id}">Borrar</button>`}</footer></div>`}
+          ${c.autor === miId() && html`<button type="button" data-borrar="${c.id}">Borrar</button>`}</footer></div>`}
       ${hijos.length > 0 && html`<div class="tl-hijos">${hijos.map((h) => uno(d, h))}</div>`}</article>`;
   }
   function dibujar() {
@@ -103,6 +104,6 @@ export function montar(raiz, id, { panel = false } = {}) {
   texto.addEventListener('input', crecer);
   dibujar();
   datos.cargarCache(id).then(() => datos.refrescarDetalle(id)).then(() => { cargada = true; dibujar(); }, () => { fallo = true; dibujar(); });
-  const q = [datos.alCambiar(dibujar), gentes.alCambiar(dibujar), datos.enDirecto(id)];
+  const q = [datos.alCambiar(dibujar), novedades.alCambiar(dibujar), gentes.alCambiar(dibujar), datos.enDirecto(id)];
   return () => { vivo = false; q.forEach((f) => f()); raiz.removeEventListener('click', pulsar); soltar(); };
 }

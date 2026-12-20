@@ -47,7 +47,8 @@ await falla(3, 'select piques_juego_guardar($1, $2)', [null, { ...J, nombre: ' f
 await falla(3, 'select piques_juego_guardar($1, $2)', [G, J], /quien lo creó/);
 await falla(3, 'select piques_juego_borrar($1)', [G], /quien lo creó/);
 await falla(3, 'select piques_juego_guardar($1, $2)', [null, { ...J, nombre: 'X', color: 'rojo' }], /icono y un color/);
-await juego(1, G, { ...J, reglas: 'Seis minutos.' });
+await assert.rejects(() => juego(1, G, { ...J, reglas: 'Seis minutos.' }), /quien lo creó/); // ni el admin
+await juego(2, G, { ...J, reglas: 'Seis minutos.' });
 await assert.rejects(() => como(2, "update piques_juegos set ranking = '[]'"), /permission denied/);
 
 // 1 contra 1 desde cero: K 40, +20 y -20
@@ -93,9 +94,10 @@ await falla(3, 'select piques_duelo_borrar($1)', [d2], /quien lo apuntó/);
 await db.query("update piques_duelos set creado_en = now() - interval '25 hours' where id = $1", [d2]);
 await falla(2, 'select piques_duelo_borrar($1)', [d2], /24 horas/);
 await falla(2, 'select piques_duelo_guardar($1, $2)', [d2, { juego: G, a: [U(2)], b: [U(3)], pa: 1, pb: 0 }], /24 horas/);
-await guardar(1, d2, G, [2], [3], 5, 0, '2026-01-02T10:00Z'); // el admin, siempre
+await assert.rejects(() => guardar(1, d2, G, [2], [3], 5, 0, '2026-01-02T10:00Z'), /24 horas/); // ni el admin: desde moderacion
+await como(1, "select mod_editar('duelo', $1, $2)", [d2, { pa: 5, pb: 0, fecha: '2026-01-02T10:00Z' }]);
 await iguales(G);
-assert.match((await avisos(3, 'piques-duelo')).at(-1), /^Marcos ha corregido un duelo: una derrota, 0–5 contra Ana/);
+assert.match((await avisos(3, 'piques-duelo')).at(-1), /^El admin ha corregido un duelo tuyo: Ana 5–0 Luis/);
 // Mover un duelo a otro juego recalcula los dos
 await guardar(2, d3, K, [2, 4], [3, 5], 0, 9, '2026-01-03T10:00Z');
 await iguales(G); await iguales(K);

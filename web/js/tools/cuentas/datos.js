@@ -1,7 +1,6 @@
 // Datos de Cuentas: cache local y en directo. Solo llegan los grupos en los que estoy (lo filtra el servidor). Importes en centimos.
 import { sb, pedir, miId, escuchar } from '../../core/nube.js';
 import * as cache from '../../core/cache.js';
-import { yo } from '../../core/gente.js';
 import { comoSaldar } from './saldar.js';
 
 let grupos = null, ultima = '', cargando = null;
@@ -43,8 +42,8 @@ export const enDirecto = (id) => escuchar('cuentas', ['cuentas_grupos'], () => t
 export const saldoDe = (g, u = miId()) => g.saldos.find((s) => s.usuario === u) ?? { pagado: 0, debe: 0, enviado: 0, recibido: 0, saldo: 0 };
 export const saldado = (g) => g.gastos > 0 && g.saldos.every((s) => !s.saldo);
 export const transferencias = (g) => comoSaldar(g.saldos);
-export const gestiona = (g) => g.creador === miId() || !g.creador || !!yo()?.es_admin;
-export const mio = (x) => (x.creador ?? x.por) === miId() || !!yo()?.es_admin; // un gasto o un pago
+export const gestiona = (g) => g.creador === miId() || !g.creador;
+export const mio = (x) => (x.creador ?? x.por) === miId(); // un gasto o un pago
 
 const llamar = async (f, d, id) => { const r = await pedir(sb.rpc(f, d)); await todo(id).catch(console.warn); return r; };
 export const guardarGrupo = (d) => llamar('cuentas_grupo_guardar', { d });

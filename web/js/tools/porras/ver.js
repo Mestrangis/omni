@@ -79,8 +79,8 @@ export function montar(raiz, id, { ancho = false } = {}) {
         ${p.tipo !== 'opcion' && html`<span>dijo <strong>${corta(p, a)}</strong></span>`}<em>${p.tipo === 'opcion' ? 'acertó' : lejos(a)}</em></li>`)}</ol>`}
       ${g.length > 0 && html`<button type="button" class="po-boton" data-ganador>${icono('copa')}Ver el momento del ganador</button>`}`;
   }
-  // Para quien la creo (o el admin): poner el resultado.
-  const bloque = (p, e) => html`<section class="po-tarjeta po-resolver"><div>${cara(miId(), 34)}<span><b>${p.creador === miId() ? 'Es tuya: ¿qué ha pasado al final?' : 'Como admin: ¿qué ha pasado al final?'}</b><small>Cuando lo pongas, se avisa a todos</small></span></div>
+  // Para quien la creo: poner el resultado.
+  const bloque = (e) => html`<section class="po-tarjeta po-resolver"><div>${cara(miId(), 34)}<span><b>Es tuya: ¿qué ha pasado al final?</b><small>Cuando lo pongas, se avisa a todos</small></span></div>
     ${resolviendo && html`<div data-res></div>`}<button type="button" class="po-boton" data-poner>Poner resultado</button>${resolviendo && html`<button type="button" class="po-nada" data-nores>${e === 'abierta' ? 'Todavía no' : 'Ahora no'}</button>`}</section>`;
 
   const botonResultado = () => { const b = $('[data-poner]'); if (b && !ocupado) b.disabled = resolviendo && res == null; };
@@ -101,7 +101,7 @@ export function montar(raiz, id, { ancho = false } = {}) {
       : html`${explica(p)}${e === 'cerrada' && html`<p class="po-suave">${cerro(p)}</p>`}`);
     // El cuerpo solo se vuelve a hacer si cambia lo que hay: lo que se esta eligiendo no se pierde.
     const cuerpo = String(apostando ? html`<div data-campo="${[p.tipo, ...p.opciones.map((_, i) => { const o = datos.opcion(p, i); return `${o.texto}|${o.imagen ?? ''}`; })].join('~')}"></div>`
-      : html`${e === 'resuelta' ? resuelta(p, ap) : e === 'abierta' ? '' : cerrada(p, ap, e)}${datos.gestiona(p) && (e === 'cerrada' || e === 'abierta') && bloque(p, e)}`);
+      : html`${e === 'resuelta' ? resuelta(p, ap) : e === 'abierta' ? '' : cerrada(p, ap, e)}${datos.gestiona(p) && (e === 'cerrada' || e === 'abierta') && bloque(e)}`);
     const llega = apostando && sel == null && mia; // mi apuesta ha llegado despues que la porra
     if (cuerpo !== dentro || llega) {
       dentro = cuerpo;

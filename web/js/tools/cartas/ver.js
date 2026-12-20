@@ -3,6 +3,7 @@ import { html, crear, pintar, crudo } from '../../core/html.js';
 import { abrirCapa, aviso, elegir, confirmar } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import * as gente from '../../core/gente.js';
+import * as novedades from '../../core/novedades.js';
 import * as datos from './datos.js';
 import { icono, anverso, reverso, animar, numero, dosCaras, giratoria } from './carta.js';
 import { atras } from '../../core/rutas.js';
@@ -22,7 +23,7 @@ export function visor(id, { creadas = false, alCerrar } = {}) {
   let fin = null, x0 = 0, y0 = 0;
   const capa = abrirCapa(el, () => { removeEventListener('keydown', tecla); fin?.(); alCerrar?.(); });
   const poner = (otra) => {
-    fin?.(); caja.replaceChildren(); id = otra;
+    fin?.(); caja.replaceChildren(); id = otra; novedades.abrir(otra);
     fin = montar(caja, id, { cerrar: () => capa.cerrar(), ir: poner, vecina });
     for (const b of el.querySelectorAll('[data-paso]')) b.disabled = !vecina(id, +b.dataset.paso);
   };
@@ -64,7 +65,7 @@ export function montar(raiz, id, enVisor = null) {
     }
     const mia = c.creador === miId(), s = String(html`<div class="crt-ver r-${c.rareza}">
       <header>${!enVisor && botonVolver(donde, html`data-a="volver"`)}<span class="crt-num">${numero(c, datos.cuenta().total)}</span>
-        ${(mia || gente.yo()?.es_admin) && html`<button class="cuadrado" data-a="opciones" aria-label="Más opciones">${icono('opciones', 18)}</button>`}${enVisor && cerrarX}</header>
+        ${mia && html`<button class="cuadrado" data-a="opciones" aria-label="Más opciones">${icono('opciones', 18)}</button>`}${enVisor && cerrarX}</header>
       <div class="crt-mesa">${dosCaras(anverso(c, { viva: true, ancho: 1000 }), reverso(c, e, botonTienen(c)))}</div>
       <div class="crt-autores"><div class="crt-autor">${gente.avatar(c.creador, 24)}<span>Creada por <b>${gente.nombreDe(c.creador)}</b></span></div>
         ${c.descubierta_en && html`<div class="crt-autor">${gente.avatar(c.descubierta_por, 24)}<span>Descubierta por <b>${gente.nombreDe(c.descubierta_por)}</b>${c.comunitaria && ' · comunitaria'}</span></div>`}${enVisor && botonTienen(c)}</div>
@@ -129,8 +130,8 @@ export function montar(raiz, id, enVisor = null) {
     tienen: (c) => abrirTienen(c),
     async opciones(c) {
       const que = await elegir({ titulo: c.nombre, opciones: [
-        c.creador === miId() && { id: 'editar', nombre: 'Editar', icono: icono('editar', 18) },
-        { id: 'borrar', nombre: 'Borrar la carta', clase: 'peligro', icono: icono('borrar', 18) }].filter(Boolean) });
+        { id: 'editar', nombre: 'Editar', icono: icono('editar', 18) },
+        { id: 'borrar', nombre: 'Borrar la carta', clase: 'peligro', icono: icono('borrar', 18) }] });
       if (que === 'editar') location.hash = `#/cartas/${id}/editar`;
       if (que === 'borrar' && await confirmar('¿Borrar la carta?', 'Desaparece de todas las colecciones y no se puede deshacer.', 'Borrar para siempre')) {
         try { await datos.borrar(id); salir(); aviso('Carta borrada.'); } catch (x) { aviso(mensaje(x)); }

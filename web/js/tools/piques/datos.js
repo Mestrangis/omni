@@ -1,7 +1,6 @@
 // Datos de Piques: cache local y en directo. El ranking y los cambios de puntos los calcula la base de datos.
 import { sb, pedir, miId, escuchar } from '../../core/nube.js';
 import * as cache from '../../core/cache.js';
-import { yo } from '../../core/gente.js';
 import { porFecha } from './elo.js';
 
 let ultima = '', juegos = null, duelos = [], cargando = null, otra = false;
@@ -54,8 +53,7 @@ export async function borrarJuego(j) { await pedir(sb.rpc('piques_juego_borrar',
 export async function guardarDuelo(id, d) { const r = await pedir(sb.rpc('piques_duelo_guardar', { id, d })); await refrescar(); return r; }
 export async function borrarDuelo(id) { await pedir(sb.rpc('piques_duelo_borrar', { id })); await refrescar(); }
 
-export const admin = () => !!yo()?.es_admin;
-export const gestiona = (j) => j.creador === miId() || admin();
+export const gestiona = (j) => j.creador === miId();
 export const puede = (d) => admin() || (d.autor === miId() && Date.now() - new Date(d.creado_en) < 864e5);
 
 // Un duelo visto por uno de sus jugadores ------------------------------------

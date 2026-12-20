@@ -1,7 +1,7 @@
 // Datos de Azar: listas (cache local y en directo), y presentes de hoy.
 import { sb, pedir, miId, escuchar } from '../../core/nube.js';
 import * as cache from '../../core/cache.js';
-import { gente, yo } from '../../core/gente.js';
+import { gente } from '../../core/gente.js';
 
 let listas = null, cargando = null;
 const oyentes = new Set();
@@ -9,7 +9,7 @@ const emitir = () => oyentes.forEach((f) => f());
 export const alCambiar = (f) => { oyentes.add(f); return () => oyentes.delete(f); };
 export const todas = () => listas;
 export const una = (id) => listas?.find((l) => l.id === id) ?? null;
-export const puedeEditar = (l) => l.creador === miId() || (l.visibilidad === 'grupo' && !!yo()?.es_admin);
+export const puedeEditar = (l) => l.creador === miId();
 
 export async function cargarCache() {
   if (listas) return;

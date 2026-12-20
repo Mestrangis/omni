@@ -158,7 +158,8 @@ async function rest(ruta, q, req, cuerpo) {
   if (ruta.startsWith('rpc/')) {
     const k = Object.keys(cuerpo ?? {});
     // Como PostgREST: una lista de textos va como array de Postgres, no como JSON.
-    for (const x of k) if (Array.isArray(cuerpo[x]) && cuerpo[x].length && (ruta === 'rpc/herramientas_ordenar' || cuerpo[x].every((v) => /^[0-9a-f-]{36}$/.test(v)))) cuerpo[x] = `{${cuerpo[x].map((v) => `"${v}"`).join(',')}}`;
+    const args = (await db.query('select pg_get_function_arguments(oid) a from pg_proc where proname = $1', [ruta.slice(4)])).rows[0]?.a ?? '';
+    for (const x of k) if (Array.isArray(cuerpo[x]) && !new RegExp(`\\b${x} jsonb`).test(args)) cuerpo[x] = `{${cuerpo[x].map((v) => `"${v}"`).join(',')}}`;
     const varias = (await db.query('select bool_or(proretset) v from pg_proc where proname = $1', [ruta.slice(4)])).rows[0]?.v;
     const llamada = `${id(ruta.slice(4))}(${k.map((x, i) => `${id(x)} => $${i + 1}`)})`;
     const r = await como(uid, () => db.query(varias ? `select coalesce(jsonb_agg(t), '[]') as r from ${llamada} t` : `select ${llamada} as r`, k.map((x) => (cuerpo[x] === null ? null : typeof cuerpo[x] === 'object' ? JSON.stringify(cuerpo[x]) : cuerpo[x]))));

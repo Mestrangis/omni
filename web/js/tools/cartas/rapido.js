@@ -480,7 +480,7 @@ export function montar(raiz) {
     pintar($('.crt-r-cuerpo'), html`<div class="crt-r-revision">
       <div class="crt-r-rev-cab"><div><h2>Revisión</h2><p class="suave">${listas.length === lista.length ? `Las ${lista.length} están listas.` : `${listas.length} de ${lista.length} listas. Las incompletas no se publican: ábrelas para corregirlas.`}</p></div>
         <button type="button" class="boton principal" data-publicar ${!listas.length || castigo ? 'disabled' : ''}>${listas.length === 1 ? 'Publicar 1 carta' : `Publicar ${listas.length} cartas`}</button></div>
-      ${castigo && html`<p class="crt-r-aviso">No puedes crear cartas hasta el ${cuando(castigo.hasta)}, por «${castigo.palabra}». Los borradores se quedan guardados.</p>`}
+      ${castigo && html`<p class="crt-r-aviso">No puedes crear cartas hasta el ${cuando(castigo.hasta)}${castigo.motivo ? `. ${castigo.motivo}` : ''}. Los borradores se quedan guardados.</p>`}
       <div class="crt-r-rejilla">${lista.map((x, k) => {
         const p = R.problemas(x);
         if (x.archivo && !x._vista && x.mini) x._vista = url(x.mini); // hasta que se abra, la miniatura

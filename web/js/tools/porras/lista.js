@@ -8,6 +8,7 @@ import { cada } from '../../core/vida.js';
 import { boton } from '../../core/tutorial.js';
 import { botonVolver } from '../../core/volver.js';
 import { hueco, porLotes } from '../../core/lista.js';
+import * as novedades from '../../core/novedades.js';
 import * as datos from './datos.js';
 import { icono, tono, portada, caras, cuenta, queda, urgente, sello, boleto, hanApostado, apuestasTexto } from './piezas.js';
 
@@ -35,7 +36,7 @@ export function montar(raiz, { ancho = false, actual = '' } = {}) {
     if (abierta && l) { const p = datos.una(abierta); if (p) pestana = deCual(p); abierta = ''; }
     pest(PESTANAS.map(([k, n]) => {
       const c = l?.filter((p) => deCual(p) === k).length;
-      return html`<button type="button" role="tab" data-pestana="${k}" aria-selected="${String(k === pestana)}">${n}${c > 0 && k !== 'resuelta' ? ` · ${c}` : ''}</button>`;
+      return html`<button type="button" role="tab" data-pestana="${k}" aria-selected="${String(k === pestana)}">${n}${c > 0 && k !== 'resuelta' ? ` · ${c}` : ''}${k !== pestana && l?.some((p) => deCual(p) === k && novedades.es(p.id)) && html`<i class="marca-punto" role="img" aria-label="Con algo nuevo"></i>`}</button>`;
     }).join(''));
     const cuando = { abierta: (a, b) => new Date(a.cierre) - new Date(b.cierre), cerrada: (a, b) => new Date(b.cierre) - new Date(a.cierre), resuelta: (a, b) => new Date(b.resuelta_en ?? b.cierre) - new Date(a.resuelta_en ?? a.cierre) }[pestana];
     const ver = (l ?? []).filter((p) => deCual(p) === pestana).sort(cuando);
@@ -55,7 +56,7 @@ export function montar(raiz, { ancho = false, actual = '' } = {}) {
     const e = datos.estado(p), gente = e === 'resuelta' && p.ganadores.length ? p.ganadores : p.apostadores ?? [];
     return html`<a class="po-tarjeta po-porra" href="#/porras/${p.id}" style="${tono(p.color)}">
       ${portada(p, { dentro: html`${boleto(p)}${e === 'abierta' ? cuenta(p) : sello(e)}` })}
-      <div class="po-pregunta"><b>${p.pregunta}</b><span>${icono(p.tipo, 20)}</span></div>
+      <div class="po-pregunta"><b>${p.pregunta}${novedades.marca(p.id)}</b><span>${icono(p.tipo, 20)}</span></div>
       <i class="po-troquel"></i>
       <div class="po-pie">${gente.length > 0 && caras(gente)}<small>${e === 'abierta' ? hanApostado(p.apuestas) : e === 'resuelta' ? html`Resultado: <b>${datos.texto(p, p)}</b>` : apuestasTexto(p.apuestas)}</small>${estado(p, e)}</div></a>`;
   }
@@ -66,7 +67,7 @@ export function montar(raiz, { ancho = false, actual = '' } = {}) {
       : e === 'cancelada' ? 'Cancelada' : !g.length ? 'Nadie acertó' : g.length > 1 ? `Ganan ${g.length}` : g[0] === miId() ? 'Ganaste' : `Gana ${nombreDe(g[0])}`;
     return html`<a class="po-tarjeta po-fila" href="#/porras/${p.id}" style="${tono(p.color)}" ${p.id === actual ? 'aria-current=page' : ''}>${portada(p, { alto: 260, ancho: 260 })}
       <div><span class="po-linea1"><i>${datos.numeroDe(p)}</i>${icono(p.tipo, 14)}${e === 'abierta' && html`<em class="${urgente(p.cierre) ? 'ya' : ''}">${icono('reloj', 13)}${queda(p.cierre)}</em>`}</span>
-        <b>${p.pregunta}</b><span class="po-linea3">${p.apostadores?.length ? caras(e === 'resuelta' && g.length ? g : p.apostadores, 24) : html`<small>Sin apuestas</small>`}<strong>${dice}</strong></span></div></a>`;
+        <b>${p.pregunta}${novedades.marca(p.id)}</b><span class="po-linea3">${p.apostadores?.length ? caras(e === 'resuelta' && g.length ? g : p.apostadores, 24) : html`<small>Sin apuestas</small>`}<strong>${dice}</strong></span></div></a>`;
   }
   const pulsar = (e) => {
     if (e.target.closest('[data-volver]')) return volver('#/');
@@ -81,6 +82,6 @@ export function montar(raiz, { ancho = false, actual = '' } = {}) {
   datos.cargarCache().then(() => dibujar());
   datos.refrescar().catch(() => { fallo = true; dibujar(); });
   const t = cada(60e3, () => dibujar()); // solo para la cuenta atras
-  const q = [datos.alCambiar(() => dibujar()), gentes.alCambiar(() => dibujar()), datos.enDirecto(() => {})];
+  const q = [datos.alCambiar(() => dibujar()), novedades.alCambiar(() => dibujar()), gentes.alCambiar(() => dibujar()), datos.enDirecto(() => {})];
   return () => { vivo = false; t(); lista.fin(); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('scroll', baja); q.forEach((f) => f()); };
 }

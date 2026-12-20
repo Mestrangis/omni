@@ -1,4 +1,5 @@
 // Piezas de Piques: iconos de los juegos, caras, cambios de puntos, filas de duelo y hojas.
+import * as novedades from '../../core/novedades.js';
 import { html, crudo, crear } from '../../core/html.js';
 import { abrirCapa, aviso, confirmar, fecha, hace } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
@@ -71,10 +72,11 @@ export const llama = (n, texto = false) => n >= 2 && html`<span class="pq-racha"
 // Un duelo en una lista: rojo contra azul.
 export const filaDuelo = (d, conJuego = false) => html`<button type="button" class="pq-duelo" data-duelo="${d.id}">
   <span class="l a">${caras(d.a, 34, 'roja')}<b>${d.a.map((u) => html`<span>${quien(u)}</span>`)}</b></span><strong>${d.pa} – ${d.pb}</strong><span class="l b"><b>${d.b.map((u) => html`<span>${quien(u)}</span>`)}</b>${caras(d.b, 34, 'azul')}</span>
-  <span class="pie">${cambio(d.da)}<small>${conJuego && `${datos.juego(d.juego)?.nombre} · `}${cuando(d.fecha)}${d.nota && ` · ${d.nota}`}</small>${cambio(d.db)}</span></button>`;
+  <span class="pie">${cambio(d.da)}<small>${conJuego && `${datos.juego(d.juego)?.nombre} · `}${cuando(d.fecha)}${d.nota && ` · ${d.nota}`}${novedades.marca(d.id)}</small>${cambio(d.db)}</span></button>`;
 
 // Hojas ---------------------------------------------------------------------
 export function verDuelo(id) {
+  novedades.abrir(id);
   const d = datos.duelo(id), j = d && datos.juego(d.juego);
   if (!j) return;
   const puede = datos.puede(d);
@@ -122,6 +124,6 @@ export function pantalla(raiz, dibujar, pulsar, salir) {
   raiz.addEventListener('click', toca);
   pinta();
   datos.cargarCache().then(() => datos.refrescar()).then(pinta, (e) => { if (vivo) aviso(mensaje(e)); });
-  const bajas = [datos.alCambiar(pinta), datos.enDirecto(), alCambiarGente(pinta)];
+  const bajas = [datos.alCambiar(pinta), datos.enDirecto(), alCambiarGente(pinta), novedades.alCambiar(pinta)];
   return () => { vivo = false; bajas.forEach((f) => f()); raiz.removeEventListener('click', toca); };
 }

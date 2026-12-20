@@ -2,7 +2,7 @@
 import { html, pintar } from '../../core/html.js';
 import { hace, diaCorto } from '../../core/ui.js';
 import * as gentes from '../../core/gente.js';
-import * as avisos from '../../core/avisos.js';
+import * as novedades from '../../core/novedades.js';
 import { botonVolver } from '../../core/volver.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
@@ -18,11 +18,11 @@ export function montar(raiz) {
   const campo = raiz.querySelector('.cu-busca');
 
   function grupo(g) {
-    const s = datos.saldoDe(g).saldo, hecho = datos.saldado(g), nuevos = avisos.sinVer(g.id);
+    const s = datos.saldoDe(g).saldo, hecho = datos.saldado(g);
     const cuando = hecho ? `Saldado el ${diaCorto(g.ultimo ?? g.cambiado_en)}` : g.gastos ? `${g.gastos === 1 ? '1 gasto' : `${g.gastos} gastos`} \u00b7 ${hace(g.ultimo ?? g.cambiado_en)}` : 'Sin gastos todavía';
     return html`<a class="cu-grupo${hecho ? ' hecho' : ''}" href="#/cuentas/${g.id}">
       ${g.imagen_url && html`<img class="cu-mini" src="${gentes.miniatura(g.imagen_url, 160)}" alt="" loading="lazy">`}
-      <span class="crece"><b>${g.nombre}${nuevos > 0 && html`<em>${nuevos === 1 ? '1 nuevo' : `${nuevos} nuevos`}</em>`}</b>
+      <span class="crece"><b>${g.nombre}${novedades.marca(g.id)}</b>
         <span class="cu-meta">${caras(g.saldos.map((x) => x.usuario), 26, 5)}<small>${cuando}</small></span></span>
       ${hecho ? html`<span class="cu-chip">Saldado</span>` : html`<span class="cu-cuanto ${tono(s)}">${s ? dinero(s, { signo: true }) : ''}<small>${s ? frase(s) : 'en paz'}</small></span>`}</a>`;
   }
@@ -63,6 +63,6 @@ export function montar(raiz) {
   dibujar();
   datos.cargarCache();
   datos.refrescar().catch(() => { fallo = true; dibujar(); });
-  const q = [datos.alCambiar(dibujar), gentes.alCambiar(dibujar), avisos.alCambiar(dibujar), datos.enDirecto(), ajustarSiempre(raiz)];
+  const q = [datos.alCambiar(dibujar), gentes.alCambiar(dibujar), novedades.alCambiar(dibujar), datos.enDirecto(), ajustarSiempre(raiz)];
   return () => { vivo = false; raiz.removeEventListener('click', pulsar); q.forEach((f) => f()); };
 }

@@ -41,11 +41,13 @@ await como(2, `update contadores set abierta = true where id = $1`, [K]);
 await como(4, `insert into contador_participantes (contador_id, usuario_id) values ($1, $2)`, [K, U(4)]); // "Unirme"
 await suma(4); await suma(4);
 await suma(2, U(3)); // el creador corrige
-await suma(1, U(4)); // el admin corrige (suma) ...
+await assert.rejects(() => suma(1, U(4)), /Solo puedes sumarte a ti|security policy/); // ni el admin suma a otro
+await suma(2, U(4)); // quien la creo, si ...
 const ultima = (await db.query(`select id from contador_entradas where contador_id = $1 and para = $2 order by creado_en desc limit 1`, [K, U(4)])).rows[0].id;
 await falla(4, `insert into contador_entradas (contador_id, tipo) values ($1, 'resta')`, [K]); // no hay restas: se quita un +1
 assert.equal((await como(3, `delete from contador_entradas where id = $1 returning id`, [ultima])).length, 0, 'Dani no quita lo de Puebla');
-assert.equal((await como(1, `delete from contador_entradas where id = $1 returning id`, [ultima])).length, 1); // ... y quita
+assert.equal((await como(1, `delete from contador_entradas where id = $1 returning id`, [ultima])).length, 0);
+assert.equal((await como(2, `delete from contador_entradas where id = $1 returning id`, [ultima])).length, 1); // ... y quita
 const mia = (await db.query(`select id from contador_entradas where contador_id = $1 and para = $2 order by creado_en desc limit 1`, [K, U(4)])).rows[0].id;
 assert.equal((await como(4, `delete from contador_entradas where id = $1 returning id`, [mia])).length, 1); // Puebla quita su ultimo +1
 assert.equal((await suma(3))[0].valor, 3);

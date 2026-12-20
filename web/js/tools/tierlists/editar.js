@@ -1,4 +1,4 @@
-// Crear una plantilla, cambiarla (quien la creo o el admin) o solo anadirle elementos (si deja).
+// Crear una plantilla, cambiarla (quien la creo) o solo anadirle elementos (si deja).
 import { html, pintar } from '../../core/html.js';
 import { abrirCapa, aviso, confirmar } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';

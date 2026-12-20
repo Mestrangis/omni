@@ -69,7 +69,7 @@ html:has(.tl), html body:has(.tl) { background: var(--tl-fondo); }
 .tl-carta .crece > span:first-child { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .tl-carta b { min-width: 0; font: 700 18px/1.15 var(--tl-letra); letter-spacing: -.01em; overflow-wrap: anywhere; }
 .tl-mini b { font-size: 0; }
-.tl-carta em { flex: none; padding: 5px 9px; border-radius: 999px; background: #D9FFB2; color: #2F5A12; font: 600 11.5px/1 var(--font-ui); }
+.tl-carta em:not(.marca-nuevo) { flex: none; padding: 5px 9px; border-radius: 999px; background: #D9FFB2; color: #2F5A12; font: 600 11.5px/1 var(--font-ui); }
 .tl-carta em.toca { background: #FF7F7F; color: var(--tl-tinta); }
 .tl-carta em.cerrada { background: var(--tl-gris); color: var(--tl-tinta2); }
 .tl-progreso { display: flex; align-items: center; gap: 8px; }
@@ -442,3 +442,4 @@ html:has(.tl), html body:has(.tl) { background: var(--tl-fondo); }
 @media (min-width: 1400px) { .tl-pc { --tl-izq: 300px; --tl-der: 350px; } }
 @media (min-width: 1800px) { .tl-pc { --tl-izq: 340px; --tl-der: 430px; } .tl-pc .tl-pc-centro { padding: 28px 44px 48px; } }
 @media (prefers-reduced-motion: reduce) { .tl-pc [data-el] { transition: none; } }
+.tl-redondo b.con-nuevo { background: #E0382B; color: #fff; }

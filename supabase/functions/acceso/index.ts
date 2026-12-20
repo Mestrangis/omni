@@ -90,6 +90,12 @@ async function comoAdmin(req: Request, objetivo: unknown) {
 }
 
 // deno-lint-ignore no-explicit-any
+// Queda en el registro de moderacion. Si no se puede apuntar, lo hecho, hecho esta.
+async function apuntar(quien: string, accion: string, otro: { id: string; nombre: string }, ido = false) {
+  const { error } = await admin.from('mod_registro').insert({ admin: quien, accion, titulo: otro.nombre, persona: ido ? null : otro.id, persona_nombre: otro.nombre });
+  if (error) console.error(error);
+}
+
 const acciones: Record<string, (c: any, req: Request, ip: string) => Promise<unknown>> = {
   async entrar(c, _req, ip) {
     const norm = await normal(texto(c.nombre, 'nombre'));
@@ -150,12 +156,13 @@ const acciones: Record<string, (c: any, req: Request, ip: string) => Promise<unk
   },
 
   async resetear_codigo(c, req) {
-    const { otro } = await comoAdmin(req, c.usuario);
+    const { yo, otro } = await comoAdmin(req, c.usuario);
     const password = await contrasena(otro.id, await nuevoCodigo(c.nuevo));
     const { error } = await admin.auth.admin.updateUserById(otro.id, { password });
     if (error) throw error;
     await olvidar(`nombre:${otro.nombre_norm}`);
     await olvidar(`cambio:${otro.id}`);
+    await apuntar(yo.id, 'codigo', otro);
     return { ok: true };
   },
 
@@ -167,6 +174,7 @@ const acciones: Record<string, (c: any, req: Request, ip: string) => Promise<unk
     if (error) throw error;
     const { error: eb } = await admin.auth.admin.updateUserById(otro.id, { ban_duration: activo ? 'none' : '876000h' });
     if (eb) throw eb;
+    await apuntar(yo.id, activo ? 'activar' : 'desactivar', otro);
     return { ok: true };
   },
 
@@ -175,6 +183,7 @@ const acciones: Record<string, (c: any, req: Request, ip: string) => Promise<unk
     if (yo.id === otro.id) throw new Aviso('No puedes eliminarte a ti mismo.');
     const { error } = await admin.auth.admin.deleteUser(otro.id);
     if (error) throw error;
+    await apuntar(yo.id, 'eliminar', otro, true);
     return { ok: true };
   },
 };

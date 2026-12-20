@@ -4,10 +4,8 @@ import { sb, pedir, miId, escuchar } from '../../core/nube.js';
 export const TONOS = { suave: 'Suave', picante: 'Picante', negro: 'Negro', verde: 'Verde' };
 export const totales = () => pedir(sb.rpc('juegos_totales'));
 export const mias = (bote) => pedir(sb.from('juegos_entradas').select('id, texto, tono, creado_en').eq('bote', bote).eq('autor', miId()).order('creado_en', { ascending: false }));
-export const todas = (bote) => pedir(sb.from('juegos_entradas').select('id, texto, tono, autor, veces, ultima_vez, creado_en').eq('bote', bote).order('texto'));
 export const anadir = (bote, texto, tono = null, forzar = false) => pedir(sb.rpc('juegos_anadir', { b: bote, t: texto, tono, forzar }));
 export const quitar = (id) => pedir(sb.rpc('juegos_quitar', { e: id }));
-export const fusionar = (queda, quita) => pedir(sb.rpc('juegos_fusionar', { queda, quita }));
 export const sacar = (excluir) => pedir(sb.rpc('juegos_sacar', { b: 'palabras', excluir }));
 
 // Salas vivas en las que estoy (las de mas de 6 horas sin moverse ya no cuentan).

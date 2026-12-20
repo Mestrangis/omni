@@ -117,7 +117,7 @@ export async function seguir(c, si) {
   cache.guardar('contadores', { lista, miembros, participantes, sigo, estados, orden });
   emitir();
 }
-export const gestiona = (c) => esMio(c) || (!c.creador && !!yo()?.es_admin);
+export const gestiona = (c) => esMio(c);
 export const puedeSumar = (c) => (c.tipo === 'competicion' ? participa(c) : gestiona(c) || (c.visibilidad === 'grupo' && c.grupo_permiso === 'sumar')
   || (c.visibilidad === 'personas' && miembrosDe(c.id).some((m) => m.usuario_id === miId() && m.permiso === 'sumar')));
 

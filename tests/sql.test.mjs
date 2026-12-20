@@ -119,6 +119,8 @@ await db.query('delete from auth.users where id = $1', [U(2)]);
 assert.equal(await val(C(3)), undefined);
 assert.equal((await val(C(6))).creador, null);
 await como(1, 'delete from contadores where id = $1', [C(6)]);
+assert.ok(await val(C(6)), 'sin dueño, solo desde moderacion');
+await como(1, "select mod_borrar('contador', $1)", [C(6)]);
 assert.equal(await val(C(6)), undefined);
 await como(1, 'delete from contadores where id = $1', [C(1)]);
 assert.equal(await val(C(1)), undefined);

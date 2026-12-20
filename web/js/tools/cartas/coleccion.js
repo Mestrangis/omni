@@ -3,6 +3,7 @@ import { html, pintar, crear } from '../../core/html.js';
 import { hace, abrirCapa } from '../../core/ui.js';
 import { mensaje } from '../../core/nube.js';
 import * as gente from '../../core/gente.js';
+import * as novedades from '../../core/novedades.js';
 import * as datos from './datos.js';
 import { icono, anverso, velada, gema, anchoFoto, anchoRejilla, RAREZAS, ORIGENES } from './carta.js';
 import { adelantar, guardarTodas } from './fotos.js';
@@ -62,7 +63,7 @@ export const vecinaCreada = (id, paso) => { const i = creadasAhora.indexOf(id); 
 export function conEstado(raiz, dibujar) {
   let vivo = true, fallo = null;
   const ver = () => { if (vivo) dibujar(datos.todo(), fallo); };
-  const bajas = [datos.alCambiar(ver), gente.alCambiar(ver), datos.enDirecto(() => {}), brillar(raiz)];
+  const bajas = [datos.alCambiar(ver), gente.alCambiar(ver), novedades.alCambiar(ver), datos.enDirecto(() => {}), brillar(raiz)];
   ver();
   if (!datos.todo()) datos.cargarCache();
   datos.refrescar().then(() => { if (fallo) { fallo = null; ver(); } }, (e) => { fallo = mensaje(e); ver(); });
@@ -80,7 +81,7 @@ function pantallaLista(raiz, cabeza, clase, opciones) {
 }
 export const cargando = (fallo) => html`<p class="vacio">${fallo ?? 'Cargando…'}</p>`;
 
-const enRejilla = (c) => html`<a href="#/cartas/${c.id}">${anverso(c)}<span>${c.nombre}</span>
+const enRejilla = (c) => html`<a href="#/cartas/${c.id}">${anverso(c)}<span>${c.nombre}${novedades.marca(c.id)}</span>
   <small>${icono(ORIGENES[c.origen][1], 12)}${c.origen === 'regalada' ? `Regalo de ${gente.nombreDe(c.de)}` : ORIGENES[c.origen][0]}</small></a>`;
 
 // Desde el inicio: las primeras fotos, ya en memoria para cuando se abra.

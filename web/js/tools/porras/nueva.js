@@ -1,4 +1,4 @@
-// Crear una porra o editarla (quien la creo o el admin).
+// Crear una porra o editarla (quien la creo).
 import { html, pintar } from '../../core/html.js';
 import { aviso, confirmar, vibrar } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';

@@ -1,7 +1,7 @@
 // Datos de Porras: cache local y en directo. Las apuestas de los demas solo llegan cuando la porra ya ha cerrado (RLS).
 import { sb, pedir, miId, escuchar } from '../../core/nube.js';
 import * as cache from '../../core/cache.js';
-import { yo, persona } from '../../core/gente.js';
+import { persona } from '../../core/gente.js';
 import { alCambiarPlano } from '../../core/vida.js';
 
 let ultima = '', porras = null, apuestas = [], miembros = [], cargando = null;
@@ -14,7 +14,7 @@ export const una = (id) => porras?.find((p) => p.id === id) ?? null;
 export const apuestasDe = (id) => apuestas.filter((a) => a.porra_id === id);
 export const miApuesta = (id) => apuestas.find((a) => a.porra_id === id && a.usuario_id === miId()) ?? null;
 export const miembrosDe = (id) => miembros.filter((m) => m.porra_id === id).map((m) => m.usuario_id);
-export const gestiona = (p) => p.creador === miId() || !!yo()?.es_admin;
+export const gestiona = (p) => p.creador === miId();
 
 // abierta, cerrada (paso la fecha limite, falta el resultado), resuelta o cancelada.
 export const estado = (p) => (p.estado === 'abierta' && new Date(p.cierre) <= Date.now() ? 'cerrada' : p.estado);

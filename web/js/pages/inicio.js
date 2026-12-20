@@ -12,6 +12,7 @@ import { cada } from '../core/vida.js';
 import * as orden from '../core/orden.js';
 import * as enlaces from '../core/enlaces.js';
 import * as avisos from '../core/avisos.js';
+import * as novedades from '../core/novedades.js';
 import { presentar } from '../core/push.js';
 import { reordenable } from '../core/arrastrar.js';
 import { mensaje, miId } from '../core/nube.js';
@@ -90,7 +91,7 @@ export function montar(raiz) {
   const DIBUJAR = {
     herramientas() {
       const l = orden.lista(), sobran = l.length > VISIBLES && !todas && !pc.matches;
-      return html`<nav class="ini-lanzador" aria-label="Herramientas" style="--cols:${POR_FILA}">${(sobran ? l.slice(0, VISIBLES - 1) : l).map((h) => html`<a ${h.url ? html`href="${h.url}" target="_blank" rel="noopener noreferrer" data-enlace="${h.id}"` : html`href="#/${h.ruta}"`} data-herramienta>${baldosa(h, 62)}${avisos.deHerramienta(h.id).length > 0 && html`<i class="ini-globo" aria-label="${avisos.deHerramienta(h.id).length} sin ver">${Math.min(99, avisos.deHerramienta(h.id).length)}</i>`}<span>${h.nombre}</span></a>`)}
+      return html`<nav class="ini-lanzador" aria-label="Herramientas" style="--cols:${POR_FILA}">${(sobran ? l.slice(0, VISIBLES - 1) : l).map((h) => html`<a ${h.url ? html`href="${h.url}" target="_blank" rel="noopener noreferrer" data-enlace="${h.id}"` : html`href="#/${h.ruta}"`} data-herramienta>${baldosa(h, 62)}${novedades.hay(h.id) && html`<i class="ini-punto" role="img" aria-label="Hay algo nuevo"></i>`}<span>${h.nombre}</span></a>`)}
         ${sobran && html`<button type="button" data-todas><span class="ini-todas">${icono('mas', 22)}</span><span>Todas</span></button>`}</nav>`;
     },
     toca() {
@@ -219,7 +220,7 @@ export function montar(raiz) {
     bajas.push(cnt.alCambiar(dibujar), por.alCambiar(dibujar), car.alCambiar(dibujar), cada(30e3, dibujar)); // cada 30 s, la cuenta atras
     dibujar();
     // En directo mientras el inicio esta delante; los avisos de cambios se agrupan en un solo refresco.
-    const refrescar = () => Promise.allSettled([cnt.refrescar(), por.refrescar()]);
+    const refrescar = () => Promise.allSettled([cnt.refrescar(), por.refrescar(), novedades.refrescar()]);
     let t = 0;
     const pronto = () => { clearTimeout(t); t = setTimeout(() => { if (vivo) refrescar(); }, 400); };
     bajas.push(() => clearTimeout(t), cnt.enDirecto(pronto), por.enDirecto(pronto));
@@ -232,11 +233,11 @@ export function montar(raiz) {
       if (!vivo) return;
       cargarPista();
       car.refrescar().catch(() => {});
-      bajas.push(car.enDirecto(cargarPista)); // y en directo: si alguien crea, borra o regala una, la cuenta cambia sola
+      bajas.push(car.enDirecto(() => { cargarPista(); novedades.refrescar(); })); // y en directo: si alguien crea, borra o regala una, la cuenta cambia sola
       Promise.all([import('../tools/cartas/coleccion.js'), car.cargarCache(), import('../tools/cartas/index.js')]).then(([m]) => m.preparar()).catch(() => {});
     }));
   })().catch((e) => { console.warn(e); aviso('No se ha podido cargar el inicio.'); });
-  bajas.push(gente.alCambiar(dibujar), avisos.alCambiar(dibujar));
+  bajas.push(gente.alCambiar(dibujar), novedades.alCambiar(dibujar), avisos.alCambiar(novedades.refrescar), cada(60e3, novedades.refrescar));
   const hola = setTimeout(presentar, 1200);
   bajas.push(() => clearTimeout(hola));
   return () => { vivo = false; raiz.removeEventListener('click', alPulsar); arrastre.fin(); medir.disconnect(); removeEventListener('resize', repartir); pc.removeEventListener('change', dibujar); bajas.forEach((f) => f()); };

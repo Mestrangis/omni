@@ -1,4 +1,4 @@
-// Crear un grupo de gastos o cambiarlo (quien lo creo o el admin, si participa).
+// Crear un grupo de gastos o cambiarlo (quien lo creo).
 import { html, pintar } from '../../core/html.js';
 import { aviso, confirmar } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';

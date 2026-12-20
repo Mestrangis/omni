@@ -39,7 +39,8 @@ assert.equal((await uno(3, "select juegos_anadir('bingo', 'Alguien grita alfo en
 assert.equal((await uno(4, 'select juegos_totales()')).bingo, 40);
 assert.equal((await uno(2, 'select bingo_frases()')).length, 20);
 assert.equal((await uno(4, 'select bingo_frases()')).length, 0);
-assert.equal((await uno(1, 'select bingo_frases()')).length, 40);
+assert.equal((await uno(1, 'select bingo_frases()')).length, 0, 'en Bingo, el admin es uno mas');
+assert.equal((await uno(1, "select mod_bote('bingo')")).length, 40);
 
 // Reparto: distintos, sin repetir dentro, 24 en juego como mucho y solo lo ven sus jugadores
 const P = await crear(1, [2, 3]);
@@ -114,7 +115,7 @@ assert.ok(mezcla.frases.every((f) => ajenas.includes(f.id) || mias.slice(0, 5).i
 await falla(2, 'select bingo_terminar($1)', [P], /quien creó/);
 await como(1, 'select bingo_terminar($1)', [P]);
 await falla(1, 'select bingo_marcar($1, 1)', [P], /terminado/);
-assert.ok((await uno(1, 'select bingo_frases()')).some((f) => f.pasadas === 1 && f.noches >= 1));
+assert.ok((await uno(2, 'select bingo_frases()')).concat(await uno(3, 'select bingo_frases()')).some((f) => f.pasadas === 1 && f.noches >= 1));
 await falla(2, 'select bingo_borrar($1)', [P], /quien creó/);
 await como(1, 'select bingo_borrar($1)', [P]);
 assert.equal((await db.query('select count(*)::int n from avisos where origen = $1', [P])).rows[0].n, 0);

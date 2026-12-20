@@ -31,8 +31,7 @@ export function montar(raiz) {
     <section class="bg-sec"><h2>Frases</h2><div data-h="frases"></div></section>
     <footer data-h="pie"></footer></div>`);
   const h = Object.fromEntries([...raiz.querySelectorAll('[data-h]')].map((el) => [el.dataset.h, hueco(el)]));
-  const admin = () => !!gente.yo()?.es_admin;
-  const ajenas = () => (admin() || !tot ? 0 : tot.bingo - (frases?.length ?? 0));
+  const ajenas = () => (!tot ? 0 : tot.bingo - (frases?.length ?? 0));
   const elegidas = () => frases?.filter((f) => !s.quitadas.has(f.id)) ?? [];
   const entran = () => (s.todo ? tot?.bingo ?? 0 : elegidas().length + (s.resto ? ajenas() : 0));
   const interruptor = (k, nombre) => html`<button type="button" role="switch" class="bg-inter" data-cambia="${k}" aria-checked="${String(s[k])}" aria-label="${nombre}"></button>`;
@@ -46,7 +45,7 @@ export function montar(raiz) {
     h.frases(html`<div class="bg-seg" role="radiogroup" aria-label="Qué frases entran"><button type="button" role="radio" data-todo="1" aria-checked="${String(s.todo)}">Todo el bote</button><button type="button" role="radio" data-todo="" aria-checked="${String(!s.todo)}">Una selección</button></div>
       <div class="bg-ajuste"><span class="crece">${tot ? `Entran ${n} de ${tot.bingo}` : 'Contando…'}<small>Se reparten al azar; las que salieron hace poco, al fondo del bote.</small></span><a href="#/bingo/bote">Ir al bote</a></div>
       ${!s.todo && html`${ajenas() > 0 && html`<div class="bg-ajuste"><span class="crece">Las de los demás · ${ajenas()}<small>Entran sin que las veas antes.</small></span>${interruptor('resto', 'Meter las frases de los demás')}</div>`}
-        ${frases?.length > 0 && html`<div class="bg-ajuste"><span class="crece">${admin() ? 'Todas las frases' : 'Las tuyas'}</span><button type="button" data-todas="1">Todas</button><button type="button" data-todas="">Ninguna</button></div>`}
+        ${frases?.length > 0 && html`<div class="bg-ajuste"><span class="crece">Las tuyas</span><button type="button" data-todas="1">Todas</button><button type="button" data-todas="">Ninguna</button></div>`}
         <div class="bg-elegir">${frases?.map((f) => html`<button type="button" role="checkbox" aria-checked="${String(!s.quitadas.has(f.id))}" data-frase="${f.id}"><i>${icono('hecho', 14)}</i><b>${f.texto}</b></button>`)}</div>`}`);
     h.pie(html`${tot && faltan > 0 ? html`<p class="bg-texto">Para un cartón de ${s.lado}×${s.lado} hacen falta ${hacen} frases: ${faltan === 1 ? 'falta 1' : `faltan ${faltan}`}.</p>` : s.si.size < 2 ? html`<p class="bg-texto">Elige con quién juegas.</p>` : ''}
       <button type="button" class="bg-boton" data-crear ${ocupado || !tot || faltan > 0 || s.si.size < 2 ? 'disabled' : ''}>${ocupado ? 'Repartiendo…' : 'Repartir cartones'}</button>`);

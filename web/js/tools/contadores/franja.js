@@ -4,6 +4,7 @@ import { icono } from '../../core/iconos.js';
 import { diaCorto, hora, dias } from '../../core/ui.js';
 import { miniatura, avatar, nombreDe, anchoPara } from '../../core/gente.js';
 import { miId } from '../../core/nube.js';
+import * as novedades from '../../core/novedades.js';
 import { LETRAS, TIPOS, fuente, medidas, tiempoDe, ajustar } from './estilo.js';
 import { temaDe } from './temas.js';
 import { escena, medir } from './escenas.js';
@@ -39,7 +40,7 @@ export function franja(c, { modo = '', gemela = false, personas } = {}) {
       ${modo && html`<span class="cnt-asa" aria-hidden="true">${icono('asa', 18)}</span><a class="cnt-abrir" draggable="false" href="#/contadores/${c.id}" aria-label="Abrir ${c.titulo}"></a>`}${modo === 'sumar' && html`<button type="button" class="cnt-mas-raton" data-mas="${c.id}" aria-label="Sumar 1 a ${c.titulo}">+1</button>`}
       <div class="cnt-cont">
         <div class="cnt-izq">
-          <div class="cnt-tipo">${icono(c.tipo, 13)}${TIPOS[c.tipo]}</div>
+          <div class="cnt-tipo">${icono(c.tipo, 13)}${TIPOS[c.tipo]}${modo && novedades.marca(c.id)}</div>
           <div class="cnt-tit" style="${f.titulo}font-size:${l.titulo}px">${c.titulo || 'Título del marcador'}</div>
           ${c.tipo === 'competicion' ? cabeza(c, pie) : html`<div class="cnt-pie">${pie.icono && icono(pie.icono, 13)}<span>${pie.texto}</span></div>`}
         </div>

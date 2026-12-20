@@ -5,6 +5,7 @@ import { mensaje, miId } from '../../core/nube.js';
 import * as gentes from '../../core/gente.js';
 import { nombreDe, avatar } from '../../core/gente.js';
 import * as avisos from '../../core/avisos.js';
+import * as novedades from '../../core/novedades.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { cabecera, cargando, icono, caras, dinero, tono, frase, metodoDe, FLECHA, ajustar, ajustarSiempre } from './piezas.js';
@@ -21,13 +22,13 @@ export function montar(raiz, id) {
   };
   function gasto(k) {
     const mia = k.reparto.find((r) => r.usuario === miId())?.importe ?? 0, pague = k.pagador === miId(), otros = k.importe - mia;
-    return html`<a class="cu-fila" href="#/cuentas/${id}/${k.id}">${avatar(k.pagador, 36)}<span class="crece"><b>${k.concepto}</b><small>${pague ? 'Pagaste tú' : `Pagó ${nombreDe(k.pagador)}`} \u00b7 ${reparte(k)}${k.foto_url ? ' \u00b7 Ticket' : ''}</small></span>
+    return html`<a class="cu-fila" href="#/cuentas/${id}/${k.id}">${avatar(k.pagador, 36)}<span class="crece"><b>${k.concepto}${novedades.marca(k.id)}</b><small>${pague ? 'Pagaste tú' : `Pagó ${nombreDe(k.pagador)}`} \u00b7 ${reparte(k)}${k.foto_url ? ' \u00b7 Ticket' : ''}</small></span>
       <span class="cu-cuanto">${dinero(k.importe)}${pague ? (otros > 0 ? html`<small class="pos">te deben ${datos.cifra(otros)}</small>` : html`<small>solo tuyo</small>`) : mia ? html`<small class="neg">tu parte ${datos.cifra(mia)}</small>` : html`<small>no participas</small>`}</span></a>`;
   }
   function pago(p, conDia) {
     const quien = p.a === miId() ? `${nombreDe(p.de)} te pagó` : p.de === miId() ? `Pagaste a ${nombreDe(p.a)}` : `${nombreDe(p.de)} pagó a ${nombreDe(p.a)}`;
     const detalle = [metodoDe(p.metodo) || (!conDia && 'Pago'), conDia && diaCorto(p.creado_en)].filter(Boolean).join(' \u00b7 ');
-    const dentro = html`${avatar(p.de, 36)}<span class="crece"><b>${quien}</b><small>${detalle}</small></span>${dinero(p.importe)}`;
+    const dentro = html`${avatar(p.de, 36)}<span class="crece"><b>${quien}${novedades.marca(p.id)}</b><small>${detalle}</small></span>${dinero(p.importe)}`;
     return datos.mio(p) ? html`<button type="button" class="cu-fila" data-deshacer="${p.id}">${dentro}</button>` : html`<div class="cu-fila">${dentro}</div>`;
   }
   // Gastos por su fecha y pagos por el dia en que se marcaron, juntos y del mas reciente al mas antiguo.
@@ -108,6 +109,6 @@ export function montar(raiz, id) {
   datos.cargarCache(id);
   datos.ponerAlDia(id).then(() => { cargado = true; dibujar(); }, () => { fallo = true; dibujar(); });
   avisos.ver(id);
-  const q = [datos.alCambiar(dibujar), gentes.alCambiar(dibujar), datos.enDirecto(id), avisos.alCambiar(() => avisos.ver(id)), ajustarSiempre(raiz)];
+  const q = [datos.alCambiar(dibujar), novedades.alCambiar(dibujar), gentes.alCambiar(dibujar), datos.enDirecto(id), avisos.alCambiar(() => avisos.ver(id)), ajustarSiempre(raiz)];
   return () => { vivo = false; raiz.removeEventListener('click', pulsar); q.forEach((f) => f()); };
 }

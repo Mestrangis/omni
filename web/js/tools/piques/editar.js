@@ -1,4 +1,4 @@
-// Crear un juego o editarlo (quien lo creo o el admin): nombre, icono, color y reglas.
+// Crear un juego o editarlo (quien lo creo): nombre, icono, color y reglas.
 import { html, pintar } from '../../core/html.js';
 import { aviso, confirmar } from '../../core/ui.js';
 import { mensaje } from '../../core/nube.js';

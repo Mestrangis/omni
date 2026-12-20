@@ -195,7 +195,6 @@ crt-texto.una.corta > span { overflow: hidden; text-overflow: ellipsis; }
 .crt-rojo { color: var(--c-peligro); background: #FBECEB; border-radius: var(--r-sm); min-height: 30px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; }
 .crt-cabeza { gap: 8px; }
 .crt-cabeza .volver { margin-right: 4px; }
-.crt-admin { height: 28px; padding: 0 7px; border-radius: 6px; background: var(--c-ink); color: var(--c-sobre-ink); display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; }
 
 .crt-tres { display: flex; padding: 16px 4px; }
 .crt-tres span { flex: 1; padding: 0 14px; font-size: 13px; color: var(--c-ink-3); }
@@ -697,7 +696,6 @@ crt-texto.una.corta > span { overflow: hidden; text-overflow: ellipsis; }
   .crt-lado nav [aria-current] { background: var(--c-surface); color: var(--c-ink); font-weight: 500; box-shadow: var(--sh-1), inset 0 0 0 1px var(--c-line); }
   .crt-lado-mas { display: flex; flex-direction: column; gap: 8px; }
   .crt-lado-mas .boton { min-height: 44px; font-size: 14.5px; }
-  .crt-lado .crt-admin { align-self: flex-start; }
   .crt-dentro { min-width: 0; }
   .crt-dentro .pagina { max-width: none; margin: 0; padding: 28px 32px 48px; gap: 20px; }
   .crt-dentro .crt-cabeza, .crt-dentro .crt-tabs, .crt-dentro .crt-filtros { display: none; }

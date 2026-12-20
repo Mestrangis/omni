@@ -5,6 +5,7 @@ import { html, pintar, crear } from '../../core/html.js';
 import { icono } from '../../core/iconos.js';
 import { vibrar, aviso } from '../../core/ui.js';
 import { mensaje } from '../../core/nube.js';
+import * as novedades from '../../core/novedades.js';
 import * as gente from '../../core/gente.js';
 import * as datos from './datos.js';
 import { fuente } from './estilo.js';
@@ -259,7 +260,7 @@ export function montar(raiz, archivados, { ancho = false, actual = null } = {}) 
   });
   const animar = () => { for (const { sec } of hechas.values()) sec.classList.toggle('viva', enVista.has(sec) && enPrimerPlano() && !quieto.matches); };
   quieto.addEventListener('change', animar);
-  const bajas = [alCambiarPlano(animar), datos.alCambiar(dibujar), gente.alCambiar(dibujar), datos.enDirecto(() => {}), () => quieto.removeEventListener('change', animar)];
+  const bajas = [alCambiarPlano(animar), datos.alCambiar(dibujar), novedades.alCambiar(dibujar), gente.alCambiar(dibujar), datos.enDirecto(() => {}), () => quieto.removeEventListener('change', animar)];
   datos.cargarCache().then(dibujar);
   datos.refrescar().catch(() => { fallo = true; dibujar(); });
   return () => {

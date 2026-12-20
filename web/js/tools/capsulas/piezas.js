@@ -1,4 +1,5 @@
 // Piezas de Capsulas: iconos, lacre, caras, manchas de color, fechas y cuentas atras.
+import * as novedades from '../../core/novedades.js';
 import { html, crudo } from '../../core/html.js';
 import { aviso, dias } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
@@ -80,6 +81,6 @@ export function pantalla(raiz, dibujar, pulsar, salir) {
   raiz.addEventListener('click', toca);
   pinta();
   datos.cargarCache().then(() => datos.refrescar()).then(pinta, (e) => { if (vivo) aviso(mensaje(e)); });
-  const bajas = [datos.alCambiar(pinta), datos.enDirecto(), alCambiarGente(pinta)];
+  const bajas = [datos.alCambiar(pinta), datos.enDirecto(), alCambiarGente(pinta), novedades.alCambiar(pinta)];
   return () => { vivo = false; bajas.forEach((f) => f()); raiz.removeEventListener('click', toca); };
 }

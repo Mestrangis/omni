@@ -2,6 +2,7 @@
 import { html, pintar } from '../../core/html.js';
 import { hueco } from '../../core/lista.js';
 import { cada } from '../../core/vida.js';
+import * as novedades from '../../core/novedades.js';
 import { nombreDe } from '../../core/gente.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
@@ -28,7 +29,7 @@ export function montar(raiz, { ancho = false, elegida = '' } = {}) {
     const por = { sellada: [], lista: [], abierta: [] };
     for (const c of datos.todas()) por[datos.estado(c)].push(c);
     por.abierta.sort((a, b) => datos.abiertaPorMi(b.id).localeCompare(datos.abiertaPorMi(a.id)));
-    h.hoy(html`${por.lista.map((c) => html`<a class="cp-hoy" href="#/capsulas/${c.id}" ${actual(c)}>${cara(c.autor, 52, 'doble')}<span><em>${esHoy(c.abre) ? 'Se abre hoy' : 'Sin abrir'}</em><b>${titulo(c)}</b><small>Dejada el ${dia(c.creado_en)}</small></span><strong>Abrir</strong></a>`)}`);
+    h.hoy(html`${por.lista.map((c) => html`<a class="cp-hoy" href="#/capsulas/${c.id}" ${actual(c)}>${cara(c.autor, 52, 'doble')}<span><em>${esHoy(c.abre) ? 'Se abre hoy' : 'Sin abrir'}</em><b>${titulo(c)}${novedades.marca(c.id)}</b><small>Dejada el ${dia(c.creado_en)}</small></span><strong>Abrir</strong></a>`)}`);
     h.tabs(html`<div class="cp-seg" role="tablist" aria-label="Cápsulas">${[['cerradas', 'Cerradas', por.sellada], ['abiertas', 'Abiertas', por.abierta]].map(([k, n, l]) => html`<button type="button" role="tab" data-tab="${k}" aria-selected="${String(k === vista)}">${n} · ${l.length}</button>`)}</div>`);
     h.lista(html`${vista === 'cerradas' ? (por.sellada.length ? por.sellada.map((c) => html`<a class="cp-tarjeta" href="#/capsulas/${c.id}" ${actual(c)}>${manchas(c)}<span class="quien">${cara(c.autor)}<span><b>${deQuien(c)}</b><small>${paraQuien(c)} · dejada ${diaOHoy(c.creado_en)}</small></span>${lacre(34)}</span>
         <span class="cuando"><span><em>Se abre en</em><strong data-cuenta="${c.id}">${cuenta(c.abre)}</strong></span><time>${dia(c.abre)}</time></span></a>`)

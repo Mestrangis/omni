@@ -1,7 +1,7 @@
 // Datos de Tier lists: cache local, en directo y mi version, que se guarda sola (tambien si se corta la red a medias).
 import { sb, pedir, miId, escuchar } from '../../core/nube.js';
 import * as cache from '../../core/cache.js';
-import { yo, persona } from '../../core/gente.js';
+import { persona } from '../../core/gente.js';
 import { diaCorto, hora } from '../../core/ui.js';
 import { alCambiarPlano } from '../../core/vida.js';
 
@@ -52,10 +52,10 @@ export function enDirecto(id) {
   return () => { miradas.delete(mirada); if (!miradas.size) { parar?.(); parar = null; } };
 }
 
-export const gestiona = (p) => p.creador === miId() || !!yo()?.es_admin;
+export const gestiona = (p) => p.creador === miId();
 export const MAX_ELEMENTOS = 200;
 export const puedeAnadir = (p) => !cerrada(p) && (gestiona(p) || p.abierta);
-// Quien la creo y el admin, cualquiera. Quien lo anadio, el suyo mientras no lo haya colocado nadie mas.
+// Quien la creo, cualquiera. Quien lo anadio, el suyo mientras no lo haya colocado nadie mas.
 export const puedeQuitar = (p, e) => gestiona(p) || (e.autor === miId() && !e.votado);
 const llamar = async (f, d, id) => { const r = await pedir(sb.rpc(f, d)); await alDia(id).catch(console.warn); return r; };
 export const guardar = (d) => llamar('tier_guardar', { d }, d.id);
