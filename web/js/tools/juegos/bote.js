@@ -9,6 +9,7 @@ import * as datos from './datos.js';
 import { hueco, porLotes } from '../../core/lista.js';
 import { icono, cabecera, tono as etiquetaTono, ajustar } from './piezas.js';
 import { pila, reemplazar } from '../../core/rutas.js';
+import { meterEnBote, normal, parejas } from './motor.js';
 
 const NOMBRE = { palabras: 'Palabras', preguntas: 'Preguntas' };
 const seg = (bote, base) => html`<div class="az-seg" role="tablist">${['palabras', 'preguntas'].map((b) => html`<a href="#/juegos/${base}/${b}" data-pestana="#/juegos/${base}" ${b === bote ? html`aria-current="page"` : ''}>${NOMBRE[b]}</a>`)}</div>`;
@@ -38,18 +39,10 @@ export function montar(raiz, bote) {
   const cargar = async () => {
     try { [tot, mias] = await Promise.all([datos.totales(), datos.mias(bote)]); dibujar(); } catch (e) { if (vivo) aviso(mensaje(e)); }
   };
-  async function meter(t, forzar = false) {
-    const r = await datos.anadir(bote, t, pregunta ? tono : null, forzar);
-    if (r.estado === 'repetida') { aviso('Ya estaba en el bote.'); texto = ''; return; }
-    if (r.estado === 'parecida') {
-      const que = await elegir({ titulo: `¿Es la misma que «${r.texto}»?`, texto: 'Ya hay algo muy parecido en el bote.', oscura: true,
-        opciones: [{ id: 'si', nombre: 'Sí, es la misma', clase: 'secundario' }, { id: 'no', nombre: 'No, añádela', clase: 'principal' }] });
-      if (que === 'si') { aviso('Pues ya estaba en el bote.'); texto = ''; }
-      if (que === 'no') return meter(t, true);
-      return;
-    }
-    texto = '';
-    aviso(pregunta ? 'Pregunta al bote.' : 'Palabra al bote.');
+  async function meter(t) {
+    const ha = await meterEnBote(bote, t, { tono: pregunta ? tono : null });
+    if (ha) aviso(pregunta ? 'Pregunta al bote.' : 'Palabra al bote.');
+    if (ha !== null) texto = '';
   }
   const enviar = async (e) => {
     e.preventDefault();
@@ -77,20 +70,6 @@ export function montar(raiz, bote) {
 }
 
 // Admin: todo el bote, las posibles repetidas arriba, y fusionar o borrar.
-const normal = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
-  .split(' ').map((p) => p.replace(/^(.{2,})ces$/, '$1z').replace(/^(.{2,}[lnrdj])es$/, '$1').replace(/^(.{3,})s$/, '$1')).join(' ');
-function distancia(a, b) {
-  if (Math.abs(a.length - b.length) > 3) return 9;
-  let p = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const c = [i];
-    for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    p = c;
-  }
-  return p[b.length];
-}
-const limite = (n) => (n <= 5 ? 1 : n <= 14 ? 2 : 3);
-
 export function montarAdmin(raiz, bote) {
   const deAdmin = pila.at(-2) === '#/admin';
   let vivo = true, l = null, filtro = '', fundiendo = null, paresDe = null, todos = [], filtrado = '';
@@ -107,7 +86,7 @@ export function montarAdmin(raiz, bote) {
     if (gente.yo() && !gente.yo().es_admin) return void reemplazar('#/juegos');
     const f = normal(filtro), vis = (l ?? []).filter((e) => !f || e.n.includes(f));
     // Buscar parecidas compara todas con todas: solo al cambiar el bote, no en cada letra.
-    if (l && paresDe !== l) { paresDe = l; todos = []; for (let i = 0; i < l.length && todos.length < 30; i++) for (let j = i + 1; j < l.length; j++) if (distancia(l[i].n, l[j].n) <= limite(Math.min(l[i].n.length, l[j].n.length))) todos.push([l[i], l[j]]); }
+    if (l && paresDe !== l) { paresDe = l; todos = parejas(l); }
     const pares = f ? [] : todos;
     arriba(html`${fundiendo && html`<p class="jg-aviso fijo"><span class="crece"><b>Fusionar «${fundiendo.texto}»</b><small>Toca la que se queda. Esta se quita y su historial pasa a la otra.</small></span><button type="button" class="az-btn nada" style="width:auto" data-cancelar>Cancelar</button></p>`}
       ${pares.length > 0 && html`<section class="az-sec" style="gap:8px"><h2 class="az-etq">Posibles repetidas</h2>${pares.map(([a, b]) => html`<div class="jg-par">${fila(a)}${fila(b)}</div>`)}</section>`}`);

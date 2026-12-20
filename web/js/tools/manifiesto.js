@@ -77,6 +77,16 @@ export const HERRAMIENTAS = [
     propio: '#EFE8DA', // carton, tinta y mostaza: no lleva el modo oscuro general
     cargar: () => import('./juegos/index.js'),
   },
+  {
+    id: 'bingo',
+    nombre: 'Bingo',
+    // Carton de 3x3 con la diagonal marcada.
+    icono: 'M3 3h5v5H3zm6.500 0h5v5h-5zM16 3h5v5h-5zM3 9.500h5v5H3zm6.500 0h5v5h-5zm6.500 0h5v5h-5zM3 16h5v5H3zm6.500 0h5v5h-5zm6.500 0h5v5h-5z',
+    color: '#0F1115',
+    ruta: 'bingo',
+    oscura: '#0F1115', // de noche por defecto; el claro se elige dentro (bingo/index.js)
+    cargar: () => import('./bingo/index.js'),
+  },
 ];
 
 // Todo lo que sale en el lanzador de quien tiene la sesion abierta.

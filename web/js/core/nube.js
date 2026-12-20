@@ -79,14 +79,15 @@ export function mensaje(e) {
 
 // Llama a f (agrupando rafagas) cuando cambia alguna tabla, al volver a la app o al recuperar la red.
 // En segundo plano el canal se cierra; al volver se abre otra vez y se refresca.
-export function escuchar(nombre, tablas, f) {
+// filtro: solo esas filas (p. ej. `id=eq.${id}`). espera: ms que se agrupan los cambios.
+export function escuchar(nombre, tablas, f, { filtro, espera = 250 } = {}) {
   let t, canal = null, primera = true;
-  const aviso = () => { clearTimeout(t); t = setTimeout(f, 250); };
+  const aviso = () => { clearTimeout(t); t = setTimeout(f, espera); };
   const abrir = () => {
     if (canal) return;
     primera = true;
     canal = sb.channel(nombre);
-    for (const table of tablas) canal.on('postgres_changes', { event: '*', schema: 'public', table }, aviso);
+    for (const table of tablas) canal.on('postgres_changes', { event: '*', schema: 'public', table, ...(filtro && { filter: filtro }) }, aviso);
     canal.subscribe((estado) => {
       if (estado !== 'SUBSCRIBED') return;
       if (!primera) aviso(); // reconexion: puede haberse perdido algo

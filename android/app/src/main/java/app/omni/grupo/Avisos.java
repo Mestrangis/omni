@@ -91,8 +91,8 @@ final class Avisos {
 
     @SuppressLint("MissingPermission") // se mira en permitidos()
     private static void mostrar(Context c, JSONObject a) throws JSONException {
-        NotificationChannel canal = new NotificationChannel(CANAL, "Cuentas", NotificationManager.IMPORTANCE_DEFAULT);
-        canal.setDescription("Grupos, gastos y pagos de Cuentas");
+        NotificationChannel canal = new NotificationChannel(CANAL, "Avisos del grupo", NotificationManager.IMPORTANCE_DEFAULT);
+        canal.setDescription("Cuentas, porras, tier lists y bingo");
         c.getSystemService(NotificationManager.class).createNotificationChannel(canal);
         Intent abrir = new Intent(Intent.ACTION_VIEW, Uri.parse("app.omni.grupo://abrir/" + a.getString("ruta").replaceFirst("^#/", "")), c, Principal.class)
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
