@@ -1,15 +1,10 @@
 // Entrada de la herramienta Tier lists (ver tools/manifiesto.js). Con su propio estilo, claro u oscuro segun el modo de la app.
 import { crear, html, pintar } from '../../core/html.js';
 import { diferido } from '../../core/diferido.js';
+import { hojas } from '../../core/espera.js';
 import { segunAncho } from '../../core/pc.js';
 
-await new Promise((ok) => {
-  const l = document.createElement('link');
-  l.rel = 'stylesheet';
-  l.href = new URL('./tierlists.css', import.meta.url);
-  l.onload = l.onerror = ok;
-  document.head.append(l);
-});
+await hojas(import.meta.url, './tierlists.css');
 
 // #/tierlists · /nueva · /<plantilla> · /<plantilla>/editar · /anadir · /comentarios
 export function montar(raiz, [p = '', que = '']) {

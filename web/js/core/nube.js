@@ -21,7 +21,10 @@ const almacen = Sesion && {
   async removeItem(k) { localStorage.removeItem(k); await Sesion.poner({ clave: k, valor: null }).catch(() => {}); },
 };
 if (Sesion && SUPABASE_URL) Sesion.configurar({ url: SUPABASE_URL, anon: SUPABASE_CLAVE }).catch(() => {});
+// Una peticion que no contesta no puede dejar una pantalla esperando para siempre.
+const conLimite = (url, o = {}) => fetch(url, o.signal || !AbortSignal.timeout ? o : { ...o, signal: AbortSignal.timeout(25000) });
 export const sb = window.supabase.createClient(SUPABASE_URL || 'http://localhost', SUPABASE_CLAVE || 'sin-configurar', {
+  global: { fetch: conLimite },
   auth: { storageKey: GUARDA, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, ...(almacen ? { storage: almacen } : {}) },
 });
 
@@ -67,7 +70,7 @@ export async function pedir(consulta) {
 // Texto para el usuario a partir de cualquier error (red, sesion, permisos o el mensaje de la base de datos).
 export function mensaje(e) {
   const m = e?.message ?? '';
-  if (!navigator.onLine || /fetch|network|load failed/i.test(m)) return 'No hay conexión. Prueba otra vez.';
+  if (!navigator.onLine || /fetch|network|load failed|timed? ?out|abort/i.test(m)) return 'No hay conexión. Prueba otra vez.';
   if (e?.code === 'PGRST301' || e?.code === 'PGRST303' || /jwt|token.*(expired|invalid)|refresh token/i.test(m)) {
     sb.auth.refreshSession().catch(() => {});
     return 'La sesión ha caducado. Prueba otra vez; si sigue, sal y vuelve a entrar.';

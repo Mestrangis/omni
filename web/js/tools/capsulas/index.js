@@ -1,19 +1,14 @@
 // Entrada de la herramienta Capsulas (ver tools/manifiesto.js). Claro u oscuro segun la app; en el PC, lista y capsula a la vez.
 import { html, pintar, crear } from '../../core/html.js';
 import { diferido } from '../../core/diferido.js';
+import { hojas } from '../../core/espera.js';
 import { reemplazar } from '../../core/rutas.js';
 import { segunAncho } from '../../core/pc.js';
 import { pedirDatos, aviso } from '../../core/ui.js';
 import { icono } from '../../core/iconos.js';
 import { sb, pedir, mensaje } from '../../core/nube.js';
 
-await new Promise((ok) => {
-  const l = document.createElement('link');
-  l.rel = 'stylesheet';
-  l.href = new URL('./capsulas.css', import.meta.url);
-  l.onload = l.onerror = ok;
-  document.head.append(l);
-});
+await hojas(import.meta.url, './capsulas.css');
 
 let bajada = 0; // por donde iba la lista del PC
 // #/capsulas · /nueva · /<capsula>

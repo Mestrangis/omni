@@ -1,14 +1,9 @@
 // Entrada de la herramienta Piques (ver tools/manifiesto.js): juegos con su ranking ELO. Con estilo propio, claro u oscuro segun la app.
 import { diferido } from '../../core/diferido.js';
+import { hojas } from '../../core/espera.js';
 import { reemplazar } from '../../core/rutas.js';
 
-await new Promise((ok) => {
-  const l = document.createElement('link');
-  l.rel = 'stylesheet';
-  l.href = new URL('./piques.css', import.meta.url);
-  l.onload = l.onerror = ok;
-  document.head.append(l);
-});
+await hojas(import.meta.url, './piques.css');
 
 const ID = /^[0-9a-f-]{36}$/;
 // #/piques · /nuevo · /apuntar[/<juego>] · /duelo/<duelo> · /cara[/<persona>/<persona>] · /<juego>[/duelos|reglas|editar|<persona>]

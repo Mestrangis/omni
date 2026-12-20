@@ -31,9 +31,10 @@ self.addEventListener('fetch', (e) => {
   if (url.hostname === 'res.cloudinary.com') return e.respondWith(foto(e.request));
   if (url.origin !== location.origin || !url.href.startsWith(self.registration.scope)) return;
   e.respondWith((async () => {
-    const c = await caches.open(CASCO);
-    const r = await c.match(e.request, { ignoreSearch: true })
-      ?? (e.request.mode === 'navigate' && url.href.split(/[?#]/)[0] === self.registration.scope ? await c.match('./', { ignoreSearch: true }) : null);
+    const de = (x) => caches.match(x, { cacheName: CASCO, ignoreSearch: true });
+    // Si la cache falla o no contesta, la red: nunca una peticion sin respuesta.
+    const guardado = (async () => await de(e.request) ?? (e.request.mode === 'navigate' && url.href.split(/[?#]/)[0] === self.registration.scope ? de('./') : null))();
+    const r = await Promise.race([guardado.catch(() => null), new Promise((ok) => setTimeout(ok, 3000))]);
     return r ?? fetch(e.request);
   })());
 });

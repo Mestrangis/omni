@@ -1,5 +1,6 @@
 // Arranque y enrutador (#/ruta/...). No hay barra de navegacion: se vuelve con el boton de arriba a la izquierda.
-import { html, pintar } from './core/html.js';
+import { pintar } from './core/html.js';
+import { comoMucho, esqueleto, fallo, LIMITE } from './core/espera.js';
 import { sb, miId } from './core/nube.js';
 import * as gente from './core/gente.js';
 import * as cache from './core/cache.js';
@@ -43,22 +44,34 @@ async function navegar() {
   const herramienta = HERRAMIENTAS.find((h) => h.ruta === primera);
   const cargar = herramienta?.cargar ?? PAGINAS[primera];
   if (!cargar) return reemplazar('#/');
-  let modulo;
-  try { modulo = await cargar(); } catch (e) {
+  // Quita la pantalla anterior. Si la nueva tarda en descargarse, se hace ya y queda el esqueleto.
+  let quitada = false;
+  const quitar = () => {
+    if (quitada || mio !== turno) return;
+    quitada = true;
+    try { limpiar?.(); } catch (e) { console.error(e); }
+    limpiar = null;
+    cerrarCapas();
+    tema.aplicar(herramienta ?? null);
+    $pantalla.replaceChildren(esqueleto());
+    scrollTo(0, 0);
+  };
+  const atascada = (e) => {
     console.error(e);
-    if (mio === turno) pintar($pantalla, html`<div class="pagina centrada"><h1>No se ha podido abrir</h1><p class="suave">Comprueba la conexión y vuelve a intentarlo.</p><button class="boton principal" onclick="location.reload()">Reintentar</button></div>`);
-    return;
-  }
+    if (mio !== turno) return;
+    quitar();
+    if (!window.putedex.rescatar()) pintar($pantalla, fallo());
+  };
+  const pronto = setTimeout(quitar, 250), tarde = setTimeout(() => atascada(new Error(`No llega ${hash}`)), LIMITE);
+  let modulo;
+  try { modulo = await cargar(); } catch (e) { return atascada(e); } finally { clearTimeout(pronto); clearTimeout(tarde); }
   if (mio !== turno) return;
   if (herramienta && herramienta.ruta !== rutaActual) contar(herramienta.id); // para ordenar el inicio por uso
-  limpiar?.();
-  limpiar = null;
-  cerrarCapas();
-  tema.aplicar(herramienta ?? null);
+  quitar();
   rutaActual = primera;
   $pantalla.replaceChildren();
-  scrollTo(0, 0);
-  limpiar = modulo.montar($pantalla, partes) ?? null;
+  try { limpiar = modulo.montar($pantalla, partes) ?? null; } catch (e) { console.error(e); pintar($pantalla, fallo()); }
+  window.putedex.listo();
 }
 
 // Sesion -------------------------------------------------------------------
@@ -123,7 +136,7 @@ const deEnlace = (url) => {
 };
 if (nativa) {
   AppNativa.addListener('appUrlOpen', ({ url }) => { const h = deEnlace(url); if (h && miId()) location.hash = h; });
-  const h = deEnlace((await AppNativa.getLaunchUrl().catch(() => null))?.url);
+  const h = deEnlace((await comoMucho(2000, AppNativa.getLaunchUrl().catch(() => null)))?.url);
   if (h && miId()) history.replaceState(null, '', h);
 }
 

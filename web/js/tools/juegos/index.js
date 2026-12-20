@@ -1,16 +1,9 @@
 // Entrada de la herramienta Juegos (ver tools/manifiesto.js). Usa la mesa de Azar (azar.css) con su propio acento.
 import { diferido } from '../../core/diferido.js';
+import { hojas } from '../../core/espera.js';
 import { reemplazar } from '../../core/rutas.js';
 
-const hoja = (f) => new Promise((ok) => {
-  if (document.querySelector(`link[href$="${f}"]`)) return ok();
-  const l = document.createElement('link');
-  l.rel = 'stylesheet';
-  l.href = new URL(f, import.meta.url);
-  l.onload = l.onerror = ok;
-  document.head.append(l);
-});
-await Promise.all([hoja('../azar/azar.css'), hoja('./juegos.css')]);
+await hojas(import.meta.url, '../azar/azar.css', './juegos.css');
 
 export function montar(raiz, [a = '', b]) {
   const abrir = (cargar, f) => diferido(raiz, cargar, f);

@@ -33,6 +33,15 @@ svg { flex: none; display: block; }
 
 .pagina { max-width: 560px; margin: 0 auto; padding: calc(var(--arriba) + 24px) 20px calc(var(--abajo) + 32px); display: flex; flex-direction: column; gap: 24px; }
 .pagina.centrada { min-height: 100dvh; justify-content: center; max-width: 420px; padding-bottom: calc(var(--abajo) + 24px); }
+/* Mientras llega una pantalla (core/espera.js). Sale un poco despues, para que no parpadee cuando es rapida. */
+.esq { width: 100%; max-width: 560px; margin: 0 auto; padding: calc(var(--arriba) + 24px) 20px 32px; display: flex; flex-direction: column; gap: 16px; animation: esq-entra .2s .2s both; }
+.esq i { height: 96px; border-radius: var(--r-panel); background: currentColor; opacity: .08; animation: esq-late 1.4s ease-in-out infinite alternate; }
+.esq i:first-child { width: 45%; height: 36px; border-radius: var(--r-ui); }
+.esq i:nth-child(3) { animation-delay: .2s; } .esq i:nth-child(4) { animation-delay: .4s; }
+.oscuro .esq { color: #F5F2EA; }
+@keyframes esq-entra { from { opacity: 0; } }
+@keyframes esq-late { to { opacity: .16; } }
+@media (prefers-reduced-motion: reduce) { .esq, .esq i { animation: none; } }
 .cabecera { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .cabecera h1 { flex: 1; min-width: 0; font-size: 24px; }
 .cabecera .cuadrado { width: 40px; height: 40px; }

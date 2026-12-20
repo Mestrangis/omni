@@ -1,14 +1,9 @@
 // Entrada de la herramienta Azar (ver tools/manifiesto.js).
 import { diferido } from '../../core/diferido.js';
+import { hojas } from '../../core/espera.js';
 import { reemplazar } from '../../core/rutas.js';
 
-await new Promise((ok) => {
-  const l = document.createElement('link');
-  l.rel = 'stylesheet';
-  l.href = new URL('./azar.css', import.meta.url);
-  l.onload = l.onerror = ok;
-  document.head.append(l);
-});
+await hojas(import.meta.url, './azar.css');
 
 export function montar(raiz, [a = '', b]) {
   const abrir = (cargar, f) => diferido(raiz, cargar, f);

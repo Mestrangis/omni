@@ -1,13 +1,8 @@
 // Entrada de la herramienta Cuentas (ver tools/manifiesto.js). Blanca o negra segun el modo de la app.
 import { diferido } from '../../core/diferido.js';
+import { hojas } from '../../core/espera.js';
 
-await new Promise((ok) => {
-  const l = document.createElement('link');
-  l.rel = 'stylesheet';
-  l.href = new URL('./cuentas.css', import.meta.url);
-  l.onload = l.onerror = ok;
-  document.head.append(l);
-});
+await hojas(import.meta.url, './cuentas.css');
 
 // #/cuentas · /nuevo · /<grupo> · /<grupo>/editar · /<grupo>/nuevo · /<grupo>/<gasto> · /<grupo>/<gasto>/editar
 export function montar(raiz, [g = '', k = '', c = '']) {

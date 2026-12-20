@@ -1,6 +1,7 @@
 // Entrada de la herramienta Cartas (ver tools/manifiesto.js).
 import { crear, html } from '../../core/html.js';
 import { diferido } from '../../core/diferido.js';
+import { hojas } from '../../core/espera.js';
 import { segunAncho } from '../../core/pc.js';
 import { volver, atras } from '../../core/rutas.js';
 import * as tutorial from '../../core/tutorial.js';
@@ -9,13 +10,7 @@ import { deslizarPestanas, RUTAS } from './deslizar.js';
 tutorial.registrar('cartas', () => import('./tutorial.js').then((m) => m.tutorialDescubrir));
 tutorial.registrar('cartas-crear', () => import('./tutorial.js').then((m) => m.tutorialCrear));
 
-await new Promise((ok) => {
-  const l = document.createElement('link');
-  l.rel = 'stylesheet';
-  l.href = new URL('./cartas.css', import.meta.url);
-  l.onload = l.onerror = ok;
-  document.head.append(l);
-});
+await hojas(import.meta.url, './cartas.css');
 
 const coleccion = () => import('./coleccion.js'), editar = () => import('./editar.js'), ajustes = () => import('./ajustes.js');
 const PANTALLAS = {

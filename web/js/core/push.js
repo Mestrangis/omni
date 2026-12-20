@@ -38,7 +38,7 @@ function cargarSDK() {
       try {
         await OS.init({ appId: app, serviceWorkerPath: `${base}OneSignalSDKWorker.js`.slice(1), serviceWorkerParam: { scope: base }, autoResubscribe: true,
           persistNotification: false, notificationClickHandlerMatch: 'origin', notificationClickHandlerAction: 'focus', welcomeNotification: { disable: true } });
-        OS.Notifications.addEventListener('click', (e) => abrir(e.notification?.additionalData?.ruta));
+        OS.Notifications.addEventListener('click', (e) => abrir(e.notification?.additionalData?.ruta)); // con el service worker de antes
         OS.Notifications.addEventListener('foregroundWillDisplay', (e) => {
           // Con la app delante: los que tienen origen ya salen en un cartel dentro, y lo que se esta viendo no se avisa.
           const d = e.notification?.additionalData ?? {};
@@ -95,6 +95,15 @@ export const quitar = (origen) => { P?.quitar({ origen }).catch(() => {}); };
 function abrir(ruta) {
   if (!miId() || !RUTA.test(ruta ?? '')) return;
   if (location.hash !== ruta) location.hash = ruta;
+}
+// Un aviso tocado con la app ya abierta en el navegador (push/OneSignalSDKWorker.js): se contesta y se va a su pantalla.
+if (!P && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', ({ data, ports }) => {
+    if (data?.putedex !== 'abrir' || Date.now() > data.caduca || !miId()) return;
+    ports[0]?.postMessage(true);
+    abrir(data.ruta);
+  });
+  navigator.serviceWorker.startMessages();
 }
 let arrancado = false;
 export function arrancar() {

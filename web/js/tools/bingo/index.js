@@ -1,17 +1,12 @@
 // Entrada de la herramienta Bingo, "Putebingo" (ver tools/manifiesto.js). Sus estilos, en bingo.css.
 import { diferido } from '../../core/diferido.js';
+import { hojas } from '../../core/espera.js';
 import { reemplazar } from '../../core/rutas.js';
 import { html, pintar } from '../../core/html.js';
 import { icono } from '../../core/iconos.js';
 import { claro, vestir, desvestir } from './apariencia.js';
 
-await new Promise((ok) => {
-  const l = document.createElement('link');
-  l.rel = 'stylesheet';
-  l.href = new URL('./bingo.css', import.meta.url);
-  l.onload = l.onerror = ok;
-  document.head.append(l);
-});
+await hojas(import.meta.url, './bingo.css');
 export { claro };
 
 const UUID = /^[0-9a-f-]{36}$/;

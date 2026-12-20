@@ -1,18 +1,13 @@
 // Entrada de la herramienta Porras (ver tools/manifiesto.js). Con su propio estilo, claro u oscuro segun el modo de la app.
 import { crear, html } from '../../core/html.js';
 import { diferido } from '../../core/diferido.js';
+import { hojas } from '../../core/espera.js';
 import { segunAncho } from '../../core/pc.js';
 import * as tutorial from '../../core/tutorial.js';
 
 tutorial.registrar('porras', () => import('./tutorial.js').then((m) => m.default));
 
-await new Promise((ok) => {
-  const l = document.createElement('link');
-  l.rel = 'stylesheet';
-  l.href = new URL('./porras.css', import.meta.url);
-  l.onload = l.onerror = ok;
-  document.head.append(l);
-});
+await hojas(import.meta.url, './porras.css');
 
 // #/porras · /clasificacion · /nueva · /<porra> · /<porra>/editar
 const pantalla = (raiz, a, b, ancho) => {

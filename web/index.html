@@ -23,7 +23,38 @@
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
-<main id="pantalla"></main>
+<main id="pantalla"><div class="esq" role="status" aria-label="Cargando"><i></i><i></i><i></i><i></i></div></main>
+<script>
+// Vigila el arranque. Va aqui y no en un modulo para que funcione aunque no llegue a cargar ninguno.
+window.putedex = (() => {
+  const MARCA = 'putedex-rescate';
+  // Vuelve a cargar, una sola vez por minuto. Dice si lo ha hecho.
+  const rescatar = () => {
+    try {
+      if (Date.now() - Number(sessionStorage.getItem(MARCA) || 0) < 60000) return false;
+      sessionStorage.setItem(MARCA, Date.now());
+    } catch (e) { return false; }
+    location.reload();
+    return true;
+  };
+  // A mano: ademas se descarga todo de nuevo, por si lo guardado esta mal.
+  const reintentar = async () => {
+    const limpiar = async () => {
+      if (!navigator.onLine || !('serviceWorker' in navigator)) return;
+      const app = await navigator.serviceWorker.getRegistration('./');
+      if (app && app.scope === new URL('./', location.href).href) await app.unregister();
+      for (const k of await caches.keys()) if (k.startsWith('omni-') && k !== 'omni-fotos') await caches.delete(k);
+    };
+    await Promise.race([limpiar().catch(() => {}), new Promise((ok) => setTimeout(ok, 2000))]);
+    location.reload();
+  };
+  const t = setTimeout(() => {
+    if (rescatar()) return;
+    document.getElementById('pantalla').innerHTML = '<div class="pagina centrada"><h1>No se ha podido abrir</h1><p class="suave">Comprueba la conexión y vuelve a intentarlo.</p><button type="button" class="boton principal" onclick="putedex.reintentar()">Reintentar</button></div>';
+  }, 15000);
+  return { rescatar, reintentar, listo: () => clearTimeout(t) };
+})();
+</script>
 <noscript>Esta app necesita JavaScript.</noscript>
 </body>
 </html>

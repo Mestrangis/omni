@@ -1,18 +1,13 @@
 // Entrada de la herramienta: lo que usan el enrutador y el inicio (ver tools/manifiesto.js).
 import * as datos from './datos.js';
 import { diferido } from '../../core/diferido.js';
+import { hojas } from '../../core/espera.js';
 import { html, crear } from '../../core/html.js';
 import { pc, segunAncho } from '../../core/pc.js';
 import { volver } from '../../core/rutas.js';
 
 // Cada herramienta trae sus propias hojas de estilos.
-await Promise.all(['./contadores.css', './temas.css'].map((h) => new Promise((ok) => {
-  const l = document.createElement('link');
-  l.rel = 'stylesheet';
-  l.href = new URL(h, import.meta.url);
-  l.onload = l.onerror = ok;
-  document.head.append(l);
-})));
+await hojas(import.meta.url, './contadores.css', './temas.css');
 
 let archivados = false; // la lista que se veia: es la que sigue al lado al abrir uno en el PC
 
