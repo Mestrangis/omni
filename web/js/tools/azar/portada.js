@@ -24,7 +24,7 @@ export function montar(raiz) {
     if (!vivo) return;
     const hoy = sinRepetir(datos.presentes().map(dePersona)), todos = gente().filter((p) => p.activo).length, l = datos.todas();
     const colHoy = hoy.length >= 2 ? hoy.map((o) => o.color) : PALETA.slice(0, 7);
-    pintar(raiz, html`<div class="pagina az">
+    pintar(raiz, html`<div class="pagina az az-portada">
       <header class="az-cab">${botonVolver()}<h1>Azar</h1><button type="button" class="az-listas" data-listas>${icono('lista', 16)}Listas</button></header>
       <i class="az-raya" aria-hidden="true"></i>
       <div class="az-arriba"><p class="az-texto">Que decida la suerte, y que no se queje nadie.</p>

@@ -53,6 +53,10 @@ export function enDirecto(id) {
 }
 
 export const gestiona = (p) => p.creador === miId() || !!yo()?.es_admin;
+export const MAX_ELEMENTOS = 200;
+export const puedeAnadir = (p) => !cerrada(p) && (gestiona(p) || p.abierta);
+// Quien la creo y el admin, cualquiera. Quien lo anadio, el suyo mientras no lo haya colocado nadie mas.
+export const puedeQuitar = (p, e) => gestiona(p) || (e.autor === miId() && !e.votado);
 const llamar = async (f, d, id) => { const r = await pedir(sb.rpc(f, d)); await alDia(id).catch(console.warn); return r; };
 export const guardar = (d) => llamar('tier_guardar', { d }, d.id);
 export const borrar = async (p) => {
@@ -68,6 +72,7 @@ export const gusta = (p, c, si) => llamar('tier_gusta', { c, si }, p);
 export const borrarComentario = (p, c) => llamar('tier_comentario_borrar', { c }, p);
 
 // Un elemento que es alguien de la app ensena su foto y su nombre de ahora.
+// Los demas pueden no tener nombre: entonces los identifica su foto.
 export const nombreEl = (e) => persona(e.usuario)?.nombre ?? e.nombre;
 export const fotoEl = (e) => (persona(e.usuario) ? persona(e.usuario).foto_url : e.foto_url);
 

@@ -11,7 +11,9 @@ import { montar as montarCharla } from './comentarios.js';
 import { cabecera, icono, ficha, fichita, tablero, tierDeTecla, enBoton, conTexto, hojaTier, detalleVotos, votosTexto, color, tamanos, tamano, ponerTamano, pixeles } from './piezas.js';
 import { arrastrable } from './arrastre.js';
 import { abrirVisor } from './visor.js';
+import { abrir as abrirAnadir } from './anadir.js';
 
+const ANADIR = html`<button type="button" class="tl-btn claro tl-mas" data-anadir>${icono('mas', 16)}Añadir elemento</button>`;
 let pareja = false; // en el PC, la mia y la otra lado a lado
 // ancho: en el PC, con la bandeja, el detalle del elemento elegido o los comentarios en una columna a la derecha.
 export function montar(raiz, id, { ancho = false, charla = false } = {}) {
@@ -51,7 +53,7 @@ export function montar(raiz, id, { ancho = false, charla = false } = {}) {
         <a class="tl-redondo" href="#/tierlists/${id}/comentarios" aria-label="Comentarios: ${d.comentarios_n}">${icono('comentarios')}${d.comentarios_n > 0 && html`<b>${d.comentarios_n}</b>`}</a>`)}
       <div class="tl-chips" role="group" aria-label="Qué versión ver">${boton('mia', 'Mi versión')}${boton('grupo', 'Del grupo')}${boton('otros', 'De otros')}</div>
       <p class="tl-dato">${d.descripcion && html`<span>${d.descripcion}</span>`}${d.creador ? `De ${d.creador === miId() ? 'ti' : gentes.nombreDe(d.creador)} \u00b7 ` : ''}${datos.cierre(d)}${d.visibilidad === 'personas' ? ' \u00b7 la ven solo algunos' : ''}</p>
-      ${!gestiona && d.abierta && !fin && html`<a class="tl-suelto" href="#/tierlists/${id}/anadir">${icono('mas', 14)}Añadir elementos</a>`}
+      ${!ancho && vista === 'mia' && datos.puedeAnadir(d) && ANADIR}
       ${(vista === 'mia' || d.ve_resto) && tamanos()}`);
     clearTimeout(reloj);
     const queda = d.cierra_en ? new Date(d.cierra_en) - Date.now() : 0;
@@ -74,6 +76,7 @@ export function montar(raiz, id, { ancho = false, charla = false } = {}) {
     const total = d.elementos.length, enviada = datos.enviada(d);
     return html`<div class="tl-bandeja${ancho ? ' tl-pc-bandeja' : ''}"><span class="tl-tirador"></span>
       <div class="tl-linea"><b>${sueltos.length ? `Sin colocar \u00b7 ${sueltos.length}` : enviada ? 'Versión enviada' : 'Todo colocado'}</b><small role="status">${sueltos.length ? `${ya.size} de ${total} colocados` : datos.estadoGuardado(id)}</small></div>
+      ${ancho && datos.puedeAnadir(d) && ANADIR}
       <div class="tl-zona" data-zona="">${sueltos.map((e) => ficha(e, { t: ancho ? Math.round(t * 0.85) : t + 4 }))}${!sueltos.length && html`<small>${enviada ? 'Puedes seguir cambiándola: se guarda sola.' : 'Repásala y envíala. Podrás cambiarla después.'}</small>`}</div>
       ${(!enviada || sueltos.length > 0) && html`<div class="tl-botones">${sueltos.length > 0 && html`<button type="button" class="tl-btn claro" data-azar>Al azar</button>`}
         ${!enviada && html`<button type="button" class="tl-btn" data-enviar ${sueltos.length || enviando ? 'disabled' : ''}>${sueltos.length ? 'Enviar cuando estén todos' : enviando ? 'Enviando\u2026' : 'Enviar'}</button>`}</div>`}</div>`;
@@ -100,11 +103,11 @@ export function montar(raiz, id, { ancho = false, charla = false } = {}) {
     parte('bandeja').dataset.tam = tamano();
     parte('bandeja').style.setProperty('--tam', `${Math.round(t * 0.85)}px`);
     poner('bandeja', mia ? bandeja(d, v, ya, sueltos) : '');
-    if (!mia) return poner('cosa', e && d.ve_resto ? detalleVotos(d, e) : e ? html`<div class="tl-hoja-cab">${fichita(e, 60)}<div><h2>${datos.nombreEl(e)}</h2></div></div>` : html`<p class="tl-vacio">Haz clic en un elemento para ver ${d.ve_resto ? 'su media y qué puso cada uno' : 'su nombre completo'}.</p>`);
+    if (!mia) return poner('cosa', e && d.ve_resto ? detalleVotos(d, e) : e ? html`<div class="tl-hoja-cab">${fichita(e, datos.nombreEl(e) ? 60 : 84)}<div>${datos.nombreEl(e) && html`<h2>${datos.nombreEl(e)}</h2>`}</div></div>` : html`<p class="tl-vacio">Haz clic en un elemento para ver ${d.ve_resto ? 'su media y qué puso cada uno' : 'su nombre completo'}.</p>`);
     const en = e && d.niveles.find((n) => v[n.id]?.includes(e.id));
-    poner('cosa', html`<section class="tl-pc-uno">${e ? html`<div class="tl-hoja-cab">${fichita(e, 52)}<div><h2>${datos.nombreEl(e)}</h2><span>${en ? `En ${conTexto(en)}` : 'Sin colocar'}</span></div></div>
+    poner('cosa', html`<section class="tl-pc-uno">${e ? html`<div class="tl-hoja-cab">${fichita(e, 52)}<div>${datos.nombreEl(e) && html`<h2>${datos.nombreEl(e)}</h2>`}<span>${en ? `En ${conTexto(en)}` : 'Sin colocar'}</span></div></div>
         <div class="tl-pc-a">${d.niveles.map((n, i) => html`<button type="button" data-a="${n.id}" class="${n.nombre.length > 3 ? 'larga' : ''}" aria-pressed="${String(n === en)}" title="${n.descripcion ?? ''}" aria-label="Mandar a ${conTexto(n)}" style="${color(n.color)}">${enBoton(n)}${i < 9 && html`<small>${i + 1}</small>`}</button>`)}</div>
-        ${(en || (!datos.gestiona(d) && e.autor === miId())) && html`<div class="tl-pc-mas">${en && html`<button type="button" class="tl-suelto" data-a="">Dejar sin colocar</button>`}${!datos.gestiona(d) && e.autor === miId() && html`<button type="button" class="tl-suelto" data-quitar-el>Quitar de la lista</button>`}</div>`}`
+        ${(en || datos.puedeQuitar(d, e)) && html`<div class="tl-pc-mas">${en && html`<button type="button" class="tl-suelto" data-a="">Dejar sin colocar</button>`}${datos.puedeQuitar(d, e) && html`<button type="button" class="tl-suelto" data-quitar-el>Quitar de la lista</button>`}</div>`}`
         : html`<p class="tl-dato">Haz clic en un elemento para verlo en grande y votarlo, o arrástralo a su tier.</p>`}</section>
       <p class="tl-pc-teclas"><span><kbd>1</kbd>\u2013<kbd>${Math.min(9, d.niveles.length)}</kbd> o su letra: a esa tier</span><span><kbd>Tab</kbd> siguiente sin colocar</span><span><kbd>Supr</kbd> a la bandeja</span><span><kbd>\u2190</kbd><kbd>\u2191</kbd><kbd>\u2192</kbd><kbd>\u2193</kbd> moverte</span></p>`);
   }
@@ -123,7 +126,7 @@ export function montar(raiz, id, { ancho = false, charla = false } = {}) {
     marcar(true);
   }
   async function quitarEl(d, e) {
-    if (await confirmar('¿Quitar el elemento?', `«${datos.nombreEl(e)}» desaparecerá de las versiones de todos.`, 'Quitar')) datos.borrarElemento(id, e.id).catch((y) => aviso(mensaje(y)));
+    if (await confirmar('¿Quitar el elemento?', `${datos.nombreEl(e) ? `«${datos.nombreEl(e)}»` : 'Este elemento'} desaparecerá de las versiones de todos.`, 'Quitar')) datos.borrarElemento(id, e.id).catch((y) => aviso(mensaje(y)));
   }
   // El elemento que hay al lado del elegido en esa direccion; sin ninguno elegido, el primero.
   function vecino(dx, dy) {
@@ -160,9 +163,9 @@ export function montar(raiz, id, { ancho = false, charla = false } = {}) {
   const encima = (e) => {
     const b = e.pointerType === 'mouse' && !e.buttons && e.target.closest('[data-el]'), d = b && !arrastre.activo && datos.detalle(id), x = d && d.elementos.find((k) => k.id === b.dataset.el);
     quitarGlobo();
-    if (!x || b.closest('.tl-pc-charla')) return;
+    if (!x || b.closest('.tl-pc-charla') || (!datos.nombreEl(x) && !(vista === 'grupo' && d.ve_resto))) return;
     const g = vista === 'grupo' && d.ve_resto && d.grupo.find((k) => k.elemento === x.id), r = b.getBoundingClientRect();
-    globo = crear(html`<div class="tl-pc-globo" role="tooltip"><b>${datos.nombreEl(x) || 'Sin nombre'}</b>${vista === 'grupo' && d.ve_resto && html`<span>${g ? `Media ${datos.decimal(g.media)} \u00b7 ${votosTexto(g.votos)}` : 'Sin votos'}</span>`}</div>`);
+    globo = crear(html`<div class="tl-pc-globo" role="tooltip">${datos.nombreEl(x) && html`<b>${datos.nombreEl(x)}</b>`}${vista === 'grupo' && d.ve_resto && html`<span>${g ? `Media ${datos.decimal(g.media)} \u00b7 ${votosTexto(g.votos)}` : 'Sin votos'}</span>`}</div>`);
     globo.de = b;
     document.body.append(globo);
     const a = globo.getBoundingClientRect(), arriba = r.top - a.height - 8;
@@ -218,6 +221,7 @@ export function montar(raiz, id, { ancho = false, charla = false } = {}) {
     if (!d) return;
     if (en('[data-tier-texto]')) return hojaTier(d.niveles.find((n) => n.id === en('[data-tier-texto]').dataset.tierTexto));
     if (en('[data-panel]')) { panel = en('[data-panel]').dataset.panel; return dibujar(); }
+    if (en('[data-anadir]')) return abrirAnadir(id);
     if (en('[data-pareja]')) { pareja = !pareja; return dibujar(); }
     if (en('.tl-pc-lado [data-a]')) return mandar(en('[data-a]').dataset.a);
     if (en('[data-quitar-el]')) return quitarEl(d, d.elementos.find((k) => k.id === elegido));

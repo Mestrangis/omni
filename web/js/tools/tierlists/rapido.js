@@ -40,7 +40,7 @@ export async function abrir({ clave, hueco, nombres, traidas = [], guardada = fa
   // Rejilla: cada elemento se crea una vez y luego solo se toca lo que cambia, para no perder el foco al escribir.
   function anadirNodo(x, antes = null) {
     const n = crear(html`<div class="tl-r-el" data-id="${x.id}"><button type="button" data-recortar aria-label="Ajustar el recorte"></button><button type="button" class="tl-r-x" data-quitar aria-label="Quitar">${icono('equis', 11)}</button>
-      <input maxlength="${R.MAX_NOMBRE}" value="${x.nombre}" placeholder="Nombre" aria-label="Nombre" autocomplete="off" enterkeyhint="next"><small></small></div>`);
+      <input maxlength="${R.MAX_NOMBRE}" value="${x.nombre}" placeholder="Nombre (opcional)" aria-label="Nombre, opcional" autocomplete="off" enterkeyhint="next"><small></small></div>`);
     rejilla.insertBefore(n, antes);
     pintarFoto(x); pintarEstado(x);
   }
@@ -61,7 +61,7 @@ export async function abrir({ clave, hueco, nombres, traidas = [], guardada = fa
     n.style.setProperty('--p', x._sube ? x._p : 0);
     const s = n.querySelector('small'), c = n.querySelector('input');
     c.classList.toggle('sugerido', !!x.sugerido);
-    c.placeholder = x._buscando ? 'Buscando nombre\u2026' : 'Nombre';
+    c.placeholder = x._buscando ? 'Buscando nombre\u2026' : 'Nombre (opcional)';
     if (x._mal) s.textContent = x._mal; else if (x._fallo) pintar(s, html`<button type="button" data-subir>Sin subir. Reintentar</button>`); else s.textContent = '';
   }
   function pintarPie() {
@@ -171,7 +171,6 @@ export async function abrir({ clave, hueco, nombres, traidas = [], guardada = fa
         R.guardar(x);
       }
       pintarEstado(x); pintarPie();
-      if (!x.nombre.trim() && !(rejilla.contains(activo) && activo.tagName === 'INPUT' && !limpio(activo.value))) ir(x); // sin nombre: a escribirlo
     });
   }
   const recibirLo = (p) => (p.archivos.length && !P.esSuelta(p) ? recibir(p.archivos) : recibirCopiada(p));
@@ -283,8 +282,6 @@ export async function abrir({ clave, hueco, nombres, traidas = [], guardada = fa
       if (!vivo) return;
       pintarPie();
     }
-    const sin = lista.find((x) => !limpio(x.nombre));
-    if (sin) { aviso('Falta un nombre.'); return ir(sin); }
     terminando = true; pintarPie();
     const b = $('[data-terminar]');
     b.textContent = 'Preparando las imágenes\u2026';
@@ -295,8 +292,6 @@ export async function abrir({ clave, hueco, nombres, traidas = [], guardada = fa
     pintarPie();
     const mal = lista.find((x) => x._mal);
     if (mal) { aviso('Hay una imagen que no se ha podido abrir. Quítala para seguir.'); return nodo(mal).scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-    const otra = lista.find((x) => !limpio(x.nombre)); // se ha podido borrar mientras esperaba
-    if (otra) return ir(otra);
     anotar();
     alTerminar(lista.map((x) => (x.url ? { borrador: x.id, nombre: limpio(x.nombre), foto_url: x.url }
       : { borrador: x.id, nombre: limpio(x.nombre), blob: x.blob, foto_url: URL.createObjectURL(x.blob), subida: () => R.subida(x) })));
@@ -376,6 +371,6 @@ export async function abrir({ clave, hueco, nombres, traidas = [], guardada = fa
     }
     for (const { remota, nombre } of traidas.slice(0, traidas.length && caben(traidas.length))) { const x = R.nuevo(clave, orden(), nombre, { remota }); R.guardar(x); meter(x, () => R.traer(x)); }
     pintarPie();
-    empezarAEscribir(l.find((x) => !limpio(x.nombre)) ?? l[0] ?? lista[0]);
+    empezarAEscribir(l[0] ?? lista[0]);
   } catch (e) { console.warn(e); aviso('Este navegador no deja guardar borradores: no cierres sin terminar.'); }
 }

@@ -4,6 +4,7 @@ import { vibrar } from '../../core/ui.js';
 import * as gentes from '../../core/gente.js';
 import { volver } from '../../app.js';
 import { cabecera, jugadores, barajar, cara, tinta, MONOGRAMA, ajustar, ajustarSiempre } from './piezas.js';
+import { pc } from '../../core/pc.js';
 import { reemplazar } from '../../core/rutas.js';
 
 // Fichas de laton repartidas por la mesa en el momento final: [izquierda %, arriba px, tamano, giro].
@@ -24,6 +25,7 @@ export function montar(raiz, modo) {
 
   function dibujar() {
     if (!vivo) return;
+    if (pc.matches) return dibujarPc();
     if (fase === 'elegir') {
       const n = j.lista().length;
       pintar(raiz, html`<div class="pagina az">${cabecera(T.titulo)}${modos}
@@ -31,18 +33,32 @@ export function montar(raiz, modo) {
         <div class="az-pie"><button class="az-btn oro" data-empezar ${n < 2 ? 'disabled' : ''}><span data-ajusta="16">${n < 2 ? 'Faltan jugadores' : T.empezar}</span></button></div></div>`);
       return ajustar(raiz);
     }
-    const fin = fase === 'fin', g = ronda.orden.at(-1), juntas = ronda.lista.length > 8;
     pintar(raiz, html`<div class="pagina az">${cabecera(T.titulo)}
-      <div class="az-fichas${juntas ? ' juntas' : ''}">${ronda.lista.map((p) => html`<div class="az-ficha${ronda.fuera.has(p.id) ? ' fuera' : ''}" data-id="${p.id}" style="--c:${p.color};--i:${tinta(p.color)}">${cara(p, juntas ? 40 : 52, { p: 0 })}<b data-ajusta="12">${p.texto}</b><em>Se libra</em></div>`)}</div>
+      ${fichas(ronda.lista, ronda.lista.length > 8 ? 40 : 52)}
       <div class="az-pie" style="flex-direction:row;align-items:center;gap:14px"><div class="az-quedan"><span>Quedan</span><b data-quedan>${ronda.orden.length - ronda.fuera.size}</b></div></div>
-      ${fin && html`<div class="az-foco" role="dialog" aria-label="${T.verbo} ${g.texto}" style="--c:${g.color}">
+      ${fase === 'fin' && foco(html`<div class="az-botones"><button class="az-btn oro" data-otra><span>Otra ronda</span></button>
+          <button class="az-btn nada" data-cambiar><span>Cambiar quién juega</span></button></div>`)}</div>`);
+    ajustar(raiz);
+  }
+  const fichas = (l, t) => html`<div class="az-fichas${l.length > 8 ? ' juntas' : ''}">${l.map((p) => html`<div class="az-ficha${ronda?.fuera.has(p.id) ? ' fuera' : ''}" data-id="${p.id}" style="--c:${p.color};--i:${tinta(p.color)}">${cara(p, t, { p: 0 })}<b data-ajusta="12">${p.texto}</b><em>Se libra</em></div>`)}</div>`;
+  function foco(botones) {
+    const g = ronda.orden.at(-1);
+    return html`<div class="az-foco" role="dialog" aria-label="${T.verbo} ${g.texto}" style="--c:${g.color}">
         <div class="az-cono" aria-hidden="true"></div>${FICHAS.map(ficha)}
         <div class="az-centro-foco">${cara(g, 168, { p: 5 })}
           <span class="az-etq" style="margin-top:8px">${T.verbo}</span>
           <span class="az-nombre" data-ajusta="36">${g.texto}</span>
-          <div class="az-libraron"><span>Se libraron</span><span class="az-pila">${ronda.lista.filter((p) => p.id !== g.id).slice(0, 10).map((p) => cara(p, 24))}</span></div></div>
-        <div class="az-botones"><button class="az-btn oro" data-otra><span>Otra ronda</span></button>
-          <button class="az-btn nada" data-cambiar><span>Cambiar quién juega</span></button></div></div>`}</div>`);
+          <div class="az-libraron"><span>Se libraron</span><span class="az-pila">${ronda.lista.filter((p) => p.id !== g.id).slice(0, 10).map((p) => cara(p, 24))}</span></div></div>${botones}</div>`;
+  }
+  // En el PC, la mesa a la izquierda y siempre a mano, a la derecha, quien juega y el boton.
+  function dibujarPc() {
+    const l = fase === 'elegir' ? j.lista() : ronda.lista, n = l.length, jugando = fase === 'jugando';
+    if (fase === 'elegir') ronda = null;
+    pintar(raiz, html`<div class="pagina az">${cabecera(T.titulo)}<div class="az-cols">
+      <div class="az-juega az-mesa${n > 8 ? ' muchas' : ''}">${n ? fichas(l, n > 8 ? 56 : 84) : html`<p class="az-texto">Elige quién juega.</p>`}${fase === 'fin' && foco('')}</div>
+      <aside class="az-mandos">${modos}<div ${jugando ? html`inert` : ''}>${j.pintar()}</div>
+        ${jugando && html`<div class="az-quedan"><span>Quedan</span><b data-quedan>${ronda.orden.length - ronda.fuera.size}</b></div>`}
+        <div class="az-pie"><button class="az-btn oro" data-empezar ${n < 2 || jugando ? 'disabled' : ''}><span data-ajusta="16">${jugando ? 'Sorteando…' : fase === 'fin' ? 'Otra ronda' : n < 2 ? 'Faltan jugadores' : T.empezar}</span></button></div></aside></div></div>`);
     ajustar(raiz);
   }
 
@@ -73,15 +89,16 @@ export function montar(raiz, modo) {
     if (t('[data-volver]')) return volver('#/azar');
     if (fase === 'jugando') return;
     if (t('[data-modo]') && t('[data-modo]').dataset.modo !== modo) return reemplazar(`#/azar/${t('[data-modo]').dataset.modo}`);
-    if (fase === 'elegir' && j.pulsar(e)) return dibujar();
+    if ((fase === 'elegir' || pc.matches) && j.pulsar(e)) { fase = 'elegir'; return dibujar(); }
     if (t('[data-empezar]') || t('[data-otra]')) return empezar();
     if (t('[data-cambiar]')) { fase = 'elegir'; return dibujar(); }
   };
-  const anadir = (e) => { if (e.target.matches('[data-anade]')) { e.preventDefault(); if (j.anadir(e.target)) { dibujar(); raiz.querySelector('[data-anade] input')?.focus(); } } };
+  const anadir = (e) => { if (e.target.matches('[data-anade]')) { e.preventDefault(); if (fase !== 'jugando' && j.anadir(e.target)) { fase = 'elegir'; dibujar(); raiz.querySelector('[data-anade] input')?.focus(); } } };
   raiz.addEventListener('click', pulsar);
   raiz.addEventListener('submit', anadir);
+  pc.addEventListener('change', dibujar);
   dibujar();
   const finAjuste = ajustarSiempre(raiz);
   const q = gentes.alCambiar(() => fase === 'elegir' && dibujar());
-  return () => { vivo = false; clearTimeout(tm); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('submit', anadir); q(); finAjuste(); };
+  return () => { vivo = false; clearTimeout(tm); pc.removeEventListener('change', dibujar); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('submit', anadir); q(); finAjuste(); };
 }

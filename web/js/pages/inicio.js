@@ -155,7 +155,7 @@ export function montar(raiz) {
   function editar() {
     const el = crear(html`<div class="velo"><section class="hoja" role="dialog" aria-modal="true" aria-label="Editar inicio"><h2>Editar inicio</h2>
       <p>Arrastra para cambiar el orden y apaga lo que no quieras ver. Solo cambia el tuyo.</p><div data-filas></div>
-      <button type="button" class="boton secundario" data-por-uso>Ordenar las herramientas por uso</button><button type="button" class="boton principal" data-listo>Listo</button></section></div>`);
+      <button type="button" class="boton secundario" data-por-uso>Volver a ordenar por uso</button><button type="button" class="boton principal" data-listo>Listo</button></section></div>`);
     const $filas = el.querySelector('[data-filas]'), filas = hueco($filas);
     let coger = null;
     const ver = () => {

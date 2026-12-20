@@ -366,3 +366,61 @@
 .az-lab-mando output { font: 800 20px/1 var(--az-dsp); color: var(--az-brass-l); }
 .az-lab-mando input { width: 100%; height: 36px; margin: 0; accent-color: #C9A55C; }
 .az-lab-mando small { font: 400 12.5px/1.3 var(--az-ui); color: var(--az-muted); }
+
+/* PC: la mesa grande a la izquierda y los mandos a la derecha. Por debajo de 1024 px nada de esto existe. */
+.az-jugador.hueco { animation: none; }
+.az-jugador.hueco > i { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 1.5px dashed var(--az-line-brass); }
+@media (min-width: 1024px) {
+  .pagina.az:has(> .az-cols) { max-width: 1320px; padding: 24px 32px 28px; }
+  .pagina.az:has(> .az-cols) .az-cab.dentro > h1 { order: 0; flex: 1; }
+  .az-cols { --alto: calc(100dvh - 116px); flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 400px; align-items: center; gap: 40px; }
+  .az-juega { position: relative; min-width: 0; }
+  .az-mandos { max-height: var(--alto); padding: 20px; display: flex; flex-direction: column; gap: 18px; border: 1px solid var(--az-line); border-radius: 20px; background: rgba(0,0,0,.2); overflow-y: auto; scrollbar-width: thin; }
+  .az-mandos > * { flex: none; }
+  .az-mandos .az-pie { margin: 0; }
+  .az-mandos .az-btn.oro { height: 64px; font-size: 28px; }
+  /* Los nombres, en dos lineas si hace falta. */
+  .az .sel-gente, .az .sel-gente.fila { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; align-items: start; margin: 0; padding: 2px 0; border: 0; overflow: visible; }
+  .az .sel .sel-gente button { width: auto; }
+  .az .sel-gente b, .az-gente > button > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; text-align: center; }
+
+  .az-juega > .az-rueda { width: min(100%, var(--alto) - 24px, 800px); margin: 14px auto 0; }
+  .az-juega .az-centro { font-size: clamp(30px, 5dvh, 44px); box-shadow: 0 0 0 7px var(--az-brass), 0 6px 16px rgba(0,0,0,.5); }
+  .az-juega .az-aguja { width: 52px; height: 68px; margin-left: -26px; top: -22px; transform-origin: 26px 12px; }
+  .az-hoja { bottom: auto; top: 50%; transform: translate(-50%, -50%); padding: 28px; border-radius: 22px; animation-name: az-hoja-pc; }
+  .az-hoja .az-btn { flex: none !important; }
+
+  .az-mesa { min-height: min(var(--alto), 760px); padding: 28px; display: flex; flex-direction: column; justify-content: center; border: 1px solid var(--az-line); border-radius: 24px; background: radial-gradient(70% 60% at 50% 45%, rgba(46,107,91,.5), rgba(0,0,0,.12)); overflow: hidden; }
+  .az-mesa > .az-texto { text-align: center; }
+  .az-mesa .az-fichas { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .az-mesa .az-ficha { height: 132px; padding: 16px 18px; gap: 16px; }
+  .az-mesa .az-ficha > b { font-size: 32px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; overflow-wrap: anywhere; }
+  .az-mesa.muchas .az-fichas { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .az-mesa.muchas .az-ficha { height: 88px; padding: 12px 14px; gap: 12px; }
+  .az-mesa.muchas .az-ficha > b { font-size: 22px; -webkit-line-clamp: 2; }
+  .az-mesa .az-foco { position: absolute; border-radius: inherit; }
+  .az-mandos .az-quedan { flex-direction: row; align-items: center; justify-content: space-between; }
+
+  .az-equipos { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; gap: 16px; max-height: var(--alto); overflow-y: auto; scrollbar-width: thin; }
+
+  .az-equipo > header { height: 66px; }
+  .az-equipos .az-jugador { min-height: 68px; }
+  .az-equipos .az-jugador > b { font-size: 19px; }
+
+  .az-mandos .az-tipos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .az-mandos .az-tipo { gap: 5px; }
+  .az-mandos .az-historial:empty::after { content: 'Aún no hay ninguna.'; font-size: 13px; color: var(--az-muted); }
+  .az-juega .az-tapete { height: min(var(--alto), 720px); }
+  .az-mandos .az-total-grande { font-size: 96px; }
+  .az-mesa .az-mesa-moneda { flex: 1; }
+  .az-mesa .az-mesa-moneda::before { width: 560px; height: 560px; margin: -280px 0 0 -280px; }
+  .az-mesa .az-moneda3d { height: min(56dvh, 540px); }
+  .az-mesa .az-salio { min-height: 110px; }
+  .az-mesa .az-salio b { font-size: 104px; }
+
+  .az-portada.pagina { max-width: 1080px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; gap: 18px 32px; }
+  .az-portada > .az-cab, .az-portada > .az-raya, .az-portada > .az-arriba { grid-column: 1 / -1; }
+  .az-portada > .az-sec { grid-column: 2; grid-row: 4 / span 2; }
+  .az-portada > .az-estrella { height: 220px; }
+}
+@keyframes az-hoja-pc { from { opacity: 0; transform: translate(-50%, -42%) scale(.96); } }

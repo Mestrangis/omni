@@ -12,6 +12,7 @@ import { escuchar, permitir, pidePermiso, haySensor, esIOS } from './tres/agitar
 import { enPrimerPlano, alCambiarPlano } from '../../core/vida.js';
 import { reemplazar } from '../../core/rutas.js';
 import * as fisicaApp from './fisica-app.js';
+import { segunAncho } from '../../core/pc.js';
 
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 const MAX = 10;
@@ -27,7 +28,8 @@ const formula = (cuenta) => TIPOS.filter((t) => cuenta[t.id] > 0).map((t) => `${
 const lista = (cuenta) => TIPOS.flatMap((t) => Array(cuenta[t.id] ?? 0).fill(t.id));
 const modos = (modo) => html`<div class="az-seg" role="group" aria-label="Dados o moneda"><button type="button" data-modo="dados" aria-pressed="${String(modo === 'dados')}">Dados</button><button type="button" data-modo="moneda" aria-pressed="${String(modo === 'moneda')}">Moneda</button></div>`;
 
-export function montar(raiz, modo) {
+export const montar = (raiz, modo) => segunAncho(raiz, (ancho) => montarEn(raiz, modo, ancho));
+function montarEn(raiz, modo, ancho) {
   const pref = leerPref();
   delete pref.fuerza; // de cuando habia selector de sensibilidad
   let vivo = true, motor = null, tirando = false, vista = 'tirada', resultado = null, tm = 0;
@@ -35,12 +37,13 @@ export function montar(raiz, modo) {
 
   // ---------------------------------------------------------------- Moneda
   function pintarMoneda() {
-    pintar(raiz, html`<div class="pagina az az-dym">${cabecera('Dados y moneda')}${modos('moneda')}
-      <div class="az-mesa-moneda" data-tirar role="button" aria-label="Lanzar la moneda">
+    const historial = html`<div class="az-historial" aria-label="Últimas tiradas"></div>`, boton = html`<button class="az-btn oro" data-tirar><span>Lanzar</span></button>`;
+    const mesa = html`<div class="az-mesa-moneda" data-tirar role="button" aria-label="Lanzar la moneda">
         <div class="az-moneda3d"></div>
         <div class="az-salio" aria-live="polite"></div>
-        <div class="az-historial" aria-label="Últimas tiradas"></div></div>
-      <button class="az-btn oro" data-tirar><span>Lanzar</span></button></div>`);
+        ${!ancho && historial}</div>`;
+    pintar(raiz, html`<div class="pagina az az-dym">${cabecera('Dados y moneda')}${ancho ? html`<div class="az-cols"><div class="az-juega az-mesa">${mesa}</div>
+      <aside class="az-mandos">${modos('moneda')}<section class="az-sec"><h2 class="az-etq">Últimas tiradas</h2>${historial}</section><div class="az-pie">${boton}</div></aside></div>` : html`${modos('moneda')}${mesa}${boton}`}</div>`);
     pintarSalio(pref.monedas[0] ?? null, false);
     pintarHistorial();
     const caja = raiz.querySelector('.az-moneda3d');
@@ -100,15 +103,17 @@ export function montar(raiz, modo) {
   // ---------------------------------------------------------------- Dados
   const total = () => lista(pref.cuenta).length;
   function pintarDados() {
-    pintar(raiz, html`<div class="pagina az az-dym">${cabecera('Dados y moneda')}${modos('dados')}
-      <div class="az-vista-tirada">
+    const tapiz = html`<div class="az-tapete" data-tirar role="button" aria-label="Tirar los dados"><div class="az-plano"></div><span class="az-rodando" aria-live="polite"></span></div>`;
+    const vistas = html`<div class="az-vista-tirada">
         <div class="az-que"><span class="az-etq">Qué tiras</span><b class="az-formula"></b></div>
         <div class="az-agitar-fila" data-agitar-fila hidden><button type="button" class="az-agitar" role="switch" aria-checked="${String(!!pref.agitar)}" data-agitar><span class="az-interr"></span>Agitar para mover</button></div>
         <div class="az-tipos"></div>
-        <div class="az-tapete" data-tirar role="button" aria-label="Tirar los dados"><div class="az-plano"></div><span class="az-rodando" aria-live="polite"></span></div>
+        ${!ancho && tapiz}
         <div class="az-estilos-sec"><span class="az-etq">Estilo</span><div class="az-estilos" role="radiogroup" aria-label="Estilo de los dados"></div></div>
         <div class="az-pie"><button class="az-btn oro" data-tirar><span>Tirar</span></button></div></div>
-      <div class="az-vista-resultado" hidden></div></div>`);
+      <div class="az-vista-resultado" hidden></div>`;
+    // En el PC la mesa no se va al salir el resultado: este sale al lado.
+    pintar(raiz, html`<div class="pagina az az-dym">${cabecera('Dados y moneda')}${ancho ? html`<div class="az-cols"><div class="az-juega">${tapiz}</div><aside class="az-mandos">${modos('dados')}${vistas}</aside></div>` : html`${modos('dados')}${vistas}`}</div>`);
     pintarControles();
     const tapete = raiz.querySelector('.az-tapete');
     if (conTres) {

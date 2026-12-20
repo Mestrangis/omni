@@ -78,8 +78,8 @@ export async function crearMoneda(caja, inicial = 'cara') {
     r.setSize(w, h + ENCIMA, false);
     cam.aspect = w / (h + 2 * ENCIMA);
     cam.setViewOffset(w, h + 2 * ENCIMA, 0, 0, w, h + ENCIMA);
-    // Diametro de unos 200 px (o el 56 % del ancho si no cabe) con la camara inclinada para que se vea botar.
-    const diam = Math.min(200, w * 0.56, h * 0.62), visible = (2 * (h + 2 * ENCIMA)) / diam, d = visible / (2 * Math.tan((cam.fov * Math.PI) / 360));
+    // Diametro de unos 200 px (o el 56 % del ancho si no cabe; en una mesa grande, la mitad de su alto) con la camara inclinada para que se vea botar.
+    const diam = Math.min(Math.max(200, h * 0.5), w * 0.56, h * 0.62), visible = (2 * (h + 2 * ENCIMA)) / diam, d = visible / (2 * Math.tan((cam.fov * Math.PI) / 360));
     cam.position.set(0, d * Math.cos(INCLINA), d * Math.sin(INCLINA));
     cam.lookAt(0, 0, 0);
     cam.updateProjectionMatrix();

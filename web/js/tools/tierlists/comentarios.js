@@ -23,7 +23,7 @@ export function montar(raiz, id, { panel = false } = {}) {
     return html`<article class="tl-coment${c.padre ? ' hijo' : ''}">${c.borrado ? html`<p class="tl-ido">Comentario borrado</p>` : html`${gentes.avatar(c.autor, c.padre ? 28 : 36)}<div>
         <header><b>${c.autor === miId() ? 'Tú' : gentes.nombreDe(c.autor)}</b><small>${hace(c.creado_en)}</small></header>${c.texto && html`<p>${c.texto}</p>`}
         ${c.imagen_url && html`<button type="button" class="tl-imagen" data-ver="${c.imagen_url}" aria-label="Ver la imagen"><img src="${gentes.miniatura(c.imagen_url, 800)}" alt="Imagen del comentario" loading="lazy"></button>`}
-        ${e && html`<button type="button" class="tl-mencion" data-el="${e.id}">${fichita(e, 24)}<span>${datos.nombreEl(e)}${n ? html`, en <b>${n.nombre}</b> del grupo` : ''}</span></button>`}
+        ${e && html`<button type="button" class="tl-mencion" data-el="${e.id}" aria-label="${datos.nombreEl(e) || 'Elemento sin nombre'}">${fichita(e, datos.nombreEl(e) ? 24 : 44)}${(datos.nombreEl(e) || n) && html`<span>${datos.nombreEl(e)}${n ? html`${datos.nombreEl(e) ? ', en ' : 'En '}<b>${n.nombre}</b> del grupo` : ''}</span>`}</button>`}
         <footer><button type="button" data-gusta="${c.id}" aria-pressed="${String(c.me_gusta)}" aria-label="Me gusta: ${c.gustos}">${icono('llama', 14)}${c.gustos || 'Me gusta'}</button><button type="button" data-responder="${c.id}">Responder</button>
           ${(c.autor === miId() || gentes.yo()?.es_admin) && html`<button type="button" data-borrar="${c.id}">Borrar</button>`}</footer></div>`}
       ${hijos.length > 0 && html`<div class="tl-hijos">${hijos.map((h) => uno(d, h))}</div>`}</article>`;
@@ -44,7 +44,7 @@ export function montar(raiz, id, { panel = false } = {}) {
     const e = elemento && d.elementos.find((x) => x.id === elemento), p = padre && l.find((c) => c.id === padre);
     const quitar = (q, n) => html`<button type="button" data-quitar="${q}" aria-label="${n}">${icono('equis', 10)}</button>`;
     poner('adjuntos', html`${p && html`<span>Respondes a ${p.autor === miId() ? 'ti' : gentes.nombreDe(p.autor)}${quitar('padre', 'No responder')}</span>`}
-      ${e && html`<span>${fichita(e, 24)}${datos.nombreEl(e)}${quitar('elemento', 'Quitar la mención')}</span>`}${imagen && html`<span><img src="${imagen.url}" alt="">Imagen${quitar('imagen', 'Quitar la imagen')}</span>`}`);
+      ${e && html`<span>${fichita(e, datos.nombreEl(e) ? 24 : 36)}${datos.nombreEl(e)}${quitar('elemento', 'Quitar la mención')}</span>`}${imagen && html`<span><img src="${imagen.url}" alt="">Imagen${quitar('imagen', 'Quitar la imagen')}</span>`}`);
   }
   const soltar = () => { if (imagen) URL.revokeObjectURL(imagen.url); imagen = null; };
   const crecer = () => { texto.style.height = 'auto'; texto.style.height = `${Math.min(120, texto.scrollHeight + 2)}px`; };

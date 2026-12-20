@@ -1,6 +1,7 @@
 // Portada de Piques: cada juego con su rey.
 import { html, pintar } from '../../core/html.js';
 import { volver } from '../../app.js';
+import { baldosa } from '../baldosas.js';
 import * as datos from './datos.js';
 import { icono, volverA, corona, cara, deJuego, quien, cuando, pantalla } from './piezas.js';
 
@@ -11,7 +12,7 @@ export function montar(raiz) {
     const orden = [...(l ?? [])].sort((x, y) => (ult.get(y.id) ?? y.creado_en).localeCompare(ult.get(x.id) ?? x.creado_en));
     pintar(raiz, html`<div class="pagina pq pq-portada">
       <header class="pq-cab">${volverA('Volver al inicio')}<span class="crece"></span>${datos.duelosDe().length > 0 && html`<a class="pq-cuadro con" href="#/piques/cara">Cara a cara</a>`}<a class="pq-cuadro con" href="#/piques/nuevo">${icono('mas', 16)}Juego</a></header>
-      <div class="pq-titulo"><h1>Piques</h1><small>Quién manda en cada juego</small></div>
+      <div class="pq-titulo">${baldosa({ id: 'piques' }, 64)}<div><h1>Piques</h1><small>Quién manda en cada juego</small></div></div>
       ${!l && html`<p class="pq-texto">Cargando…</p>`}
       ${l && !l.length && html`<div class="pq-vacio"><b>Aún no hay juegos</b><p>Crea el primero: FIFA, mus, ping-pong… Lo que os pique.</p></div>`}
       <div class="pq-juegos">${orden.map((j) => { const rey = j.ranking[0];

@@ -133,6 +133,10 @@ for (const u of [marcos, ana]) await como(u, () => db.query('select capsula_abri
 await db.query("update capsulas_aperturas set abierta_en = now() - interval '19 days'; "); await db.query("update capsulas set abierta_en = now() - interval '19 days' where id = $1", [vieja]);
 await como(ana, () => db.query('select capsula_votar($1, 0, true)', [vieja]));
 
+// GENTE=6: mas personas, todas con foto (para ver la ruleta llena).
+for (const n of ['Elmatadordedragones', 'Bea', 'Carlos Alberto', 'Dani', 'Elena', 'Fran', 'Gema'].slice(0, Math.max(0, (process.env.GENTE ?? 0) - 3))) await alta(n, '2580');
+if (process.env.GENTE) await db.query('update usuarios set foto_url = $1 || id || $2', [`${foto}v1/`, '.jpg']);
+
 const acciones = {
   async entrar(d) {
     const u = (await db.query('select id from usuarios where nombre_norm = normalizar_nombre($1)', [d.nombre])).rows[0];

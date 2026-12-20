@@ -46,6 +46,7 @@ section.pq-sec { gap: 0; } section.pq-sec > span:first-child { margin-bottom: 10
 .pq-vs { flex: none; padding: 9px 11px; background: var(--pq-ink); color: var(--pq-bg); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); font: var(--pq-d); font-size: 23px; }
 
 /* Portada */
+.pq-titulo { display: flex; align-items: center; gap: 14px; } .pq-titulo > .baldosa { flex: none; }
 .pq-titulo h1 { font-size: 58px; font-weight: 900; line-height: .9; } .pq-titulo small { display: block; margin-top: 4px; font-size: 14px; color: var(--pq-ink2); }
 .pq-vacio { padding: 24px 18px; border-radius: 14px; background: var(--pq-surf); } .pq-vacio b { font: var(--pq-d); font-size: 24px; text-transform: uppercase; } .pq-vacio p { margin: 6px 0 0; color: var(--pq-ink2); }
 .pq-juegos { display: flex; flex-direction: column; gap: 10px; } .pq-juegos:empty { display: none; }

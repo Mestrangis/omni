@@ -90,8 +90,8 @@ export const HERRAMIENTAS = [
   {
     id: 'piques',
     nombre: 'Piques',
-    // Corona.
-    icono: 'M2 6l5.500 4.500L12 3l4.500 7.500L22 6l-2.200 11H4.200zM4.500 18.500h15V21h-15z',
+    // Rayo entre dos mitades.
+    icono: 'M2 4h9L7.500 12H11L8.500 20H2zM15.500 4H22v16H12.500L17 9.500h-3.500z',
     color: '#0B0D12',
     ruta: 'piques',
     cargar: () => import('./piques/index.js'),

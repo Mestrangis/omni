@@ -1,5 +1,5 @@
 // El inicio de cada persona: orden de las herramientas y de sus tarjetas (y cuales oculta).
-// Las herramientas van por uso (las mas usadas primero) o el que haya puesto a mano.
+// Las herramientas van por uso (las mas usadas primero) hasta que se coloca una a mano: desde entonces no se mueven solas.
 // Se guarda en su cuenta (herramientas_orden); aqui queda una copia para pintar al instante.
 import { sb, pedir, miId } from './nube.js';
 import { herramientas } from '../tools/manifiesto.js';
@@ -30,10 +30,10 @@ export const aMano = () => !!leer().orden;
 export function lista() {
   const { usos, pend, orden } = leer(), n = (h) => (usos[h.id] ?? 0) + (pend[h.id] ?? 0);
   const sitio = (h) => { const i = orden?.indexOf(h.id) ?? -1; return i < 0 ? Infinity : i; };
-  // A igualdad, el orden del manifiesto; lo nuevo, detras de las ordenadas a mano.
+  // A igualdad, el orden del manifiesto. Con orden a mano el uso no cuenta: lo nuevo va detras.
   return herramientas().map((h, i) => ({ h, i })).sort((a, b) => {
     const x = sitio(a.h), y = sitio(b.h);
-    return x !== y ? (x < y ? -1 : 1) : n(b.h) - n(a.h) || a.i - b.i;
+    return x !== y ? (x < y ? -1 : 1) : (orden ? 0 : n(b.h) - n(a.h)) || a.i - b.i;
   }).map((x) => x.h);
 }
 
@@ -60,6 +60,9 @@ export function sincronizar() {
     const g = leer();
     // Si se ha reordenado mientras tanto, manda lo de aqui.
     if (f) escribir({ ...g, usos: f.usos, ...(v === cambios && { orden: f.orden, inicio: f.inicio }) });
+    // Lo nuevo se queda con su sitio, al final.
+    const { orden } = leer(), faltan = orden ? lista().map((h) => h.id).filter((id) => !orden.includes(id)) : [];
+    if (faltan.length) ordenar([...orden, ...faltan]).catch(() => {});
     return foto() !== antes;
   })().finally(() => { enCurso = null; });
   return enCurso;
@@ -68,6 +71,8 @@ export function sincronizar() {
 export async function ordenar(ids) {
   cambios++;
   const g = leer(), antes = g.orden;
+  // Las que ahora no se ven (un acceso aun sin cargar) conservan su sitio: detras de la que tenian delante.
+  if (ids) antes?.forEach((id, i) => { if (!ids.includes(id)) ids = i ? [...ids.slice(0, ids.indexOf(antes[i - 1]) + 1), id, ...ids.slice(ids.indexOf(antes[i - 1]) + 1)] : [id, ...ids]; });
   escribir({ ...g, orden: ids });
   try { await pedir(sb.rpc('herramientas_ordenar', { nuevo: ids })); }
   catch (e) { cambios++; escribir({ ...leer(), orden: antes }); throw e; }

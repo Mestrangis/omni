@@ -5,6 +5,7 @@ import * as avisos from '../../core/avisos.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { icono, miniaturaTiers } from './piezas.js';
+import { abrir as abrirAnadir } from './anadir.js';
 
 // En el PC la lista sigue a la vista al cambiar de plantilla: se recuerda el filtro y por donde iba.
 let recuerdo = { vista: null, alto: 0 };
@@ -16,8 +17,9 @@ export function montar(raiz, { ancho = false, actual } = {}) {
     const fin = datos.cerrada(p), faltan = p.elementos - p.mios;
     const chip = fin ? html`<em class="cerrada">Cerrada</em>` : !p.enviada ? html`<em class="toca">Te toca</em>` : faltan > 0 ? html`<em class="toca">${faltan === 1 ? 'Te falta 1' : `Te faltan ${faltan}`}</em>` : html`<em>Votada</em>`;
     const sub = [`${p.elementos} elementos`, datos.cierre(p), p.comentarios > 0 && (p.comentarios === 1 ? '1 comentario' : `${p.comentarios} comentarios`)].filter(Boolean).join(' \u00b7 ');
-    return html`<a class="tl-carta" href="#/tierlists/${p.id}" ${ancho && html`data-pestana="#/tierlists" ${p.id === actual && html`aria-current="page"`}`}>${miniaturaTiers(p.niveles, ancho ? 44 : 84)}<span class="crece"><span><b>${p.titulo}</b>${chip}</span><small>${sub}</small>
+    const c = html`<a class="tl-carta" href="#/tierlists/${p.id}" ${ancho && html`data-pestana="#/tierlists" ${p.id === actual && html`aria-current="page"`}`}>${miniaturaTiers(p.niveles, ancho ? 44 : 84)}<span class="crece"><span><b>${p.titulo}</b>${chip}</span><small>${sub}</small>
       <span class="tl-progreso"><i><i style="${crudo(`width:${p.votantes ? Math.round(p.votaron / p.votantes * 100) : 0}%`)}"></i></i><small>${p.votaron}/${p.votantes} han votado</small></span></span></a>`;
+    return datos.puedeAnadir(p) ? html`<div class="tl-con">${c}<button type="button" data-anadir="${p.id}" aria-label="Añadir elemento a ${p.titulo}">${icono('mas', 13)}Añadir elemento</button></div>` : c;
   }
   function dibujar() {
     if (!vivo) return;
@@ -34,6 +36,8 @@ export function montar(raiz, { ancho = false, actual } = {}) {
   }
   const pulsar = (e) => {
     if (e.target.closest('[data-volver]')) return volver('#/');
+    const a = e.target.closest('[data-anadir]');
+    if (a) return abrirAnadir(a.dataset.anadir);
     const b = e.target.closest('[data-vista]');
     if (b) { recuerdo.vista = vista = b.dataset.vista; dibujar(); }
   };

@@ -21,7 +21,7 @@ const paraCampo = (f) => { const d = new Date(f); return new Date(d - d.getTimez
 const MAX = 200, MAX_TIERS = 12;
 
 export function montar(raiz, id = null, soloAnadir = false) {
-  const f = { titulo: '', descripcion: '', abierta: false, cierra: '', ver_otros: 'votar', niveles: DE_SERIE.map(([nombre, c, descripcion]) => ({ nombre, color: c, descripcion })), elementos: [], gente: new Set() };
+  const f = { titulo: '', descripcion: '', abierta: true, cierra: '', ver_otros: 'votar', niveles: DE_SERIE.map(([nombre, c, descripcion]) => ({ nombre, color: c, descripcion })), elementos: [], gente: new Set() };
   let vivo = true, ocupado = false, listo = !id, orig = null, tocada = false, orden = null, sinMeter = 0;
   const clave = `${miId()}:${id ?? 'nueva'}${soloAnadir ? ':mas' : ''}`; // de que son los borradores del modo rapido
   const creador = () => (orig ? orig.creador : miId());
@@ -33,7 +33,7 @@ export function montar(raiz, id = null, soloAnadir = false) {
   function cargar() {
     const d = datos.detalle(id);
     if (!d || listo) return;
-    if (!datos.gestiona(d) && !(soloAnadir && d.abierta)) return reemplazar(`#/tierlists/${id}`);
+    if (!datos.gestiona(d) && !(soloAnadir && datos.puedeAnadir(d))) return reemplazar(`#/tierlists/${id}`);
     orig = d;
     if (!soloAnadir) Object.assign(f, { titulo: d.titulo, descripcion: d.descripcion ?? '', abierta: d.abierta, cierra: d.cierra_en ? paraCampo(d.cierra_en) : '', ver_otros: d.ver_otros, niveles: d.niveles.map((n) => ({ ...n })), elementos: d.elementos.map((e) => ({ ...e })) });
     listo = true;
@@ -112,7 +112,7 @@ export function montar(raiz, id = null, soloAnadir = false) {
   }
   function deTierMaker(b) {
     const el = hoja('Importar de TierMaker', html`<h2>Importar de TierMaker</h2><form><label class="tl-campo"><span>Dirección de la plantilla</span><input inputmode="url" placeholder="tiermaker.com/create/…" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="500"></label>
-      <p class="tl-dato">Entra todo en el modo rápido: ahí lo revisas, le pones nombres y lo recortas.</p><p class="tl-error" role="alert" hidden></p><button class="tl-btn">Importar</button></form>`);
+      <p class="tl-dato">Entra todo en el modo rápido: ahí lo revisas, lo recortas y, si quieres, le pones nombres.</p><p class="tl-error" role="alert" hidden></p><button class="tl-btn">Importar</button></form>`);
     const campo = el.querySelector('input'), err = el.querySelector('.tl-error'), boton = el.querySelector('form button');
     let abierta = true;
     const capa = abrirCapa(el, () => { abierta = false; });
@@ -178,16 +178,16 @@ export function montar(raiz, id = null, soloAnadir = false) {
   function editarElemento(i = -1) {
     let e = f.elementos[i] ?? { nombre: '' }, nuevo = i < 0;
     const el = hoja('Elemento', html`<h2>${nuevo ? 'Nuevo elemento' : 'Elemento'}</h2><div class="tl-uno-el"><button type="button" data-foto aria-label="Elegir la foto"></button>
-        <label class="tl-campo"><span>Nombre</span><input maxlength="40" value="${datos.nombreEl(e)}" ${e.usuario ? 'disabled' : ''} placeholder="Nombre" autocomplete="off" enterkeyhint="${nuevo ? 'next' : 'done'}"></label></div>
+        <label class="tl-campo"><span>Nombre, si quieres</span><input maxlength="40" value="${datos.nombreEl(e)}" ${e.usuario ? 'disabled' : ''} placeholder="Nombre" autocomplete="off" enterkeyhint="${nuevo ? 'next' : 'done'}"></label></div>
       ${e.usuario && html`<p class="tl-dato">Es alguien de la app: salen su foto y su nombre de ahora.</p>`}<p class="tl-error" role="alert" hidden></p>
       <div class="tl-botones">${nuevo ? html`<button type="button" class="tl-btn claro" data-otro>Añadir otro</button>` : html`<button type="button" class="tl-btn claro" data-quitar>Quitar</button>`}<button type="button" class="tl-btn" data-listo>Listo</button></div>`);
     const campo = el.querySelector('input'), err = el.querySelector('.tl-error'), capa = abrirCapa(el, () => { if (nuevo) soltar(e); dibujar(); });
     const verFoto = () => pintar(el.querySelector('[data-foto]'), datos.fotoEl(e) || e.usuario ? fichita(e, 72) : html`<span class="tl-nuevo">${icono('camara', 22)}Foto</span>`);
-    // Guarda lo escrito. Devuelve false si falta el nombre.
+    // Guarda lo escrito. Devuelve false si no hay ni foto ni nombre.
     const apuntar = () => {
       if (e.usuario) return true;
       const n = limpio(campo.value);
-      if (!n) { err.textContent = 'Ponle un nombre.'; err.hidden = false; campo.focus(); return false; }
+      if (!n && !e.foto_url) { err.textContent = 'Pon una foto o un nombre.'; err.hidden = false; campo.focus(); return false; }
       e.nombre = n;
       if (nuevo) { if (!caben()) return false; f.elementos.push(e); }
       return true;
@@ -221,7 +221,7 @@ export function montar(raiz, id = null, soloAnadir = false) {
     const mal = (m) => { err.textContent = m; err.hidden = false; err.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
     const els = f.elementos.filter((e) => e.usuario || e.id || e.foto_url || limpio(e.nombre));
     if (!soloAnadir && limpio(f.titulo).length < 2) return mal('Ponle un título.');
-    if (els.some((e) => !e.usuario && !limpio(e.nombre))) return mal('Hay un elemento sin nombre.');
+    if (els.some((e) => !e.usuario && !e.foto_url && !limpio(e.nombre))) return mal('Hay un elemento sin foto ni nombre.');
     if (els.length < (soloAnadir ? 1 : 2)) return mal(soloAnadir ? 'Añade al menos un elemento.' : 'Pon al menos dos elementos.');
     if (!soloAnadir && f.niveles.some((n) => !limpio(n.nombre))) return mal('Hay una tier sin nombre.');
     const cierra = f.cierra ? new Date(f.cierra) : null;

@@ -3,9 +3,10 @@ import { html, pintar, crudo } from '../../core/html.js';
 import { icono as comun } from '../../core/iconos.js';
 import { elegir, vibrar } from '../../core/ui.js';
 import * as gentes from '../../core/gente.js';
-import { miniatura, gente, iniciales } from '../../core/gente.js';
+import { miniatura, gente, iniciales, persona } from '../../core/gente.js';
 import { volver } from '../../app.js';
 import { selector } from '../../core/selector.js';
+import { pc } from '../../core/pc.js';
 import * as datos from './datos.js';
 import { caraDe, cabecera, colores, tinta, alAzar, dePersona, sinRepetir, cara, icono, ajustar, ajustarSiempre } from './piezas.js';
 
@@ -31,6 +32,7 @@ const leerAspecto = () => { try { return localStorage.getItem('azar-ruleta-aspec
 
 export function montar(raiz, fuenteInicial) {
   let fuente = fuenteInicial ?? 'grupo', fuera = new Set(), giro = 0, girando = false, ganador = null, vivo = true, raf = 0, tiradas = 0, hoja = false;
+  const medida = new ResizeObserver(() => vivo && pintarRueda());
   let $lienzo = null, aspecto = leerAspecto(), presentes = new Set();
   const quien = selector({ personas: () => gente().filter((p) => p.activo).map((p) => p.id), si: () => presentes, fila: true, cara: (u) => caraDe(u, 40),
     cambia: () => { datos.ponerPresentes(presentes); fuera = new Set(); ganador = null; dibujar(); } });
@@ -38,12 +40,15 @@ export function montar(raiz, fuenteInicial) {
   const conFotos = () => fuente === 'grupo' || (fuente !== 'rapida' && todas().some((o) => o.imagen));
   const enFotos = () => aspecto === 'fotos' && conFotos();
 
+  // En el PC la rueda es grande: con la miniatura del movil las fotos se verian borrosas.
+  const foto = (url) => miniatura(url, pc.matches ? 800 : 240);
+
   // Opciones de la fuente elegida, sin las que se han quitado.
   function todas() {
-    if (fuente === 'grupo') return sinRepetir(datos.presentes().map(dePersona));
+    if (fuente === 'grupo') return sinRepetir(datos.presentes().map((id) => ({ ...dePersona(id), imagen: foto(persona(id)?.foto_url) ?? null })));
     if (fuente === 'rapida') return [...new Set(rapidas.split('\n').map((t) => t.trim()).filter(Boolean))].slice(0, 60).map((t) => ({ id: t, texto: t }));
     const l = datos.una(fuente);
-    return l ? l.opciones.map((o, i) => ({ id: String(i), texto: o.texto, color: o.color, imagen: o.imagen_url ? miniatura(o.imagen_url, 240) : null })) : [];
+    return l ? l.opciones.map((o, i) => ({ id: String(i), texto: o.texto, color: o.color, imagen: o.imagen_url ? foto(o.imagen_url) : null })) : [];
   }
   const enJuego = () => todas().filter((o) => !fuera.has(o.id));
   const nombreFuente = () => fuente === 'grupo' ? 'El grupo' : fuente === 'rapida' ? 'Opciones rápidas' : datos.una(fuente)?.nombre ?? 'Lista';
@@ -54,8 +59,7 @@ export function montar(raiz, fuenteInicial) {
     const g = ganador && ops.find((o) => o.id === ganador.id);
     const activos = gente().filter((p) => p.activo), hoy = presentes = new Set(datos.presentes());
     const editar = fuente === 'grupo' ? null : fuente === 'rapida' ? null : `#/azar/listas/${fuente}`;
-    pintar(raiz, html`<div class="pagina az az-ruleta">${cabecera('Ruleta', editar && html`<a class="az-cuadro" href="${editar}" aria-label="Editar lista">${icono('lapiz', 18)}</a>`)}
-      <button class="az-tarjeta az-fuente" data-fuente ${girando ? 'disabled' : ''}>
+    const mandos = html`<button class="az-tarjeta az-fuente" data-fuente ${girando ? 'disabled' : ''}>
         <span class="az-pila">${ops.slice(0, 3).map((o, i) => cara({ ...o, color: o.color ?? colores(ops)[i] }, 26, { foto: !!(o.persona || o.imagen) }))}</span>
         <span class="crece"><b>${nombreFuente()}${fuente === 'grupo' && html`<span class="az-insignia">Auto</span>`}</b>
           <small>${fuente === 'grupo' ? `Hoy estáis ${hoy.size} de ${activos.length}` : ops.length === 1 ? '1 opción' : `${ops.length} opciones`} · toca para cambiar de lista</small></span>
@@ -64,14 +68,17 @@ export function montar(raiz, fuenteInicial) {
       ${fuente === 'rapida' && html`<textarea class="az-rapidas" data-rapidas rows="4" placeholder="Una opción por línea" aria-label="Opciones, una por línea" ${girando ? 'disabled' : ''}>${rapidas}</textarea><p class="az-texto">No se guardan como lista.</p>`}
       ${conFotos() && html`<div class="az-aspecto"><span class="az-etq">Aspecto</span><div class="az-seg" role="group" aria-label="Aspecto de la ruleta">
         <button type="button" data-aspecto="colores" aria-pressed="${String(!enFotos())}" ${girando ? 'disabled' : ''}>Colores</button>
-        <button type="button" data-aspecto="fotos" aria-pressed="${String(enFotos())}" ${girando ? 'disabled' : ''}>Fotos</button></div></div>`}
-      <div class="az-rueda">${AGUJA}<canvas aria-label="Ruleta con ${ops.length} opciones" role="img"></canvas>
-        <button class="az-centro" data-girar ${girando || ops.length < 2 ? 'disabled' : ''} aria-label="Girar la ruleta">Girar</button></div>
-      ${ops.length < 2 && html`<p class="az-texto" style="text-align:center">Hacen falta al menos dos opciones.</p>`}
+        <button type="button" data-aspecto="fotos" aria-pressed="${String(enFotos())}" ${girando ? 'disabled' : ''}>Fotos</button></div></div>`}`;
+    const rueda = html`<div class="az-rueda">${AGUJA}<canvas aria-label="Ruleta con ${ops.length} opciones" role="img"></canvas>
+        <button class="az-centro" data-girar ${girando || ops.length < 2 ? 'disabled' : ''} aria-label="Girar la ruleta">Girar</button></div>`;
+    const pie = html`${ops.length < 2 && html`<p class="az-texto" style="text-align:center">Hacen falta al menos dos opciones.</p>`}
       ${quitados.length > 0 && html`<div class="az-tarjeta az-quitados"><span>Fuera: ${quitados.map((o) => o.texto).join(', ')}</span><button data-reponer ${girando ? 'disabled' : ''}>Volver a ponerlos</button></div>`}
-      <div class="az-pie"><button class="az-btn oro" data-girar ${girando || ops.length < 2 ? 'disabled' : ''}><span>${girando ? 'Girando…' : 'Girar'}</span></button></div>
+      <div class="az-pie"><button class="az-btn oro" data-girar ${girando || ops.length < 2 ? 'disabled' : ''}><span>${girando ? 'Girando…' : 'Girar'}</span></button></div>`;
+    pintar(raiz, html`<div class="pagina az az-ruleta">${cabecera('Ruleta', editar && html`<a class="az-cuadro" href="${editar}" aria-label="Editar lista">${icono('lapiz', 18)}</a>`)}
+      ${pc.matches ? html`<div class="az-cols"><div class="az-juega">${rueda}</div><aside class="az-mandos">${mandos}${pie}</aside></div>` : html`${mandos}${rueda}${pie}`}
       ${g && hoja && !girando ? resultado(g, ops) : ''}</div>`);
     $lienzo = raiz.querySelector('canvas');
+    medida.disconnect(); medida.observe($lienzo);
     pintarRueda();
     ajustar(raiz);
   }
@@ -92,10 +99,14 @@ export function montar(raiz, fuenteInicial) {
 
   function pintarRueda() {
     if (!$lienzo) return;
-    const ops = enJuego(), lado = $lienzo.clientWidth || 300, dpr = Math.min(devicePixelRatio || 1, 3);
-    if ($lienzo.width !== Math.round(lado * dpr)) { $lienzo.width = $lienzo.height = Math.round(lado * dpr); }
+    const lado = $lienzo.getBoundingClientRect().width;
+    if (!lado) return; // aun sin sitio: ya avisara "medida"
+    // Cuadrado exacto y a la resolucion de la pantalla. Se miran los dos lados: un lienzo nuevo mide 300 x 150, y con
+    // una rueda de 300 px justos parecia ya ajustado y se quedaba aplastado.
+    const ops = enJuego(), px = Math.round(lado * Math.min(devicePixelRatio || 1, 3));
+    if ($lienzo.width !== px || $lienzo.height !== px) $lienzo.width = $lienzo.height = px;
     const cx = $lienzo.getContext('2d'), R = lado / 2;
-    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx.setTransform(px / lado, 0, 0, px / lado, 0, 0);
     cx.clearRect(0, 0, lado, lado);
     if (!ops.length) { cx.fillStyle = '#13372F'; cx.beginPath(); cx.arc(R, R, R, 0, TAU); cx.fill(); return; }
     const n = ops.length, s = TAU / n, c = colores(ops), k = R / 100;
@@ -134,12 +145,16 @@ export function montar(raiz, fuenteInicial) {
         const texto = o.texto.toLocaleUpperCase('es');
         let f = 13 * k;
         cx.font = `800 ${f}px ${DSP}`;
-        const cuerda = 2 * 60 * k * Math.sin(s / 2) * 0.86;
-        if (n <= 8 && cx.measureText(texto).width * (9.5 / 13) <= cuerda) {
-          while (cx.measureText(texto).width > cuerda && f > 9.5 * k) { f *= 0.93; cx.font = `800 ${f}px ${DSP}`; }
-          cx.save(); cx.translate(60 * k, 0); cx.rotate(Math.PI / 2); cx.textAlign = 'center'; cx.fillText(texto, 0, 0); cx.restore();
+        const cuerda = 2 * 60 * k * Math.sin(s / 2) * 0.86, mide = (t) => cx.measureText(t).width;
+        if (n <= 8) {
+          // Si no cabe en una linea, en dos, por el espacio que menos las desiguale.
+          const cortes = [...texto.matchAll(/ /g)].map((m) => [texto.slice(0, m.index), texto.slice(m.index + 1)]).sort((a, b) => Math.max(...a.map(mide)) - Math.max(...b.map(mide)));
+          let l = mide(texto) * (9.5 / 13) > cuerda && cortes.length ? cortes[0] : [texto];
+          while (l.some((t) => mide(t) > cuerda) && f > 8 * k) { f *= 0.93; cx.font = `800 ${f}px ${DSP}`; }
+          l = l.map((t) => { if (mide(t) <= cuerda) return t; while (t.length > 1 && mide(t + '…') > cuerda) t = t.slice(0, -1); return t + '…'; });
+          cx.save(); cx.translate(60 * k, 0); cx.rotate(Math.PI / 2); cx.textAlign = 'center'; l.forEach((t, j) => cx.fillText(t, 0, j * f)); cx.restore();
         } else if (Math.sin(s / 2) * 70 * k * 2 > f * 0.8) {
-          const fin = conCara ? (84 * k - rf - 5 * k) : 94 * k, ancho = fin - 22 * k;
+          const fin = conCara ? (84 * k - rf - 5 * k) : 94 * k, ancho = fin - 31 * k;
           let t = texto;
           while (t.length > 1 && cx.measureText(t).width > ancho) t = t.slice(0, -1);
           if (t !== texto) t = t.slice(0, -1) + '…';
@@ -165,9 +180,10 @@ export function montar(raiz, fuenteInicial) {
       cx.translate(R, R); cx.rotate(medio);
       const img = o.imagen ? imagen(o.imagen, pintarRueda) : null;
       if (img) {
-        // La foto mira hacia fuera; cubre todo el sector.
-        const ancho = n <= 3 ? 2 * R : Math.max(R * 1.05, 2 * R * Math.sin(s / 2) * 1.15), centro = n <= 3 ? 0 : R * 0.56;
-        const lado = Math.max(ancho, n <= 3 ? 2 * R : R * 1.1), e = Math.max(lado / img.width, lado / img.height);
+        // La foto mira hacia fuera y va lo justa para cubrir lo que se ve del sector (el centro lo tapa el boton), con
+        // la cara donde el sector es ancho.
+        const centro = n === 1 ? 0 : n <= 3 ? R * 0.52 : R * 0.6, lado = n <= 2 ? 2 * R : Math.max(R * 0.82, 2 * R * Math.sin(s / 2) * 1.02);
+        const e = Math.max(lado / img.width, lado / img.height);
         cx.save(); cx.translate(centro, 0); cx.rotate(Math.PI / 2);
         cx.drawImage(img, -img.width * e / 2, -img.height * e / 2, img.width * e, img.height * e);
         cx.restore();
@@ -183,7 +199,7 @@ export function montar(raiz, fuenteInicial) {
       const medio = giro + i * s - Math.PI / 2 + s / 2;
       let f = 13 * k, texto = o.texto.toLocaleUpperCase('es');
       cx.font = `800 ${f}px ${DSP}`;
-      const alto = f + 6 * k, y = R - 18 * k - alto / 2, cuerda = Math.min(2 * (y - alto / 2) * Math.tan(s / 2), 1.5 * R) * 0.9 - 14 * k;
+      const alto = f + 6 * k, y = R - 6 * k - alto / 2, cuerda = Math.min(2 * (y - alto / 2) * Math.tan(s / 2), 1.5 * R) * 0.9 - 14 * k;
       while (cx.measureText(texto).width > cuerda && f > 9 * k) { f *= 0.93; cx.font = `800 ${f}px ${DSP}`; }
       while (texto.length > 2 && cx.measureText(texto).width > cuerda) texto = texto.slice(0, -2) + '…';
       const w = cx.measureText(texto).width + 14 * k, h = f + 6 * k;
@@ -199,7 +215,7 @@ export function montar(raiz, fuenteInicial) {
 
   function pintarBorde(cx, n, R, k, s) {
     // Lineas de tapete entre sectores, sombra del borde y clavijas de laton.
-    cx.strokeStyle = '#0A211C'; cx.lineWidth = n > 30 ? 0.8 : 1.6 * k;
+    cx.strokeStyle = '#0A211C'; cx.lineWidth = n > 30 ? 0.8 : (enFotos() ? 2.4 : 1.6) * k;
     for (let i = 0; i < n; i++) { const a = giro + i * s - Math.PI / 2; cx.beginPath(); cx.moveTo(R, R); cx.lineTo(R + R * Math.cos(a), R + R * Math.sin(a)); cx.stroke(); }
     const sombra = cx.createRadialGradient(R, R, R * 0.75, R, R, R);
     sombra.addColorStop(0, 'rgba(0,0,0,0)'); sombra.addColorStop(1, 'rgba(0,0,0,.22)');
@@ -285,7 +301,8 @@ export function montar(raiz, fuenteInicial) {
   raiz.addEventListener('click', tocarRueda);
   raiz.addEventListener('input', escribir);
   const repintar = () => pintarRueda();
-  addEventListener('resize', repintar);
+  addEventListener('resize', repintar); // tambien al cambiar el zoom o de pantalla
+  pc.addEventListener('change', dibujar);
   dibujar();
   const finAjuste = ajustarSiempre(raiz);
   // El rotulo de la rueda usa la fuente display: se repinta cuando llega.
@@ -296,6 +313,6 @@ export function montar(raiz, fuenteInicial) {
   return () => {
     vivo = false; cancelAnimationFrame(raf);
     raiz.removeEventListener('click', pulsar); raiz.removeEventListener('click', tocarRueda); raiz.removeEventListener('input', escribir);
-    removeEventListener('resize', repintar); finAjuste(); q.forEach((f) => f());
+    removeEventListener('resize', repintar); pc.removeEventListener('change', dibujar); medida.disconnect(); finAjuste(); q.forEach((f) => f());
   };
 }

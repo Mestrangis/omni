@@ -7,7 +7,7 @@ import { hueco } from '../../core/lista.js';
 import { avatar, nombreDe, miniatura, anchoPara, PALETA_PERSONAS } from '../../core/gente.js';
 import { miId } from '../../core/nube.js';
 import * as datos from './datos.js';
-import { icono, letra, enBoton, conTexto, color, votosTexto, tierDeTecla } from './piezas.js';
+import { fichita, icono, letra, enBoton, conTexto, color, votosTexto, tierDeTecla } from './piezas.js';
 
 const ACERCA = 2.5, TOPE = 5;
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
@@ -38,7 +38,7 @@ export function abrirVisor(id, { orden, elemento, modo, quien, alPasar, alQuitar
     if (h?.clave === clave) return h.nodo;
     h?.nodo.remove();
     const tinte = PALETA_PERSONAS[[...(e.usuario ?? n)].reduce((s, c) => (s * 31 + c.codePointAt(0)) >>> 0, 7) % PALETA_PERSONAS.length];
-    const nodo = crear(html`<figure>${u ? html`<img class="previa" src="${miniatura(u, anchoPara(54))}" alt="" draggable="false"><img class="buena" src="${miniatura(u, 1600)}" alt="${n}" draggable="false" decoding="async">`
+    const nodo = crear(html`<figure>${u ? html`<img class="previa" src="${miniatura(u, anchoPara(54))}" alt="" draggable="false"><img class="buena" src="${miniatura(u, 1600)}" alt="${n || 'Elemento sin nombre'}" draggable="false" decoding="async">`
       : html`<i style="${crudo(`--p:${tinte}`)}">${([...n.trim()][0] ?? '?').toLocaleUpperCase('es')}</i>`}</figure>`);
     const buena = nodo.querySelector('.buena');
     if (buena) { const ya = () => nodo.classList.add('lista'); if (buena.complete && buena.naturalWidth) ya(); else buena.addEventListener('load', ya, { once: true }); }
@@ -76,12 +76,12 @@ export function abrirVisor(id, { orden, elemento, modo, quien, alPasar, alQuitar
     cuenta(html`<p><b role="status">${modo === 'mia' ? `${ya.size} de ${orden.length} colocados` : modo === 'grupo' ? 'Tier del grupo' : `La de ${nombreDe(quien)}`}</b><span>${k + 1} / ${orden.length}</span></p>
       <div class="tl-v-puntos" aria-hidden="true">${orden.map((x) => { const n = nivel(x); return html`<i class="${x === actual ? 'aqui' : ''}${n ? ' con' : ''}" ${n && html`style="${color(n.color)}"`}></i>`; })}</div>`);
     const foco = el.contains(document.activeElement) ? document.activeElement.dataset.a : undefined;
-    const cambia = pie(html`<h2>${datos.nombreEl(e)}</h2>${votando(d) ? botones(d, e, en(actual)) : lectura(d, e, nivel(actual), delGrupo.get(actual))}`);
+    const cambia = pie(html`${datos.nombreEl(e) ? html`<h2>${datos.nombreEl(e)}</h2>` : modo !== 'mia' && fichita(e, 48)}${votando(d) ? botones(d, e, en(actual)) : lectura(d, e, nivel(actual), delGrupo.get(actual))}`);
     if (cambia && foco !== undefined) (el.querySelector(`[data-a="${foco}"]`) ?? el).focus({ preventScroll: true });
     for (const b of el.querySelectorAll('[data-paso]')) b.disabled = !vecino(+b.dataset.paso);
   }
   const botones = (d, e, en) => html`<div class="tl-v-tiers${d.niveles.some((n) => n.descripcion) ? ' con' : ''}${d.niveles.length > 6 ? ' muchas' : ''}" role="group" aria-label="Mandar a una tier">${d.niveles.map((n) => html`<button type="button" data-a="${n.id}" class="${n.nombre.length > 3 ? 'larga' : ''}" aria-pressed="${String(n === en)}" title="${n.descripcion ?? ''}" aria-label="Mandar a ${conTexto(n)}" style="${color(n.color)}">${enBoton(n)}</button>`)}</div>
-    <div class="tl-v-mas"><button type="button" data-a="" aria-pressed="${String(!en)}">Sin colocar</button>${!datos.gestiona(d) && e.autor === miId() && html`<button type="button" data-quitar>Quitar de la lista</button>`}</div>
+    <div class="tl-v-mas"><button type="button" data-a="" aria-pressed="${String(!en)}">Sin colocar</button>${datos.puedeQuitar(d, e) && html`<button type="button" data-quitar>Quitar de la lista</button>`}</div>
     <p class="tl-v-teclas"><kbd>1</kbd>–<kbd>${Math.min(9, d.niveles.length)}</kbd> o su letra para votar · <kbd>←</kbd> <kbd>→</kbd> para pasar · <kbd>Esc</kbd> para cerrar</p>`;
   function lectura(d, e, nivel, g) {
     const votos = d.ve_resto ? d.votos.filter((v) => v.e === e.id && datos.enviada(d, v.u)) : [], puesto = new Map(d.niveles.map((n, i) => [n.id, i]));

@@ -27,6 +27,9 @@ const ORDENES = [
 // La ultima eleccion se recuerda en este dispositivo.
 const GUARDA = 'cartas-coleccion';
 const DE_ENTRADA = { origen: 'todas', rareza: 'todas', orden: 'conseguida', desc: true }, pref = { ...DE_ENTRADA };
+// Lo escrito en el buscador: dura mientras la app este abierta. Sin tildes ni mayusculas.
+let busca = '';
+const plano = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
 const deEntrada = () => pref.orden === DE_ENTRADA.orden && pref.desc === DE_ENTRADA.desc;
 const nombreOrigen = () => FILTROS.find(([id]) => id === pref.origen)[1];
 const trazo = (d) => html`<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -39,7 +42,7 @@ try {
 } catch { /* sin almacenamiento */ }
 const guardar = () => { try { localStorage.setItem(GUARDA, JSON.stringify(pref)); } catch { /* sin espacio */ } };
 const entra = (c) => (pref.origen === 'todas' || c.origen === pref.origen || (pref.origen === 'comunitaria' && c.comunitaria))
-  && (pref.rareza === 'todas' || c.rareza === pref.rareza);
+  && (pref.rareza === 'todas' || c.rareza === pref.rareza) && (!plano(busca) || plano(c.nombre).includes(plano(busca)));
 function elegidas(cartas) {
   const valor = ORDENES.find(([id]) => id === pref.orden)[2], s = pref.desc ? -1 : 1;
   const compara = (a, b) => (typeof a === 'string' ? a.localeCompare(b, 'es', { sensitivity: 'base', numeric: true }) : a - b);
@@ -99,7 +102,7 @@ export function montar(raiz) {
   // El boton dice que hay puesto; el punto, si algo no esta como de entrada.
   function mandos() {
     const orden = ORDENES.find(([id]) => id === pref.orden);
-    const puesto = [pref.origen !== 'todas' && nombreOrigen(), pref.rareza !== 'todas' && RAREZAS[pref.rareza].nombre, deEntrada() ? null : `${orden[1]}, ${pref.desc ? 'descendente' : 'ascendente'}`].filter(Boolean);
+    const puesto = [plano(busca) && `\u00ab${busca.trim()}\u00bb`, pref.origen !== 'todas' && nombreOrigen(), pref.rareza !== 'todas' && RAREZAS[pref.rareza].nombre, deEntrada() ? null : `${orden[1]}, ${pref.desc ? 'descendente' : 'ascendente'}`].filter(Boolean);
     boton(html`${FILTRAR}<span>Filtros</span>${puesto.length > 0 && html`<i aria-hidden="true">${puesto.length}</i>`}<small>${puesto.join(' · ')}</small>`);
     $('.crt-filtros').classList.toggle('activo', !!puesto.length);
   }
@@ -109,13 +112,13 @@ export function montar(raiz) {
     if (!e) { $vacio.textContent = fallo ?? 'Cargando…'; return; }
     const l = elegidas(e.cartas);
     if (primera) adelantar(l.slice(0, 4).map((c) => c.foto_url), anchoRejilla());
-    const filtrada = pref.origen !== 'todas' || pref.rareza !== 'todas', { tengo, total, faltan, casi } = datos.cuenta();
+    const filtrada = plano(busca) || pref.origen !== 'todas' || pref.rareza !== 'todas', { tengo, total, faltan, casi } = datos.cuenta();
     prog(html`<div><span>${!total ? 'Aún no hay cartas' : faltan ? `${faltan} por descubrir` : 'Las tienes todas'}</span><span class="crt-num">${tengo} / ${total}</span></div>
       <div class="crt-via"><i style="width:${total ? (tengo / total) * 100 : 0}%"></i></div>
       ${casi > 0 && html`<div><a class="crt-ir" href="#/cartas/casi">${casi === 1 ? '1 casi encontrada' : `${casi} casi encontradas`}${icono('adelante', 12)}</a></div>`}`);
     titulo(html`${pref.origen === 'todas' ? 'Tu colección' : nombreOrigen()} · ${l.length}`);
     $rejilla.hidden = !l.length; $vacio.hidden = !!l.length;
-    $vacio.textContent = filtrada ? 'No hay ninguna con estos filtros.' : 'Todavía no tienes cartas. Prueba palabras en Descubrir o crea la primera con el botón de arriba.';
+    $vacio.textContent = plano(busca) ? 'No tienes ninguna carta así con estos filtros.' : filtrada ? 'No hay ninguna con estos filtros.' : 'Todavía no tienes cartas. Prueba palabras en Descubrir o crea la primera con el botón de arriba.';
     rejilla.poner(l, otra);
     if (primera) { primera = false; controles.forEach((x) => { x.hidden = false; }); }
     if (e.cartas !== bajadas) { bajadas = e.cartas; guardarTodas(e.cartas.map((c) => c.foto_url), anchoRejilla()); }
@@ -130,6 +133,7 @@ export function montar(raiz) {
 function camposFiltros() {
   const opcion = (grupo, id, dentro) => html`<button data-g="${grupo}" data-v="${id}">${dentro}</button>`;
   return html`<h2>Filtros</h2>
+    <input type="search" class="crt-buscar" data-busca value="${busca}" placeholder="Buscar por nombre" aria-label="Buscar por nombre entre tus cartas" maxlength="60" autocomplete="off" spellcheck="false" enterkeyhint="search">
     <h3 class="etiqueta">Rareza</h3><div class="crt-chips" role="group" aria-label="Rareza">${opcion('rareza', 'todas', 'Todas')}${PESO.map((r) => opcion('rareza', r, html`${gema(r)}${RAREZAS[r].nombre}`))}</div>
     <h3 class="etiqueta">Origen</h3><div class="crt-chips" role="group" aria-label="Origen">${FILTROS.map(([id, n, i]) => opcion('origen', id, html`${i && icono(i, 14)}${n}`))}</div>
     <h3 class="etiqueta">Ordenar por</h3><div class="crt-chips" role="group" aria-label="Ordenar por">${ORDENES.map(([id, n]) => opcion('orden', id, n))}</div>
@@ -147,12 +151,15 @@ function hojaFiltros(cambiar, alCerrar) {
 function enlazarFiltros(el, cambiar) {
   const marcar = () => {
     el.querySelectorAll('[data-g]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === (b.dataset.g === 'desc' ? (pref.desc ? '1' : '') : pref[b.dataset.g]))));
-    el.querySelector('[data-quitar]').disabled = deEntrada() && pref.origen === 'todas' && pref.rareza === 'todas';
+    el.querySelector('[data-quitar]').disabled = !busca && deEntrada() && pref.origen === 'todas' && pref.rareza === 'todas';
   };
   marcar();
+  const campo = el.querySelector('[data-busca]');
+  campo.addEventListener('input', () => { busca = campo.value; cambiar({}); marcar(); });
+  campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') campo.blur(); });
   el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-g]');
-    if (e.target.closest('[data-quitar]')) cambiar({ ...DE_ENTRADA });
+    if (e.target.closest('[data-quitar]')) { busca = campo.value = ''; cambiar({ ...DE_ENTRADA }); }
     else if (b) {
       const { g, v } = b.dataset;
       cambiar(g === 'desc' ? { desc: !!v } : g === 'orden' ? { orden: v, desc: ORDENES.find(([id]) => id === v)[3] } : { [g]: v });

@@ -679,6 +679,7 @@ crt-texto.una.corta > span { overflow: hidden; text-overflow: ellipsis; }
 .crt-filtros small { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12.5px; font-weight: 400; color: var(--c-ink-3); }
 .crt-filtros small:empty { display: none; }
 .crt-hoja-filtros h3 { margin-top: 8px; }
+.crt-buscar { width: 100%; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--c-line); border-radius: var(--r-ui); background: var(--c-surface); color: var(--c-ink); font-size: 16px; }
 .crt-hoja-filtros .crt-chips { margin: 0; padding: 0; flex-wrap: wrap; gap: 8px; }
 .crt-hoja-filtros .crt-chips button { height: 40px; color: inherit; }
 .crt-hoja-filtros .crt-chips button[aria-pressed=true] { color: var(--c-sobre-ink); }
@@ -710,6 +711,7 @@ crt-texto.una.corta > span { overflow: hidden; text-overflow: ellipsis; }
   .crt-panel-filtros { position: sticky; top: 0; max-height: 100dvh; padding: 28px 20px 24px 4px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; scrollbar-width: thin; }
   .crt-panel-filtros > * { flex: none; }
   .crt-panel-filtros h2 { font-size: 18px; }
+  .crt-panel-filtros .crt-buscar { height: 40px; font-size: 14px; }
   .crt-panel-filtros.crt-hoja-filtros .crt-chips { gap: 6px; }
   .crt-panel-filtros.crt-hoja-filtros .crt-chips button { height: 34px; padding: 0 10px; font-size: 13px; }
   .crt-panel-filtros .boton { margin-top: 10px; min-height: 42px; font-size: 14px; }

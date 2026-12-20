@@ -40,6 +40,24 @@ html:has(.tl), html body:has(.tl) { background: var(--tl-fondo); }
 .tl-botones { display: flex; gap: 8px; }
 .tl-botones .claro { flex: none; width: auto; }
 .tl-suelto, .tl-punteado { align-self: flex-start; min-height: 36px; padding: 0 14px; border: 1px solid var(--tl-raya); border-radius: 999px; background: var(--tl-caja); color: var(--tl-tinta); display: inline-flex; align-items: center; gap: 7px; font: 500 13.5px/1 var(--font-ui); text-decoration: none; }
+.tl-mas { width: auto; align-self: flex-start; min-height: 42px; padding: 0 18px; font-size: 14.5px; }
+/* En la lista: la plantilla y, debajo, anadirle algo */
+.tl-con { border: 1px solid var(--tl-raya); border-radius: 20px; background: var(--tl-caja); display: flex; flex-direction: column; }
+.tl-con > .tl-carta { border: 0; background: none; padding-bottom: 8px; }
+.tl-con > button { align-self: flex-end; min-height: 36px; margin: 0 12px 10px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--tl-gris); color: var(--tl-tinta); display: inline-flex; align-items: center; gap: 7px; font: 500 13px/1 var(--font-ui); }
+/* Hoja de anadir */
+.tl-a-entrar { padding: 14px; border: 2px dashed var(--tl-punto); border-radius: 18px; display: flex; flex-direction: column; gap: 10px; text-align: center; }
+.encima .tl-a-entrar { border-color: var(--tl-tinta); background: var(--tl-gris); }
+.tl-a-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.tl-a-botones .tl-btn { flex: 1 1 auto; width: auto; min-height: 46px; padding: 0 14px; font-size: 14.5px; white-space: nowrap; }
+.tl-a-lista { display: flex; flex-direction: column; gap: 10px; max-height: 42dvh; overflow-y: auto; }
+.tl-a-uno { flex: none; display: flex; align-items: center; gap: 12px; }
+.tl-a-uno > [data-recortar] { position: relative; flex: none; width: 68px; height: 68px; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--tl-gris); }
+.tl-a-uno img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tl-a-uno [data-recortar] span { position: absolute; inset: auto 0 0; padding: 4px 0; background: rgba(0,0,0,.6); color: #fff; font: 600 10.5px/1 var(--font-ui); }
+.tl-a-uno input { flex: 1; min-width: 0; height: 46px; padding: 0 12px; border: 1px solid var(--tl-raya); border-radius: 12px; background: none; color: inherit; font-size: 16px; }
+.enviando .tl-a-entrar, .enviando .tl-a-lista { opacity: .5; pointer-events: none; }
+.tl-a-mas { align-self: center; padding: 6px; font-size: 13.5px; color: var(--tl-tinta2); }
 .tl-punteado { border: 1.5px dashed var(--tl-punto); background: none; color: var(--tl-tinta2); }
 .tl-vacio { padding: 30px 12px; text-align: center; font-size: 14.5px; line-height: 1.45; color: var(--tl-tinta2); }
 .tl-vacio b { display: block; margin-bottom: 6px; font: 800 20px/1.2 var(--tl-letra); color: var(--tl-tinta); }
@@ -352,6 +370,11 @@ html:has(.tl), html body:has(.tl) { background: var(--tl-fondo); }
   .tl-pc-lista .tl-chips button { padding: 0 11px; font-size: 13px; }
   .tl-pc-lista .tl-cartas { gap: 8px; }
   .tl-pc-lista .tl-carta { align-items: flex-start; gap: 10px; padding: 10px; border-radius: 16px; }
+  .tl-pc-lista .tl-con { border-radius: 16px; }
+  .tl-pc-lista .tl-con > button { min-height: 32px; margin: 0 10px 8px; font-size: 12.5px; }
+  .tl-pc-lista .tl-con > .tl-carta { padding-bottom: 6px; }
+  .tl-pc-lista .tl-con > .tl-carta[aria-current] { box-shadow: none; }
+  .tl-pc-lista .tl-con:has([aria-current]) { border-color: var(--tl-tinta); box-shadow: inset 0 0 0 1px var(--tl-tinta); }
   .tl-pc-lista .tl-carta b { font-size: 15.5px; }
   .tl-pc-lista .tl-carta .crece { gap: 6px; }
   .tl-pc-lista .tl-carta .crece > span:first-child { flex-wrap: wrap; gap: 5px 8px; }

@@ -45,7 +45,7 @@ export function foto(e, t = 52) {
 }
 // marca: lo que va en la esquina (la media o la flecha). dice: lo mismo, para quien no lo ve.
 export const ficha = (e, { t = 52, marca, dice, polemico, atributo } = {}) => html`<button type="button" class="tl-el${polemico ? ' polemico' : ''}" ${atributo ?? html`data-el="${e.id}"`} style="${crudo(`--t:${t}px`)}"
-  aria-label="${datos.nombreEl(e) || 'Sin nombre'}${dice ? `, ${dice}` : ''}${polemico ? ', polémico' : ''}">${foto(e, t)}<b>${datos.nombreEl(e)}</b>${marca && html`<em>${marca}</em>`}${polemico && html`<u>!</u>`}</button>`;
+  aria-label="${datos.nombreEl(e) || 'Sin nombre'}${dice ? `, ${dice}` : ''}${polemico ? ', polémico' : ''}">${foto(e, t)}${datos.nombreEl(e) && html`<b>${datos.nombreEl(e)}</b>`}${marca && html`<em>${marca}</em>`}${polemico && html`<u>!</u>`}</button>`;
 export const fichita = (e, t = 24) => html`<span class="tl-el quieta" style="${crudo(`--t:${t}px`)}">${foto(e, t)}</span>`;
 // de(nivel) -> las fichas de esa tier; vacio: lo que pone si no hay ninguna.
 export const tablero = (niveles, de, vacio = '') => html`<div class="tl-tablero">${niveles.map((n) => { const l = de(n); return html`<div class="tl-nivel" style="${color(n.color)}">${letraTabla(n)}<div class="tl-zona" data-zona="${n.id}">${l}${!l.length && vacio && html`<small>${vacio}</small>`}</div></div>`; })}</div>`;
@@ -75,13 +75,13 @@ export const hoja = (titulo, dentro) => crear(html`<div class="velo tl-velo"><se
 // La media de un elemento y que tier le ha dado cada uno.
 export function detalleVotos(d, e) {
   const g = d.grupo.find((x) => x.elemento === e.id), votos = d.votos.filter((v) => v.e === e.id && datos.enviada(d, v.u));
-  return html`<div class="tl-hoja-cab">${fichita(e, 60)}<div><h2>${datos.nombreEl(e)}</h2>
+  return html`<div class="tl-hoja-cab">${fichita(e, datos.nombreEl(e) ? 60 : 84)}<div>${datos.nombreEl(e) && html`<h2>${datos.nombreEl(e)}</h2>`}
       <span>${g ? `Media ${datos.decimal(g.media)} \u00b7 ${votosTexto(g.votos)}` : 'Nadie lo ha colocado todavía'}${g?.polemico && html`<em>Polémico</em>`}</span></div></div>
     <div class="tl-quienes">${d.niveles.map((n) => { const l = votos.filter((v) => v.n === n.id); return html`<div style="${color(n.color)}">${letra(n)}<span>${l.map((v) => html`<span class="tl-uno">${avatar(v.u, 28)}${v.u === miId() ? 'Tú' : nombreDe(v.u)}</span>`)}</span><b>${l.length || ''}</b></div>`; })}</div>
     <small>${d.niveles[0].nombre} vale ${d.niveles.length} y ${d.niveles.at(-1).nombre} vale 1. Polémico: los votos se separan más de ${datos.decimal(d.limite, 2)} de la media.</small>`;
 }
 export function hojaVotos(d, e) {
-  const el = hoja(`Detalle de ${datos.nombreEl(e)}`, detalleVotos(d, e));
+  const el = hoja(`Detalle de ${datos.nombreEl(e) || 'un elemento'}`, detalleVotos(d, e));
   const capa = abrirCapa(el);
   el.addEventListener('click', (x) => { if (x.target === el || x.target.closest('.tl-tirador')) capa.cerrar(); });
 }
