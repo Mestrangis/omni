@@ -1,3 +1,5 @@
+import { temaDe } from './temas.js';
+
 // Lo que puede elegir quien crea un marcador, tal como lo fija el sistema de estilos de la seccion.
 export const FONDOS = [['Granate', '#8E1B2C'], ['Teja', '#A3401F'], ['Mostaza', '#6E5514'], ['Pino', '#1F5B4A'],
   ['Petróleo', '#18506B'], ['Añil', '#2B3A80'], ['Ciruela', '#5B2A6E'], ['Grafito', '#2A2A2E']];
@@ -14,12 +16,17 @@ export const LETRAS = {
 };
 export const TIPOS = { contador: 'Contador', tiempo: 'Tiempo desde', cuenta: 'Cuenta atrás', competicion: 'Competición' };
 
+// Con tema, el numero va en la letra del tema (si no se ha pedido la propia) y con sus colores; el titulo, siempre en la elegida.
+const delTema = (c) => c.tema_letra !== false && temaDe(c)?.letra;
+export const tinta = (c) => temaDe(c)?.numero ?? c.color_numero;
+export const acento = (c) => temaDe(c)?.acento ?? c.color_numero;
+export const medidas = (c) => delTema(c) || LETRAS[c.tipografia]; // num y gran
 export const fuente = (c) => {
-  const l = LETRAS[c.tipografia];
+  const l = LETRAS[c.tipografia], n = delTema(c);
   const junto = { marcador: 'letter-spacing:-.04em;', bloque: 'letter-spacing:-.03em;' }[c.tipografia] ?? '';
   return {
     titulo: `font-family:${l.css};font-weight:${l.peso};line-height:${l.inter};${l.mayus ? 'text-transform:uppercase;' : ''}`,
-    numero: `font-family:${l.css};font-weight:${l.peso};color:${c.color_numero};${junto}`,
+    numero: `font-family:${(n || l).css};font-weight:${(n || l).peso};color:${tinta(c)};${n ? `letter-spacing:${n.junto};` : junto}`,
   };
 };
 const dos = (n) => String(n).padStart(2, '0');

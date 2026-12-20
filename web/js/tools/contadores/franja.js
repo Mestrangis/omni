@@ -4,14 +4,22 @@ import { icono } from '../../core/iconos.js';
 import { diaCorto, hora, dias } from '../../core/ui.js';
 import { miniatura, avatar, nombreDe, anchoPara } from '../../core/gente.js';
 import { miId } from '../../core/nube.js';
-import { LETRAS, TIPOS, fuente, tiempoDe, ajustar } from './estilo.js';
+import { LETRAS, TIPOS, fuente, medidas, tiempoDe, ajustar } from './estilo.js';
+import { temaDe } from './temas.js';
+import { escena, medir } from './escenas.js';
 import { procedencia, valorDe, lider, vistaDe, nombrePeriodo, participa } from './datos.js';
 
-// Fondo completo: color o imagen, tinte y velado. Las URL no llevan comillas ni parentesis (lo exige la base de datos).
-export const fondo = (c, ancho) => html`<div class="cnt-fondo" style="${crudo(escapar(
-  `background-color:${c.color_fondo};${c.imagen_url ? `background-image:url("${miniatura(c.imagen_url, ancho)}")` : ''}`))}"></div>
-  ${c.imagen_url && html`<div class="cnt-tinte" style="background:${c.color_fondo}"></div>`}
-  <div class="cnt-velo${c.imagen_url ? ' foto' : ''}"></div>`;
+// Fondo completo: color o imagen, tinte, capa del tema y velado. Las URL no llevan comillas ni parentesis (lo exige la base de datos).
+// capa: 'lista' o 'detalle' (con las frases que salen en los bocadillos); sin capa, el tema solo pone su color.
+export function fondo(c, ancho, capa = null, frases = null) {
+  const t = temaDe(c), color = t?.fondo ?? c.color_fondo;
+  return html`<div class="cnt-fondo" style="${crudo(escapar(
+    `background-color:${color};${c.imagen_url ? `background-image:url("${miniatura(c.imagen_url, ancho)}")` : ''}`))}"></div>
+  ${c.imagen_url && !t && html`<div class="cnt-tinte" style="background:${color}"></div>`}${t && capa && escena(c, capa, { frases })}
+  <div class="cnt-velo${t ? ' tema' : ''}${c.imagen_url ? ' foto' : ''}"></div>`;
+}
+// Clase y colores de acento para la franja o la cabecera de un contador con tema.
+export const acentos = (c) => { const t = temaDe(c); return { clase: t ? ` cnt-tema cnt-t-${c.tema}` : '', estilo: t ? `--acento:${t.acento};--sobre:${t.sobre}` : '' }; };
 
 export function pieDe(c, personas) {
   const p = procedencia(c, personas);
@@ -24,10 +32,10 @@ export function pieDe(c, personas) {
 
 // modo: '' (vista previa), 'ver' (se abre) o 'sumar' (se abre y, deslizando, suma)
 export function franja(c, { modo = '', gemela = false, personas } = {}) {
-  const l = LETRAS[c.tipografia], f = fuente(c), pie = pieDe(c, personas);
-  return html`<section class="cnt-franja${gemela ? ' gemela' : ''}" data-id="${c.id}">
+  const l = LETRAS[c.tipografia], f = fuente(c), pie = pieDe(c, personas), a = acentos(c);
+  return html`<section class="cnt-franja${gemela ? ' gemela' : ''}${a.clase}" data-id="${c.id}" ${a.estilo && html`style="${a.estilo}"`}>
     ${modo === 'sumar' && html`<div class="cnt-detras" aria-hidden="true">${icono('mas', 22)}<b>+1</b></div>`}
-    <div class="cnt-capa">${fondo(c, anchoPara(Math.min(innerWidth, 620)))}
+    <div class="cnt-capa">${fondo(c, anchoPara(Math.min(innerWidth, 620)), 'lista')}
       ${modo && html`<span class="cnt-asa" aria-hidden="true">${icono('asa', 18)}</span><a class="cnt-abrir" draggable="false" href="#/contadores/${c.id}" aria-label="Abrir ${c.titulo}"></a>`}${modo === 'sumar' && html`<button type="button" class="cnt-mas-raton" data-mas="${c.id}" aria-label="Sumar 1 a ${c.titulo}">+1</button>`}
       <div class="cnt-cont">
         <div class="cnt-izq">
@@ -58,11 +66,12 @@ function miCuenta(c, modo) {
 }
 
 // Pone el numero (o el tiempo) sin repintar la franja. Devuelve si ha cambiado.
-export function ponerNumero(sec, c, siempre = false, base = LETRAS[c.tipografia].num, ancho = sec.clientWidth * 0.58) {
+export function ponerNumero(sec, c, siempre = false, base = medidas(c).num, ancho = sec.clientWidth * 0.58) {
   const n = sec.querySelector('[data-num]');
   if (!n) return false;
   const t = c.tipo === 'contador' || c.tipo === 'competicion' ? null : tiempoDe(c);
   const texto = String(t ? t.d : valorDe(c));
+  if (siempre || n.textContent !== texto) medir(sec.closest('.cnt-escenario') ?? sec, c, valorDe(c));
   if (t) sec.querySelector('[data-reloj]').textContent = t.reloj;
   if (n.textContent === texto && !siempre) return false;
   n.textContent = texto;

@@ -5,14 +5,14 @@ import { html, crear } from '../../core/html.js';
 import { pc, segunAncho } from '../../core/pc.js';
 import { volver } from '../../core/rutas.js';
 
-// Cada herramienta trae su propia hoja de estilos.
-await new Promise((ok) => {
+// Cada herramienta trae sus propias hojas de estilos.
+await Promise.all(['./contadores.css', './temas.css'].map((h) => new Promise((ok) => {
   const l = document.createElement('link');
   l.rel = 'stylesheet';
-  l.href = new URL('./contadores.css', import.meta.url);
+  l.href = new URL(h, import.meta.url);
   l.onload = l.onerror = ok;
   document.head.append(l);
-});
+})));
 
 let archivados = false; // la lista que se veia: es la que sigue al lado al abrir uno en el PC
 

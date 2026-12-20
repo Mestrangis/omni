@@ -8,9 +8,11 @@ import { mensaje } from '../../core/nube.js';
 import * as gente from '../../core/gente.js';
 import * as datos from './datos.js';
 import { fuente } from './estilo.js';
+import { temaDe } from './temas.js';
+import { golpear, latir } from './escenas.js';
 import { franja, ponerNumero } from './franja.js';
 import { abrirNota } from './anotar.js';
-import { cada } from '../../core/vida.js';
+import { cada, alCambiarPlano, enPrimerPlano } from '../../core/vida.js';
 import { volver } from '../../app.js';
 import { reemplazar } from '../../core/rutas.js';
 import { botonVolver } from '../../core/volver.js';
@@ -29,6 +31,7 @@ export function montar(raiz, archivados, { ancho = false, actual = null } = {}) 
   const enVista = new Set();
   const vistas = new IntersectionObserver((l) => {
     for (const e of l) {
+      e.target.classList.toggle('viva', e.isIntersecting && enPrimerPlano() && !quieto.matches); // solo se mueven los temas que se ven
       if (e.isIntersecting) { enVista.add(e.target); const id = e.target.dataset.id, c = id && datos.uno(id); if (c && (c.tipo === 'tiempo' || c.tipo === 'cuenta')) ponerNumero(e.target, c); }
       else enVista.delete(e.target);
     }
@@ -51,8 +54,8 @@ export function montar(raiz, archivados, { ancho = false, actual = null } = {}) 
     const ver = lista?.filter((c) => filtro === 'todos' || datos.origen(c) === filtro) ?? [];
     let antes = null;
     const orden = ver.map((c) => {
-      const gemela = !!antes && !c.imagen_url && !antes.imagen_url && antes.color_fondo === c.color_fondo && !antes.gemela;
-      antes = { imagen_url: c.imagen_url, color_fondo: c.color_fondo, gemela };
+      const gemela = !!antes && !temaDe(c) && !c.imagen_url && !antes.imagen_url && antes.color_fondo === c.color_fondo && !antes.gemela;
+      antes = temaDe(c) ? null : { imagen_url: c.imagen_url, color_fondo: c.color_fondo, gemela };
       const modo = (c.tipo === 'contador' || c.tipo === 'competicion') && !archivados && datos.puedeSumar(c) ? 'sumar' : 'ver';
       const molde = String(franja(c, { modo, gemela }));
       let h = hechas.get(c.id);
@@ -83,9 +86,11 @@ export function montar(raiz, archivados, { ancho = false, actual = null } = {}) 
 
   // Sumar -----------------------------------------------------------------
   function golpe(c) {
-    const num = hechas.get(c.id)?.sec.querySelector('.cnt-num');
-    if (!num || quieto.matches) return;
-    num.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 180, easing: 'cubic-bezier(.2,.9,.3,1.4)' });
+    const sec = hechas.get(c.id)?.sec, num = sec?.querySelector('.cnt-num'), conTema = temaDe(c) && c.tema_suma !== false;
+    if (!num) return;
+    if (conTema) { golpear(sec.querySelector('.cnt-capa'), c); latir(num, c); }
+    if (quieto.matches) return;
+    if (!conTema) num.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 180, easing: 'cubic-bezier(.2,.9,.3,1.4)' });
     const mas = crear(html`<span class="cnt-mas1" aria-hidden="true" style="${fuente(c).numero}">+1</span>`);
     num.parentElement.append(mas);
     mas.animate([{ transform: 'translateY(24px)', opacity: 1 }, { transform: 'none', opacity: 0 }], { duration: 400, easing: 'ease-out' }).onfinish = () => mas.remove();
@@ -252,7 +257,9 @@ export function montar(raiz, archivados, { ancho = false, actual = null } = {}) 
   const pararTic = cada(1000, () => {
     for (const [id, h] of hechas) { if (!enVista.has(h.sec)) continue; const c = datos.uno(id); if (c && (c.tipo === 'tiempo' || c.tipo === 'cuenta')) ponerNumero(h.sec, c); }
   });
-  const bajas = [datos.alCambiar(dibujar), gente.alCambiar(dibujar), datos.enDirecto(() => {})];
+  const animar = () => { for (const { sec } of hechas.values()) sec.classList.toggle('viva', enVista.has(sec) && enPrimerPlano() && !quieto.matches); };
+  quieto.addEventListener('change', animar);
+  const bajas = [alCambiarPlano(animar), datos.alCambiar(dibujar), gente.alCambiar(dibujar), datos.enDirecto(() => {}), () => quieto.removeEventListener('change', animar)];
   datos.cargarCache().then(dibujar);
   datos.refrescar().catch(() => { fallo = true; dibujar(); });
   return () => {

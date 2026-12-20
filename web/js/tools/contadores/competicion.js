@@ -5,8 +5,10 @@ import { vibrar, aviso, fecha, diaCorto, hora, elegir, confirmar, abrirCapa } fr
 import { mensaje, miId } from '../../core/nube.js';
 import * as gente from '../../core/gente.js';
 import * as datos from './datos.js';
-import { LETRAS, fuente } from './estilo.js';
-import { fondo, ponerNumero } from './franja.js';
+import { LETRAS, fuente, medidas, acento } from './estilo.js';
+import { fondo, acentos, ponerNumero } from './franja.js';
+import { temaDe } from './temas.js';
+import { escenario, latir, LATIDO } from './escenas.js';
 import { cada } from '../../core/vida.js';
 import { abrirNota } from './anotar.js';
 import { botonVolver } from '../../core/volver.js';
@@ -16,10 +18,11 @@ const CORTA = 8, TANDA = 50;
 const PUESTO = ['1.º', '2.º', '3.º'];
 
 export function montar(raiz, id) {
-  const el = crear(html`<div class="cnt cnt-comp"><div data-hero></div><div data-resto></div></div>`);
+  const el = crear(html`<div class="cnt cnt-comp"><div class="cnt-escenario"><div data-hero></div></div><div data-resto></div></div>`);
   raiz.append(el);
   const $hero = el.querySelector('[data-hero]'), $resto = el.querySelector('[data-resto]');
-  let entradas = null, cuantas = CORTA, vista = null, reciente = null, vivo = true, vuelta = 0, moldeHero = '', moldeResto = '';
+  let entradas = null, cuantas = CORTA, vista = null, reciente = null, vivo = true, vuelta = 0, moldeHero = '', moldeResto = '', golpe = -1e9;
+  const tema = escenario($hero.parentElement);
 
   const vistaAhora = (c) => vista ?? datos.vistaDe(c);
   const est = (c) => datos.estadoDe(c);
@@ -42,24 +45,29 @@ export function montar(raiz, id) {
     const c = datos.uno(id);
     if (!c) {
       $hero.innerHTML = moldeHero = '';
+      tema.poner(null, null);
       $resto.innerHTML = moldeResto = String(html`<header class="cnt-cab"><div>${botonVolver('Contadores', html`data-a="volver"`)}</div></header>
         <div class="cnt-vacio"><span>${datos.todos() ? 'Esta competición ya no existe o no está compartida contigo.' : 'Cargando…'}</span></div>`);
       return;
     }
     const h = String(hero(c));
-    if (h !== moldeHero) { $hero.innerHTML = moldeHero = h; numero(c, true); } else numero(c);
+    tema.poner(c, temaDe(c) && fondo(c, 1600, 'detalle', entradas?.filter((e) => e.texto).map((e) => e.texto)));
+    if (h !== moldeHero) {
+      $hero.innerHTML = moldeHero = h; numero(c, true);
+      if (performance.now() - golpe < LATIDO) latir($hero.querySelector('.cnt-num'), c, performance.now() - golpe);
+    } else numero(c);
     const r = String(html`${pestanas(c)}${ranking(c)}${ganadores(c)}${cronologia(c)}<div class="cnt-fin"></div>`);
     if (r !== moldeResto) $resto.innerHTML = moldeResto = r;
   }
   function numero(c, siempre) {
     const sec = $hero.firstElementChild;
-    if (sec?.querySelector('[data-num]')) ponerNumero(sec, c, siempre, LETRAS[c.tipografia].gran * 0.8, $hero.clientWidth - 40);
+    if (sec?.querySelector('[data-num]')) ponerNumero(sec, c, siempre, medidas(c).gran * 0.8, $hero.clientWidth - 40);
   }
 
   function hero(c) {
     const l = LETRAS[c.tipografia], f = fuente(c), yo = datos.participa(c), v = datos.vistaDe(c);
-    const lider = datos.lider(c, v), n = datos.participantesDe(c.id).length;
-    return html`<section class="cnt-hero corta">${fondo(c, 1600)}
+    const lider = datos.lider(c, v), n = datos.participantesDe(c.id).length, a = acentos(c);
+    return html`<section class="cnt-hero corta${a.clase}" style="${a.estilo}">${!a.clase && fondo(c, 1600)}
       <header>${botonVolver('Contadores', html`data-a="volver"`)}<div>
         ${datos.gestiona(c) && html`<a class="cnt-b44" href="#/contadores/${c.id}/editar" aria-label="Editar competición">${icono('editar', 20)}</a>`}
         <button class="cnt-b44" data-a="opciones" aria-label="Más opciones">${icono('opciones', 20)}</button></div></header>
@@ -74,7 +82,7 @@ export function montar(raiz, id) {
       </div>
       ${reciente && html`<button class="cnt-avisonota" data-a="nota">${icono('nota', 16)}<span>+1 apuntado. Añade una nota o una foto</span>${icono('adelante', 16)}</button>`}
       ${c.archivado ? '' : yo ? html`<div class="cnt-mandos"><button class="menos" data-a="quitar" aria-label="Quitar mi último +1">−1</button><button class="suma" data-a="sumar" aria-label="Sumarme uno">+1</button></div>`
-        : c.abierta ? html`<div class="cnt-mandos"><button class="banda cnt-ancho" style="background:${c.color_numero}" data-a="unirme">${icono('mas', 24)}Unirme</button></div>` : ''}</section>`;
+        : c.abierta ? html`<div class="cnt-mandos"><button class="banda cnt-ancho" style="background:${acento(c)}" data-a="unirme">${icono('mas', 24)}Unirme</button></div>` : ''}</section>`;
   }
 
   function pestanas(c) {
@@ -148,7 +156,8 @@ export function montar(raiz, id) {
       reciente = { e };
       dibujar();
       const n = $hero.querySelector('.cnt-num');
-      if (n) { n.style.transform = 'scale(1.06)'; setTimeout(() => { n.style.transform = ''; }, 220); }
+      if (n && temaDe(c) && c.tema_suma !== false) { golpe = performance.now(); tema.sumar(c); latir(n, c); }
+      else if (n) { n.style.transform = 'scale(1.06)'; setTimeout(() => { n.style.transform = ''; }, 220); }
       e.promesa.then(cargar, () => { if (reciente?.e === e) reciente = null; dibujar(); });
     },
     quitar(c) {
@@ -231,6 +240,7 @@ export function montar(raiz, id) {
   })();
   return () => {
     vivo = false;
+    tema.parar();
     pararTic();
     removeEventListener('resize', reajustar);
     document.fonts?.removeEventListener('loadingdone', reajustar);

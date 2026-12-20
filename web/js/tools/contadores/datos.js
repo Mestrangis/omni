@@ -3,6 +3,7 @@ import { sb, pedir, miId, escuchar, mensaje } from '../../core/nube.js';
 import * as cache from '../../core/cache.js';
 import { yo, nombreDe, persona, refrescar as refrescarGente } from '../../core/gente.js';
 import { aviso } from '../../core/ui.js';
+import { temaDe } from './temas.js';
 
 let orden = [], ordenando = 0, vez = 0; // mi orden (ids), cuantos guardados van de camino y cuantas veces ha cambiado
 let lista = null, miembros = [], participantes = [], estados = {}, cargando = null, cola = Promise.resolve();
@@ -20,7 +21,7 @@ function avisarWidgets() {
   clearTimeout(avisoWidgets);
   avisoWidgets = setTimeout(() => {
     const campos = ['id', 'titulo', 'tipo', 'valor', 'desde', 'hasta', 'imagen_url', 'color_fondo', 'color_numero', 'tipografia', 'creador', 'visibilidad', 'grupo_permiso'];
-    Widgets.contadores({ lista: lista.map((c) => ({ ...Object.fromEntries(campos.map((k) => [k, c[k] ?? null])), ...paraWidget(c) })) }).catch(() => {});
+    Widgets.contadores({ lista: lista.map((c) => ({ ...Object.fromEntries(campos.map((k) => [k, c[k] ?? null])), ...colores(c), ...paraWidget(c) })) }).catch(() => {});
   }, 400);
 }
 
@@ -77,6 +78,8 @@ export function cuentas(c, vista = vistaDe(c)) {
 }
 export const cuentaDe = (c, u, vista) => cuentas(c, vista).find((x) => x.usuario === u)?.n ?? 0;
 export const lider = (c, vista) => { const l = cuentas(c, vista)[0]; return l && l.n > 0 ? l : null; };
+// El widget es una imagen fija: del tema se lleva los colores.
+const colores = (c) => { const t = temaDe(c); return t ? { color_fondo: t.fondo, color_numero: t.numero } : {}; };
 function paraWidget(c) {
   if (!esCompeticion(c)) return {};
   const vista = vistaDe(c), l = lider(c, vista);

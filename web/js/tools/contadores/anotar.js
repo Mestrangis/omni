@@ -5,7 +5,7 @@ import { abrirCapa } from '../../core/ui.js';
 import { mensaje } from '../../core/nube.js';
 import { comprimir, subir, pedirImagen, hayCamara } from '../../core/imagenes.js';
 import { miniatura } from '../../core/gente.js';
-import { LETRAS, fuente, tiempoDe, ajustar } from './estilo.js';
+import { LETRAS, fuente, medidas, tiempoDe, ajustar } from './estilo.js';
 import { fondo } from './franja.js';
 import { anotar, apuntar, valorDe } from './datos.js';
 
@@ -31,7 +31,7 @@ export function abrirNota(c, { entrada = null, etiqueta, alGuardar } = {}) {
   const capa = abrirCapa(el, soltar);
   const num = el.querySelector('.cnt-nota-hero > span > span');
   num.style.display = 'inline-block';
-  ajustar(num, Math.round(l.gran * 0.65), el.querySelector('.cnt-nota-hero').clientWidth * 0.5);
+  ajustar(num, Math.round(medidas(c).gran * 0.65), el.querySelector('.cnt-nota-hero').clientWidth * 0.5);
 
   const $adj = el.querySelector('.cnt-adjunta'), $err = el.querySelector('.error'), $txt = el.querySelector('textarea');
   const error = (e) => { $err.textContent = mensaje(e); $err.hidden = false; };

@@ -6,8 +6,10 @@ import { mensaje, miId } from '../../core/nube.js';
 import * as cache from '../../core/cache.js';
 import * as gente from '../../core/gente.js';
 import * as datos from './datos.js';
-import { LETRAS, TIPOS, fuente, tiempoDe } from './estilo.js';
-import { fondo, ponerNumero } from './franja.js';
+import { LETRAS, TIPOS, fuente, medidas, tinta, acento, tiempoDe } from './estilo.js';
+import { fondo, acentos, ponerNumero } from './franja.js';
+import { temaDe } from './temas.js';
+import { escenario, latir, LATIDO } from './escenas.js';
 import { cada } from '../../core/vida.js';
 import { abrirNota } from './anotar.js';
 import { botonVolver } from '../../core/volver.js';
@@ -23,38 +25,44 @@ function periodo(a, b) {
 }
 
 export function montar(raiz, id) {
-  const el = crear(html`<div class="cnt"><div data-hero></div><div data-resto></div></div>`);
+  const el = crear(html`<div class="cnt"><div class="cnt-escenario"><div data-hero></div></div><div data-resto></div></div>`);
   raiz.append(el);
   const $hero = el.querySelector('[data-hero]'), $resto = el.querySelector('[data-resto]');
   let d = { entradas: null, rachas: null, est: null }, cuantas = CORTA, reciente = null, confirmando = false;
-  let vivo = true, moldeHero = '', moldeResto = '', vuelta = 0;
+  let vivo = true, moldeHero = '', moldeResto = '', vuelta = 0, golpe = -1e9;
+  const tema = escenario($hero.parentElement);
 
   function dibujar() {
     if (!vivo) return;
     const c = datos.uno(id);
     if (!c) {
       $hero.innerHTML = moldeHero = '';
+      tema.poner(null, null);
       pintar($resto, html`<header class="cnt-cab"><div>${botonVolver('Contadores', html`data-a="volver"`)}</div></header>
         <div class="cnt-vacio"><span>${datos.todos() ? 'Este marcador ya no existe o no está compartido contigo.' : 'Cargando…'}</span></div>`);
       moldeResto = '';
       return;
     }
     const h = String(hero(c));
-    if (h !== moldeHero) { $hero.innerHTML = moldeHero = h; numero(c, true); } else numero(c);
+    tema.poner(c, temaDe(c) && fondo(c, 1600, 'detalle', d.entradas?.filter((e) => e.texto && e.tipo !== 'resta').map((e) => e.texto)));
+    if (h !== moldeHero) {
+      $hero.innerHTML = moldeHero = h; numero(c, true);
+      if (performance.now() - golpe < LATIDO) latir($hero.querySelector('.cnt-num'), c, performance.now() - golpe);
+    } else numero(c);
     const r = String(html`${c.tipo === 'contador' && estadisticas(c)}${c.tipo === 'tiempo' && rachas(c)}${cronologia(c)}<div class="cnt-fin"></div>`);
     if (r !== moldeResto) $resto.innerHTML = moldeResto = r;
     total(c);
   }
   function numero(c, siempre) {
-    const base = LETRAS[c.tipografia].gran * (c.tipo === 'cuenta' ? 0.85 : 1);
+    const base = medidas(c).gran * (c.tipo === 'cuenta' ? 0.85 : 1);
     ponerNumero($hero.firstElementChild, c, siempre, base, $hero.clientWidth - 40);
   }
   function total(c) { const t = $resto.querySelector('[data-total]'); if (t) t.textContent = datos.valorDe(c); }
 
   function hero(c) {
     const l = LETRAS[c.tipografia], f = fuente(c), suma = datos.puedeSumar(c) && !c.archivado;
-    const deQuien = datos.sujeto(c), ult = d.entradas?.[0], rec = diasDe(c.record_segundos);
-    return html`<section class="cnt-hero">${fondo(c, 1600)}
+    const deQuien = datos.sujeto(c), ult = d.entradas?.[0], rec = diasDe(c.record_segundos), a = acentos(c);
+    return html`<section class="cnt-hero${a.clase}" style="${a.estilo}">${!a.clase && fondo(c, 1600)}
       <header>${botonVolver('Contadores', html`data-a="volver"`)}<div>
         ${datos.gestiona(c) && html`<a class="cnt-b44" href="#/contadores/${c.id}/editar" aria-label="Editar marcador">${icono('editar', 20)}</a>`}
         ${(suma || datos.gestiona(c)) && html`<button class="cnt-b44" data-a="opciones" aria-label="Más opciones">${icono('opciones', 20)}</button>`}</div></header>
@@ -79,15 +87,15 @@ export function montar(raiz, id) {
     if (c.record_segundos === null) return html`<div class="cnt-dato"><span>Primera racha, desde el ${diaCorto(c.desde)}</span></div>`;
     return html`<div style="display:flex;flex-direction:column;gap:8px;padding-top:6px"><div class="cnt-dato lados"><span>Récord: ${dias(rec)}</span>
         <span>${batido ? 'Récord batido' : `${faltan === 1 ? 'Falta' : 'Faltan'} ${dias(faltan)} para batirlo`}</span></div>
-      <div class="cnt-regla" role="img" aria-label="Racha actual frente al récord"><div style="width:${batido ? 100 : Math.round((ahora.s / Math.max(1, c.record_segundos)) * 100)}%;background:${c.color_numero}"></div></div></div>`;
+      <div class="cnt-regla" role="img" aria-label="Racha actual frente al récord"><div style="width:${batido ? 100 : Math.round((ahora.s / Math.max(1, c.record_segundos)) * 100)}%;background:${acento(c)}"></div></div></div>`;
   }
   function mandos(c, suma) {
     if (!suma) return '';
     if (c.tipo === 'contador') return html`<div class="cnt-mandos"><button class="menos" data-a="restar" aria-label="Restar uno">−1</button><button class="suma" data-a="sumar" aria-label="Sumar uno">+1</button></div>`;
-    if (c.tipo === 'cuenta') return html`<div class="cnt-mandos"><button class="banda cnt-ancho" style="background:${c.color_numero}" data-a="anotar">${icono('nota', 24)}Añadir nota</button></div>`;
-    if (!confirmando) return html`<div class="cnt-mandos"><button class="banda cnt-ancho" style="background:${c.color_numero}" data-a="preguntar">${icono('reiniciar', 24)}Ha pasado · reiniciar</button></div>`;
+    if (c.tipo === 'cuenta') return html`<div class="cnt-mandos"><button class="banda cnt-ancho" style="background:${acento(c)}" data-a="anotar">${icono('nota', 24)}Añadir nota</button></div>`;
+    if (!confirmando) return html`<div class="cnt-mandos"><button class="banda cnt-ancho" style="background:${acento(c)}" data-a="preguntar">${icono('reiniciar', 24)}Ha pasado · reiniciar</button></div>`;
     return html`<div class="cnt-confirma" role="alertdialog" aria-label="Confirmar reinicio"><p>Se guarda la racha de <b>${dias(tiempoDe(c).d)}</b> y el tiempo vuelve a cero.</p>
-      <div><button data-a="cancelar">Cancelar</button><button data-a="reiniciar" style="color:${c.color_numero}">Sí, reiniciar</button></div></div>`;
+      <div><button data-a="cancelar">Cancelar</button><button data-a="reiniciar" style="color:${acento(c)}">Sí, reiniciar</button></div></div>`;
   }
 
   function estadisticas() {
@@ -116,9 +124,9 @@ export function montar(raiz, id) {
         nota: `${r.texto ? `${r.texto}${/[.!?…»]$/.test(r.texto) ? '' : '.'} ` : 'Sin nota. '}${r.autor ? `Apuntado por ${gente.nombreDe(r.autor)}.` : ''}`, mejor: r === mejor }))];
     const media = todas.reduce((s, r) => s + r.s, 0) / todas.length;
     return html`<section class="cnt-sec"><h2 class="cnt-lab">Rachas</h2>${todas.map((r, i) => {
-      const tinta = r.viva ? c.color_numero : r.mejor ? '#F5F2EA' : 'rgba(245,242,234,.5)';
-      return html`<article class="cnt-racha"><div class="cnt-racha-cab"><span>#${todas.length - i}</span><b>${r.rotulo}</b><strong style="color:${tinta}">${r.dias} d</strong>${r.r && menu(r.r, c)}</div>
-        <div class="cnt-regla"><div style="width:${Math.max(2, Math.round((r.s / tope) * 100))}%;background:${tinta}"></div></div><p>${r.nota}</p>${r.r && captura(r.r)}</article>`;
+      const color = r.viva ? tinta(c) : r.mejor ? '#F5F2EA' : 'rgba(245,242,234,.5)';
+      return html`<article class="cnt-racha"><div class="cnt-racha-cab"><span>#${todas.length - i}</span><b>${r.rotulo}</b><strong style="color:${color}">${r.dias} d</strong>${r.r && menu(r.r, c)}</div>
+        <div class="cnt-regla"><div style="width:${Math.max(2, Math.round((r.s / tope) * 100))}%;background:${color}"></div></div><p>${r.nota}</p>${r.r && captura(r.r)}</article>`;
     })}</section>
     <section class="cnt-datos mono" style="margin-top:24px"><div><span>Media por racha</span><b>${diasDe(media)} d</b></div><div><span>Reinicios</span><b>${d.rachas.length}</b></div></section>`;
   }
@@ -148,14 +156,19 @@ export function montar(raiz, id) {
     } catch (e) { console.warn(e); }
   }
 
+  // La animacion del tema; si el contador no la quiere (o no tiene tema), la de siempre.
+  function celebrar(c) {
+    const n = $hero.querySelector('.cnt-num');
+    if (temaDe(c) && c.tema_suma !== false) { golpe = performance.now(); tema.sumar(c); latir(n, c); return; }
+    n.style.transform = 'scale(1.06)'; setTimeout(() => { n.style.transform = ''; }, 220);
+  }
   function cambio(c, tipo) {
     if (tipo === 'resta' && datos.valorDe(c) <= 0) return aviso('Ya está a cero.');
     const e = datos.apuntar(c, tipo);
     vibrar();
     reciente = tipo === 'resta' ? null : { e, texto: '+1 apuntado.', etiqueta: '+1 apuntado' };
     dibujar();
-    const n = $hero.querySelector('.cnt-num');
-    if (tipo === 'suma') { n.style.transform = 'scale(1.06)'; setTimeout(() => { n.style.transform = ''; }, 220); }
+    if (tipo === 'suma') celebrar(c);
     e.promesa.then(cargar, () => { if (reciente?.e === e) reciente = null; dibujar(); });
   }
   const acciones = {
@@ -170,6 +183,7 @@ export function montar(raiz, id) {
       confirmando = false;
       const e = datos.apuntar(c, 'reinicio');
       dibujar();
+      if (temaDe(c)) celebrar(c);
       try {
         const hecha = await e.promesa;
         vibrar(30);
@@ -232,6 +246,7 @@ export function montar(raiz, id) {
   })();
   return () => {
     vivo = false;
+    tema.parar();
     pararTic();
     removeEventListener('resize', reajustar);
     document.fonts?.removeEventListener('loadingdone', reajustar);
