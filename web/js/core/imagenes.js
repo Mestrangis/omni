@@ -141,6 +141,7 @@ export const ENCUADRES = {
   ticket: { libre: true, lado: LADO, titulo: 'Foto del ticket' }, // entero, sin recortar
   porra: { razon: 3 / 2, lado: LADO, titulo: 'Imagen de la porra' },
   capsula: { libre: true, lado: LADO, titulo: 'Foto para la cápsula' },
+  fondo: { razon: 1080 / 2340, lado: 2340, titulo: 'Fondo del inicio' },
 };
 
 // Elige una imagen y la recorta. Devuelve el archivo listo para subir, null si se cancela o 'quitar'.

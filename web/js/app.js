@@ -83,6 +83,8 @@ async function entrar() {
   try {
     const l = await gente.refrescar();
     if (!l.length) { await salir(); return; } // cuenta desactivada o borrada
+    tema.sincronizar(gente.yo()?.apariencia); // el tema de la base, el mismo en todos sus dispositivos
+    gente.alCambiar(() => tema.sincronizar(gente.yo()?.apariencia));
     sb.rpc('latido').then(() => {});
     avisos.arrancar();
     novedades.arrancar();

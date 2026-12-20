@@ -18,11 +18,60 @@
 <link rel="preload" href="fonts/arimo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fuentes.css">
 <link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/temas.css">
+<script>
+// Tema de la base. Va aqui, antes de pintar nada, para que no destelle el de por defecto: lo usa tambien core/tema.js.
+window.putedexTema = (() => {
+  const TEMAS = ['clasico', 'grafito', 'tapete', 'cartel', 'nacar', 'atardecer', 'neon', 'papel', 'foto'];
+  const OSCUROS = { grafito: '#131418', tapete: '#0F4530', cartel: '#0E0E10', neon: '#0A0E1F' }, CLAROS = { nacar: '#F7F5F8', papel: '#F1ECE1' };
+  const BASE = ['', 'perfil', 'admin', 'avisos', 'instalar', 'acceso', 'registro'];
+  const sistema = matchMedia('(prefers-color-scheme: dark)');
+  const leer = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const guardada = () => { try { return JSON.parse(leer('apariencia')) || {}; } catch (e) { return {}; } };
+  const modo = () => leer('tema') || 'sistema';
+  const nocheModo = () => (modo() === 'sistema' ? sistema.matches : modo() === 'oscuro');
+  const temaDe = (a) => (TEMAS.indexOf(a.tema) >= 0 && (a.tema !== 'foto' || a.foto) ? a.tema : 'clasico');
+  // Si el tema es oscuro. Clasico y Atardecer siguen al modo; Tu foto, a sus textos.
+  const oscuro = (a) => {
+    const t = temaDe(a);
+    if (OSCUROS[t]) return true;
+    if (CLAROS[t]) return false;
+    if (t === 'foto') return a.textos === 'claro' || (a.textos !== 'oscuro' && !a.clara);
+    return nocheModo();
+  };
+  const lum = (h) => { const c = [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  // Texto sobre el acento: blanco o tinta, el que mas contraste tenga.
+  const sobre = (h) => ((1.05) / (lum(h) + 0.05) >= (lum(h) + 0.05) / (lum('#111214') + 0.05) ? '#FFFFFF' : '#111214');
+  const FOTO = /^https:\/\/res\.cloudinary\.com\/[^"'()\\\s]+$/;
+  // Pone el tema en <html>. base: sin herramienta abierta. Devuelve si la base va en oscuro.
+  function poner(base, a) {
+    a = a || guardada();
+    const r = document.documentElement, s = r.style, t = temaDe(a);
+    r.dataset.tema = t;
+    r.classList.toggle('base', base);
+    if (/^#[0-9a-f]{6}$/i.test(a.acento || '')) { s.setProperty('--acento-usuario', a.acento); s.setProperty('--sobre-acento-usuario', sobre(a.acento)); }
+    else { s.removeProperty('--acento-usuario'); s.removeProperty('--sobre-acento-usuario'); }
+    if (t === 'foto' && FOTO.test(a.foto)) s.setProperty('--tema-foto', 'url("' + a.foto.replace('/upload/', '/upload/f_auto,q_auto,c_limit,w_1600/') + '")');
+    else s.removeProperty('--tema-foto');
+    s.setProperty('--tema-velo', Math.min(80, Math.max(0, +(a.velo == null ? 45 : a.velo))) / 100);
+    r.classList.toggle('con-acento', /^#[0-9a-f]{6}$/i.test(a.acento || ''));
+    r.classList.toggle('sin-cristal', a.cristal === false);
+    r.classList.toggle('fondo-quieto', a.animar === false);
+    return oscuro(a);
+  }
+  // Color de la barra del sistema en la base.
+  const color = (a) => { const t = temaDe(a); return OSCUROS[t] || CLAROS[t] || (t === 'atardecer' ? (oscuro(a) ? '#1E1426' : '#FFEAD6') : t === 'foto' ? (oscuro(a) ? '#12131C' : '#ECECEC') : oscuro(a) ? '#17181B' : '#FFFFFF'); };
+  const base = BASE.indexOf(location.hash.replace(/^#\/?/, '').split('/')[0]) >= 0;
+  if (base) { const n = poner(true); document.documentElement.classList.toggle('noche', n); document.querySelector('meta[name=theme-color]').content = color(guardada()); }
+  return { TEMAS, poner, oscuro, color, sobre, guardada, temaDe, unModo: (t) => !!(OSCUROS[t] || CLAROS[t]) };
+})();
+</script>
 <script src="vendor/capacitor.js" defer></script>
 <script src="vendor/supabase.js" defer></script>
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
+<div id="fondo-tema" aria-hidden="true"><i></i><i></i><i></i></div>
 <main id="pantalla"><div class="esq" role="status" aria-label="Cargando"><i></i><i></i><i></i><i></i></div></main>
 <script>
 // Vigila el arranque. Va aqui y no en un modulo para que funcione aunque no llegue a cargar ninguno.
