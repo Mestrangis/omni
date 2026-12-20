@@ -2,7 +2,7 @@ project_id = "omni"
 
 [auth]
 enabled = true
-site_url = "https://mestrangis.github.io/omni/"
+site_url = "https://putedex.github.io/"
 jwt_expiry = 3600
 # Las cuentas solo las crea la funcion "acceso", que comprueba la clave del grupo.
 enable_signup = false

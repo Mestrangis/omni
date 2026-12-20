@@ -1,7 +1,9 @@
-name: Web
+# La web esta en https://putedex.github.io y la publica el repositorio putedex/putedex.github.io, que la coge de aqui.
+name: Redireccion
 on:
   push:
     branches: [main]
+    paths: ['redireccion/**', '.github/workflows/web.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,16 +21,11 @@ jobs:
       url: ${{ steps.pages.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - name: Comprobar que hay servidor configurado
-        run: "! grep -q \"SUPABASE_URL = ''\" web/js/config.js"
-      - run: node scripts/sellar.mjs "${GITHUB_SHA::7}"
+      # En la direccion de antes (mestrangis.github.io/omni) solo queda la redireccion.
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: _site
+          path: redireccion
       # GitHub tarda a veces unos segundos en listar lo recien subido, y deploy-pages no espera.
       - name: Esperar a que el paquete este disponible
         run: |

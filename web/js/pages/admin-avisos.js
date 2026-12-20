@@ -5,10 +5,8 @@ import { sb, pedir, funcion, mensaje } from '../core/nube.js';
 import { abrirCapa, aviso, campo, confirmar, elegir, enviar, pedirDatos } from '../core/ui.js';
 import { selector } from '../core/selector.js';
 import * as gente from '../core/gente.js';
-import { REPO } from '../config.js';
+import { WEB } from '../config.js'; // a donde llevan los avisos de la web
 
-const [duena, repo] = REPO.split('/');
-const WEB = `https://${duena.toLowerCase()}.github.io/${repo}/`; // a donde llevan los avisos de la web
 const alas = (h) => `${String(h).padStart(2, '0')}:00`;
 
 export function montarAvisos(raiz) {
