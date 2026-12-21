@@ -20,8 +20,8 @@ const AYUDAS = {
   nombre: 'Enter para seguir',
   descripcion: 'Opcional. Enter para seguir',
   rareza: 'Teclas 1 a 5 y Enter',
-  estadisticas: '«Carisma 87» y Enter, hasta 4. Enter en vacío: seguir. Toca una para editarla',
-  claves: 'Variante y Enter: otra de la misma clave. Enter en vacío: clave nueva. Otro Enter en vacío: seguir. Toca una variante para editarla',
+  estadisticas: '«Carisma 87» y Enter, hasta 4. Enter en vacío: seguir. Retroceso en vacío: borra la última. Toca una para editarla',
+  claves: 'Variante y Enter: otra de la misma clave. Enter en vacío: clave siguiente o nueva. Otro Enter en vacío: seguir. Retroceso en vacío: borra la última variante. Toca una para editarla',
   necesarias: 'Cuántas claves hay que acertar. Número y Enter; Enter en vacío: todas',
   comunitaria: 'S o N. Enter: no',
   lugar: 'Opcional. Enter en vacío: sin lugar',
@@ -43,7 +43,8 @@ export function montar(raiz) {
       <span class="crt-r-progreso" aria-live="polite"></span>${boton('cartas-crear', 'rapido')}<button class="boton secundario crt-r-revisar" data-revisar hidden>Revisar</button></header>
     <div class="crt-r-tira" role="list" aria-label="Borradores"></div>
     <div class="crt-r-cuerpo"></div>
-    <p class="crt-r-leyenda" aria-label="Atajos"><span><kbd>Enter</kbd> siguiente campo</span><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> guardar y siguiente</span><span><kbd>Ctrl</kbd>+<kbd>V</kbd> añadir la imagen copiada</span><span><kbd>Esc</kbd> saltar imagen</span>
+    <p class="crt-r-leyenda" aria-label="Atajos"><span><kbd>Enter</kbd> siguiente campo</span><span><kbd>Tab</kbd> <kbd>Mayús</kbd>+<kbd>Tab</kbd> campo siguiente o anterior</span><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> guardar y siguiente</span>
+      <span>Claves: <kbd>Enter</kbd> en vacío clave nueva, otro <kbd>Enter</kbd> terminar</span><span><kbd>Retroceso</kbd> en vacío borra la última variante o estadística</span><span>Toca un chip para editarlo</span><span><kbd>Ctrl</kbd>+<kbd>V</kbd> añadir la imagen copiada</span><span><kbd>Esc</kbd> saltar imagen</span>
       <span><kbd>Ctrl</kbd>+<kbd>←</kbd><kbd>→</kbd> anterior o siguiente</span><span>Recorte: <kbd>←↑↓→</kbd> mover, <kbd>+</kbd><kbd>-</kbd> zoom, <kbd>R</kbd> girar</span></p>
     <input type="file" data-archivos accept="image/*,.csv,.json,.tsv" multiple hidden><input type="file" data-carpeta webkitdirectory multiple hidden>
     <input type="file" data-hoja accept=".csv,.json,.tsv,.txt,image/*" multiple hidden><input type="file" data-una accept="image/*" hidden></div>`);
@@ -236,7 +237,7 @@ export function montar(raiz) {
           ${campo('rareza', html`<div class="crt-r-rarezas" data-c="rareza" tabindex="0" role="radiogroup" aria-label="Rareza, teclas 1 a 5"></div>`)}
           ${campo('estadisticas', html`<div class="crt-r-chips" data-lista="estadisticas"></div><input data-c="estadisticas" aria-labelledby="crt-r-estadisticas" maxlength="20" placeholder="${st.length >= 4 ? 'Ya hay 4' : 'Carisma 87'}" enterkeyhint="next">`)}
           ${campo('claves', html`<div class="crt-r-claves" data-lista="claves"></div><input data-c="claves" class="crt-r-nueva" aria-label="Nueva clave" placeholder="+ Nueva clave" maxlength="40" autocapitalize="none" enterkeyhint="next">`)}
-          ${campo('necesarias', html`<div class="crt-r-nec"><button type="button" data-nec="-1" aria-label="Una menos">${icono('menos', 16)}</button><input data-c="necesarias" aria-labelledby="crt-r-necesarias" inputmode="numeric" maxlength="1" value="${b.necesarias ?? ''}" enterkeyhint="next"><button type="button" data-nec="1" aria-label="Una más">${icono('mas', 16)}</button><span data-nec-de></span></div><p class="crt-r-rojo" data-nec-aviso hidden></p>`)}
+          ${campo('necesarias', html`<div class="crt-r-nec"><button type="button" tabindex="-1" data-nec="-1" aria-label="Una menos">${icono('menos', 16)}</button><input data-c="necesarias" aria-labelledby="crt-r-necesarias" inputmode="numeric" maxlength="1" value="${b.necesarias ?? ''}" enterkeyhint="next"><button type="button" tabindex="-1" data-nec="1" aria-label="Una más">${icono('mas', 16)}</button><span data-nec-de></span></div><p class="crt-r-rojo" data-nec-aviso hidden></p>`)}
           ${campo('comunitaria', html`<input data-c="comunitaria" readonly value="${b.comunitaria ? 'Sí' : 'No'}" inputmode="none" aria-label="Comunitaria: S o N">`)}
           ${campo('lugar', html`<input data-c="lugar" aria-labelledby="crt-r-lugar" maxlength="40" value="${b.lugar}" enterkeyhint="next">`)}
           ${campo('fecha', html`<input data-c="fecha" aria-labelledby="crt-r-fecha" placeholder="hoy" value="${R.fechaTexto(b.fecha)}" enterkeyhint="done">`)}
@@ -261,7 +262,7 @@ export function montar(raiz) {
     enfocar(paso);
   }
   const campo = (id, control) => html`<div class="crt-r-campo" data-paso="${id}"><span id="crt-r-${id}"><b>${ETIQUETAS[id]}</b><small>${AYUDAS[id]}</small></span>${control}</div>`;
-  const enfocar = (p) => { const el = $(`[data-c="${p}"]`); el?.focus({ preventScroll: false }); if (el?.select && el.tagName === 'INPUT' && p !== 'comunitaria') el.select(); };
+  const enfocar = (p) => { const el = (p === 'claves' && $('[data-var]')) || $(`[data-c="${p}"]`); el?.focus({ preventScroll: false }); if (el?.select && el.tagName === 'INPUT' && p !== 'comunitaria') el.select(); };
   function marcarPaso(p) {
     paso = p;
     if (p !== 'nombre') revisado();
@@ -282,7 +283,7 @@ export function montar(raiz) {
   const varMal = (t) => datos.palabrasDe(t).join('').replace(/[^a-z]/g, '').length < 3;
   function pintarChips() {
     pintar($('[data-lista="estadisticas"]'), html`${b.estadisticas.map((e, n) => html`<span class="crt-r-chip${statMal(e) ? ' mal' : ''}">
-      <button type="button" data-edita-stat="${n}" title="Editar">${e.nombre || '?'} <b>${e.valor ?? '?'}</b></button><button type="button" class="x" data-quita-stat="${n}" aria-label="Quitar ${e.nombre}">${icono('cerrar', 10)}</button></span>`)}`);
+      <button type="button" tabindex="-1" data-edita-stat="${n}" title="Editar">${e.nombre || '?'} <b>${e.valor ?? '?'}</b></button><button type="button" tabindex="-1" class="x" data-quita-stat="${n}" aria-label="Quitar ${e.nombre}">${icono('cerrar', 10)}</button></span>`)}`);
     const inp = $('[data-c="estadisticas"]');
     if (inp) inp.placeholder = b.estadisticas.length >= 4 ? 'Ya hay 4: Enter para seguir' : b.estadisticas.length ? '+ Otra, por ejemplo Peligro 99' : 'Carisma 87';
   }
@@ -291,9 +292,9 @@ export function montar(raiz) {
     if (!el) return;
     pintar(el, html`${b.claves.map((v, n) => html`<div class="crt-r-clave" data-clave="${n}">
       <span class="crt-r-asa" title="Arrastra para ordenar" aria-hidden="true">${icono('asa', 16)}</span><small>Clave ${n + 1}</small>
-      ${v.map((t, j) => html`<span class="crt-r-chip${varMal(t) ? ' mal' : ''}"><button type="button" data-edita-var="${n},${j}" title="Editar">${t}</button><button type="button" class="x" data-quita-var="${n},${j}" aria-label="Quitar ${t}">${icono('cerrar', 10)}</button></span>`)}
+      ${v.map((t, j) => html`<span class="crt-r-chip${varMal(t) ? ' mal' : ''}"><button type="button" tabindex="-1" data-edita-var="${n},${j}" title="Editar">${t}</button><button type="button" tabindex="-1" class="x" data-quita-var="${n},${j}" aria-label="Quitar ${t}">${icono('cerrar', 10)}</button></span>`)}
       <input class="crt-r-mas" data-var="${n}" maxlength="40" autocapitalize="none" autocomplete="off" enterkeyhint="next" placeholder="+ variante" aria-label="Otra variante de la clave ${n + 1}">
-      <button type="button" class="crt-r-quita-clave" data-quita-clave="${n}" aria-label="Borrar la clave ${n + 1}" title="Borrar la clave">${icono('borrar', 15)}</button></div>`)}`);
+      <button type="button" tabindex="-1" class="crt-r-quita-clave" data-quita-clave="${n}" aria-label="Borrar la clave ${n + 1}" title="Borrar la clave">${icono('borrar', 15)}</button></div>`)}`);
     const nueva = $('[data-c="claves"]');
     if (nueva) nueva.placeholder = b.claves.length >= 8 ? 'Ya hay 8 claves' : '+ Nueva clave';
     if (foco) $(foco)?.focus({ preventScroll: true });
@@ -463,6 +464,16 @@ export function montar(raiz) {
       if (/^[nN]$/.test(e.key)) { e.preventDefault(); b.comunitaria = false; el.value = 'No'; return cambiado('comunitaria'); }
       if (e.key === ' ') { e.preventDefault(); b.comunitaria = !b.comunitaria; el.value = b.comunitaria ? 'Sí' : 'No'; return cambiado('comunitaria'); }
     }
+    if (e.key === 'Backspace' && !el.value) {
+      if (p === 'estadisticas' && b.estadisticas.length) {
+        e.preventDefault();
+        const q = b.estadisticas.pop();
+        el.value = `${q.nombre}${q.valor !== null ? ` ${q.valor}` : ''}`;
+        pintarChips(); return cambiado('estadisticas');
+      }
+      // En "+ Nueva clave" vacio: vuelve a la ultima clave.
+      if (p === 'claves' && b.claves.length) { e.preventDefault(); return $(`[data-var="${b.claves.length - 1}"]`)?.focus(); }
+    }
     if (e.key !== 'Enter' || e.shiftKey) return;
     e.preventDefault();
     if (p === 'estadisticas') {
@@ -498,12 +509,29 @@ export function montar(raiz) {
     avanzar(p);
   }
 
-  // "+ variante" de una clave: Enter con texto la anade y sigue ahi; Enter en vacio pasa a "+ Nueva clave".
+  // "+ variante" de una clave: Enter con texto la anade y sigue ahi; Enter en vacio pasa a la clave siguiente
+  // o, en la ultima, a "+ Nueva clave" (y otro Enter en vacio ahi termina las claves).
+  // Retroceso en vacio: la ultima variante vuelve al campo; sin variantes, la clave se quita y se vuelve a la anterior.
   function teclaVariante(e, el) {
+    const n = +el.dataset.var;
+    if (e.key === 'Backspace' && !el.value) {
+      e.preventDefault();
+      if (b.claves[n]?.length) {
+        const t = b.claves[n].pop();
+        pintarClaves(`[data-var="${n}"]`);
+        const inp = $(`[data-var="${n}"]`);
+        if (inp) inp.value = t;
+        return cambiado('claves');
+      }
+      b.claves.splice(n, 1);
+      pintarClaves(n > 0 ? `[data-var="${n - 1}"]` : null);
+      if (n === 0) enfocar('claves');
+      return cambiado('claves');
+    }
     if (e.key !== 'Enter' || e.shiftKey) return;
     e.preventDefault();
-    const n = +el.dataset.var, v = el.value.trim().replace(/\s+/g, ' ');
-    if (!v) return enfocar('claves');
+    const v = el.value.trim().replace(/\s+/g, ' ');
+    if (!v) return ($(`[data-var="${n + 1}"]`) ?? $('[data-c="claves"]')).focus();
     if (anadirVariante(n, v)) { el.value = ''; pintarClaves(`[data-var="${n}"]`); cambiado('claves'); }
   }
 
