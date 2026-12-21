@@ -186,9 +186,10 @@ export function leerEstadistica(t) {
   const m = String(t).trim().replace(/\s+/g, ' ').match(/^(.*?)[\s:=]+(\d{1,3})$/);
   return m ? { nombre: m[1].trim(), valor: +m[2] } : { nombre: String(t).trim(), valor: null };
 }
+export const palabrasMax = () => datos.todo()?.reglas?.palabras ?? 6;
 export function problemas(b) {
-  const p = [], palabrasMax = datos.todo()?.reglas?.palabras ?? 6;
-  if (!b.archivo && !b.url) p.push('Falta la imagen.');
+  const p = [];
+  if (!b.archivo && !b.url) p.push(b.imagenFila ? `Falta la imagen «${b.imagenFila}».` : 'Falta la imagen.');
   if (!b.nombre.trim()) p.push('Falta el nombre.');
   else if (b.nombre.trim().length > 40) p.push('El nombre pasa de 40 caracteres.');
   if (b.descripcion.length > 180) p.push('La descripción pasa de 180 caracteres.');
@@ -206,7 +207,7 @@ export function problemas(b) {
     for (const t of v) {
       if (letras(t) < 3) p.push(`«${t}» necesita al menos 3 letras.`);
       if (t.length > 40) p.push(`«${t.slice(0, 20)}…» es demasiado larga.`);
-      if (datos.palabrasDe(t).length > palabrasMax) p.push(`«${t}» pasa de ${palabrasMax} palabras.`);
+      if (datos.palabrasDe(t).length > palabrasMax()) p.push(`«${t}» pasa de ${palabrasMax()} palabras.`);
       if (vistas.has(simple(t))) p.push(`«${t}» está repetida.`);
       vistas.add(simple(t));
     }
@@ -216,7 +217,7 @@ export function problemas(b) {
   if (claves.length) {
     const minimos = claves.map((v) => Math.min(...v.map((t) => datos.palabrasDe(t).length))).sort((a, c) => a - c);
     const suma = minimos.slice(0, nec).reduce((a, c) => a + c, 0);
-    if (suma > palabrasMax) p.push(`Hacen falta ${suma} palabras para acertarla y el buscador admite ${palabrasMax}.`);
+    if (suma > palabrasMax()) p.push(`Hacen falta ${suma} palabras para acertarla y el buscador admite ${palabrasMax()}.`);
   }
   return p;
 }
@@ -306,34 +307,43 @@ export function desdeFila(f) {
   if (!r) campos.rareza = 'comun';
   else if (/^[1-5]$/.test(r)) campos.rareza = ORDEN_RAREZAS[+r - 1];
   else if (RAREZA_TEXTO[normal(r)]) campos.rareza = RAREZA_TEXTO[normal(r)];
-  else { campos.rareza = 'comun'; avisos.push(`Rareza «${r}» desconocida: se pone Común.`); }
+  else { campos.rareza = 'comun'; avisos.push({ c: 'rareza', t: `Rareza «${r}» desconocida: se pone Común.` }); }
   const st = f.estadisticas;
   if (Array.isArray(st)) campos.estadisticas = st.map((e) => (typeof e === 'string' ? leerEstadistica(e) : { nombre: String(e.nombre ?? '').trim(), valor: Number.isInteger(+e.valor) ? +e.valor : null }));
   else campos.estadisticas = String(st ?? '').split(/[;\n]/).map((t) => t.trim()).filter(Boolean).map(leerEstadistica);
-  campos.estadisticas.forEach((e) => { if (e.valor === null) avisos.push(`Estadística «${e.nombre}» sin valor numérico.`); });
+  campos.estadisticas.forEach((e) => { if (e.valor === null) avisos.push({ c: 'estadisticas', t: `Estadística «${e.nombre}» sin valor numérico.` }); });
   const cl = f.claves;
   if (Array.isArray(cl)) campos.claves = cl.map((v) => (Array.isArray(v) ? v : String(v).split('|')).map((t) => String(t).trim().replace(/\s+/g, ' ')).filter(Boolean)).filter((v) => v.length);
   else campos.claves = String(cl ?? '').split(';').map((g) => g.split('|').map((t) => t.trim().replace(/\s+/g, ' ')).filter(Boolean)).filter((v) => v.length);
   const n = String(f.necesarias ?? '').trim();
   if (n && !/^(todas|all)$/i.test(n)) {
     if (/^\d+$/.test(n)) campos.necesarias = +n;
-    else avisos.push(`Mínimo de claves «${n}» no es un número: se piden todas.`);
+    else avisos.push({ c: 'necesarias', t: `Claves necesarias «${n}» no es un número: se piden todas.` });
   }
   const c = normal(f.comunitaria);
   campos.comunitaria = ['si', 's', 'yes', 'y', 'true', 'verdadero', 'x'].includes(c) || f.comunitaria === true || c === '1';
-  if (c && !campos.comunitaria && !['no', 'n', 'false', 'falso', ''].includes(c) && c !== '0') avisos.push(`Comunitaria «${f.comunitaria}»: se entiende que no.`);
+  if (c && !campos.comunitaria && !['no', 'n', 'false', 'falso', ''].includes(c) && c !== '0') avisos.push({ c: 'comunitaria', t: `Comunitaria «${f.comunitaria}»: se entiende que no.` });
   campos.lugar = String(f.lugar ?? '').trim().slice(0, 40);
   const fe = leerFecha(f.fecha);
-  if (fe.error) avisos.push(fe.error + ' Se pone la de hoy.');
+  if (fe.error) avisos.push({ c: 'fecha', t: fe.error + ' Se pone la de hoy.' });
   campos.fecha = fe.fecha ?? null;
   return { campos, avisos, imagen: String(f.imagen ?? '').trim() };
 }
-// Busca la imagen de una fila entre los archivos elegidos (sin mirar mayusculas, extension ni carpetas).
-export function buscarImagen(nombre, archivos) {
+// Si pide mas claves que palabras caben en una busqueda, no se podria descubrir nunca: se baja al limite.
+export function ajustarNecesarias(campos, avisos) {
+  const lim = palabrasMax(), nec = campos.necesarias ?? campos.claves.length;
+  if (nec <= lim) return;
+  campos.necesarias = lim;
+  avisos.push({ c: 'necesarias', t: `Pedía ${nec} claves necesarias y en una búsqueda caben ${lim} palabras: se baja a ${lim}.` });
+}
+// Busca la imagen de una fila entre los archivos elegidos, sin mirar mayusculas, acentos, carpetas ni la extension
+// (1.jpeg vale para 1.JPG). Cada archivo sirve para una sola fila.
+const soloNombre = (t) => String(t).split(/[\\/]/).pop().trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const raiz = (t) => soloNombre(t).replace(/\.(jpe?g|jfif|png|webp|gif|heic|heif|avif|bmp)$/, '').replace(/[^a-z0-9]+/g, '');
+export function buscarImagen(nombre, archivos, usadas = new Set()) {
   if (!nombre) return null;
-  const base = (t) => normal(t.split(/[\\/]/).pop().replace(/\.[a-z0-9]+$/i, ''));
-  const exacto = nombre.split(/[\\/]/).pop().toLowerCase();
-  return archivos.find((a) => a.name.toLowerCase() === exacto) ?? archivos.find((a) => base(a.name) === base(nombre)) ?? null;
+  const libres = archivos.filter((a) => !usadas.has(a)), exacto = soloNombre(nombre), base = raiz(nombre);
+  return libres.find((a) => soloNombre(a.name) === exacto) ?? (base ? libres.find((a) => raiz(a.name) === base) : null) ?? null;
 }
 
 // ---------------------------------------------------------------- Plantilla y formato

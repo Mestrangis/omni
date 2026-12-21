@@ -9,19 +9,20 @@ import * as datos from './datos.js';
 import { icono, gema, anverso, RAREZAS, cuando } from './carta.js';
 import { volver } from '../../app.js';
 import { boton } from '../../core/tutorial.js';
+import { reordenable } from '../../core/arrastrar.js';
 import * as P from '../../core/pegar.js';
 import * as R from './rapido-datos.js';
 
 const PASOS = ['nombre', 'descripcion', 'rareza', 'estadisticas', 'claves', 'necesarias', 'comunitaria', 'lugar', 'fecha'];
-const ETIQUETAS = { nombre: 'Nombre', descripcion: 'Descripción', rareza: 'Rareza', estadisticas: 'Estadísticas', claves: 'Claves', necesarias: 'Mínimo de claves',
+const ETIQUETAS = { nombre: 'Nombre', descripcion: 'Descripción', rareza: 'Rareza', estadisticas: 'Estadísticas', claves: 'Claves', necesarias: 'Claves necesarias',
   comunitaria: 'Comunitaria', lugar: 'Lugar', fecha: 'Fecha' };
 const AYUDAS = {
   nombre: 'Enter para seguir',
   descripcion: 'Opcional. Enter para seguir',
   rareza: 'Teclas 1 a 5 y Enter',
-  estadisticas: 'Una por línea: «Carisma 87» y Enter. Enter en vacío termina',
-  claves: 'Variante y Enter: otra variante de la misma clave. Enter en vacío: clave nueva. Otro Enter en vacío: terminar',
-  necesarias: 'Número y Enter. Enter en vacío: todas',
+  estadisticas: '«Carisma 87» y Enter, hasta 4. Enter en vacío: seguir. Toca una para editarla',
+  claves: 'Variante y Enter: otra de la misma clave. Enter en vacío: clave nueva. Otro Enter en vacío: seguir. Toca una variante para editarla',
+  necesarias: 'Cuántas claves hay que acertar. Número y Enter; Enter en vacío: todas',
   comunitaria: 'S o N. Enter: no',
   lugar: 'Opcional. Enter en vacío: sin lugar',
   fecha: 'día/mes/año. Enter en vacío: hoy. Este Enter guarda y pasa a la siguiente',
@@ -30,7 +31,7 @@ const esImagen = (f) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|he
 const esHoja = (f) => /\.(csv|json|tsv|txt)$/i.test(f.name) || ['text/csv', 'application/json'].includes(f.type);
 
 export function montar(raiz) {
-  let vivo = true, lista = [], i = 0, vista = 'cargando', b = null, paso = 'nombre', claveActual = 0, img = null, vistaTm = 0, publicando = false;
+  let vivo = true, lista = [], i = 0, vista = 'cargando', b = null, paso = 'nombre', img = null, vistaTm = 0, publicando = false, orden = null;
   const urls = new Set();
   const url = (blob) => { const u = URL.createObjectURL(blob); urls.add(u); return u; };
   const soltar = (u) => { if (u) { URL.revokeObjectURL(u); urls.delete(u); } };
@@ -108,7 +109,8 @@ export function montar(raiz) {
     if (sobre && !hojas.length && imgs.length === 1) {
       try { await R.prepararImagen(sobre, imgs[0]); } catch (x) { return aviso(mensaje(x)); }
       R.guardar(sobre);
-      if (b === sobre) abrirBorrador(i, paso);
+      if (b === sobre && vista === 'editor') { leerCampos(); return abrirBorrador(i, paso); }
+      if (vista === 'revision') return mostrarRevision();
       return pintarTira();
     }
     const cuantas = lista.length;
@@ -180,17 +182,20 @@ export function montar(raiz) {
       if (!filas.length) { informe.push({ hoja: h.name, fila: null, avisos: ['No tiene filas (la primera línea son los nombres de las columnas).'] }); continue; }
       for (const [k, f] of filas.entries()) {
         const { campos, avisos, imagen } = R.desdeFila(f);
-        const x = R.nuevo(siguienteOrden(), { ...campos, fila: k + 2, avisosFila: avisos });
-        const a = R.buscarImagen(imagen, imgs);
-        if (!imagen) avisos.push('Sin imagen: añádela al revisar.');
-        else if (!a) avisos.push(`No está la imagen «${imagen}»: súbela con la hoja o añádela al revisar.`);
+        R.ajustarNecesarias(campos, avisos);
+        // Los avisos de la imagen no se guardan en el borrador: salen de su estado, y se van al ponerle una.
+        const x = R.nuevo(siguienteOrden(), { ...campos, fila: k + 2, avisosFila: avisos, imagenFila: imagen });
+        const a = R.buscarImagen(imagen, imgs, usadas), deImagen = [];
+        if (!imagen) deImagen.push('Sin imagen: añádela soltándola sobre el borrador.');
+        else if (!a) deImagen.push(`No está la imagen «${imagen}»: suéltala sobre el borrador.`);
         else {
-          try { await R.prepararImagen(x, a); usadas.add(a); } catch (e) { avisos.push(`${a.name}: ${mensaje(e)}`); }
+          usadas.add(a);
+          try { await R.prepararImagen(x, a); } catch (e) { deImagen.push(`${a.name}: ${mensaje(e)}`); }
         }
         if (!vivo) return { informe, usadas };
         lista.push(x);
         R.guardar(x);
-        informe.push({ hoja: h.name, fila: k + 2, nombre: x.nombre, avisos: [...avisos, ...R.problemas(x).filter((p) => p !== 'Falta la imagen.')] });
+        informe.push({ hoja: h.name, fila: k + 2, nombre: x.nombre, avisos: [...deImagen, ...avisos.map((v) => v.t), ...R.problemas(x).filter((p) => !p.startsWith('Falta la imagen'))] });
       }
     }
     const sobran = imgs.filter((f) => !usadas.has(f));
@@ -214,7 +219,6 @@ export function montar(raiz) {
     if (!lista.length) return mostrarInicio();
     i = Math.min(Math.max(0, k), lista.length - 1);
     b = lista[i]; vista = 'editor'; paso = enPaso;
-    claveActual = Math.max(0, b.claves.length - 1);
     img = null;
     pintarTira();
     const st = b.estadisticas;
@@ -228,11 +232,11 @@ export function montar(raiz) {
       <div class="crt-r-izq">
         <form class="crt-r-campos" novalidate autocomplete="off">
           ${campo('nombre', html`<input data-c="nombre" aria-labelledby="crt-r-nombre" maxlength="40" value="${b.nombre}" enterkeyhint="next">`)}
-          ${campo('descripcion', html`<textarea data-c="descripcion" aria-labelledby="crt-r-descripcion" maxlength="180" rows="2" enterkeyhint="next">${b.descripcion}</textarea>`)}
+          ${campo('descripcion', html`<textarea data-c="descripcion" aria-labelledby="crt-r-descripcion" maxlength="180" rows="2" enterkeyhint="next">${b.descripcion}</textarea><small class="crt-r-cuenta" data-cuenta></small>`)}
           ${campo('rareza', html`<div class="crt-r-rarezas" data-c="rareza" tabindex="0" role="radiogroup" aria-label="Rareza, teclas 1 a 5"></div>`)}
           ${campo('estadisticas', html`<div class="crt-r-chips" data-lista="estadisticas"></div><input data-c="estadisticas" aria-labelledby="crt-r-estadisticas" maxlength="20" placeholder="${st.length >= 4 ? 'Ya hay 4' : 'Carisma 87'}" enterkeyhint="next">`)}
-          ${campo('claves', html`<div class="crt-r-claves" data-lista="claves"></div><input data-c="claves" aria-labelledby="crt-r-claves" maxlength="40" autocapitalize="none" enterkeyhint="next">`)}
-          ${campo('necesarias', html`<input data-c="necesarias" aria-labelledby="crt-r-necesarias" inputmode="numeric" maxlength="1" value="${b.necesarias ?? ''}" enterkeyhint="next">`)}
+          ${campo('claves', html`<div class="crt-r-claves" data-lista="claves"></div><input data-c="claves" class="crt-r-nueva" aria-label="Nueva clave" placeholder="+ Nueva clave" maxlength="40" autocapitalize="none" enterkeyhint="next">`)}
+          ${campo('necesarias', html`<div class="crt-r-nec"><button type="button" data-nec="-1" aria-label="Una menos">${icono('menos', 16)}</button><input data-c="necesarias" aria-labelledby="crt-r-necesarias" inputmode="numeric" maxlength="1" value="${b.necesarias ?? ''}" enterkeyhint="next"><button type="button" data-nec="1" aria-label="Una más">${icono('mas', 16)}</button><span data-nec-de></span></div><p class="crt-r-rojo" data-nec-aviso hidden></p>`)}
           ${campo('comunitaria', html`<input data-c="comunitaria" readonly value="${b.comunitaria ? 'Sí' : 'No'}" inputmode="none" aria-label="Comunitaria: S o N">`)}
           ${campo('lugar', html`<input data-c="lugar" aria-labelledby="crt-r-lugar" maxlength="40" value="${b.lugar}" enterkeyhint="next">`)}
           ${campo('fecha', html`<input data-c="fecha" aria-labelledby="crt-r-fecha" placeholder="hoy" value="${R.fechaTexto(b.fecha)}" enterkeyhint="done">`)}
@@ -242,7 +246,14 @@ export function montar(raiz) {
       </div>
       <aside class="crt-r-der"><div class="crt-r-vista"></div><div class="crt-r-estado" aria-live="polite"></div>
         <button type="button" class="boton fantasma crt-r-quitar" data-quitar>${icono('borrar', 16)}Quitar este borrador</button></aside></div>`);
-    pintarRarezas(); pintarChips(); pintarClaves(); pintarNecesarias(); pintarEstado();
+    pintarRarezas(); pintarChips(); pintarClaves(); pintarNecesarias(); pintarEstado(); crecer();
+    orden?.fin();
+    orden = reordenable($('[data-lista="claves"]'), '.crt-r-clave', (d, h) => {
+      leerCampos();
+      const [x] = b.claves.splice(d, 1);
+      b.claves.splice(h, 0, x);
+      pintarClaves(); cambiado();
+    }, { asa: '.crt-r-asa' });
     marcarPaso(paso);
     marcarSugerido();
     if (b.archivo) prepararRecorte();
@@ -255,7 +266,6 @@ export function montar(raiz) {
     paso = p;
     if (p !== 'nombre') revisado();
     raiz.querySelectorAll('.crt-r-campo').forEach((c) => c.classList.toggle('activo', c.dataset.paso === p));
-    if (p === 'claves') pintarClaves();
   }
   function avanzar(desde) {
     const k = PASOS.indexOf(desde);
@@ -267,37 +277,95 @@ export function montar(raiz) {
     pintar($('.crt-r-rarezas'), html`${R.ORDEN_RAREZAS.map((k, n) => html`<button type="button" tabindex="-1" role="radio" aria-checked="${String(b.rareza === k)}" data-rareza="${k}">
       <kbd>${n + 1}</kbd>${gema(k)}<span>${RAREZAS[k].nombre}</span></button>`)}`);
   }
+  // Chips: tocar el texto lo edita en el sitio (Enter guarda, Esc cancela); la X lo borra al momento.
+  const statMal = (e) => e.valor === null || e.valor > 100 || !e.nombre || e.nombre.length > 12;
+  const varMal = (t) => datos.palabrasDe(t).join('').replace(/[^a-z]/g, '').length < 3;
   function pintarChips() {
-    pintar($('[data-lista="estadisticas"]'), html`${b.estadisticas.map((e, n) => html`<button type="button" tabindex="-1" class="${e.valor === null || e.valor > 100 || !e.nombre || e.nombre.length > 12 ? 'mal' : ''}" data-quita-stat="${n}" aria-label="Quitar ${e.nombre}">
-      ${e.nombre || '?'} <b>${e.valor ?? '?'}</b>${icono('cerrar', 10)}</button>`)}`);
+    pintar($('[data-lista="estadisticas"]'), html`${b.estadisticas.map((e, n) => html`<span class="crt-r-chip${statMal(e) ? ' mal' : ''}">
+      <button type="button" data-edita-stat="${n}" title="Editar">${e.nombre || '?'} <b>${e.valor ?? '?'}</b></button><button type="button" class="x" data-quita-stat="${n}" aria-label="Quitar ${e.nombre}">${icono('cerrar', 10)}</button></span>`)}`);
     const inp = $('[data-c="estadisticas"]');
-    if (inp) inp.placeholder = b.estadisticas.length >= 4 ? 'Ya hay 4: Enter para seguir' : 'Carisma 87';
+    if (inp) inp.placeholder = b.estadisticas.length >= 4 ? 'Ya hay 4: Enter para seguir' : b.estadisticas.length ? '+ Otra, por ejemplo Peligro 99' : 'Carisma 87';
   }
-  function pintarClaves() {
+  function pintarClaves(foco) {
     const el = $('[data-lista="claves"]');
     if (!el) return;
-    const vistas = b.claves.map((v, n) => ({ v, n })).filter(({ v, n }) => v.length || (paso === 'claves' && n === claveActual));
-    pintar(el, html`${vistas.map(({ v, n }) => html`<div class="${paso === 'claves' && n === claveActual ? 'actual' : ''}"><small>Clave ${n + 1}</small>
-      ${v.map((t, j) => html`<button type="button" tabindex="-1" class="${datos.palabrasDe(t).join('').replace(/[^a-z]/g, '').length < 3 ? 'mal' : ''}" data-quita-var="${n},${j}" aria-label="Quitar ${t}">${t}${icono('cerrar', 10)}</button>`)}
-      ${!v.length && html`<em>escribe la primera variante</em>`}</div>`)}`);
-    const inp = $('[data-c="claves"]');
-    if (inp) inp.placeholder = paso !== 'claves' ? 'mitchell' : b.claves[claveActual]?.length ? `Otra variante de la clave ${claveActual + 1}, o Enter para una clave nueva` : claveActual > 0 ? `Clave ${claveActual + 1}, o Enter para terminar` : 'Primera variante de la clave 1';
+    pintar(el, html`${b.claves.map((v, n) => html`<div class="crt-r-clave" data-clave="${n}">
+      <span class="crt-r-asa" title="Arrastra para ordenar" aria-hidden="true">${icono('asa', 16)}</span><small>Clave ${n + 1}</small>
+      ${v.map((t, j) => html`<span class="crt-r-chip${varMal(t) ? ' mal' : ''}"><button type="button" data-edita-var="${n},${j}" title="Editar">${t}</button><button type="button" class="x" data-quita-var="${n},${j}" aria-label="Quitar ${t}">${icono('cerrar', 10)}</button></span>`)}
+      <input class="crt-r-mas" data-var="${n}" maxlength="40" autocapitalize="none" autocomplete="off" enterkeyhint="next" placeholder="+ variante" aria-label="Otra variante de la clave ${n + 1}">
+      <button type="button" class="crt-r-quita-clave" data-quita-clave="${n}" aria-label="Borrar la clave ${n + 1}" title="Borrar la clave">${icono('borrar', 15)}</button></div>`)}`);
+    const nueva = $('[data-c="claves"]');
+    if (nueva) nueva.placeholder = b.claves.length >= 8 ? 'Ya hay 8 claves' : '+ Nueva clave';
+    if (foco) $(foco)?.focus({ preventScroll: true });
+    pintarNecesarias();
   }
   function pintarNecesarias() {
-    const inp = $('[data-c="necesarias"]'), n = b.claves.filter((v) => v.length).length;
-    if (inp) inp.placeholder = n ? `todas (${n})` : 'todas';
+    const inp = $('[data-c="necesarias"]'), n = b.claves.filter((v) => v.length).length, lim = R.palabrasMax();
+    if (!inp) return;
+    inp.placeholder = String(n || '–');
+    const nec = b.necesarias ?? n;
+    $('[data-nec-de]').textContent = n ? `de ${n}${b.necesarias === null ? ' (todas)' : ''}` : 'sin claves todavía';
+    const rojo = $('[data-nec-aviso]');
+    rojo.hidden = !(nec > lim);
+    rojo.textContent = `Pide ${nec} claves y en una búsqueda caben ${lim} palabras: es imposible de descubrir.`;
+  }
+  // La descripcion crece con el texto hasta verse entera; ademas se puede estirar a mano.
+  function crecer() {
+    const t = $('[data-c="descripcion"]');
+    if (!t) return;
+    if (t.scrollHeight > t.clientHeight) t.style.height = `${t.scrollHeight + 2}px`;
+    $('[data-cuenta]').textContent = `${t.value.length}/180`;
+  }
+  function editar(boton, valor, que) {
+    const chip = boton.closest('.crt-r-chip');
+    const inp = crear(html`<input class="crt-r-edita" data-que="${que}" value="${valor}" maxlength="40" autocapitalize="none" autocomplete="off" aria-label="Editar">`);
+    inp.size = Math.max(6, valor.length + 1);
+    chip.replaceWith(inp);
+    inp.focus(); inp.select();
+  }
+  // Enter o salir del campo: guarda. Esc: deja como estaba. Vacio: borra.
+  function terminarEdicion(inp, guardar = true) {
+    if (inp.dataset.hecho) return;
+    inp.dataset.hecho = '1';
+    const [tipo, a, c] = inp.dataset.que.split(','), v = inp.value.trim().replace(/\s+/g, ' ');
+    if (guardar && tipo === 'stat') {
+      if (v) b.estadisticas[+a] = R.leerEstadistica(v); else b.estadisticas.splice(+a, 1);
+    } else if (guardar && tipo === 'var' && b.claves[+a]) {
+      if (!v) b.claves[+a].splice(+c, 1);
+      else { b.claves[+a][+c] = v; if (varMal(v)) aviso(`«${v}» necesita al menos 3 letras: la carta queda incompleta.`); }
+    }
+    if (tipo === 'stat') { pintarChips(); cambiado('estadisticas'); if (guardar) $('[data-c="estadisticas"]')?.focus({ preventScroll: true }); }
+    else { pintarClaves(guardar ? `[data-var="${a}"]` : null); cambiado('claves'); }
+  }
+  function anadirVariante(n, t) {
+    if (b.claves[n].length >= 12) { aviso('Como mucho, 12 variantes por clave.'); return false; }
+    b.claves[n].push(t);
+    if (varMal(t)) aviso(`«${t}» necesita al menos 3 letras: la carta queda incompleta.`);
+    return true;
+  }
+  function anadirClave(t) {
+    if (b.claves.length >= 8) { aviso('Como mucho, 8 claves.'); return false; }
+    b.claves.push([]);
+    anadirVariante(b.claves.length - 1, t);
+    return true;
   }
   function pintarEstado() {
     const el = $('.crt-r-estado');
     if (!el || !b) return;
     const p = R.problemas(b), s = b._subida;
     pintar(el, html`${p.length ? html`<p class="crt-r-incompleta"><b>Incompleta</b>${p.map((t) => html`<span>${t}</span>`)}</p>` : html`<p class="crt-r-ok">${icono('hecho', 16)}Lista para publicar</p>`}
-      ${b.avisosFila?.length > 0 && html`<p class="crt-r-aviso"><b>Fila ${b.fila} de la hoja</b>${b.avisosFila.map((t) => html`<span>${t}</span>`)}</p>`}
+      ${avisosFila(b).length > 0 && html`<p class="crt-r-aviso"><b>Fila ${b.fila} de la hoja</b>${avisosFila(b).map((t) => html`<span>${t}</span>`)}</p>`}
       ${s?.error ? html`<p class="crt-r-aviso">${s.error} <button type="button" data-reintentar>Reintentar</button></p>` : s ? html`<p class="suave">Subiendo la imagen… ${Math.round((s.progreso ?? 0) * 100)} %</p>` : b.url && b.firmaSubida === R.firmaRecorte(b) ? html`<p class="suave">Imagen subida</p>` : ''}`);
     pintarMini(b);
     pintarProgreso();
   }
-  const cambiado = () => { R.guardar(b); pintarEstado(); actualizarVista(); };
+  // Los avisos de la hoja son solo de su borrador y se van al corregir su campo (los de la imagen, al ponerle una).
+  const avisosFila = (x) => (x.avisosFila ?? []).map((a) => (typeof a === 'string' ? { c: null, t: a } : a))
+    .filter((a) => !((x.archivo || x.url) && /imagen/i.test(a.t))).map((a) => a.t);
+  const cambiado = (c) => {
+    if (c && b.avisosFila?.some((a) => a.c === c)) b.avisosFila = b.avisosFila.filter((a) => a.c !== c);
+    R.guardar(b); pintarEstado(); actualizarVista();
+  };
 
   // Vista previa de la carta, con la foto ya recortada.
   function actualizarVista(conFoto = false) {
@@ -383,71 +451,60 @@ export function montar(raiz) {
   function teclaCampo(e, el) {
     const p = el.dataset.c, v = el.value?.trim?.() ?? '';
     if (p === 'rareza') {
-      if (/^[1-5]$/.test(e.key)) { e.preventDefault(); b.rareza = R.ORDEN_RAREZAS[+e.key - 1]; pintarRarezas(); return cambiado(); }
+      if (/^[1-5]$/.test(e.key)) { e.preventDefault(); b.rareza = R.ORDEN_RAREZAS[+e.key - 1]; pintarRarezas(); return cambiado('rareza'); }
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         e.preventDefault();
         const k = (R.ORDEN_RAREZAS.indexOf(b.rareza) + (e.key === 'ArrowRight' ? 1 : 4)) % 5;
-        b.rareza = R.ORDEN_RAREZAS[k]; pintarRarezas(); return cambiado();
+        b.rareza = R.ORDEN_RAREZAS[k]; pintarRarezas(); return cambiado('rareza');
       }
     }
     if (p === 'comunitaria') {
-      if (/^[sSyY]$/.test(e.key)) { e.preventDefault(); b.comunitaria = true; el.value = 'Sí'; return cambiado(); }
-      if (/^[nN]$/.test(e.key)) { e.preventDefault(); b.comunitaria = false; el.value = 'No'; return cambiado(); }
-      if (e.key === ' ') { e.preventDefault(); b.comunitaria = !b.comunitaria; el.value = b.comunitaria ? 'Sí' : 'No'; return cambiado(); }
-    }
-    if (e.key === 'Backspace' && !el.value) {
-      if (p === 'estadisticas' && b.estadisticas.length) { e.preventDefault(); const q = b.estadisticas.pop(); el.value = `${q.nombre}${q.valor !== null ? ` ${q.valor}` : ''}`; pintarChips(); return cambiado(); }
-      if (p === 'claves') {
-        const v2 = b.claves[claveActual];
-        if (v2?.length) { e.preventDefault(); el.value = v2.pop(); pintarClaves(); pintarNecesarias(); return cambiado(); }
-        if (v2 && claveActual > 0) { e.preventDefault(); b.claves.splice(claveActual, 1); claveActual--; pintarClaves(); return; }
-      }
+      if (/^[sSyY]$/.test(e.key)) { e.preventDefault(); b.comunitaria = true; el.value = 'Sí'; return cambiado('comunitaria'); }
+      if (/^[nN]$/.test(e.key)) { e.preventDefault(); b.comunitaria = false; el.value = 'No'; return cambiado('comunitaria'); }
+      if (e.key === ' ') { e.preventDefault(); b.comunitaria = !b.comunitaria; el.value = b.comunitaria ? 'Sí' : 'No'; return cambiado('comunitaria'); }
     }
     if (e.key !== 'Enter' || e.shiftKey) return;
     e.preventDefault();
     if (p === 'estadisticas') {
       if (v && b.estadisticas.length < 4) {
         b.estadisticas.push(R.leerEstadistica(v)); el.value = '';
-        pintarChips(); cambiado();
+        pintarChips(); cambiado('estadisticas');
         if (b.estadisticas.length < 4) return;
       } else if (v) return aviso('Como mucho, 4 estadísticas.');
       return avanzar(p);
     }
     if (p === 'claves') {
-      b.claves[claveActual] ??= [];
+      // "+ Nueva clave": con texto crea la clave y sigue en sus variantes; en vacio, se acabaron las claves.
       if (v) {
-        const t = v.replace(/\s+/g, ' ');
-        if (b.claves[claveActual].length >= 12) return aviso('Como mucho, 12 variantes por clave.');
-        b.claves[claveActual].push(t); el.value = '';
-        if (datos.palabrasDe(t).join('').replace(/[^a-z]/g, '').length < 3) aviso(`«${t}» necesita al menos 3 letras: la carta queda incompleta.`);
-        pintarClaves(); pintarNecesarias(); return cambiado();
+        if (anadirClave(v.replace(/\s+/g, ' '))) { el.value = ''; pintarClaves(`[data-var="${b.claves.length - 1}"]`); cambiado('claves'); }
+        return;
       }
-      if (b.claves[claveActual].length) {
-        if (b.claves.filter((x) => x.length).length >= 8) { aviso('Como mucho, 8 claves.'); return avanzar(p); }
-        claveActual++; b.claves[claveActual] = [];
-        return pintarClaves();
-      }
-      // Enter en vacio en una clave vacia: se acabaron las claves.
-      b.claves = b.claves.filter((x) => x.length);
-      claveActual = Math.max(0, b.claves.length - 1);
-      pintarClaves(); cambiado();
       return avanzar(p);
     }
     if (p === 'necesarias') {
       if (!v) b.necesarias = null;
       else if (/^\d+$/.test(v)) b.necesarias = +v;
       else { el.value = ''; b.necesarias = null; }
-      cambiado();
+      cambiado('necesarias');
       return avanzar(p);
     }
     if (p === 'fecha') {
       const f = R.leerFecha(v);
       if (f.error) return aviso(f.error);
       b.fecha = f.fecha; el.value = R.fechaTexto(b.fecha);
-      cambiado();
+      cambiado('fecha');
       return avanzar(p);
     }
     avanzar(p);
+  }
+
+  // "+ variante" de una clave: Enter con texto la anade y sigue ahi; Enter en vacio pasa a "+ Nueva clave".
+  function teclaVariante(e, el) {
+    if (e.key !== 'Enter' || e.shiftKey) return;
+    e.preventDefault();
+    const n = +el.dataset.var, v = el.value.trim().replace(/\s+/g, ' ');
+    if (!v) return enfocar('claves');
+    if (anadirVariante(n, v)) { el.value = ''; pintarClaves(`[data-var="${n}"]`); cambiado('claves'); }
   }
 
   function guardarYSeguir(salto = 1) {
@@ -466,8 +523,11 @@ export function montar(raiz) {
   function leerCampos() {
     const st = $('[data-c="estadisticas"]')?.value.trim();
     if (st && b.estadisticas.length < 4) b.estadisticas.push(R.leerEstadistica(st));
+    raiz.querySelectorAll('.crt-r-edita').forEach((x) => terminarEdicion(x));
+    raiz.querySelectorAll('[data-var]').forEach((x) => { const t = x.value.trim().replace(/\s+/g, ' '); if (t && b.claves[+x.dataset.var]) b.claves[+x.dataset.var].push(t); x.value = ''; });
     const cl = $('[data-c="claves"]')?.value.trim();
-    if (cl) (b.claves[claveActual] ??= []).push(cl.replace(/\s+/g, ' '));
+    if (cl && b.claves.length < 8) b.claves.push([cl.replace(/\s+/g, ' ')]);
+    if ($('[data-c="claves"]')) $('[data-c="claves"]').value = '';
     const fe = $('[data-c="fecha"]')?.value.trim();
     if (fe !== undefined) { const f = R.leerFecha(fe); if (!f.error) b.fecha = f.fecha; }
   }
@@ -546,15 +606,22 @@ export function montar(raiz) {
     const ctrl = e.ctrlKey || e.metaKey;
     if (ctrl && e.key === 'Enter') { e.preventDefault(); return guardarYSeguir(); }
     if (ctrl && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); return guardarYSeguir(e.key === 'ArrowRight' ? 1 : -1); }
+    if (e.target.matches('.crt-r-edita')) {
+      if (e.key === 'Enter') { e.preventDefault(); return terminarEdicion(e.target); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return terminarEdicion(e.target, false); }
+      return;
+    }
     if (e.key === 'Escape') {
       e.preventDefault();
       if (i + 1 >= lista.length) return mostrarRevision();
       return abrirBorrador(i + 1);
     }
-    if (e.target.closest('[data-recorte]') && e.target.matches('[data-recorte]')) return teclaRecorte(e);
+    if (e.target.matches('[data-recorte]')) return teclaRecorte(e);
+    if (e.target.matches('[data-var]')) return teclaVariante(e, e.target);
     const el = e.target.closest('[data-c]');
     if (el) teclaCampo(e, el);
   });
+  raiz.addEventListener('focusout', (e) => { if (e.target.matches('.crt-r-edita') && e.target.isConnected) terminarEdicion(e.target); });
   raiz.addEventListener('focusin', (e) => {
     const c = e.target.closest('.crt-r-campo');
     if (c && vista === 'editor') marcarPaso(c.dataset.paso);
@@ -563,13 +630,18 @@ export function montar(raiz) {
     const d = e.target.dataset;
     if (!b || !d.c) return;
     if (d.c === 'nombre') revisado();
-    if (d.c === 'nombre' || d.c === 'descripcion' || d.c === 'lugar') { b[d.c] = e.target.value; cambiado(); }
-    if (d.c === 'necesarias') { const v = e.target.value.trim(); b.necesarias = /^\d+$/.test(v) ? +v : null; cambiado(); }
+    if (d.c === 'nombre' || d.c === 'descripcion' || d.c === 'lugar') { b[d.c] = e.target.value; cambiado(d.c); }
+    if (d.c === 'descripcion') crecer();
+    if (d.c === 'necesarias') { const v = e.target.value.trim(); b.necesarias = /^\d+$/.test(v) ? +v : null; pintarNecesarias(); cambiado('necesarias'); }
   });
-  raiz.addEventListener('pointerdown', (e) => { if (e.target.matches('[data-c="nombre"]')) revisado(); });
+  raiz.addEventListener('pointerdown', (e) => {
+    if (e.target.matches('[data-c="nombre"]')) revisado();
+    // Los botones de los chips no se quedan el foco: asi lo que se esta editando no se repinta antes del clic.
+    if (e.target.closest('.crt-r-chip button, .crt-r-quita-clave, [data-nec]')) e.preventDefault();
+  });
   raiz.addEventListener('click', async (e) => {
     const com = e.target.closest('[data-c="comunitaria"]');
-    if (com && b) { b.comunitaria = !b.comunitaria; com.value = b.comunitaria ? 'Sí' : 'No'; return cambiado(); }
+    if (com && b) { b.comunitaria = !b.comunitaria; com.value = b.comunitaria ? 'Sí' : 'No'; return cambiado('comunitaria'); }
     const t = e.target.closest('button, [data-elegir]');
     if (!t) return;
     const d = t.dataset;
@@ -585,9 +657,24 @@ export function montar(raiz) {
     if ('publicar' in d) return publicar();
     if (!b) return;
     if ('una' in d) return $('input[data-una]').click();
-    if (d.rareza) { b.rareza = d.rareza; pintarRarezas(); cambiado(); return $('[data-c="rareza"]').focus(); }
-    if (d.quitaStat !== undefined) { b.estadisticas.splice(+d.quitaStat, 1); pintarChips(); return cambiado(); }
-    if (d.quitaVar) { const [n, j] = d.quitaVar.split(',').map(Number); b.claves[n].splice(j, 1); pintarClaves(); pintarNecesarias(); return cambiado(); }
+    if (d.rareza) { b.rareza = d.rareza; pintarRarezas(); cambiado('rareza'); return $('[data-c="rareza"]').focus(); }
+    if (d.quitaStat !== undefined || d.editaStat !== undefined || d.quitaVar || d.editaVar || d.quitaClave !== undefined) raiz.querySelectorAll('.crt-r-edita').forEach((x) => terminarEdicion(x, false));
+    if (d.quitaStat !== undefined) { b.estadisticas.splice(+d.quitaStat, 1); pintarChips(); return cambiado('estadisticas'); }
+    if (d.editaStat !== undefined) { const x = b.estadisticas[+d.editaStat]; return editar(t, `${x.nombre}${x.valor !== null ? ` ${x.valor}` : ''}`, `stat,${d.editaStat}`); }
+    if (d.quitaVar) { const [n, j] = d.quitaVar.split(',').map(Number); b.claves[n]?.splice(j, 1); pintarClaves(); return cambiado('claves'); }
+    if (d.editaVar) { const [n, j] = d.editaVar.split(',').map(Number); return editar(t, b.claves[n][j], `var,${n},${j}`); }
+    if (d.quitaClave !== undefined) {
+      const n = +d.quitaClave;
+      if (b.claves[n]?.length > 1 && !(await confirmar(`¿Borrar la clave ${n + 1}?`, `Con sus ${b.claves[n].length} variantes.`, 'Borrar'))) return;
+      b.claves.splice(n, 1); pintarClaves(); return cambiado('claves');
+    }
+    if (d.nec) {
+      const n = b.claves.filter((v) => v.length).length, tope = Math.min(n, R.palabrasMax()), cur = b.necesarias ?? n, sig = cur + +d.nec;
+      if (sig < 1 || (+d.nec > 0 && sig > tope)) return;
+      b.necesarias = sig === n ? null : sig;
+      $('[data-c="necesarias"]').value = b.necesarias ?? '';
+      pintarNecesarias(); return cambiado('necesarias');
+    }
     if (d.z) { R.zoom(b, +d.z > 0 ? 1.15 : 1 / 1.15); return recortado(); }
     if ('girar' in d) { R.girar(b); return recortado(); }
     if ('centrar' in d) { b.recorte = R.recorteInicial(b.ancho, b.alto); R.limitar(b); return recortado(); }
@@ -619,7 +706,9 @@ export function montar(raiz) {
   raiz.addEventListener('drop', async (e) => {
     e.preventDefault();
     raiz.classList.remove('soltando');
-    const sobre = e.target.closest('.crt-r-recorte') && b && !b.archivo ? b : null;
+    const m = e.target.closest('.crt-r-mini[data-id]');
+    const destino = m ? lista.find((x) => x.id === m.dataset.id) : vista === 'editor' && e.target.closest('.crt-r-editor') ? b : null;
+    const sobre = destino && !destino.archivo ? destino : null;
     const p = P.deEvento(e.dataTransfer); // antes de esperar a nada: despues ya no se puede leer
     if (!sobre && (P.esSuelta(p) || (!p.archivos.length && p.img && p.url))) return recibirCopiada(p);
     const fs = await archivosSoltados(e.dataTransfer);
@@ -631,7 +720,8 @@ export function montar(raiz) {
     document.removeEventListener('paste', pegar);
     ro.disconnect();
     clearTimeout(vistaTm);
-    if (b) { leerCampos(); R.guardar(b); }
+    orden?.fin();
+    if (b && vista === 'editor') { leerCampos(); R.guardar(b); }
     urls.forEach((u) => URL.revokeObjectURL(u));
     R.soltarImagen();
   };

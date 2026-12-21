@@ -441,15 +441,33 @@ crt-texto.una.corta > span { overflow: hidden; text-overflow: ellipsis; }
 .crt-r-chips, .crt-r-claves { display: flex; flex-wrap: wrap; gap: 6px; }
 .crt-r-chips:empty, .crt-r-claves:empty { display: none; }
 .crt-r-chips + input, .crt-r-claves + input { margin-top: 6px; }
-.crt-r-chips button, .crt-r-claves button { min-height: 30px; padding: 0 8px 0 10px; border: 0; border-radius: 6px; background: var(--c-bg-2); display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; }
-.crt-r-chips button b { font: 500 14px/1 var(--font-num); }
-.crt-r-chips .mal, .crt-r-claves .mal { background: #FBE4E2; color: var(--c-peligro); }
-.crt-r-chips svg, .crt-r-claves svg { color: var(--c-ink-3); }
+.crt-r-chip { display: inline-flex; align-items: stretch; min-height: 30px; border-radius: 6px; background: var(--c-bg-2); font-size: 13.5px; }
+.crt-r-chip button { border: 0; background: none; padding: 0 4px 0 10px; display: inline-flex; align-items: center; gap: 6px; font: inherit; color: inherit; cursor: text; border-radius: 6px 0 0 6px; }
+.crt-r-chip button:hover { background: rgba(127,127,127,.12); }
+.crt-r-chip button.x { padding: 0 9px 0 5px; cursor: pointer; border-radius: 0 6px 6px 0; }
+.crt-r-chip button.x:hover { background: rgba(127,127,127,.2); }
+.crt-r-chip b { font: 500 14px/1 var(--font-num); }
+.crt-r-chip.mal { background: #FBE4E2; color: var(--c-peligro); }
+.crt-r-chip svg { color: var(--c-ink-3); }
+.crt-r-campo .crt-r-edita { width: auto; min-width: 90px; max-width: 100%; min-height: 30px; padding: 3px 8px; font-size: 13.5px; border-color: var(--c-ink); }
 .crt-r-claves { flex-direction: column; flex-wrap: nowrap; }
-.crt-r-claves > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border-radius: var(--r-ui); border: 1px dashed transparent; }
-.crt-r-claves > div.actual { border-color: var(--c-line); background: var(--c-bg); }
-.crt-r-claves small { font-size: 11.5px; color: var(--c-ink-3); min-width: 50px; }
-.crt-r-claves em { font-size: 13px; color: var(--c-ink-3); }
+.crt-r-clave { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 6px 6px 2px; border-radius: var(--r-ui); border: 1px solid var(--c-line); background: var(--c-surface); }
+.crt-r-clave.cogido { position: relative; z-index: 2; box-shadow: var(--sh-2, 0 8px 24px rgba(0,0,0,.18)); }
+.crt-r-claves.ordenando .crt-r-clave { transition: transform .15s; }
+.crt-r-claves.ordenando .crt-r-clave.cogido { transition: none; }
+.crt-r-asa { display: grid; place-items: center; width: 22px; align-self: stretch; color: var(--c-ink-3); cursor: grab; touch-action: none; }
+.crt-r-clave small { font-size: 11.5px; color: var(--c-ink-3); min-width: 46px; }
+.crt-r-campo .crt-r-mas { flex: 1 1 110px; width: auto; min-width: 110px; min-height: 30px; padding: 3px 8px; font-size: 13.5px; border-style: dashed; background: transparent; }
+.crt-r-quita-clave { margin-left: auto; width: 30px; height: 30px; border: 0; border-radius: 6px; background: none; display: grid; place-items: center; color: var(--c-ink-3); }
+.crt-r-quita-clave:hover { background: #FBE4E2; color: var(--c-peligro); }
+.crt-r-campo .crt-r-nueva { border-style: dashed; }
+.crt-r-nec { display: flex; align-items: center; gap: 6px; }
+.crt-r-nec button { width: 42px; height: 42px; flex: none; border: 1px solid var(--c-line); border-radius: var(--r-ui); background: var(--c-surface); display: grid; place-items: center; color: var(--c-ink-2); }
+.crt-r-campo .crt-r-nec input { width: 58px; text-align: center; font: 500 17px/1 var(--font-num); }
+.crt-r-nec span { font-size: 14px; color: var(--c-ink-2); margin-left: 4px; }
+.crt-r-rojo { margin: 6px 0 0; padding: 8px 10px; border-radius: var(--r-ui); background: #FBE4E2; color: var(--c-peligro); font-size: 13px; line-height: 1.4; font-weight: 500; }
+.crt-r-campo textarea[data-c=descripcion] { resize: vertical; min-height: 64px; overflow: hidden; }
+.crt-r-cuenta { justify-self: end; font-size: 11.5px; color: var(--c-ink-3); font-variant-numeric: tabular-nums; }
 .crt-r-botones { display: grid; grid-template-columns: auto 1fr; gap: 8px; margin-top: 6px; }
 .crt-r-der { position: sticky; top: calc(var(--arriba) + 12px); display: flex; flex-direction: column; gap: 12px; }
 .crt-r-carta { width: 100%; }
@@ -634,7 +652,7 @@ crt-texto.una.corta > span { overflow: hidden; text-overflow: ellipsis; }
 
 /* Cartas en modo oscuro: la pagina en grafito; las cartas conservan su diseno y sus marcos. */
 .noche .crt-pista { background: linear-gradient(115deg, var(--c-surface) 45%, #29272F 62%, #232B2B 78%, #2C2925 100%); }
-.noche .crt-rojo, .noche .crt-r-chips .mal, .noche .crt-r-claves .mal, .noche .crt-r-aviso { background: rgba(255,138,127,.12); }
+.noche .crt-rojo, .noche .crt-r-chip.mal, .noche .crt-r-rojo, .noche .crt-r-quita-clave:hover, .noche .crt-r-aviso { background: rgba(255,138,127,.12); }
 .noche .crt-r-incompleta { background: rgba(240,180,80,.12); color: #F0C98A; }
 .noche .crt-escena { background: radial-gradient(60% 22% at 50% 72%, rgba(90,94,104,.35), rgba(23,24,27,0)), linear-gradient(180deg, #1F2024, #151619); }
 .noche .crt-escena > header span { background: rgba(34,35,39,.85); }
