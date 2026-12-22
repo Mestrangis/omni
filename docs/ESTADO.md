@@ -1,0 +1,449 @@
+# Putedex: estado del proyecto y traspaso
+
+Actualizado el 22-12-2026, con la versión **1.42.2** publicada (commit `7a31a07`). Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
+
+> El repositorio es **público**. Aquí no van contraseñas, claves, correos, la clave del grupo, nombres de personas, ni nombres o claves de cartas. Mantenlo así.
+
+**Lo primero al retomar**
+
+1. Lee el apartado 7 (estado y tareas a medias) y el 6 (convenciones).
+2. Comprueba que en la carpeta local siguen `firma/` y `design/`. No están en el repo (`.gitignore`) y no se pueden recuperar desde GitHub.
+3. `npm install`, y `gh auth status` con la cuenta `Mestrangis`. El CLI de Supabase se usa con `npx supabase` y necesita sesión iniciada en el PC.
+
+---
+
+## 1. Qué es Putedex
+
+"Caja de herramientas" privada para un grupo de amigos: app de Android, app web instalable en iPhone y web en el PC. Antes se llamaba **Omni**, y ese nombre sigue en el repo, en el paquete de Android, en el proyecto de Supabase y en algunas claves internas. No hay que renombrarlo.
+
+Se entra con nombre y código de 4 cifras. El registro es libre para quien tenga la clave del grupo. Hay un admin, que dentro de las herramientas es un usuario más: sus poderes están en el panel de admin y en Moderación.
+
+El inicio enseña las herramientas (ordenadas por uso hasta que se coloca una a mano), "Te toca" (porras y competiciones), contadores fijados y la pista de hoy. Un punto rojo marca las herramientas con novedades.
+
+| Herramienta | Qué hace |
+|---|---|
+| **Contadores** | Marcadores del grupo o privados, en franjas a todo el ancho. Deslizar a la derecha suma; mantener pulsado y soltar resta o anota; mantener y arrastrar reordena. Cada suma puede llevar frase y foto. Detalle con estadísticas, cronología y rachas. **Temas** animados por contador. **Competiciones**: cada uno suma solo lo suyo, con ranking de esta noche e histórico. Widget de Android y campana "Avisarme cuando sumen". |
+| **Cartas** | Cartas coleccionables que crea el grupo y que los demás descubren escribiendo palabras. **Claves** con **variantes**, mínimo de claves, 5 rarezas (común, rara, épica, legendaria, mítica) y cartas comunitarias. Colección, "a medias", regalos, "Quién la tiene" y tablón de **pistas** por persona. **Modo rápido** en el PC (borradores, teclado, recorte) e importación **CSV/JSON** con fotos. |
+| **Azar** | Dados 3D con física (d4 a d20), moneda, ruleta, equipos, sorteos por eliminación y listas de opciones propias. |
+| **Porras** | Apuestas sin dinero de tres tipos: opciones, número o fecha (con "Nunca"). Las apuestas se destapan al cerrar. Cuadro de honor por temporada (año natural) y de siempre. |
+| **Cuentas** | Gastos compartidos por grupos, reparto, foto del ticket y "cómo saldar" con el mínimo de transferencias. |
+| **Tier lists** | Plantillas con elementos e imágenes; cada persona ordena la suya y sale la del grupo, con polémicos y comentarios. **Modo rápido** para muchas imágenes e **importación de TierMaker** (ver 7.2). |
+| **Juegos** | "¿Quién soy?" y "¿Quién es más probable que…?" (salas en directo), con botes de palabras y preguntas que llena el grupo. |
+| **Bingo** | Cartones 4×4 o 5×5 con frases del bote del grupo. Se marca lo que pasa y se cantan línea y bingo. |
+| **Piques** | Duelos 1 contra 1 o por parejas en cualquier juego, con ranking ELO, "rey" de cada juego y cara a cara. |
+| **Cápsulas** | Mensajes, fotos y predicciones sellados hasta una fecha. |
+| **Accesos directos** | "Herramientas enlace" que abren otra web: **CVJ** (todo el grupo) y **Shits League** (solo personas elegidas). Los gestiona el admin. |
+
+Fuera de las herramientas: perfil, ajustes, temas de la base, icono de la app (Android), notificaciones, últimos avisos, tutoriales, instalar en otro móvil.
+
+---
+
+## 2. Arquitectura y stack
+
+HTML, CSS y JavaScript con módulos ES, **sin framework ni compilación**. Rutas con `#/`. El código y los comentarios están en español.
+
+### Carpetas
+
+| Ruta | Contenido |
+|---|---|
+| `web/` | La app entera (lo que se publica) |
+| `web/js/core/` | Lo común: `nube.js` (Supabase), `cache.js`, `ui.js`, `html.js` (plantillas que escapan), `imagenes.js` y `imagen-obrero.js`, `gente.js`, `selector.js`, `novedades.js`, `push.js`, `avisos.js`, `actualizar.js`, `tema.js`, `vida.js` (primer/segundo plano), `volver.js`, `rutas.js`, `pegar.js`, `zip.js`, `pc.js`… Cada archivo empieza con un comentario que explica qué hace |
+| `web/js/pages/` | Pantallas generales (inicio, perfil, ajustes, temas, admin, moderación, notificaciones…) |
+| `web/js/tools/<id>/` | Cada herramienta, con su `index.js`, sus datos (`datos.js`) y su CSS |
+| `web/js/tools/manifiesto.js` | Registro de herramientas |
+| `web/js/config.js` | URL y clave **publicable** de Supabase (públicas), repo y dirección web |
+| `web/sw.js`, `web/push/` | Service worker de la app y el de OneSignal |
+| `supabase/migrations/` | 43 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
+| `supabase/functions/` | Edge Functions: `acceso`, `nombres`, `push`, `tiermaker` |
+| `android/` | Proyecto de Capacitor con código propio en `app/omni/grupo/` |
+| `scripts/` | `sellar.mjs` (prepara `_site/` con versión y huellas), `actualizacion.mjs` (decide caliente o APK), `servir.mjs`, `vendor.mjs`, `tres.mjs`, `iconos.mjs`/`.py`, `equidad.mjs` (comprueba que dados y moneda son justos) |
+| `tests/` | Pruebas sobre Postgres en memoria (PGlite) con las migraciones reales; `nube-falsa.mjs` es el servidor de desarrollo |
+| `redireccion/` | Lo único que se publica en la dirección vieja |
+| `design/`, `firma/`, `_site/` | Solo locales, ignoradas por git: maquetas del usuario, firma de Android y resultado de sellar |
+
+### Manifiesto y cómo añadir una herramienta
+
+Cada entrada: `{ id, nombre, icono, color, ruta, oscura?, propio?, cargar }`.
+
+- `oscura`: `true` o un color de fondo, para herramientas siempre oscuras.
+- `propio`: color de fondo de una herramienta con estilo propio que no lleva el modo oscuro general.
+- `cargar`: import dinámico del módulo, que exporta `montar(raiz, partes)` (devuelve la limpieza) y, si quiere, `montarAdmin(el)` para su parte del panel de admin.
+
+Pasos:
+
+1. Carpeta `web/js/tools/<id>/` con `index.js` y su CSS propio.
+2. Entrada en `manifiesto.js`.
+3. Migración nueva con tablas, **RLS activada en todas** y funciones. La fecha del nombre debe ser posterior a la última (`20270120100000`: van por delante del calendario real).
+4. Conectarla con lo transversal, todo en SQL: `novedades_mias()` y `novedades_entrar()` (punto rojo), funciones `mod_*` (Moderación), disparador `castigo_frena` en lo que se crea, y `avisos_tipos()` más `avisar()` si manda notificaciones (también `web/js/pages/notificaciones.js`).
+5. Añadir su lectura en directo a la publicación `supabase_realtime` solo si hace falta, y soltarla al salir o en segundo plano.
+6. Prueba en `tests/` y datos de muestra en `nube-falsa.mjs`.
+
+Las herramientas enlace **no** van en el código: se crean en Admin > Accesos directos (tablas `enlaces` y `enlaces_personas`).
+
+### Android (Capacitor 9)
+
+- Paquete **`app.omni.grupo`**, nombre visible Putedex. **Nunca cambiar el paquete ni la firma**: el APK nuevo debe instalarse encima.
+- Código nativo propio: actualizador, widgets de contadores, cambio de icono (10 variantes), pantalla encendida, sesión compartida con el widget y notificaciones (OneSignal, canal "Avisos del grupo").
+- No hay Android Studio en el PC: compila GitHub Actions. El único emulador disponible es de Android TV.
+
+### PWA (iPhone y web)
+
+Se instala desde https://putedex.github.io. El service worker guarda la app por huellas (solo baja lo cambiado) y hasta 800 fotos. En iPhone las notificaciones exigen la app instalada en la pantalla de inicio.
+
+### Supabase
+
+Proyecto `omni` (referencia `sbuipejpvhjqrigezhtc`), plan gratuito.
+
+**Regla general:** RLS activada en todas las tablas. Muchas no tienen ninguna política a propósito: solo se llega a ellas por funciones `security definer` que comprueban quién llama.
+
+| Zona | Tablas |
+|---|---|
+| Base | `usuarios` (incluye `apariencia`), `ajustes`, `secretos`, `acceso_intentos`, `visitas`, `tutoriales`, `herramientas_orden`, `enlaces`, `enlaces_personas` |
+| Contadores | `contadores`, `contador_entradas`, `contador_miembros`, `contador_participantes`, `contador_seguidores`, `contadores_orden` |
+| Cartas | `cartas`, `carta_variantes`, `carta_coleccion`, `carta_casi`, `carta_pistas`, `carta_avisos`, `cartas_ajustes`, `cartas_pulso` |
+| Azar | `azar_listas` (y `ajustes.dados`) |
+| Porras | `porras`, `porra_apuestas`, `porra_miembros` |
+| Cuentas | `cuentas_grupos`, `cuentas_miembros`, `cuentas_gastos`, `cuentas_reparto`, `cuentas_pagos` |
+| Tier lists | `tier_plantillas`, `tier_niveles`, `tier_elementos`, `tier_votos`, `tier_envios`, `tier_miembros`, `tier_comentarios`, `tier_gustos`, `ia_llamadas` |
+| Juegos y Bingo | `juegos_entradas` (los botes de los dos), `juegos_salas`, `juegos_votos`, `bingo_partidas` |
+| Piques | `piques_juegos`, `piques_duelos` |
+| Cápsulas | `capsulas`, `capsulas_contenido`, `capsulas_aperturas`, `capsulas_ajustes`, `capsulas_sin_aviso` |
+| Avisos | `avisos`, `avisos_ajustes`, `avisos_apagados`, `avisos_hechos`, `push_cola`, `push_dispositivos` |
+| Moderación | `castigos`, `mod_registro` |
+
+**Familias de RPC:** `cartas_*`, `porras_*` y `porra_*`, `contador(es)_*`, `competicion_*`, `cuentas_*`, `tier_*`, `juegos_*`, `bingo_*`, `piques_*`, `capsula(s)_*`, `enlace(s)_*`, `avisos_*`, `push_*`, `mod_*`, `novedades*`, `tutorial_*`, `ia_*`, más `ajustes_app`, `latido`, `es_admin`, `es_miembro` y `sigo_aqui` (la única para anónimos: mantiene vivo el proyecto).
+
+**pg_cron:**
+
+| Tarea | Cada | Hace |
+|---|---|---|
+| `avisos-reloj` | 1 min | `avisos_reloj()`: porras que cierran o esperan resultado, aviso diario de cartas, cola de push, "no molestar" |
+| `capsulas-avisar` | 5 min | `capsulas_avisar()` |
+| `cartas-pistas` | 5 min | `cartas_publicar_pistas()` |
+
+**Edge Functions** (todas con `verify_jwt = false`; cada una hace su comprobación):
+
+- `acceso`: entrar, registrarse, códigos y acciones del admin sobre usuarios. La contraseña real de Auth es un HMAC del código con un secreto de la base (`secretos.pimienta`). Limita los intentos.
+- `nombres`: sugiere nombres para imágenes con Gemini y, si se enciende, Rekognition.
+- `push`: vacía `push_cola` hacia OneSignal. La llama la base de datos con `pg_net` y una clave propia.
+- `tiermaker`: lee una plantilla pública (título, tiers y direcciones de imágenes).
+
+**Aplicar cambios.** No se usa `db push`. La base tiene *safeupdate*: todo `update` y `delete` necesita `where`.
+
+```bash
+# SQL suelto (probar siempre antes con begin; … rollback;)
+npx supabase db query --remote=sbuipejpvhjqrigezhtc --file archivo.sql --yes -o csv
+
+# Migración: un archivo temporal con
+#   begin;  <contenido de la migración>
+#   insert into supabase_migrations.schema_migrations (version, name) values ('<fecha>', '<nombre>');
+#   commit;
+# y se ejecuta con la orden de arriba.
+
+npx supabase functions deploy <nombre> --remote=sbuipejpvhjqrigezhtc --use-api --yes
+```
+
+### Imágenes (Cloudinary)
+
+Subida directa desde el cliente con el preset **sin firma** `omni_preset`, que tiene la transformación de entrada `c_limit,w_1600,h_1600`. Antes de subir, un worker reduce a 1600 px, gira según EXIF y quita metadatos. En la base solo se guarda la URL; al mostrar se pide con `f_auto,q_auto` y el ancho necesario. El API Secret no se usa en ningún sitio.
+
+### Notificaciones (OneSignal + Firebase)
+
+Todo se decide en el servidor: `avisar()` guarda el aviso → `push_cola` → función `push` → OneSignal → FCM (Android) o web push. El usuario enciende o apaga cada tipo y pone "no molestar"; lo retenido se entrega junto después. Las sumas de un contador se agrupan cada 15 minutos. Solo el aviso manual del admin (`admin-aviso`) ignora los interruptores por tipo. El de pistas viene apagado de fábrica.
+
+### Caché y tiempo real
+
+- **IndexedDB**: `omni` (datos de cada herramienta, para pintar al instante y refrescar después) y `putedex-cartas-rapido` (borradores del modo rápido). Las colecciones grandes se refrescan por diferencias (`cartas_novedades`).
+- **Cache API**: app y fotos, en el service worker.
+- **Realtime** solo de la herramienta visible; se suelta en segundo plano.
+- Lo de dentro de las cápsulas no se guarda nunca en caché.
+
+### Actualizaciones en caliente (Android)
+
+`web/js/core/actualizar.js` y `ActualizadorPlugin.java`, sin servicios externos. La app lee `actualizacion.json` de la última release. Si su APK es igual o más nuevo que `apkMin`, baja `web.zip`, comprueba el sha256 y lo aplica al reabrir o al tocar "Recargar". La versión nueva queda a prueba: si no arranca, vuelve sola a la anterior y no la reintenta. Si hace falta APK, lo descarga con progreso y abre el instalador.
+
+### Gemini y Rekognition (opcionales)
+
+Las claves se ponen en Admin > Tier lists. Sin clave, las sugerencias por IA no aparecen y todo lo demás funciona. En España, el proyecto de Google necesita la facturación activada. Rekognition (solo famosos) está preparado y apagado.
+
+### Temas de la base
+
+Nueve temas: Clásico, Grafito, Tapete, Cartel, Nácar, Atardecer, Noche de neón, Papel y Tu foto, con color de acento. Solo cambian inicio, perfil, ajustes, admin, menús y avisos; **las herramientas conservan su estilo**. Tema, acento y foto se guardan por persona (`usuarios.apariencia`); el modo claro/oscuro, por dispositivo. El script de `web/index.html` (`window.putedexTema`) lo aplica antes de pintar. Estilos en `web/css/temas.css`.
+
+Ojo: `scripts/vendor.mjs` quita las fuentes que no tiene en su lista (Manrope, Zilla Slab, Courier Prime, Cinzel…). Si lo ejecutas, revisa el diff y recupera `fuentes.css` y `LICENCIAS.txt`.
+
+---
+
+## 3. Despliegue y releases
+
+### Repositorios
+
+| Repo | Para qué |
+|---|---|
+| `Mestrangis/omni` (público) | Código, migraciones, releases con el APK y redirección de la dirección vieja |
+| `putedex/putedex.github.io` (público) | Solo publica la web en **https://putedex.github.io**, con el código de `Mestrangis/omni` |
+
+### GitHub Actions
+
+| Dónde | Archivo | Cuándo | Qué hace |
+|---|---|---|---|
+| omni | `android.yml` | Al publicar una release | Sella, compila, firma y adjunta `putedex.apk`, `omni.apk` (copia para versiones antiguas), `web.zip` y, lo último, `actualizacion.json` |
+| omni | `web.yml` ("Redireccion") | Cambios en `redireccion/` | Publica la redirección en `mestrangis.github.io/omni` |
+| omni | `despierto.yml` | Lunes y jueves | Llama a `sigo_aqui` para que Supabase no pause el proyecto |
+| putedex.github.io | `web.yml` ("Web") | A mano, con push o cada hora (minuto 17) | Si `version.txt` no coincide con el último commit de `omni`, sella y publica |
+
+Un push a `main` **no** publica la web al momento: hay que lanzar el workflow de la organización o esperar a la hora.
+
+### Sacar una release
+
+Siempre se hace igual; el sistema decide solo si es en caliente.
+
+```bash
+git add -A && git commit        # revisando antes que no se cuele nada privado
+git push origin main            # con la cuenta Mestrangis
+gh release create v1.43.0 -R Mestrangis/omni --target main --title "Putedex 1.43.0" --notes-file notas.md
+gh workflow run web.yml -R putedex/putedex.github.io
+```
+
+Orden cuando hay base de datos: primero migración y Edge Functions (compatibles con la versión anterior), después la release.
+
+Comprobar al final: los dos workflows en verde, `https://putedex.github.io/version.txt` igual al commit, y `releases/latest/download/actualizacion.json` con la versión nueva y el `apkMin` esperado. Si Maven responde 429 y falla el APK: `gh run rerun <id> --failed`.
+
+Un cambio solo de documentación no necesita release.
+
+### Cuándo hace falta APK
+
+`actualizacion.mjs` calcula una huella de lo nativo: `android/app/src/main`, los `.gradle`, `capacitor.config.json` y las versiones de `@capacitor/*`. Si no cambia respecto a la release anterior, es **en caliente**. Si cambia (plugin, permiso, widget, icono, canal de avisos), `apkMin` sube y la app pide instalar. Se puede forzar con la variable `FORZAR_APK=1`. Conviene agrupar los cambios nativos en una sola versión.
+
+### Versionado
+
+Etiqueta `vX.Y.Z`; `versionName` es `X.Y.Z` y **`versionCode` = X·10000 + Y·100 + Z** (1.42.2 → 14202). Y y Z no pueden pasar de 99. `apkMin` actual: **14000** (1.40.0, cuando entraron las notificaciones nativas).
+
+### Firma (keystore)
+
+- Local: carpeta `firma/` del proyecto (`omni.keystore` y su contraseña), ignorada por git. Ahí está también la contraseña de la base de datos.
+- En CI: secretos `KEYSTORE_BASE64` y `KEYSTORE_PASSWORD`. GitHub no deja volver a leerlos.
+- **Si se pierde `firma/`, no se puede recuperar la firma en local.** Sin esa firma no hay actualizaciones encima de la app instalada. Tiene que haber una copia fuera del PC.
+
+### Dirección vieja
+
+`https://mestrangis.github.io/omni/…` redirige a la misma ruta de `https://putedex.github.io/…` (`redireccion/index.html` y `404.html`; su `sw.js` retira el service worker antiguo). La sesión y las notificaciones no pasan de una dirección a otra: quien tuviera instalada la web vieja debe instalarla de nuevo.
+
+---
+
+## 4. Cuentas y servicios
+
+Sin correos ni claves. Las contraseñas las pone siempre el usuario.
+
+| Servicio | Cuenta | Dónde se configura |
+|---|---|---|
+| GitHub | Usuario `Mestrangis` y organización gratuita `putedex`, que es suya | `gh` en el PC (hay más de una cuenta: comprobar la activa) |
+| Supabase | Cuenta de Google creada para este proyecto; organización "Omni", plan gratuito | CLI con sesión en el PC |
+| Cloudinary | Cuenta gratuita del proyecto | Admin > Imágenes (cloud name y preset) |
+| OneSignal | Cuenta que ya tenía el usuario, app **"Putedex"** | Admin > Notificaciones > Cuenta de OneSignal |
+| Firebase | Proyecto **"Putedex"**, sin Analytics; solo da FCM a OneSignal | Consola de Firebase; su clave está subida en OneSignal |
+| Google AI (Gemini) | Sin poner | Admin > Tier lists > Clave de Gemini |
+| Amazon (Rekognition) | Sin poner, apagado | Admin > Tier lists > Claves de Amazon |
+
+**No tocar nunca lo de la Shits League**: tiene sus propios repos, su app de OneSignal (en la misma cuenta que Putedex), su Firebase y su Supabase.
+
+**Secretos por nombre**
+
+- Repo `Mestrangis/omni`: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`. El de la organización no tiene ninguno.
+- Edge Functions: solo los que pone Supabase (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL`, `SUPABASE_JWKS`, `SUPABASE_PUBLISHABLE_KEYS`, `SUPABASE_SECRET_KEYS`).
+- Tabla `secretos` (sin acceso desde el cliente): `pimienta`, `gemini_*`, `aws_*`, `famosos_*`, `onesignal_app`, `onesignal_clave`, `push_url`, `push_web`, `push_secreto`.
+
+**Panel de admin** (Perfil > Panel de admin)
+
+- Moderación: contenido por herramienta o persona, castigos y registro.
+- Accesos directos: crear, ordenar y elegir quién los ve.
+- Notificaciones: enviar un aviso, hora del aviso diario de cartas (18:00) y cuenta de OneSignal.
+- Cartas: palabras por búsqueda (6), pistas por tanda (3), horas de rotación (24) y días para entrar en las pistas (2). Entre paréntesis, los valores actuales.
+- Azar: laboratorio de dados (la física que usan todos).
+- Tier lists: desviación para ser polémico (1,25), Gemini y famosos.
+- Cápsulas: máximo de años (5).
+- Entrada al grupo (clave y registros abiertos), Imágenes, textos de los tutoriales y Usuarios (código nuevo, desactivar, borrar).
+
+---
+
+## 5. Reglas del juego y lógica delicada
+
+**Manda el servidor.** Donde el cliente repite una regla (ELO, validación de cartas) es solo para enseñarla antes de guardar: si cambias una, cambia las dos.
+
+### Cartas: descubrimiento
+
+- **Normalización** (`cartas_palabras`): minúsculas, sin acentos, y todo lo que no sea letra o número separa palabras.
+- **Igualdad** (`cartas_palabra_igual`): exacta, singular y plural (`-s`, `-es`, `-ces`→`-z`) o una errata (distancia 1) si la palabra buena tiene 5 letras o más y la escrita 4 o más. Los números, solo exactos.
+- **Variantes**: varias formas de la misma clave; acertar dos variantes de una clave cuenta una vez. Una variante de varias palabras debe aparecer seguida.
+- **Límites**: de 1 a 8 claves por carta, hasta 12 variantes por clave y al menos 3 letras por variante. El mínimo de claves necesarias no puede superar el número de claves ni las **palabras por búsqueda** (6). Las búsquedas no tienen límite.
+- **Barra de frío/caliente por carta** (`cartas_calor`, `cartas_niveles`): devuelve solo id, rareza y nivel de las 3 cartas más cercanas que no tienes. Nunca las claves. Nivel = suma de las mejores claves ÷ necesarias, con tope de 1. Una clave exacta vale 1; a medio escribir vale letras ÷ longitud de la variante más larga de esa carta que empieza igual, para que **no baje mientras se escribe**. El orden, los espacios y las palabras de más no la bajan. Cada palabra escrita sirve para una sola clave.
+- **Revelar** (`cartas_revelar`): si hay cartas completas, sale una al azar y repetir la búsqueda da la siguiente. Si no, se guarda "a medias" solo con las palabras que sirven, y nunca se empeora lo que había. Hay bloqueos para que solo una persona sea la primera.
+- **Comunitaria**: al descubrirla alguien, la reciben todos. Un **regalo** no cuenta como descubrimiento.
+- Las claves solo llegan al creador, y al admin en "Ver la carta" tras un aviso de spoiler.
+
+### Cartas: pistas (`cartas_publicar_pistas`)
+
+- Son **por persona**, solo de cartas que no tiene, y como mucho una palabra por carta y tanda.
+- **Prioridad**: 1) cartas que nadie ha descubierto; 2) las descubiertas, primero las que tiene menos gente. Dentro de cada grupo van antes las que cumplen la antigüedad; si no hay bastantes, se completa con las más nuevas. Después, las que menos veces le han salido.
+- Prefiere una palabra que no le haya salido, y suelta antes que frase.
+- **Rotación**: tandas contadas desde las 12:00 (hora de Madrid). Es estable en toda la tanda (semilla: persona + tanda). Si consigue todas las cartas de su tanda, se rellena.
+- Con la colección completa: "Ya tienes todas las cartas. Toca crear más".
+
+### Cartas: numeración y totales
+
+- El **Nº** es la posición por fecha de creación entre las cartas que existen (`cartas_numero`), de 1 a N sin huecos: al borrar una, las siguientes se recolocan. No se guarda.
+- **Todos los totales** (total, tengo, faltan, a medias, creadas) salen de `cartas_cuenta`. No calcularlos en el cliente.
+- "Quién la tiene" solo se ve si tienes la carta (el admin, siempre).
+
+### Piques: ELO
+
+- Empieza en 1500. K = 40 en los 10 primeros duelos de cada persona y 32 después. El empate vale 0,5. El margen del marcador no cuenta.
+- Parejas: media de puntos y de K del equipo, y el mismo cambio para los dos.
+- Cualquier alta, edición o borrado **recalcula el juego entero** por fecha (`piques_recalcular`). El autor puede corregir durante 24 horas. En empate a puntos, el rey conserva el trono.
+- `elo.js` hace la misma cuenta en el cliente. El redondeo tiene que coincidir.
+
+### Porras
+
+- **Visibilidad** (`porra_ve`): todo el grupo, o creador y personas elegidas. Se comprueba en todos los estados y también en avisos y novedades.
+- **Apuestas ocultas** hasta el cierre (`porra_destapada`, por RLS). Antes solo se sabe quién ha apostado.
+- Número y fecha: gana quien más se acerca; los empatados ganan todos.
+- **"Nunca"** (solo de fecha): si no ha pasado, ganan solo los de "Nunca"; si ha pasado, "Nunca" pierde siempre.
+- Cambiar el tipo o las opciones borra las apuestas, con confirmación.
+
+### Cápsulas
+
+- Selladas, solo se sabe que existen. El contenido (`capsulas_contenido`) se lee únicamente si ha llegado la fecha, es para ti o tuya y **ya la has abierto** (`capsulas_leible`). Ni el autor ni el admin lo ven antes, tampoco en Moderación.
+- El autor puede borrarla mientras está sellada, pero no editarla.
+
+### Novedades (punto rojo)
+
+- `visitas` guarda la última entrada en cada herramienta y `novedades_mias()` decide qué es nuevo. Al entrar se marca la visita; dentro, cada cosa nueva lleva "Nuevo".
+- Nunca cuenta lo propio, lo que no puedes ver ni nada que destripe. Azar no tiene, y las pistas no cuentan.
+
+### Moderación y castigos
+
+- Todo pasa por `mod_*`, que comprueba admin en el servidor y apunta en `mod_registro`.
+- Un castigo impide **crear** en una herramienta o en todas hasta una fecha (disparador `castigo_frena`; en Cartas, `castigo_mirar` dentro de sus funciones). Mirar, votar o sumar en un contador sigue permitido; lo que se frena en las sumas es el texto y la foto.
+- "Borrar todo lo de una persona" pide escribir su nombre; las sumas de contadores se conservan sin texto ni foto.
+
+### Otras
+
+- **Cuentas**: céntimos enteros. El céntimo que sobra se reparte de forma fija, para que siempre salga igual. Solo lo ven los miembros.
+- **Competiciones**: cada uno suma solo a sí mismo; −1 quita su último +1. La noche va por defecto de 18:00 a 08:00.
+- **Tier lists**: la del grupo es la media de puntos. Cada plantilla decide cuándo se ven las versiones ajenas (al votar, al cerrar o siempre) y si otros pueden añadir elementos.
+- **Botes** (Juegos y Bingo): avisan de repetidas y parecidas. Lo que acaba de salir va "al fondo" y recupera su peso en 21 días. Cada uno ve lo suyo y el total. Bingo necesita 16 frases (4×4) o 25 (5×5).
+- **Dados y moneda**: el resultado debe ser justo. La moneda se decide con `crypto` antes de animar; los dados, por la física. Si tocas la física, pasa `scripts/equidad.mjs`.
+
+---
+
+## 6. Convenciones
+
+**Producto**
+
+- Interfaz en español y **sin emojis**.
+- **Cada herramienta tiene su estilo propio**; los temas de la base no las tocan. Cuando hay maqueta en `design/`, se sigue.
+- **Ningún contenido ni ajuste en el código**: todo se crea y se edita desde la app o el admin.
+- Volver, siempre arriba a la izquierda (`core/volver.js`). No hay barra de navegación.
+
+**Rendimiento**
+
+- Animaciones solo en lo visible, con `transform` y `opacity`, y respetando "reducir movimiento".
+- **Nada en segundo plano**: ni Realtime, ni temporizadores, ni sensores (`core/vida.js`).
+- Pintar desde caché y actualizar después. No redibujar listas enteras.
+
+**Pruebas y datos**
+
+- Cuentas de prueba: solo **"PRUEBA-N"**, marcadas como tales y **borradas siempre** al acabar. Nada de nombres de personas.
+- Contra la base real, mejor `begin … rollback`. No dejar contenido de prueba. No cambiar los ajustes de avisos del usuario.
+- El usuario juega: **no enseñarle nombres de cartas ni palabras de pistas** en las respuestas.
+- Los cambios pequeños se suben sin pruebas.
+
+**Forma de trabajar con el usuario**
+
+- Claude lo hace todo: migraciones, despliegues y CI. El usuario no copia SQL ni código en paneles.
+- Lo que solo pueda hacer el usuario se pide al principio, todo junto y paso a paso.
+- Contraseñas y códigos los pone el usuario. Avisar antes de aceptar condiciones de un servicio.
+- Usa Opera, no Chrome. Para webs con sesión, el navegador integrado de la app de Claude. No conecta el móvil por USB: las notificaciones se prueban mandando avisos reales y contando qué llega.
+- Sin trucos para saltarse protecciones de otras webs: si no se puede, plan B.
+
+**Antes de cada commit:** buscar en lo añadido correos, claves, rutas locales y la clave del grupo, y comprobar que no entran `firma/` ni `design/`.
+
+**Desarrollo**
+
+```bash
+npm install
+node tests/nube-falsa.mjs      # http://localhost:5179, base en memoria con datos de muestra
+ls tests/*.test.mjs | xargs -P 4 -I{} node {}
+```
+
+En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en este chat: `imp3.mjs` busca imports rotos o sin usar, y `lab.mjs` abre Chrome sin ventana contra `nube-falsa.mjs` y ejecuta `lab-<nombre>.mjs` (capturas e interacción). Son de usar y tirar: algunos ya no encajan con la app actual.
+
+---
+
+## 7. Estado
+
+### 7.1 Últimas versiones
+
+| Versión | Qué trajo | Tipo |
+|---|---|---|
+| 1.42.2 | Modo rápido de Cartas: flujo de teclado con los chips | Caliente |
+| 1.42.1 | Modo rápido de Cartas: editar claves y variantes, reordenar, necesarias, avisos por borrador, foto por fila | Caliente |
+| 1.42.0 | Temas de la base, acento y fondo propio | Caliente |
+| 1.41.0 | Novedades (punto rojo) y Moderación con castigos | Caliente |
+| 1.40.0 a 1.40.2 | Notificaciones push y mudanza a putedex.github.io | **APK** (1.40.0) |
+
+Base de datos al día: 43 migraciones, la última `20270120100000_apariencia`. **No hay código a medio escribir ni cambios sin publicar.**
+
+### 7.2 A medias: publicado, pero sin comprobar
+
+1. **Teclado del modo rápido de Cartas (1.42.2).** Solo se revisaron sintaxis e imports. Probar en el PC: escribir variantes con Enter, pasar de clave, Retroceso en un campo vacío y volver a la primera variante sin tocar el ratón. Código: `teclaVariante` y `enfocar` en `web/js/tools/cartas/rapido.js`.
+2. **Avisos mezclados al importar CSV (arreglado en 1.42.1).** No se llegó a reproducir igual que lo veía el usuario; la causa más probable era que al comparar nombres de foto se perdían los números. Los borradores importados antes pueden conservar avisos viejos: hay que importarlos de nuevo.
+3. **Tema "Tu foto" (1.42.0).** Falta subir una foto real a Cloudinary desde esa pantalla. Los demás temas se revisaron en capturas.
+4. **Notificaciones en iPhone.** Nunca se han probado activación ni llegada. Hay que instalar la web desde la dirección nueva y activar en Perfil > Notificaciones.
+5. **Siete tipos de aviso sin prueba real**, porque el usuario los tenía apagados: carta descubierta, carta comunitaria, pistas, porra que cierra, resultado pendiente, adelantamiento en competición y duelo de Piques.
+6. **En un móvil Android real:** widget, pantalla encendida en Bingo, abrir accesos directos, cámara en "Añadir elemento" y tacto al agitar los dados.
+7. **En un iPhone real:** el arreglo de elegir una foto a la primera.
+8. **Importar de TierMaker.** La lectura directa no trae las imágenes (su web las bloquea) y no se va a esquivar. El **plan B** es descargarlas con una extensión y soltar la carpeta o el .zip en el modo rápido. No se ha probado con un .zip real de una de esas extensiones. Se propuso añadir a la ayuda "Guardar página como" (Ctrl+S) y quedó sin respuesta.
+9. **Nombres por IA.** Falta la clave de Gemini, así que no se ven. Rekognition no se ha probado con Amazon.
+
+### 7.3 Bugs y límites conocidos
+
+- **Service worker:** en el navegador integrado de la app de Claude salió un error al registrarlo. Sin investigar; no se sabe si pasa en Opera o Safari.
+- El **widget** no enseña ni la animación ni la letra del tema del contador. Necesita APK.
+- La **web tarda hasta una hora** en publicarse si no se lanza el workflow a mano.
+- **Maven 429** tumba a veces la compilación del APK: se repite y ya está.
+- Los **tests y `nube-falsa.mjs` usan nombres de persona de ejemplo**, anteriores a la norma "PRUEBA-N". Son datos en memoria, no llegan a la base real. Pendiente de cambiar.
+- El bote de **frases de Bingo está vacío**: hasta que haya 16 no se puede empezar una partida.
+
+### 7.4 Pendiente del usuario (sin confirmar)
+
+- Guardar una copia de `firma/` fuera del PC.
+- Renovar el API Secret de Cloudinary por precaución. La app no lo usa, así que no se rompe nada.
+- Poner la clave de Gemini, si quiere nombres automáticos.
+
+---
+
+## 8. Decisiones importantes y qué se descartó
+
+| Decisión | Por qué |
+|---|---|
+| Sin framework ni compilación | Menos peso y dependencias; se sirve tal cual |
+| Lógica en funciones SQL con RLS, no en el cliente | El código es público: las claves de cartas, apuestas y cápsulas no pueden depender de la app |
+| Actualizador propio en vez de Capgo | Sin otro servicio ni cuenta; basta con las releases de GitHub |
+| Web en una organización propia | En `mestrangis.github.io` compartía origen con la Shits League y chocaban OneSignal y los service workers |
+| La organización recoge el código del repo público | GitHub bloqueaba las claves de despliegue en la organización nueva; así no hace falta ninguna |
+| Sin feed de actividad | Filtraba descubrimientos de cartas y metía ruido; quedan las novedades |
+| Sin barra de navegación inferior | Hubo una configurable; se quitó y se vuelve con el botón de arriba |
+| Sin límite de búsquedas por hora en Cartas | Frustraba; limitan las palabras por búsqueda |
+| Barra de calor por carta, no global | La global no decía a qué carta te acercabas y bajaba al escribir más |
+| Pistas por persona y día | Fueron semanales y comunes; daban palabras de cartas que ya tenías |
+| Número de carta calculado, no guardado | Al borrar quedaban huecos y los totales no cuadraban |
+| Sin grupos de gente guardados | Se cambió por un selector de personas común |
+| Sin ajuste de sensibilidad de los dados | Un solo comportamiento para todos, desde el laboratorio |
+| Temas de contador sin dibujos figurativos | Solo efectos de ambiente |
+| Admin sin botones especiales en las herramientas | Se juntó todo en Moderación, con registro |
+| Puntos rojos en vez de números | Menos ruido |
+| Porras sin estilo boleto y Cuentas sin estilo papel | Rediseñadas: portadas de color, y blanco o negro limpio |
+| Mantener pulsado en Contadores ordena, resta o anota | Un gesto para las tres cosas, según se arrastre o se suelte |
+| No saltarse la protección de TierMaker | Decisión del usuario: plan B con descarga manual |
+| Temas de la base sin afectar a las herramientas | Cada una conserva su identidad |
