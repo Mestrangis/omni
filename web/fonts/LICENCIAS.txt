@@ -1037,3 +1037,11 @@ Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces)
 Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono)
 
 Fraunces y DM Mono se distribuyen con la SIL Open Font License, Version 1.1 (el texto completo esta arriba, en Arimo).
+
+===== Space Grotesk =====
+Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
+
+===== Patrick Hand =====
+Copyright (c) 2010-2012 Patrick Wagesreiter (mail@patrickwagesreiter.at)
+
+Space Grotesk y Patrick Hand se distribuyen con la SIL Open Font License, Version 1.1 (el texto completo esta arriba, en Arimo).

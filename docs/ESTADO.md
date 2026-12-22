@@ -1,6 +1,6 @@
 # Putedex: estado del proyecto y traspaso
 
-Actualizado el 23-12-2026, con la versión **1.46.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
+Actualizado el 23-12-2026, con la versión **1.46.1** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
 
 > El repositorio es **público**. Aquí no van contraseñas, claves, correos, la clave del grupo, nombres de personas, ni nombres o claves de cartas. Mantenlo así.
 
@@ -432,7 +432,6 @@ Los cinco nuevos comparten todo menos sus rondas. "¿Quién es más probable que
 - **Botes nuevos**: `diales`, `temas`, `contesta` e `impostor`; lo que no es el texto va en `juegos_entradas.extra`. El contenido inicial se cargó una vez, sin autor (`20270126110000`). No volver a cargarlo.
 - **Telepatía** no usa bote. Los récords van por número de personas (`juegos_records`).
 - **Un solo móvil**: todo pasa en el teléfono. Como no se sabe quién señaló a quién, si pillan al impostor suma +1 el resto.
-- **Letras**: el diseño pide Space Grotesk y Patrick Hand, que no están en el proyecto; se usan Archivo y Fraunces cursiva.
 
 ### Otras
 
@@ -493,6 +492,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 
 | Versión | Qué trajo | Tipo |
 |---|---|---|
+| 1.46.1 | Letras del diseño en Sintonía y Contesta por otro | Caliente |
 | 1.46.0 | Cinco juegos nuevos con sala, portada de Juegos nueva y copias semanales | Caliente |
 | 1.45.1 | Copias de seguridad (la app no cambia) | Caliente |
 | 1.45.0 | Cuatro widgets de Android, cartas favoritas y +1 pendientes que salen con la app cerrada | **APK** |
