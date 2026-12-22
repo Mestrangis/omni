@@ -20,7 +20,7 @@ async function como(n, sql, p) {
 }
 const uno = async (...a) => Object.values((await como(...a))[0])[0];
 const falla = (n, sql, p, re) => assert.rejects(() => como(n, sql, p), re, sql);
-for (const [n, x] of [[1, 'Marcos'], [2, 'Ana'], [3, 'Luis'], [4, 'Eva']]) {
+for (const [n, x] of [[1, 'PRUEBA-1'], [2, 'PRUEBA-2'], [3, 'PRUEBA-3'], [4, 'PRUEBA-4']]) {
   await db.query('insert into auth.users values ($1)', [U(n)]);
   await db.query('select crear_perfil($1, $2)', [U(n), x]);
 }

@@ -24,7 +24,7 @@ const rpc = async (n, f, ...a) => (await como(n, `select ${f}(${a.map((_, i) => 
 const falla = (re, ...a) => assert.rejects(() => rpc(...a), re);
 const sql = async (q, p) => (await db.query(q, p)).rows;
 const alta = async (n, x) => { await sql('insert into auth.users values ($1)', [U(n)]); await sql('select crear_perfil($1, $2)', [U(n), x]); };
-for (const [n, x] of [[1, 'Marcos'], [2, 'Ana'], [3, 'Luis']]) await alta(n, x);
+for (const [n, x] of [[1, 'PRUEBA-1'], [2, 'PRUEBA-2'], [3, 'PRUEBA-3']]) await alta(n, x);
 await rpc(1, 'cartas_admin_ajustes', { palabras: 6, pistas: 3, antiguedad: 30, rotacion: 24 });
 const carta = (n, claves, o = {}) => ({ id: C(n), nombre: `Carta ${n}`, descripcion: 'x', foto_url: 'https://res.cloudinary.com/a/x.jpg', rareza: 'epica',
   estadisticas: [{ nombre: 'Fuego', valor: 100 }], fecha: '2026-11-02T00:30:00Z', lugar: 'Aquí', comunitaria: false, claves, ...o });
@@ -47,24 +47,24 @@ for (const f of ['cartas_claves_de($1)', 'cartas_publicar_pistas()']) {
 }
 
 // Parcial, sin acumular, y completa
-await rpc(1, 'cartas_guardar', carta(1, [['Miguel', 'Mitchell'], ['en llamas', 'on fire', 'fuego'], ['guindilla']], { claves_necesarias: 2, rareza: 'mitica' }));
-let r = await revela(2, 'miguel mitchell');
+await rpc(1, 'cartas_guardar', carta(1, [['Farola', 'Linterna'], ['en llamas', 'on fire', 'fuego'], ['guindilla']], { claves_necesarias: 2, rareza: 'mitica' }));
+let r = await revela(2, 'farola linterna');
 assert.deepEqual(r.parciales, [{ id: C(1), rareza: 'mitica', aciertos: 1, necesarias: 2 }]);
 assert.equal(JSON.stringify(r).includes('Carta 1'), false);
 r = await revela(2, 'guindillas perro');
 assert.equal(r.resultado, 'casi', 'no se acumula entre busquedas');
 assert.equal((await rpc(2, 'cartas_estado')).casi[0].palabras, 'guindillas', 'solo las palabras que cuentan');
-assert.equal((await revela(2, 'marcos en fue guindilla')).resultado, 'casi');
+assert.equal((await revela(2, 'prueba en fue guindilla')).resultado, 'casi');
 assert.equal((await rpc(2, 'cartas_estado')).casi[0].palabras, 'en fue guindilla', 'y los principios utiles');
 await revela(2, 'guindillas perro');
 assert.equal((await revela(2, 'llamas')).resultado, 'nada', 'la frase va entera');
 assert.equal((await revela(2, 'on the fire')).resultado, 'nada');
-assert.equal((await revela(1, 'miguel fuego')).resultado, 'nada', 'la propia no sale');
-r = await revela(2, '¡MIGEL, en LLAMAS!');
+assert.equal((await revela(1, 'farola fuego')).resultado, 'nada', 'la propia no sale');
+r = await revela(2, '¡FAROA, en LLAMAS!');
 assert.equal(r.resultado, 'carta'); assert.equal(r.carta.nombre, 'Carta 1'); assert.equal('claves' in r.carta, false);
 assert.equal(r.carta.tienen, 2); assert.equal(r.carta.descubierta_por, U(2));
 assert.equal((await rpc(2, 'cartas_estado')).casi.length, 0);
-assert.equal((await revela(2, 'miguel fuego')).resultado, 'nada', 'agotadas');
+assert.equal((await revela(2, 'farola fuego')).resultado, 'nada', 'agotadas');
 assert.equal(JSON.stringify(await rpc(2, 'cartas_estado')).includes('guindilla'), false);
 
 // Plurales y erratas
@@ -99,7 +99,7 @@ await rpc(1, 'cartas_guardar', carta(5, [['paraguas']], { comunitaria: true, rar
 r = await revela(3, 'paragua');
 assert.equal(r.desbloqueada, true); assert.equal(r.carta.tienen, 3);
 assert.equal((await rpc(2, 'cartas_estado')).cartas.find((k) => k.id === C(5)).origen, 'comunitaria');
-await alta(4, 'Nueva');
+await alta(4, 'PRUEBA-4');
 assert.deepEqual((await rpc(4, 'cartas_estado')).cartas.map((k) => k.id), [C(5)]);
 
 // Pistas: cada uno las suyas, de cartas que no tiene; primero las que nadie ha descubierto (los regalos no cuentan)
@@ -154,8 +154,8 @@ assert.equal((await rpc(2, 'cartas_tablon')).todas, false, 'todas descubiertas, 
 await sql('rollback');
 
 // Frio / caliente por carta: id, rareza y nivel de las tres mejores; nada mas
-await rpc(1, 'cartas_guardar', carta(9, [['miguelon'], ['en llamas', 'fuegote'], ['plaza mayor']], { claves_necesarias: 2, rareza: 'rara' }));
-await rpc(1, 'cartas_guardar', carta('a', [['miguel angel'], ['plazuela']], { claves_necesarias: 2 }));
+await rpc(1, 'cartas_guardar', carta(9, [['farolaon'], ['en llamas', 'fuegote'], ['plaza mayor']], { claves_necesarias: 2, rareza: 'rara' }));
+await rpc(1, 'cartas_guardar', carta('a', [['farola negra'], ['plazuela']], { claves_necesarias: 2 }));
 const calor = (x) => rpc(3, 'cartas_calor', x);
 const nivel = async (x, n) => (await calor(x)).cartas.find((c) => c.id === C(n))?.nivel ?? 0;
 let k = await calor('nada que ver');
@@ -171,20 +171,20 @@ assert.equal(await nivel('zxc ', 6), 0.3); assert.equal(await nivel('zxc perro g
 assert.equal(await nivel('zxq', 6), 0, 'si se desvia, esa palabra no suma'); assert.equal((await calor('zxq')).cartas.length, 0);
 assert.equal(await nivel('zxcvb qwe', 6), 0.75); assert.equal(await nivel('qwe zxcvb', 6), 0.75);
 // Palabras de cartas distintas: cada carta con lo suyo
-k = await calor('miguelon plazuela');
-assert.equal(await nivel('miguelon plazuela', 9), 0.5); assert.equal(await nivel('miguelon plazuela', 'a'), 0.5, 'miguelon no es el principio de miguel angel'); assert.equal(await nivel('miguel plazuela', 'a'), 0.77);
+k = await calor('farolaon plazuela');
+assert.equal(await nivel('farolaon plazuela', 9), 0.5); assert.equal(await nivel('farolaon plazuela', 'a'), 0.5, 'farolaon no es el principio de farola negra'); assert.equal(await nivel('farola plazuela', 'a'), 0.77);
 assert.equal(k.claves, true); assert.equal(k.segura, false);
-assert.equal(await nivel('mig', 9), 0.19); assert.equal(await nivel('mig', 'a'), 0.14);
+assert.equal(await nivel('far', 9), 0.19); assert.equal(await nivel('far', 'a'), 0.14);
 // Variantes de dos palabras, por orden
 assert.equal(await nivel('en', 9), 0.13); assert.equal(await nivel('en ll', 9), 0.25); assert.equal(await nivel('en llamas', 9), 0.5);
-assert.equal(await nivel('miguelon en llamas', 9), 1); assert.equal(await nivel('en llamas casa miguelon', 9), 1);
+assert.equal(await nivel('farolaon en llamas', 9), 1); assert.equal(await nivel('en llamas casa farolaon', 9), 1);
 assert.equal(await nivel('llamas en', 9), 0.38, 'desordenada solo cuenta lo que encaja');
 // Erratas y plurales como siempre
-assert.equal(await nivel('migelon', 9), 0.5); assert.equal(await nivel('plazas mayores', 9), 0.5);
+assert.equal(await nivel('faolaon', 9), 0.5); assert.equal(await nivel('plazas mayores', 9), 0.5);
 // Solo las tres mejores y nunca las que ya tienes
 await rpc(1, 'cartas_guardar', carta('b', [['zebra']])); await rpc(1, 'cartas_guardar', carta('c', [['zeta']]));
 assert.equal((await calor('z')).cartas.length, 3);
-assert.equal((await rpc(1, 'cartas_calor', 'miguelon')).cartas.some((c) => c.id === C(9)), false);
+assert.equal((await rpc(1, 'cartas_calor', 'farolaon')).cartas.some((c) => c.id === C(9)), false);
 for (const n of [9, 'a', 'b', 'c']) await rpc(1, 'mod_borrar', 'carta', C(n));
 // La misma palabra en las pistas de dos personas: los avisos se suman y lo que decide el admin vale para las dos
 await sql("update carta_pistas set palabra = 'asdfgh' where carta_id = $1", [C(6)]);
@@ -192,7 +192,7 @@ const pDe = async (n) => (await sql('select id from carta_pistas where carta_id 
 await rpc(3, 'cartas_avisar', p6, true); await rpc(3, 'cartas_avisar', p6, true); await rpc(1, 'cartas_avisar', await pDe(1), true);
 {
   const a = await rpc(1, 'cartas_admin'), x = a.de_todos[0];
-  assert.deepEqual([x.palabra, x.avisos, x.personas], ['asdfgh', 2, [U(3), U(1), U(4)]]);
+  assert.deepEqual([x.palabra, x.avisos, x.personas], ['asdfgh', 2, [U(1), U(3), U(4)]]);
   const tab = await rpc(1, 'cartas_tablon'); assert.equal(tab.de_todos, undefined, 'en Cartas, el admin es uno mas'); assert.ok(tab.pistas.every((p) => p.avisos === undefined));
 }
 

@@ -26,7 +26,7 @@ const salen = async () => {
 };
 const quien = (l) => l.map((x) => x[0]);
 
-for (const [n, x] of [[1, 'Marcos'], [2, 'Ana'], [3, 'Luis'], [4, 'Eva']]) {
+for (const [n, x] of [[1, 'PRUEBA-1'], [2, 'PRUEBA-2'], [3, 'PRUEBA-3'], [4, 'PRUEBA-4']]) {
   await db.query('insert into auth.users values ($1)', [U(n)]);
   await db.query('select crear_perfil($1, $2)', [U(n), x]);
   if (n < 4) await como(n, `select push_registrar($1, 'android')`, [D(n)]);
@@ -50,9 +50,9 @@ const carta = (n, id, claves, o = {}) => como(n, 'select cartas_guardar($1)', [J
 await carta(1, C(1), [['paella']]); await carta(1, C(2), [['karaoke']], { comunitaria: true });
 assert.deepEqual(await salen(), [], 'crear cartas no avisa al momento');
 await como(1, 'select cartas_regalar($1, $2)', [C(1), JSON.stringify([U(2), U(4)])]);
-assert.deepEqual(await salen(), [[2, 'Te han regalado una carta', 'Marcos te ha regalado una carta. Ábrela.', `#/cartas/${C(1)}`]], 'Eva no tiene dispositivo');
+assert.deepEqual(await salen(), [[2, 'Te han regalado una carta', 'PRUEBA-1 te ha regalado una carta. Ábrela.', `#/cartas/${C(1)}`]], 'PRUEBA-4 no tiene dispositivo');
 await como(3, `select cartas_revelar('paella')`);
-assert.deepEqual(await salen(), [[1, 'Han descubierto una carta tuya', 'Luis ha dado con una de las cartas que creaste.', `#/cartas/${C(1)}`]]);
+assert.deepEqual(await salen(), [[1, 'Han descubierto una carta tuya', 'PRUEBA-3 ha dado con una de las cartas que creaste.', `#/cartas/${C(1)}`]]);
 await como(3, `select cartas_revelar('karaoke')`);
 let l = await salen();
 assert.deepEqual(quien(l), [1, 2]); assert.equal(l[0][1], 'Han descubierto una carta tuya'); assert.equal(l[1][1], 'Carta comunitaria desbloqueada');
@@ -74,9 +74,9 @@ l = await salen();
 assert.deepEqual(quien(l), [2]); assert.match(l[0][2], /pistas? nuevas?\.$/);
 assert.ok(!JSON.stringify((await db.query('select * from avisos')).rows).includes('SECRETO'), 'ningun aviso lleva datos de una carta');
 
-// Porras: solo para Ana y Luis
+// Porras: solo para PRUEBA-2 y PRUEBA-3
 const porra = await v(1, 'select porras_crear($1, $2)', [JSON.stringify({ pregunta: '¿Llueve?', tipo: 'opcion', opciones: ['Sí', 'No'], cierre: new Date(Date.now() + 3 * 864e5).toISOString(), visibilidad: 'personas' }), [U(2)]]);
-assert.deepEqual(quien(await salen()), [2], 'Luis no participa');
+assert.deepEqual(quien(await salen()), [2], 'PRUEBA-3 no participa');
 await reloj(); assert.deepEqual(await salen(), []);
 await db.query(`update porras set cierre = now() + interval '100 minutes', creado_en = now() - interval '1 day'`);
 await reloj(); l = await salen();
@@ -93,12 +93,12 @@ const cont = (id, o = {}) => [JSON.stringify({ id, titulo: 'Cañas', tipo: 'cont
 const suma = (n, c, para = null) => como(n, `insert into contador_entradas (contador_id, tipo, para) values ($1, 'suma', $2)`, [c, para]);
 await como(1, 'select guardar_contador($1, $2)', cont(C(1)));
 await suma(2, C(1));
-assert.deepEqual(await salen(), [[1, 'Cañas', 'Ana ha sumado 1. Va por 6.', `#/contadores/${C(1)}`]], 'de serie, solo quien lo creo');
+assert.deepEqual(await salen(), [[1, 'Cañas', 'PRUEBA-2 ha sumado 1. Va por 6.', `#/contadores/${C(1)}`]], 'de serie, solo quien lo creo');
 await como(3, 'select contador_seguir($1, true)', [C(1)]);
 await suma(2, C(1)); await suma(2, C(1)); await suma(3, C(1));
-assert.deepEqual(quien(await salen()), [3], 'a Marcos se le junta hasta pasados 15 minutos');
+assert.deepEqual(quien(await salen()), [3], 'a PRUEBA-1 se le junta hasta pasados 15 minutos');
 await db.exec(`update push_cola set enviar_en = enviar_en - interval '16 minutes', tomado_en = tomado_en - interval '16 minutes'`);
-assert.deepEqual((await salen()).filter((x) => x[0] === 1), [[1, 'Cañas', '3 sumas de Ana y Luis. Va por 9.', `#/contadores/${C(1)}`]]);
+assert.deepEqual((await salen()).filter((x) => x[0] === 1), [[1, 'Cañas', '3 sumas de PRUEBA-2 y PRUEBA-3. Va por 9.', `#/contadores/${C(1)}`]]);
 await como(1, 'select contador_seguir($1, false)', [C(1)]); await suma(2, C(1));
 assert.ok(!quien(await salen()).includes(1));
 // Si deja de verlo mientras esperaba, no sale
@@ -112,7 +112,7 @@ await como(1, 'select contador_seguir($1, false)', [C(2)]);
 await suma(1, C(2)); await suma(2, C(2));
 assert.deepEqual(await salen(), [], 'empatar no es adelantar');
 await suma(2, C(2));
-assert.deepEqual(await salen(), [[1, 'Cañas', 'Ana te ha adelantado.', `#/contadores/${C(2)}`]]);
+assert.deepEqual(await salen(), [[1, 'Cañas', 'PRUEBA-2 te ha adelantado.', `#/contadores/${C(2)}`]]);
 
 // Tier lists: el texto solo a quien puede leer los comentarios
 const niveles = [{ nombre: 'S', color: '#FF7F7F' }, { nombre: 'A', color: '#FFBF7F' }], elementos = [{ nombre: 'Uno' }, { nombre: 'Dos' }];
@@ -120,25 +120,25 @@ const tier = await v(1, 'select tier_guardar($1)', [JSON.stringify({ titulo: 'Pi
 assert.deepEqual(quien(await salen()), [2]);
 await db.query('insert into tier_envios (plantilla_id, usuario_id) values ($1, $2)', [tier, U(2)]);
 await como(2, 'select tier_comentar($1, $2)', [tier, 'Sin piña']);
-assert.equal((await salen())[0][2], 'Ana ha comentado. Envía tu versión para leerlo.');
+assert.equal((await salen())[0][2], 'PRUEBA-2 ha comentado. Envía tu versión para leerlo.');
 await db.query('insert into tier_envios (plantilla_id, usuario_id) values ($1, $2)', [tier, U(1)]);
 const com = (await db.query('select id from tier_comentarios')).rows[0].id;
 await como(1, 'select tier_comentar($1, $2, null, $3)', [tier, 'Con piña', com]);
-assert.deepEqual(await salen(), [[2, 'Pizzas', 'Marcos te ha respondido: Con piña', `#/tierlists/${tier}`]]);
+assert.deepEqual(await salen(), [[2, 'Pizzas', 'PRUEBA-1 te ha respondido: Con piña', `#/tierlists/${tier}`]]);
 
 // Juegos y admin
 const sala = await v(1, `select juegos_sala_crear(array['suave'], $1, false)`, [[U(2)]]);
 assert.deepEqual((await salen()).map((x) => [x[0], x[3]]), [[2, `#/juegos/sala/${sala}`]]);
 assert.equal(await v(1, `select avisos_admin_enviar('Cena', 'El sábado a las 22', null)`), 4);
 assert.deepEqual(quien(await salen()), [1, 2, 3]);
-assert.equal(await v(1, `select avisos_admin_enviar('Cena', 'Solo Luis', $1)`, [[U(3)]]), 1);
+assert.equal(await v(1, `select avisos_admin_enviar('Cena', 'Solo PRUEBA-3', $1)`, [[U(3)]]), 1);
 assert.deepEqual(quien(await salen()), [3]);
 
 // Apagar un tipo, verlo antes en la app y cambiar de dueno el dispositivo
 const aviso = (t = 'cuentas-gasto', o = C(7)) => db.query(`select avisar(array['${U(2)}']::uuid[], $1, 'Viaje', 'Gasto', '#/cuentas/' || $2::text, $2::uuid)`, [t, o]);
 await como(2, `select avisos_ajustar('cuentas-gasto', false)`); await aviso(); assert.deepEqual(await salen(), []);
 await como(2, `select avisos_ajustar('cuentas-gasto', true)`); await aviso(); await como(2, 'select avisos_ver($1)', [C(7)]); assert.deepEqual(await salen(), []);
-await como(4, `select push_registrar($1, 'android')`, [D(2)]); await aviso(); assert.deepEqual(await salen(), [], 'ese dispositivo ya es de Eva');
+await como(4, `select push_registrar($1, 'android')`, [D(2)]); await aviso(); assert.deepEqual(await salen(), [], 'ese dispositivo ya es de PRUEBA-4');
 await como(2, `select push_registrar($1, 'android')`, [D(2)]);
 
 // No molestar: se guarda y luego sale junto

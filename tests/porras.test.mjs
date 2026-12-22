@@ -19,7 +19,7 @@ async function como(n, sql, p) {
   try { return (await db.query(sql, p)).rows; } finally { await db.exec('reset role'); }
 }
 const falla = (n, sql, p, re) => assert.rejects(() => como(n, sql, p), re, sql);
-for (const [n, x] of [[1, 'Marcos'], [2, 'Ana'], [3, 'Luis'], [4, 'Eva']]) {
+for (const [n, x] of [[1, 'PRUEBA-1'], [2, 'PRUEBA-2'], [3, 'PRUEBA-3'], [4, 'PRUEBA-4']]) {
   await db.query('insert into auth.users values ($1)', [U(n)]);
   await db.query('select crear_perfil($1, $2)', [U(n), x]);
 }
@@ -50,8 +50,8 @@ assert.equal((await como(4, 'select * from porra_apuestas where porra_id = $1', 
 await falla(4, "select porras_apostar($1, null, '2027-01-01')", [F], /cerrada/);
 await falla(1, "select porras_resolver($1, null, '2027-03-06') g", [F], /Solo quien la creó/); // ni el admin
 assert.deepEqual((await como(2, "select porras_resolver($1, null, '2027-03-06') g", [F]))[0].g, [U(3)]);
-const O = await crear(3, { pregunta: '¿Quién llega antes?', tipo: 'opcion', opciones: ['Ana', ' Ana ', 'Luis', ''], cierre: manana, visibilidad: 'personas' }, [U(2)]);
-assert.deepEqual((await como(3, 'select opciones from porras where id = $1', [O]))[0].opciones, ['Ana', 'Luis']);
+const O = await crear(3, { pregunta: '¿Quién llega antes?', tipo: 'opcion', opciones: ['PRUEBA-2', ' PRUEBA-2 ', 'PRUEBA-3', ''], cierre: manana, visibilidad: 'personas' }, [U(2)]);
+assert.deepEqual((await como(3, 'select opciones from porras where id = $1', [O]))[0].opciones, ['PRUEBA-2', 'PRUEBA-3']);
 assert.equal((await como(4, 'select * from porras where id = $1', [O])).length, 0);
 await falla(4, 'select porras_apostar($1, null, null, 0)', [O], /no es para ti/);
 await apostar(2, O, { opcion: 1 }); await falla(2, 'select porras_apostar($1, null, null, 2)', [O], /no vale/);

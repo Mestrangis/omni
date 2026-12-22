@@ -66,7 +66,7 @@ try {
     }, w));
   }
   await pedir('Fetch.enable', { patterns: [{ urlPattern: 'https://res.cloudinary.com/*' }] });
-  const s = (await (await fetch(`${BASE}/functions/v1/acceso`, { method: 'POST', body: JSON.stringify({ accion: 'entrar', nombre: 'Marcos', codigo: '2580' }) })).json()).sesion;
+  const s = (await (await fetch(`${BASE}/functions/v1/acceso`, { method: 'POST', body: JSON.stringify({ accion: 'entrar', nombre: 'PRUEBA-1', codigo: '2580' }) })).json()).sesion;
   const id = JSON.parse(Buffer.from(s.access_token.split('.')[1], 'base64url')).sub;
   const cab = { Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' };
   await fetch(`${BASE}/rest/v1/rpc/tutorial_visto`, { method: 'POST', headers: cab, body: JSON.stringify({ t: 'cartas' }) });

@@ -23,18 +23,18 @@ async function como(n, sql, p) {
 }
 const falla = (n, sql, p) => assert.rejects(() => como(n, sql, p), undefined, sql);
 const uno = async (sql, p) => (await db.query(sql, p)).rows[0];
-for (const [n, x] of [[1, 'Marcos'], [2, 'Hugo'], [3, 'Dani'], [4, 'Puebla']]) {
+for (const [n, x] of [[1, 'PRUEBA-1'], [2, 'PRUEBA-2'], [3, 'PRUEBA-3'], [4, 'PRUEBA-4']]) {
   await db.query('insert into auth.users values ($1)', [U(n)]);
   await db.query('select crear_perfil($1, $2)', [U(n), x]);
 }
-// Marcos (1) es el admin. Hugo (2) crea la competicion con Dani (3); Puebla (4) no esta.
+// PRUEBA-1 (1) es el admin. PRUEBA-2 (2) crea la competicion con PRUEBA-3 (3); PRUEBA-4 (4) no esta.
 await como(2, `select guardar_contador($1::jsonb, '[]')`, [JSON.stringify({ id: K, titulo: 'Cubatas', tipo: 'competicion', color_fondo: '#2A2A2E',
   color_numero: '#FFD84D', tipografia: 'cartel', visibilidad: 'grupo', grupo_permiso: 'ver', abierta: false, participantes: [U(2), U(3)] })]);
 const suma = (n, para, tipo = 'suma') => como(n, `insert into contador_entradas (contador_id, tipo${para ? ', para' : ''}) values ($1, $2${para ? ', $3' : ''}) returning valor, para`, para ? [K, tipo, para] : [K, tipo]);
 
 assert.equal((await suma(3))[0].para, U(3), 'sin "para" se suma a si mismo');
-await falla(3, `insert into contador_entradas (contador_id, tipo, para) values ($1, 'suma', $2)`, [K, U(2)]); // Dani no suma a Hugo
-await falla(4, `insert into contador_entradas (contador_id, tipo) values ($1, 'suma')`, [K]); // Puebla no participa
+await falla(3, `insert into contador_entradas (contador_id, tipo, para) values ($1, 'suma', $2)`, [K, U(2)]); // PRUEBA-3 no suma a PRUEBA-2
+await falla(4, `insert into contador_entradas (contador_id, tipo) values ($1, 'suma')`, [K]); // PRUEBA-4 no participa
 await falla(4, `insert into contador_participantes (contador_id, usuario_id) values ($1, $2)`, [K, U(4)]); // cerrada
 await falla(3, `insert into contador_participantes (contador_id, usuario_id) values ($1, $2)`, [K, U(4)]); // no mete a otros
 await como(2, `update contadores set abierta = true where id = $1`, [K]);
@@ -45,14 +45,14 @@ await assert.rejects(() => suma(1, U(4)), /Solo puedes sumarte a ti|security pol
 await suma(2, U(4)); // quien la creo, si ...
 const ultima = (await db.query(`select id from contador_entradas where contador_id = $1 and para = $2 order by creado_en desc limit 1`, [K, U(4)])).rows[0].id;
 await falla(4, `insert into contador_entradas (contador_id, tipo) values ($1, 'resta')`, [K]); // no hay restas: se quita un +1
-assert.equal((await como(3, `delete from contador_entradas where id = $1 returning id`, [ultima])).length, 0, 'Dani no quita lo de Puebla');
+assert.equal((await como(3, `delete from contador_entradas where id = $1 returning id`, [ultima])).length, 0, 'PRUEBA-3 no quita lo de PRUEBA-4');
 assert.equal((await como(1, `delete from contador_entradas where id = $1 returning id`, [ultima])).length, 0);
 assert.equal((await como(2, `delete from contador_entradas where id = $1 returning id`, [ultima])).length, 1); // ... y quita
 const mia = (await db.query(`select id from contador_entradas where contador_id = $1 and para = $2 order by creado_en desc limit 1`, [K, U(4)])).rows[0].id;
-assert.equal((await como(4, `delete from contador_entradas where id = $1 returning id`, [mia])).length, 1); // Puebla quita su ultimo +1
+assert.equal((await como(4, `delete from contador_entradas where id = $1 returning id`, [mia])).length, 1); // PRUEBA-4 quita su ultimo +1
 assert.equal((await suma(3))[0].valor, 3);
 await falla(3, `update contador_entradas set para = $2 where contador_id = $1`, [K, U(2)]);
-assert.equal((await como(3, `delete from contador_entradas where contador_id = $1 and para = $2 returning id`, [K, U(4)])).length, 0, 'Dani no borra lo de Puebla');
+assert.equal((await como(3, `delete from contador_entradas where contador_id = $1 and para = $2 returning id`, [K, U(4)])).length, 0, 'PRUEBA-3 no borra lo de PRUEBA-4');
 assert.equal((await uno('select valor from contadores where id = $1', [K])).valor, 4);
 const est = (await como(3, 'select competiciones_estado() e'))[0].e[K];
 assert.deepEqual(est.participantes.map((p) => [p.usuario, p.total]), [[U(3), 3], [U(4), 1], [U(2), 0]].sort((a, b) => b[1] - a[1]));

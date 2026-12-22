@@ -16,7 +16,7 @@ const como = async (n, sql, p) => { await db.exec(`set role ${n ? 'authenticated
 const v = async (n, sql, p) => Object.values((await como(n, sql, p))[0])[0];
 const falla = (n, sql, p, re) => assert.rejects(() => como(n, sql, p), re, sql);
 const uno = async (sql, p) => (await db.query(sql, p)).rows[0];
-for (const [n, x] of [[1, 'Marcos'], [2, 'Ana'], [3, 'Luis'], [4, 'Eva']]) { await db.query('insert into auth.users values ($1)', [U(n)]); await db.query('select crear_perfil($1, $2)', [U(n), x]); }
+for (const [n, x] of [[1, 'PRUEBA-1'], [2, 'PRUEBA-2'], [3, 'PRUEBA-3'], [4, 'PRUEBA-4']]) { await db.query('insert into auth.users values ($1)', [U(n)]); await db.query('select crear_perfil($1, $2)', [U(n), x]); }
 const puntos = async (n) => (await v(n, 'select novedades()')).sort();
 const entra = (n, h) => v(n, 'select novedades_entrar($1)', [h]);
 const que = async (n, h) => (await entra(n, h)).map((x) => x.que).sort();
@@ -88,7 +88,7 @@ await falla(null, 'select novedades()', [], /permission denied/); await falla(2,
 
 // Nadie que no sea el admin: ni las funciones ni las tablas -----------------------------------------------------------
 const MOD = { mod_lista: "('porras')", mod_ver: `('porra', '${P}')`, mod_carta: `('${C(1)}')`, mod_editar: `('porra', '${P}', '{}')`, mod_borrar: `('porra', '${P}')`, mod_porra_reabrir: `('${P}', now() + interval '1 day')`,
-  mod_porra_resultado: `('${P}', opcion => 1)`, mod_borrar_todo: `('${U(2)}', 'Ana')`, mod_castigar: `('${U(2)}', 'todas', 3)`, mod_levantar: `('${U(2)}', 'todas')`, mod_resumen: '()', mod_registro_leer: '()', mod_bote: "('bingo')",
+  mod_porra_resultado: `('${P}', opcion => 1)`, mod_borrar_todo: `('${U(2)}', 'PRUEBA-2')`, mod_castigar: `('${U(2)}', 'todas', 3)`, mod_levantar: `('${U(2)}', 'todas')`, mod_resumen: '()', mod_registro_leer: '()', mod_bote: "('bingo')",
   juegos_fusionar: `('${P}', '${P}')`, cartas_admin: '()', cartas_admin_ver: `('${P}')`, cartas_admin_borrar: `('${P}')`, cartas_admin_castigar: `('${P}', 3)`, cartas_admin_ignorar: `('${P}')` };
 for (const [f, a] of Object.entries(MOD)) { await falla(2, `select ${f}${a}`, [], /Solo el admin/); await falla(null, `select ${f}${a}`, [], /permission denied/); }
 for (const f of [`mod_quitar('porra', '${P}')`, 'mod_cosas()', `mod_cosa('porra', '${P}')`, `mod_campos('porra', '${P}')`, `mod_apuntar('x', 'x', null, 'x', null)`, `castigo_de('${U(2)}', 'cartas')`, `tier_comentario_quitar('${c1}')`]) for (const n of [1, 2]) await falla(n, `select ${f}`, [], /permission denied/);
@@ -164,13 +164,13 @@ assert.equal((await v(2, 'select cartas_novedades()')).castigo.motivo, null);
 assert.equal((await mod('mod_resumen')).castigos.length, 2); await mod('mod_levantar', U(2), 'todas'); await mod('mod_levantar', U(2), 'porras'); await porra(2); await marcador(2, C(5));
 
 // Borrarlo todo: pide el nombre, no toca lo ajeno y las sumas se quedan sin lo escrito
-await marcador(3, C(7), { titulo: 'De Luis' }); await suma(2, C(7), 'de Ana');
-await falla(1, "select mod_borrar_todo($1, 'Pepe')", [U(2)], /no coincide/); await falla(1, "select mod_borrar_todo($1, 'Marcos')", [U(1)], /Lo tuyo/);
-const r = await mod('mod_borrar_todo', U(2), 'ana'); assert.equal(r.quedan, 0); assert.ok(r.borradas > 5);
+await marcador(3, C(7), { titulo: 'De PRUEBA-3' }); await suma(2, C(7), 'de PRUEBA-2');
+await falla(1, "select mod_borrar_todo($1, 'PRUEBA-9')", [U(2)], /no coincide/); await falla(1, "select mod_borrar_todo($1, 'PRUEBA-1')", [U(1)], /Lo tuyo/);
+const r = await mod('mod_borrar_todo', U(2), 'prueba-2'); assert.equal(r.quedan, 0); assert.ok(r.borradas > 5);
 assert.deepEqual(await mod('mod_lista', null, U(2)), []); assert.equal((await uno('select valor from contadores where id = $1', [C(7)])).valor, 6);
 // Registro
-const reg = await mod('mod_registro_leer'); assert.equal(reg[0].accion, 'borrar_todo'); assert.equal(reg[0].persona_nombre, 'Ana'); assert.equal(reg[0].admin, U(1));
+const reg = await mod('mod_registro_leer'); assert.equal(reg[0].accion, 'borrar_todo'); assert.equal(reg[0].persona_nombre, 'PRUEBA-2'); assert.equal(reg[0].admin, U(1));
 const hechas = new Set((await db.query('select accion from mod_registro')).rows.map((x) => x.accion)); for (const a of ['editar', 'borrar', 'reabrir', 'resultado', 'fusionar', 'castigar', 'levantar', 'ver']) assert.ok(hechas.has(a), a);
 assert.ok((await uno("select detalle from mod_registro where tipo = 'contador' and accion = 'editar' order by id limit 1")).detalle.includes('Título: «Marcador» → «Corregido»'));
-await db.query('delete from auth.users where id = $1', [U(2)]); assert.equal((await mod('mod_registro_leer'))[0].persona_nombre, 'Ana', 'el registro sobrevive');
+await db.query('delete from auth.users where id = $1', [U(2)]); assert.equal((await mod('mod_registro_leer'))[0].persona_nombre, 'PRUEBA-2', 'el registro sobrevive');
 console.log('Novedades y moderacion: todo bien');

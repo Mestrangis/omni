@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { limpiar, limpiarTexto } from '../web/js/core/nombres.js';
 
 const casos = {
-  'Margot Robbie - Wikipedia, la enciclopedia libre': 'Margot Robbie',
-  'Foto de Margot Robbie | Hola.com': 'Margot Robbie',
+  'Prueba Uno - Wikipedia, la enciclopedia libre': 'Prueba Uno',
+  'Foto de Prueba Uno | Hola.com': 'Prueba Uno',
   'Resultado de imagen para paella valenciana': 'Paella valenciana',
   'HOLA.com - Rosalía · 12 de marzo de 2024': 'Rosalía',
   'Zelda: Tears of the Kingdom (2023) 1920x1080': 'Zelda: Tears of the Kingdom',
@@ -17,14 +17,14 @@ const casos = {
   'Sagrada Família, Barcelona': 'Sagrada Família, Barcelona',
   'Dr. Mario': 'Dr. Mario',
   // Reales de Google Imagenes
-  'Margot Robbie attends the London photocall for “A Big Bold Beautiful Journey” at The Corinthia in London 🩶': 'Margot Robbie',
-  'Margot Robbie: el ascenso de la actriz australiana en la cima del cine internacional | Vogue España': 'Margot Robbie',
-  '30.722 fotos de alta resolución de Margot Robbie - Getty Images': 'Margot Robbie',
+  'Prueba Uno attends the London photocall for “A Big Bold Beautiful Journey” at The Corinthia in London 🩶': 'Prueba Uno',
+  'Prueba Uno: el ascenso de la actriz australiana en la cima del cine internacional | Vogue España': 'Prueba Uno',
+  '30.722 fotos de alta resolución de Prueba Uno - Getty Images': 'Prueba Uno',
   'The Legend of Zelda Breath of the Wild': 'The Legend of Zelda Breath of the Wild',
 };
 for (const [t, n] of Object.entries(casos)) assert.equal(limpiarTexto(t), n, t);
-assert.equal(limpiarTexto('Margot Robbie deslumbra en la gala de los Óscar con un vestido negro - Hola.com'), 'Margot Robbie');
-assert.equal(limpiar({ alt: '', titulo: '', url: 'https://upload.wikimedia.org/a/b/Margot_Robbie_at_Somerset_House_in_2013.jpg' }), 'Margot Robbie');
+assert.equal(limpiarTexto('Prueba Uno deslumbra en la gala de los Óscar con un vestido negro - Hola.com'), 'Prueba Uno');
+assert.equal(limpiar({ alt: '', titulo: '', url: 'https://upload.wikimedia.org/a/b/Prueba_Uno_at_Somerset_House_in_2013.jpg' }), 'Prueba Uno');
 assert.equal(limpiar({ url: 'https://i.imgur.com/x7Gh2kQ.jpg' }), '');
 assert.equal(limpiar({ url: 'https://encrypted-tbn0.gstatic.com/images' }), '');
 assert.equal(limpiar({ url: 'https://x.com/media/image-2.png' }), '');

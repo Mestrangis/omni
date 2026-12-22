@@ -353,7 +353,7 @@ Sin correos ni claves. Las contraseñas las pone siempre el usuario.
 
 **Pruebas y datos**
 
-- Cuentas de prueba: solo **"PRUEBA-N"**, marcadas como tales y **borradas siempre** al acabar. Nada de nombres de personas.
+- Cuentas de prueba: solo **"PRUEBA-N"**, marcadas como tales y **borradas siempre** al acabar. Nada de nombres de personas. También en `tests/` y `nube-falsa.mjs` (se entra como PRUEBA-1, PRUEBA-2…, código 2580).
 - Contra la base real, mejor `begin … rollback`. No dejar contenido de prueba. No cambiar los ajustes de avisos del usuario.
 - El usuario juega: **no enseñarle nombres de cartas ni palabras de pistas** en las respuestas.
 - Los cambios pequeños se suben sin pruebas.
@@ -412,7 +412,6 @@ Base de datos al día: 43 migraciones, la última `20270120100000_apariencia`. *
 - El **widget** no enseña ni la animación ni la letra del tema del contador. Necesita APK.
 - La **web tarda hasta una hora** en publicarse si no se lanza el workflow a mano.
 - **Maven 429** tumba a veces la compilación del APK: se repite y ya está.
-- Los **tests y `nube-falsa.mjs` usan nombres de persona de ejemplo**, anteriores a la norma "PRUEBA-N". Son datos en memoria, no llegan a la base real. Pendiente de cambiar.
 - El bote de **frases de Bingo está vacío**: hasta que haya 16 no se puede empezar una partida.
 
 ### 7.4 Pendiente del usuario (sin confirmar)
