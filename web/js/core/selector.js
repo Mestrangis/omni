@@ -9,7 +9,7 @@ import { avatar, nombreDe } from './gente.js';
 import { aviso } from './ui.js';
 
 let serie = 0;
-export function selector({ personas, si: elegidas, cambia = () => {}, fijo = () => false, cara = (u) => avatar(u, 48, true), fila = false, soloBarra = false, todos = 'Todo el grupo',
+export function selector({ personas, si: elegidas, cambia = () => {}, fijo = () => false, cara = (u) => avatar(u, 48, true), fila = false, soloBarra = false, todos = 'Todo el grupo', conNombre = false,
   motivo = (u) => (u === miId() ? 'Tú participas siempre.' : `A ${nombreDe(u)} no se le puede quitar.`) }) {
   const n = ++serie, lista = () => (typeof elegidas === 'function' ? elegidas() : elegidas);
   const caras = () => document.querySelector(`[data-sg-caja="${n}"] .sel-gente.fila`);
@@ -23,7 +23,7 @@ export function selector({ personas, si: elegidas, cambia = () => {}, fijo = () 
       const l = personas(), si = lista();
       return html`<div class="sel" data-sg-caja="${n}"><div class="sel-barra"><button type="button" data-sg="todos">${todos}</button><button type="button" data-sg="nadie">Nadie</button>
           <span role="status">${l.filter((u) => si.has(u)).length} de ${l.length} seleccionados</span></div>
-        ${!soloBarra && html`<div class="sel-gente${fila ? ' fila' : ''}">${l.map((u) => html`<button type="button" data-sg-quien="${u}" aria-pressed="${String(si.has(u))}">${cara(u)}<b>${u === miId() ? 'Tú' : nombreDe(u)}</b></button>`)}</div>`}</div>`;
+        ${!soloBarra && html`<div class="sel-gente${fila ? ' fila' : ''}">${l.map((u) => html`<button type="button" data-sg-quien="${u}" aria-pressed="${String(si.has(u))}">${cara(u)}<b>${u === miId() && !conNombre ? 'Tú' : nombreDe(u)}</b></button>`)}</div>`}</div>`;
     },
     pulsar: (e) => {
       const b = e.target.closest('[data-sg], [data-sg-quien]');

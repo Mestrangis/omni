@@ -2,15 +2,22 @@
 import { diferido } from '../../core/diferido.js';
 import { hojas } from '../../core/espera.js';
 import { reemplazar } from '../../core/rutas.js';
+import { JUEGOS } from './nuevos.js';
+import { sala } from './datos.js';
 
-await hojas(import.meta.url, '../azar/azar.css', './juegos.css');
+await hojas(import.meta.url, '../azar/azar.css', './juegos.css', './mesas.css');
 
 export function montar(raiz, [a = '', b]) {
   const abrir = (cargar, f) => diferido(raiz, cargar, f);
   if (a === '') return abrir(() => import('./portada.js'), (m) => m.montar(raiz));
+  // Los cinco nuevos: su pantalla, su contenido y su sala.
+  if (a === 'impostor' && b === 'un-movil') return abrir(() => import('./unmovil.js'), (m) => m.montar(raiz));
+  if (JUEGOS[a]) return abrir(() => import('./partida.js'), (m) => m.montarJuego(raiz, a));
+  if (a === 'bote' && Object.values(JUEGOS).some((j) => j.bote === b)) return abrir(() => import('./contenido.js'), (m) => m.montar(raiz, b));
   if (a === 'bote') return abrir(() => import('./bote.js'), (m) => m.montar(raiz, b === 'preguntas' ? 'preguntas' : 'palabras'));
   if (a === 'quien-soy') return abrir(() => import('./quiensoy.js'), (m) => m.montar(raiz));
-  if (a === 'sala') return abrir(() => import('./sala.js'), (m) => (b ? m.montarSala(raiz, b) : m.montarNueva(raiz)));
+  if (a === 'sala' && !b) return abrir(() => import('./sala.js'), (m) => m.montarNueva(raiz));
+  if (a === 'sala') return abrir(async () => { const s = await sala(b).catch(() => null); return s && s.juego !== 'probable' ? import('./partida.js') : import('./sala.js'); }, (m) => m.montarSala(raiz, b));
   reemplazar('#/juegos');
   return () => {};
 }

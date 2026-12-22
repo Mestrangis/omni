@@ -3,13 +3,13 @@ import { aviso, elegir } from '../../core/ui.js';
 import { anadir } from './datos.js';
 
 // Mete algo y, si hay algo parecido, pregunta si es lo mismo. Devuelve si se ha anadido; null si se cancela.
-export async function meterEnBote(bote, t, { tono = null, oscura = true, forzar = false } = {}) {
-  const r = await anadir(bote, t, tono, forzar);
+export async function meterEnBote(bote, t, { tono = null, oscura = true, forzar = false, extra = null } = {}) {
+  const r = await anadir(bote, t, tono, forzar, extra);
   if (r.estado === 'anadida') return true;
   if (r.estado === 'repetida') { aviso('Ya estaba en el bote.'); return false; }
   const que = await elegir({ titulo: `¿Es la misma que «${r.texto}»?`, texto: 'Ya hay algo muy parecido en el bote.', oscura,
     opciones: [{ id: 'si', nombre: 'Sí, es la misma', clase: 'secundario' }, { id: 'no', nombre: 'No, añádela', clase: 'principal' }] });
-  if (que === 'no') return meterEnBote(bote, t, { tono, oscura, forzar: true });
+  if (que === 'no') return meterEnBote(bote, t, { tono, oscura, forzar: true, extra });
   if (que === 'si') { aviso('Pues ya estaba en el bote.'); return false; }
   return null;
 }

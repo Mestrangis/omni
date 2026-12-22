@@ -254,8 +254,8 @@ function contenido(raiz, { h = null, persona = null }) {
   // Cartas lleva ademas las pistas; los botes, la busqueda de repetidas.
   const $extra = $('[data-extra]');
   if (h === 'cartas') Promise.all([import('../tools/cartas/index.js'), import('../tools/cartas/moderar.js')]).then(([, m]) => { if (vivo) extra.push(m.montar($extra, cargar)); }).catch(console.warn);
-  const botes = { juegos: [['palabras', 'palabras'], ['preguntas', 'preguntas']], bingo: [['bingo', 'frases']] }[h];
-  if (botes) pintar($extra, html`<div class="panel">${botes.map(([b, n]) => html`<a class="fila" href="${BASE}/repetidas/${b}">${icono('buscar', 20)}<span class="crece">Buscar ${n} repetidas<small>Las que se parecen, para quedarse con una</small></span>${icono('adelante', 14)}</a>`)}</div>`);
+  const botes = { juegos: [['palabras', 'palabras'], ['preguntas', 'preguntas'], ['diales', 'diales'], ['temas', 'temas'], ['contesta', 'preguntas de Contesta por otro'], ['impostor', 'palabras de El impostor']], bingo: [['bingo', 'frases']] }[h];
+  if (botes) pintar($extra, html`<div class="panel">${botes.map(([b, n]) => html`<a class="fila" href="${BASE}/repetidas/${b}">${icono('buscar', 20)}<span class="crece">Buscar repetidas: ${n}<small>Las que se parecen, para quedarse con una</small></span>${icono('adelante', 14)}</a>`)}</div>`);
   dibujar(); cargar();
   const baja = gente.alCambiar(() => dibujar());
   return () => { vivo = false; fin(); baja(); lista.fin(); extra.forEach((f) => f()); raiz.removeEventListener('input', escribir); };
@@ -268,7 +268,7 @@ function repetidas(raiz, bote) {
     ${!pares ? html`<p class="vacio">Cargando…</p>` : !pares.length ? html`<p class="vacio">No hay ninguna que se parezca a otra.</p>` : html`<p class="suave">Toca la que se queda. La otra se quita y las veces que ha salido se suman.</p>
       ${pares.map(([a, b], i) => html`<div class="panel">${[a, b].map((x, j) => html`<button type="button" class="fila" data-queda="${i}/${j}">${gente.avatar(x.autor, 32)}<span class="crece"><b>${x.texto}</b><small>${quien(x.autor)} · ${x.veces === 1 ? 'ha salido 1 vez' : `ha salido ${x.veces} veces`}</small></span></button>`)}</div>`)}`}</div>`);
   const cargar = async () => {
-    try { const [{ normal, parejas }, l] = await Promise.all([import('../tools/juegos/motor.js'), llamar('mod_bote', { b: bote })]); pares = parejas(l.map((e) => ({ ...e, n: normal(e.texto) }))); dibujar(); } catch (e) { if (vivo) aviso(mensaje(e)); }
+    try { const [{ normal, parejas }, l] = await Promise.all([import('../tools/juegos/motor.js'), llamar('mod_bote', { b: bote })]); pares = parejas(l.map((e) => { const texto = e.extra?.der ? `${e.texto} – ${e.extra.der}` : e.texto; return { ...e, texto, n: normal(texto) }; })); dibujar(); } catch (e) { if (vivo) aviso(mensaje(e)); }
   };
   dibujar(); cargar();
   const fin = pantalla(raiz, () => volver(`${BASE}/${bote === 'bingo' ? 'bingo' : 'juegos'}`), async (e) => {
@@ -301,7 +301,7 @@ function registro(raiz) {
 export function montar(raiz, [a = '', b = '']) {
   if (a === 'registro') return registro(raiz);
   if (a === 'persona' && b) return contenido(raiz, { persona: b });
-  if (a === 'repetidas' && ['palabras', 'preguntas', 'bingo'].includes(b)) return repetidas(raiz, b);
+  if (a === 'repetidas' && ['palabras', 'preguntas', 'bingo', 'diales', 'temas', 'contesta', 'impostor'].includes(b)) return repetidas(raiz, b);
   if (TABS.includes(a)) return contenido(raiz, { h: a });
   return general(raiz);
 }

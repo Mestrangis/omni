@@ -90,15 +90,15 @@ export function ajustarSiempre(raiz) {
 }
 
 // Eleccion de quien juega: los presentes de hoy marcados y se puede anadir a alguien de fuera.
-export function jugadores() {
+export function jugadores({ conNombre = false } = {}) {
   const st = { si: new Set(datos.presentes()), fuera: [] };
-  const quien = selector({ personas: () => gente().filter((p) => p.activo).map((p) => p.id), si: () => st.si, cara: (u) => caraDe(u, 60) });
+  const quien = selector({ personas: () => gente().filter((p) => p.activo).map((p) => p.id), si: () => st.si, cara: (u) => caraDe(u, 60), conNombre });
   st.lista = () => sinRepetir([...gente().filter((p) => p.activo && st.si.has(p.id)).map((p) => dePersona(p.id)), ...st.fuera.map(deFuera)]);
   st.pintar = (titulo = '¿Quién juega?') => html`<section class="az-sec"><div class="az-tit"><h2 class="az-etq">${titulo}</h2><button type="button" data-hoy>Solo los de hoy</button></div>
     ${quien.pintar()}
     ${st.fuera.length > 0 && html`<div class="az-gente">${st.fuera.map((n, i) => html`<button type="button" data-fuera="${n}" aria-pressed="true" aria-label="Quitar a ${n}"><i>${cara(deFuera(n, i), 60)}</i><b>${n}</b></button>`)}</div>`}
     <form class="az-anade" data-anade><input name="n" maxlength="30" placeholder="Añadir a alguien de fuera" autocomplete="off" aria-label="Nombre de alguien de fuera"><button class="az-cuadro" aria-label="Añadir">${icono('mas', 18)}</button></form>
-    ${st.fuera.length > 0 && html`<p class="az-texto">${st.lista().length === 1 ? '1 jugador' : `${st.lista().length} jugadores`} en total</p>`}</section>`;
+    ${st.fuera.length > 0 && html`<p class="az-texto">${conNombre ? `Personas en total: ${st.lista().length}` : `${st.lista().length === 1 ? '1 jugador' : `${st.lista().length} jugadores`} en total`}</p>`}</section>`;
   // Devuelve true si ha cambiado algo.
   st.pulsar = (e) => {
     if (quien.pulsar(e)) return true;

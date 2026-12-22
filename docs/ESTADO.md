@@ -1,6 +1,6 @@
 # Putedex: estado del proyecto y traspaso
 
-Actualizado el 22-12-2026, con la versión **1.45.1** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
+Actualizado el 23-12-2026, con la versión **1.46.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
 
 > El repositorio es **público**. Aquí no van contraseñas, claves, correos, la clave del grupo, nombres de personas, ni nombres o claves de cartas. Mantenlo así.
 
@@ -28,7 +28,7 @@ El inicio enseña las herramientas (ordenadas por uso hasta que se coloca una a 
 | **Porras** | Apuestas sin dinero de tres tipos: opciones, número o fecha (con "Nunca"). Las apuestas se destapan al cerrar. Cuadro de honor por temporada (año natural) y de siempre. |
 | **Cuentas** | Gastos compartidos por grupos, reparto, foto del ticket y "cómo saldar" con el mínimo de transferencias. |
 | **Tier lists** | Plantillas con elementos e imágenes; cada persona ordena la suya y sale la del grupo, con polémicos y comentarios. **Modo rápido** para muchas imágenes e **importación de TierMaker** (ver 7.2). |
-| **Juegos** | "¿Quién soy?" y "¿Quién es más probable que…?" (salas en directo), con botes de palabras y preguntas que llena el grupo. |
+| **Juegos** | "¿Quién soy?", "¿Quién es más probable que…?", Sintonía, Ranking a ciegas, Telepatía, Contesta por otro y El impostor. Salas en directo, con botes que llena el grupo. |
 | **Bingo** | Cada uno escribe su cartón (4×4 o 5×5) con lo que cree que va a pasar esa noche y lo va marcando; se cantan línea y bingo. Un bote de ideas ayuda a rellenarlo. |
 | **Piques** | Duelos 1 contra 1 o por parejas en cualquier juego, con ranking ELO, "rey" de cada juego y cara a cara. |
 | **Cápsulas** | Mensajes, fotos y predicciones sellados hasta una fecha. |
@@ -53,7 +53,7 @@ HTML, CSS y JavaScript con módulos ES, **sin framework ni compilación**. Rutas
 | `web/js/tools/manifiesto.js` | Registro de herramientas |
 | `web/js/config.js` | URL y clave **publicable** de Supabase (públicas), repo y dirección web |
 | `web/sw.js`, `web/push/` | Service worker de la app y el de OneSignal |
-| `supabase/migrations/` | 47 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
+| `supabase/migrations/` | 50 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
 | `supabase/functions/` | Edge Functions: `acceso`, `nombres`, `push`, `tiermaker` |
 | `android/` | Proyecto de Capacitor con código propio en `app/omni/grupo/` |
 | `scripts/` | `sellar.mjs` (prepara `_site/` con versión y huellas), `actualizacion.mjs` (decide caliente o APK), `servir.mjs`, `vendor.mjs`, `tres.mjs`, `iconos.mjs`/`.py`, `equidad.mjs` (comprueba que dados y moneda son justos) |
@@ -125,7 +125,7 @@ Proyecto `omni` (referencia `sbuipejpvhjqrigezhtc`), plan gratuito.
 | Porras | `porras`, `porra_apuestas`, `porra_miembros` |
 | Cuentas | `cuentas_grupos`, `cuentas_miembros`, `cuentas_gastos`, `cuentas_reparto`, `cuentas_pagos` |
 | Tier lists | `tier_plantillas`, `tier_niveles`, `tier_elementos`, `tier_votos`, `tier_envios`, `tier_miembros`, `tier_comentarios`, `tier_gustos`, `ia_llamadas` |
-| Juegos y Bingo | `juegos_entradas` (los botes de los dos), `juegos_salas`, `juegos_votos`, `bingo_partidas` |
+| Juegos y Bingo (ver "Juegos con sala") | `juegos_entradas` (los botes de los dos), `juegos_salas`, `juegos_votos`, `juegos_secretos` (lo que no se enseña aún), `juegos_presencia`, `juegos_records`, `juegos_vistos`, `bingo_partidas` |
 | Piques | `piques_juegos`, `piques_duelos` |
 | Cápsulas | `capsulas`, `capsulas_contenido`, `capsulas_aperturas`, `capsulas_ajustes`, `capsulas_sin_aviso` |
 | Avisos | `avisos`, `avisos_ajustes`, `avisos_apagados`, `avisos_hechos`, `push_cola`, `push_dispositivos` |
@@ -173,21 +173,21 @@ Todo se decide en el servidor: `avisar()` guarda el aviso → `push_cola` → fu
 
 ### Copias de seguridad
 
-Supabase no hace ninguna en el plan gratuito. Las hace el repositorio **privado** `Mestrangis/putedex-copias` (`.github/workflows/copia.yml`) cada día a las 02:17 UTC, con un segundo intento a las 08:17 si falta la de hoy.
+Supabase no hace ninguna en el plan gratuito. Las hace el repositorio **privado** `Mestrangis/putedex-copias` (`.github/workflows/copia.yml`) una vez por semana, el lunes a las 02:17 UTC, con otros dos intentos (lunes 08:17 y martes 02:17) si falta la de esa semana.
 
-- **Qué guarda**: la release `copias` tiene las 14 últimas `diaria-AAAA-MM-DD.copia` y las 12 últimas `mensual-AAAA-MM.copia` (la primera buena de cada mes). Solo se borran viejas después de guardar bien la nueva.
+- **Qué guarda**: la release `copias` tiene las cuatro últimas `semanal-AAAA-MM-DD.copia`. Ya no hay diarias ni mensuales: como mucho se puede volver un mes atrás. Solo se borran viejas después de guardar bien la nueva.
 - **Cómo**: el workflow llama a la función `copia`, que lee todo con `copia_datos()` (tablas de `public`, cuentas de `auth` y lista de migraciones) y lo devuelve **ya cifrado** (AES-256-GCM, con la clave cerrada con RSA-4096). La función solo contesta a ese repositorio, que se identifica con el pase OIDC de GitHub: no hay contraseñas guardadas en ningún sitio.
 - **La clave que las abre** está solo en `firma/copias-privada.pem`. Si se pierde, las copias no sirven. Si se cambia, hay que poner la pública nueva en `supabase/functions/copia/index.ts` y conservar la vieja para las copias viejas.
-- **Avisos**: si falla, aviso de Putedex al admin (`copia_anotar`). Si pasan 36 horas sin una buena, otro al día (`copias_vigilar`, cada hora). Si lo que falla es el propio Supabase, solo queda el correo de GitHub a la cuenta `Mestrangis`. También se da por fallida, aunque se guarda, si ocupa menos de la mitad que la anterior.
+- **Avisos**: si falla, aviso de Putedex al admin (`copia_anotar`). Si pasan 8 días sin una buena, otro al día (`copias_vigilar`, cada hora). Si lo que falla es el propio Supabase, solo queda el correo de GitHub a la cuenta `Mestrangis`. También se da por fallida, aunque se guarda, si ocupa menos de la mitad que la anterior.
 - **No entra**: las fotos de Cloudinary, los archivos de `firma/`, la configuración de OneSignal, Firebase y Cloudinary (sí la clave de OneSignal, en `secretos`), ni Storage, que no se usa.
 
 **Restaurar** (`gh` con la cuenta `Mestrangis`)
 
 ```bash
 gh release view copias -R Mestrangis/putedex-copias                                   # qué copias hay
-gh release download copias -R Mestrangis/putedex-copias -p 'diaria-AAAA-MM-DD.copia' -D "$TEMP/copia"
-node scripts/copias.mjs probar "$TEMP/copia/diaria-AAAA-MM-DD.copia"                   # en memoria; no toca la real
-node scripts/copias.mjs sql "$TEMP/copia/diaria-AAAA-MM-DD.copia" "$TEMP/copia/sql"    # deja los dos .sql, SIN cifrar: borrarlos al acabar
+gh release download copias -R Mestrangis/putedex-copias -p 'semanal-AAAA-MM-DD.copia' -D "$TEMP/copia"
+node scripts/copias.mjs probar "$TEMP/copia/semanal-AAAA-MM-DD.copia"                   # en memoria; no toca la real
+node scripts/copias.mjs sql "$TEMP/copia/semanal-AAAA-MM-DD.copia" "$TEMP/copia/sql"    # deja los dos .sql, SIN cifrar: borrarlos al acabar
 ```
 
 1. **`probar` siempre primero.** Monta una base local con las migraciones, carga la copia y compara cada tabla con su suma. Tiene que decir que todas coinciden.
@@ -421,6 +421,19 @@ En Moderación el admin lo ve todo, a propósito (menos el interior de las cáps
 - Se escribe con `bingo_escribir` hasta la primera marca propia; ahí el cartón se cierra. Para marcar tiene que estar entero. Máximo 40 letras por casilla y sin repetir dentro del cartón.
 - El bote es solo inspiración ("Dame una idea") y puede estar vacío. Lo llena cualquiera; se corrige en Moderación > Bingo.
 
+### Juegos con sala (1.46.0)
+
+Los cinco nuevos comparten todo menos sus rondas. "¿Quién es más probable que…?" sigue con su código de siempre (`sala.js`); `index.js` mira `juegos_salas.juego` para abrir una pantalla u otra.
+
+- **Servidor** (`20270126100000_juegos_nuevos.sql`): `juegos_sala_abrir`, `juegos_sala_jugar(s, accion, d, r)` para todo lo que se hace, y `juegos_sala_mio(s, va)`, que devuelve lo mío, quién se ha caído y la sala si ha cambiado de versión. La fila de la sala la ve todo el mundo: **lo secreto (punto, palabras, papel, votos, autores) nunca va en ella** hasta que toca revelarlo.
+- **Presencia**: cada pantalla llama a `juegos_sala_mio` cada pocos segundos. Sin señal 25 s, "Sin conexión" y quien lleva la sala puede seguir sin esa persona (también si tarda más de 30 s). Si se cae quien la lleva, a los 60 s pasa a otra persona. Sin nadie durante 30 minutos, la sala se cierra (cron `juegos-salas`).
+- **Volver**: quien sale o es apartado conserva su sitio y sus puntos. Si la ronda ya ha avanzado, entra en la siguiente.
+- **Cliente** (`web/js/tools/juegos/`): `partida.js` (entrada, sala y ciclo), `mesa.js` (piezas comunes), un archivo por juego con `ronda`, `pintar`, `pulsar` y `alPintar`, `unmovil.js`, `contenido.js` (botes nuevos), `nuevos.js` (nombres, reglas, colores, iconos) y `mesas.css`.
+- **Botes nuevos**: `diales`, `temas`, `contesta` e `impostor`; lo que no es el texto va en `juegos_entradas.extra`. El contenido inicial se cargó una vez, sin autor (`20270126110000`). No volver a cargarlo.
+- **Telepatía** no usa bote. Los récords van por número de personas (`juegos_records`).
+- **Un solo móvil**: todo pasa en el teléfono. Como no se sabe quién señaló a quién, si pillan al impostor suma +1 el resto.
+- **Letras**: el diseño pide Space Grotesk y Patrick Hand, que no están en el proyecto; se usan Archivo y Fraunces cursiva.
+
 ### Otras
 
 - **Cuentas**: céntimos enteros. El céntimo que sobra se reparte de forma fija, para que siempre salga igual. Solo lo ven los miembros.
@@ -480,7 +493,8 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 
 | Versión | Qué trajo | Tipo |
 |---|---|---|
-| 1.45.1 | Copias de seguridad diarias (la app no cambia) | Caliente |
+| 1.46.0 | Cinco juegos nuevos con sala, portada de Juegos nueva y copias semanales | Caliente |
+| 1.45.1 | Copias de seguridad (la app no cambia) | Caliente |
 | 1.45.0 | Cuatro widgets de Android, cartas favoritas y +1 pendientes que salen con la app cerrada | **APK** |
 | 1.44.0 | Misma regla de quién ve cada cosa en todas las herramientas; +1 sin cobertura | Caliente |
 | 1.43.0 | Un tema por modo; Contadores: anotar tarde, noches anteriores, foto rápida, intensidad, detalles y colores; Bingo con cartón propio | Caliente |
@@ -490,7 +504,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 | 1.41.0 | Novedades (punto rojo) y Moderación con castigos | Caliente |
 | 1.40.0 a 1.40.2 | Notificaciones push y mudanza a putedex.github.io | **APK** (1.40.0) |
 
-Base de datos al día: 47 migraciones, la última `20270124100000_copias`. **No hay código a medio escribir ni cambios sin publicar.**
+Base de datos al día: 50 migraciones, la última `20270126110000_juegos_contenido`. **No hay código a medio escribir ni cambios sin publicar.**
 
 ### 7.2 A medias: publicado, pero sin comprobar
 
@@ -506,6 +520,7 @@ Base de datos al día: 47 migraciones, la última `20270124100000_copias`. **No 
 10. **Contadores (1.43.0).** La subida real de la foto del gesto, y la fluidez de la intensidad al máximo en un móvil modesto. Lo demás se vio en capturas; anotar tarde, ganadores y Bingo sin bote, contra la base real.
 11. **+1 sin cobertura (1.44.0).** Probado en navegador cortando la red, y el servidor contra la base real. Falta un móvil de verdad en modo avión, sobre todo la foto y cerrar la app del todo.
 12. **Widgets (1.45.0).** Aspecto revisado en capturas; +1, deshacer y sin conexión, en el emulador con BOT-1 contra la base en memoria; las funciones nuevas, contra la base real con `rollback`. Nunca se han visto en una pantalla de inicio de verdad: falta colocarlos, estirarlos, volver a su configuración, el carrusel en Android 11 o anterior, el aviso silencioso y que los colocados antes sigan con su contador.
+13. **Juegos nuevos (1.46.0).** Partidas completas de los cinco con tres BOT-N y desconexiones, en navegador y contra la base en memoria; en la real solo se han aplicado las migraciones. Falta jugar con varios móviles de verdad: el directo entre ellos, mantener pulsado, la aguja con el dedo y la pantalla encendida.
 
 ### 7.3 Bugs y límites conocidos
 

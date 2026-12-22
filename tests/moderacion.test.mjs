@@ -102,7 +102,7 @@ assert.ok(abiertas.length > 10); assert.deepEqual(abiertas.filter((f) => !MOD[f]
 assert.equal((await como(1, 'select * from contadores where id = $1', [C(2)])).length, 0);
 for (const [s, p] of [['select porras_borrar($1)', P], ['select tier_borrar($1)', T], ['select piques_juego_borrar($1)', J], ['select tier_comentario_borrar($1)', c1], ['select cartas_borrar($1)', C(1)]]) await falla(1, s, [p], /quien|tus comentarios/i);
 await como(1, 'delete from contadores where id = $1', [C(1)]); await como(1, 'delete from azar_listas'); await como(1, 'select juegos_quitar($1)', [(await uno('select id from juegos_entradas limit 1')).id]);
-assert.ok(await uno('select 1 from contadores where id = $1', [C(1)])); assert.ok(await uno('select 1 from azar_listas')); assert.equal((await uno('select count(*)::int n from juegos_entradas')).n, 38);
+assert.ok(await uno('select 1 from contadores where id = $1', [C(1)])); assert.ok(await uno('select 1 from azar_listas')); assert.equal((await uno('select count(*)::int n from juegos_entradas')).n, 38 + 167);
 
 // Moderacion -----------------------------------------------------------------
 const mod = (f, ...a) => v(1, `select ${f}(${a.map((_, i) => '$' + (i + 1))})`, a);
@@ -142,7 +142,7 @@ await ed('porra', P2, { pregunta: 'Otra cosa' }); await borra('porra', P2);
 await ed('tier', T, { titulo: 'Pizzas buenas' }); await ed('elemento', elems[0], { nombre: 'BBQ' }); await borra('elemento', elems[2]); await falla(1, "select mod_borrar('elemento', $1)", [elems[1]], /dos elementos/);
 await borra('comentario', c1); assert.equal((await uno('select borrado from tier_comentarios where id = $1', [c1])).borrado, true, 'con respuestas, se queda el hueco');
 // Juegos, bingo, piques
-const f1 = (await uno('select id from juegos_entradas order by texto limit 1')).id, f2 = (await uno('select id from juegos_entradas order by texto desc limit 1')).id;
+const f1 = (await uno("select id from juegos_entradas where bote not in ('diales','temas','contesta','impostor') order by texto limit 1")).id, f2 = (await uno("select id from juegos_entradas where bote not in ('diales','temas','contesta','impostor') order by texto desc limit 1")).id;
 await ed('bote', f1, { texto: 'Otra cosa distinta' }); assert.equal((await uno('select normal = juegos_normal(texto) b from juegos_entradas where id = $1', [f1])).b, true);
 await falla(1, 'select mod_editar($1, $2, $3)', ['bote', f2, { texto: '¡otra COSA distinta!' }], /otra igual/); await mod('juegos_fusionar', f1, f2); await borra('bote', f1);
 await borra('sala', S); await ed('partida', B, { nombre: 'Viernes' }); await borra('partida', B);

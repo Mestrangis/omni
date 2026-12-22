@@ -15,7 +15,7 @@ await sql('select copias_vigilar()');
 assert.equal((await sql("select * from avisos where tipo = 'admin-aviso'")).length, 0, 'con una reciente no avisa');
 await sql("select copia_anotar(false, null, null, null, 'x')");
 assert.deepEqual((await sql("select usuario from avisos where tipo = 'admin-aviso'")).map((x) => x.usuario), [U(1)], 'el fallo le llega solo al admin');
-await sql("update copias_hechas set en = now() - interval '40 hours' where ok");
+await sql("update copias_hechas set en = now() - interval '9 days' where ok");
 await sql('select copias_vigilar()'); await sql('select copias_vigilar()');
 assert.equal((await sql("select * from avisos where titulo = 'Faltan copias de seguridad'")).length, 1, 'uno al dia');
 for (const r of ['anon', 'authenticated']) for (const q of ['select copia_datos()', "select copia_anotar(true, '', 1, 1, '')", 'select copias_vigilar()', 'select * from copias_hechas']) {
