@@ -44,7 +44,7 @@ export function montar(raiz) {
       <section class="az-sec" id="az-listas" style="margin-top:4px;gap:10px"><div class="az-tit"><h2 class="az-etq">Listas guardadas</h2><a href="#/azar/listas/nueva">${icono('mas', 14)}Nueva</a></div>
         <div class="az-filas">
           <a href="#/azar/hoy">${barras(colHoy)}<span class="crece"><b>El grupo<span class="az-insignia">Auto</span></b><small>Los que estáis hoy · ${hoy.length === 1 ? '1 persona' : `${hoy.length} personas`} de ${todos}</small></span>${icono('sigue', 14)}</a>
-          ${(l ?? []).map((x) => html`<a href="#/azar/listas/${x.id}">${barras(colores(x.opciones))}<span class="crece"><b>${x.nombre}</b><small>${x.opciones.length === 1 ? '1 opción' : `${x.opciones.length} opciones`} · ${x.visibilidad === 'grupo' ? 'del grupo' : 'privada'}</small></span>${icono('sigue', 14)}</a>`)}
+          ${(l ?? []).map((x) => html`<a href="#/azar/listas/${x.id}">${barras(colores(x.opciones))}<span class="crece"><b>${x.nombre}</b><small>${x.opciones.length === 1 ? '1 opción' : `${x.opciones.length} opciones`} · ${x.visibilidad === 'grupo' ? 'del grupo' : x.visibilidad === 'privado' ? 'privada' : datos.puedeEditar(x) ? `compartida con ${x.miembros?.length ?? 0}` : `de ${gentes.nombreDe(x.creador)}`}</small></span>${icono('sigue', 14)}</a>`)}
           ${!l && html`<p class="az-texto" style="padding:14px 2px;border-top:1px solid var(--az-line)">Cargando…</p>`}
         </div></section></div>`);
   }

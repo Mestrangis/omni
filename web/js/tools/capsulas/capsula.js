@@ -4,7 +4,8 @@ import { abrirCapa, aviso, confirmar, vibrar } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import * as avisos from '../../core/avisos.js';
 import { cada } from '../../core/vida.js';
-import { miniatura, nombreDe } from '../../core/gente.js';
+import { gente, miniatura, nombreDe } from '../../core/gente.js';
+import { quien, confirmarAnterior } from '../../core/quien.js';
 import { irAPestana } from '../../core/rutas.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
@@ -24,7 +25,7 @@ export function montar(raiz, id, { ancho = false } = {}) {
       <div class="cp-de">${cara(c.autor, 46)}<span><b>${titulo(c)}</b><small>${frase(paraQuien(c))} · sellada ${diaOHoy(c.creado_en) === 'hoy' ? `hoy, ${dia(c.creado_en)}` : `el ${dia(c.creado_en)}`}</small></span></div>
       <p class="cp-fila">${icono('candado')}<span>El contenido está sellado. Nadie puede verlo hasta el día de apertura${datos.mia(c) && ', ni tú'}.</span></p>
       <div class="cp-fila">${icono('campana')}<span id="cp-avisa">Avisarme el día que se abra</span><button type="button" role="switch" data-avisa aria-labelledby="cp-avisa" aria-checked="${String(avisa)}"></button></div>
-      ${datos.mia(c) && html`<button type="button" class="cp-nada" data-borrar>Borrar la cápsula</button>`}`));
+      ${datos.mia(c) && html`<button type="button" class="cp-nada" data-para>Cambiar para quién es</button><button type="button" class="cp-nada" data-borrar>Borrar la cápsula</button>`}`));
     reloj(c);
   }
   const reloj = (c) => { const p = partes(c.abre); for (const el of raiz.querySelectorAll('[data-p]')) { const v = String(p[el.dataset.p]); if (el.textContent !== v) el.textContent = v; } };
@@ -81,8 +82,30 @@ export function montar(raiz, id, { ancho = false } = {}) {
       ${!k ? html`<p class="cp-texto">Cargando…</p>` : html`<div class="cp-cosas">${k.mensaje && html`<blockquote class="cp-mensaje">${k.mensaje}</blockquote>`}
       ${k.fotos.length > 0 && html`<div class="cp-fotos n${Math.min(3, k.fotos.length)}">${k.fotos.map((f, i) => html`<button type="button" data-foto="${i}" aria-label="Ver la foto ${i + 1}"><img src="${miniatura(f, 800)}" alt="" loading="lazy" decoding="async"></button>`)}</div>`}</div>
       ${k.predicciones.length > 0 && html`<section class="cp-sec"><h2>Predicciones</h2>${vota && html`<p class="cp-texto">¿Se cumplió? Vota en cada una.</p>`}${k.predicciones.map(pred)}</section>`}
-      <p class="cp-texto pie">${frase(paraQuien(c))}${c.abierta_por && `. ${c.abierta_por === yo ? 'Tú la abriste' : `${nombreDe(c.abierta_por)} la abrió`} antes que nadie`}.</p>`}`));
+      <p class="cp-texto pie">${frase(paraQuien(c))}${c.abierta_por && `. ${c.abierta_por === yo ? 'Tú la abriste' : `${nombreDe(c.abierta_por)} la abrió`} antes que nadie`}.</p>${datos.mia(c) && html`<button type="button" class="cp-nada" data-para>Cambiar para quién es</button>`}`}`));
     if (recien) { recien = false; raiz.firstElementChild.classList.add('nace'); }
+  }
+  function cambiarPara(c) {
+    let tipo = c.para ? 'personas' : 'grupo', guardando = false;
+    const si = new Set(c.para ?? [miId()]), el = crear(html`<div class="velo"><section class="hoja" role="dialog" aria-modal="true" aria-label="Para quién es"><h2>Para quién es</h2><div data-quien-caja></div>
+      <p class="suave">Tú la ves siempre. Si quitas a alguien que ya la ha abierto, deja de verla, pero sus votos se quedan.</p><p class="error" role="alert" hidden></p>
+      <button type="button" class="boton principal" data-guardar>Guardar</button><button type="button" class="boton fantasma" data-cerrar>Cancelar</button></section></div>`);
+    const ver = () => pintar(el.querySelector('[data-quien-caja]'), q.pintar());
+    const q = quien({ tipo: () => tipo, poner: (v) => { tipo = v; }, si, cambia: () => ver(), cara: (u) => cara(u, 48),
+      personas: () => gente().filter((p) => p.activo || si.has(p.id)).map((p) => p.id) });
+    ver();
+    const capa = abrirCapa(el);
+    el.addEventListener('click', async (e) => {
+      if (guardando) return;
+      if (e.target === el || e.target.closest('[data-cerrar]')) return capa.cerrar();
+      if (q.pulsar(e) || !e.target.closest('[data-guardar]')) return;
+      const err = el.querySelector('.error'), mal = (t) => { err.textContent = t; err.hidden = false; };
+      if (tipo === 'personas' && !si.size) return mal('Elige para quién es.');
+      if (!(await confirmarAnterior({ tipo: c.para ? 'personas' : 'grupo', personas: [...(c.para ?? []), miId()] }, { tipo, personas: [...si] }))) return;
+      guardando = true;
+      try { await datos.ponerPara(c.id, tipo === 'grupo' ? null : [...si]); capa.cerrar(); aviso('Guardado.'); } catch (x) { mal(mensaje(x)); }
+      guardando = false;
+    });
   }
   function verFotos(l, i) {
     const el = crear(html`<div class="cp-visor" role="dialog" aria-modal="true" aria-label="Fotos"><div>${l.map((f) => html`<img src="${miniatura(f, 1600)}" alt="">`)}</div><button type="button" aria-label="Cerrar">${icono('cerrar')}</button></div>`);
@@ -107,6 +130,7 @@ export function montar(raiz, id, { ancho = false } = {}) {
     if (!t || !c || ocupado) return;
     const hacer = async (f) => { ocupado = true; try { await f(); } catch (x) { aviso(mensaje(x)); puesta = ''; } ocupado = false; dibujar(); };
     if ('foto' in t.dataset) return verFotos(datos.contenido(c.id).fotos, +t.dataset.foto);
+    if ('para' in t.dataset) return cambiarPara(c);
     if ('avisa' in t.dataset) { const v = !datos.meAvisa(c.id); t.setAttribute('aria-checked', String(v)); return hacer(() => datos.avisarme(c.id, v)); }
     if ('voto' in t.dataset) return hacer(() => datos.votar(c.id, +t.dataset.voto, t.getAttribute('aria-pressed') === 'true' ? null : t.dataset.si === 'true'));
     if ('borrar' in t.dataset && (await confirmar('Borrar la cápsula', 'Se pierde para siempre lo que hay dentro y nadie podrá abrirla. No se puede deshacer.', 'Borrar'))) hacer(async () => { await datos.borrar(c.id); vivo = false; aviso('Cápsula borrada.'); irAPestana('#/capsulas', '#/capsulas'); });

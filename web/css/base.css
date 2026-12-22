@@ -300,10 +300,10 @@ html.editando body { position: relative; }
 .enl-fila, .enl-icono { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 0; border: 0; background: none; color: inherit; text-align: left; }
 .enl-fila > svg { flex: none; color: var(--c-ink-3); }
 .enl-fila small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.enl-icono, .enl-quien { display: flex; align-items: center; gap: 14px; }
-.enl-icono .crece, .enl-quien .crece { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.enl-icono b, .enl-quien b { font-weight: 500; font-size: 15px; }
-.enl-icono small, .enl-quien small { font-size: 13px; color: var(--c-ink-3); }
+.enl-icono { display: flex; align-items: center; gap: 14px; }
+.enl-icono .crece { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.enl-icono b { font-weight: 500; font-size: 15px; }
+.enl-icono small { font-size: 13px; color: var(--c-ink-3); }
 .campo input[type=color] { padding: 6px; cursor: pointer; }
 
 /* Tutoriales (core/tutorial.js). Cada herramienta pone su piel con una clase en .tut y sus variables --tut-*. */
@@ -386,6 +386,16 @@ html.noche body { background: radial-gradient(70% 320px at 50% 0, rgba(70,74,84,
 @media (prefers-reduced-motion: reduce) { .cartel { animation: none; } }
 
 /* Selector de personas (core/selector.js): toma la letra y el color de cada herramienta */
+/* Quien ve algo (core/quien.js). Coge los colores de cada herramienta. */
+.quien { display: flex; flex-direction: column; gap: 16px; color: inherit; }
+.quien-ops { display: flex; flex-direction: column; gap: 8px; }
+.quien .quien-ops button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 12px; background: none; color: inherit; font: inherit; text-align: left; box-shadow: none; }
+.quien .quien-ops button[aria-checked=true] { border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor; }
+.quien-ops i { flex: none; width: 20px; height: 20px; border: 2px solid currentColor; border-radius: 50%; opacity: .45; }
+.quien-ops [aria-checked=true] i { opacity: 1; background: radial-gradient(circle, currentColor 0 45%, transparent 50%); }
+.quien-ops span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.quien-ops b { font-size: 15px; font-weight: 600; }
+.quien .quien-ops small { font-size: 13px; line-height: 1.35; opacity: .78; color: inherit; }
 .sel { display: flex; flex-direction: column; gap: 14px; color: inherit; }
 .sel button { color: inherit; font: inherit; }
 .sel-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }

@@ -56,6 +56,7 @@ export function enDirecto() {
 
 const hacer = async (f, d) => { const r = await pedir(sb.rpc(f, d)); await refrescar(); return r; };
 export const crear = (d) => hacer('capsula_crear', { d });
+export const ponerPara = (c, personas) => hacer('capsula_para', { c, personas }); // null: todo el grupo
 export const borrar = (c) => hacer('capsula_borrar', { c });
 export const abrir = (c) => hacer('capsula_abrir', { c });
 export const votar = (c, n, si) => hacer('capsula_votar', { c, n, si });

@@ -19,7 +19,7 @@ export async function cargarCache() {
 export function refrescar() {
   cargando ??= (async () => {
     try {
-      listas = await pedir(sb.from('azar_listas').select('*').order('nombre'));
+      listas = (await pedir(sb.from('azar_listas').select('*, miembros:azar_listas_miembros(usuario_id)').order('nombre'))).map((l) => ({ ...l, miembros: l.miembros.map((m) => m.usuario_id) }));
       cache.guardar('azar-listas', listas);
       emitir();
     } finally { cargando = null; }
@@ -30,16 +30,15 @@ const miradas = new Set();
 let parar = null;
 export function enDirecto(f) {
   miradas.add(f);
-  parar ??= escuchar('azar', ['azar_listas'], async () => {
+  parar ??= escuchar('azar', ['azar_listas', 'azar_listas_miembros'], async () => {
     await refrescar().catch(console.warn);
     miradas.forEach((g) => g());
   });
   return () => { miradas.delete(f); if (!miradas.size) { parar?.(); parar = null; } };
 }
 
-export async function guardar(l, nueva) {
-  const d = { nombre: l.nombre, visibilidad: l.visibilidad, opciones: l.opciones };
-  await pedir(nueva ? sb.from('azar_listas').insert({ id: l.id, ...d }) : sb.from('azar_listas').update(d).eq('id', l.id).select('id').single());
+export async function guardar(l) {
+  await pedir(sb.rpc('azar_lista_guardar', { d: { id: l.id, nombre: l.nombre, visibilidad: l.visibilidad, opciones: l.opciones }, miembros: l.miembros }));
   await refrescar();
 }
 export async function borrar(id) {

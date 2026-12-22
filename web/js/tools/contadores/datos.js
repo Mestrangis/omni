@@ -4,10 +4,11 @@ import * as cache from '../../core/cache.js';
 import { yo, nombreDe, persona, refrescar as refrescarGente } from '../../core/gente.js';
 import { aviso } from '../../core/ui.js';
 import { temaDe } from './temas.js';
+import * as cola from './cola.js';
 
 let orden = [], ordenando = 0, vez = 0; // mi orden (ids), cuantos guardados van de camino y cuantas veces ha cambiado
-let lista = null, miembros = [], participantes = [], sigo = [], estados = {}, cargando = null, cola = Promise.resolve();
-// id -> { contador, delta, para, ahora } aun sin confirmar (para y ahora: en competiciones, de quien es y si cuenta en el periodo en curso)
+let lista = null, miembros = [], participantes = [], sigo = [], estados = {}, cargando = null, fila = Promise.resolve();
+// id -> { contador, delta, para, ahora } aun sin confirmar. Mis +1 no estan aqui: van en cola.js (para y ahora: en competiciones, de quien es y si cuenta en el periodo en curso)
 const pendientes = new Map();
 const oyentes = new Set();
 const emitir = () => oyentes.forEach((f) => f());
@@ -33,8 +34,8 @@ function colocar() {
 }
 // ids: los que se ven, en su orden nuevo. Los que no se ven (por el filtro o archivados) se quedan donde estaban.
 export async function ordenar(ids) {
-  const van = new Set(ids), cola = [...ids];
-  orden = lista.map((c) => (van.has(c.id) ? cola.shift() : c.id));
+  const van = new Set(ids), nuevos = [...ids];
+  orden = lista.map((c) => (van.has(c.id) ? nuevos.shift() : c.id));
   colocar();
   cache.guardar('contadores', { lista, miembros, participantes, sigo, estados, orden });
   emitir(); avisarWidgets();
@@ -51,6 +52,7 @@ export function valorDe(c) {
   if (c.tipo === 'competicion') return cuentaDe(c, miId());
   let v = c.valor;
   for (const p of pendientes.values()) if (p.contador === c.id) v += p.delta;
+  v += cola.sumas(c.id).length;
   return Math.max(0, v);
 }
 
@@ -58,7 +60,20 @@ export function valorDe(c) {
 export const esCompeticion = (c) => c?.tipo === 'competicion';
 export const participantesDe = (id) => participantes.filter((p) => p.contador_id === id);
 export const participa = (c, u = miId()) => participantes.some((p) => p.contador_id === c.id && p.usuario_id === u);
-export const estadoDe = (c) => estados[c.id] ?? null;
+export function estadoDe(c) {
+  const e = estados[c.id];
+  if (!e?.actual) return e ?? null;
+  // Sin cobertura no llega el estado nuevo: al acabar la noche, o al empezar otra, se pasa aqui.
+  const a = e.actual, dia = 864e5, pasan = Math.floor((Date.now() - new Date(a.desde)) / dia), h = +new Date(a.hasta) + Math.max(0, pasan) * dia;
+  if (pasan > 0) {
+    const clave = new Date(`${a.clave}T12:00:00Z`);
+    clave.setUTCDate(clave.getUTCDate() + pasan);
+    estados[c.id] = { ...e, participantes: e.participantes.map((p) => ({ ...p, actual: 0 })),
+      actual: { clave: clave.toISOString().slice(0, 10), desde: new Date(+new Date(a.desde) + pasan * dia).toISOString(), hasta: new Date(h).toISOString(), en_curso: Date.now() < h } };
+  } else if (a.en_curso && Date.now() >= h) estados[c.id] = { ...e, actual: { ...a, en_curso: false } };
+  return estados[c.id];
+}
+const enElPeriodo = (c, t) => { const a = estadoDe(c)?.actual; return !!a && t >= new Date(a.desde) && t < new Date(a.hasta); };
 // 'actual' (el periodo en curso) o 'total' (el historico); por defecto, lo que toca ahora.
 export const vistaDe = (c) => (c.periodo !== 'ninguno' && estadoDe(c)?.actual?.en_curso ? 'actual' : 'total');
 export const nombrePeriodo = (c, mayus = false) => {
@@ -74,6 +89,8 @@ export function cuentas(c, vista = vistaDe(c)) {
     if (p.contador !== c.id || !m.has(p.para) || (vista === 'actual' && !p.ahora)) continue;
     m.get(p.para).n = Math.max(0, m.get(p.para).n + p.delta);
   }
+  const yo = m.get(miId());
+  if (yo) yo.n += cola.sumas(c.id).filter((x) => vista !== 'actual' || enElPeriodo(c, x.pulsado)).length;
   return [...m.values()].sort((a, b) => b.n - a.n || new Date(a.unido) - new Date(b.unido));
 }
 export const cuentaDe = (c, u, vista) => cuentas(c, vista).find((x) => x.usuario === u)?.n ?? 0;
@@ -96,6 +113,8 @@ export async function salir(c) {
 }
 // Corregir: se quita el ultimo +1 de esa persona (en el periodo en curso si se mira ese periodo).
 export async function quitarUltima(c, u = miId(), vista = vistaDe(c)) {
+  const sinMandar = u === miId() && cola.sumas(c.id).filter((x) => vista !== 'actual' || enElPeriodo(c, x.pulsado)).at(-1);
+  if (sinMandar) return deshacer(c, { id: sinMandar.id, delta: 1, para: u });
   let q = sb.from('contador_entradas').select('id, periodo, para').eq('contador_id', c.id).eq('para', u).eq('tipo', 'suma');
   if (vista === 'actual') q = q.eq('periodo', estadoDe(c)?.actual?.clave);
   const [e] = await pedir(q.order('creado_en', { ascending: false }).limit(1));
@@ -140,6 +159,7 @@ export async function fijarEnInicio(id, si) {
 export const sujeto = (c) => persona(c.sujeto_usuario)?.nombre ?? c.sujeto_texto ?? null;
 
 export async function cargarCache() {
+  await cola.cargar();
   if (lista) return;
   const g = await cache.leer('contadores');
   if (g && !lista) { ({ lista, miembros, participantes = [], sigo = [], estados = {}, orden = [] } = g); emitir(); }
@@ -176,38 +196,47 @@ export function enDirecto(f) {
   return () => { miradas.delete(f); if (!miradas.size) { parar?.(); parar = null; } };
 }
 
-const enCola = (f) => { const r = cola.then(f); cola = r.catch(() => {}); return r; };
+// Todo lo que no es un +1 mio va en fila, detras de los +1 que ya se puedan mandar.
+const enFila = (f) => { const r = fila.then(() => cola.mandar()).then(f); fila = r.catch(() => {}); return r; };
+// Lo que ha quedado apuntado en el servidor pasa a la cuenta de aqui.
+function asentar(e, delta, tipo) {
+  const k = uno(e.contador_id);
+  if (k && esCompeticion(k)) { k.valor += delta; ajustarEstado(k, e.para, e.periodo, delta); }
+  else if (k) {
+    if (tipo === 'suma') k.valor += 1; else if (e.valor !== null) k.valor = e.valor;
+    if (tipo === 'reinicio') { k.desde = e.creado_en; k.record_segundos = Math.max(k.record_segundos ?? 0, e.racha_segundos); }
+  }
+  if (k) k.ultima_en = e.creado_en;
+  avisarWidgets();
+}
+cola.alPoner((e, x) => { asentar(e, 1, 'suma'); if (x.fallo) setTimeout(() => refrescar().catch(console.warn), 300); }); // con retraso ha podido cambiar mas cosas
+cola.alCambiar(emitir);
 
-// Apunta una entrada. Las sumas se ven al momento y se mandan en orden.
+// Apunta una entrada. Las sumas se ven al momento. Mis +1 aguantan sin cobertura (cola.js); "guardado" es que ya estan a salvo.
 export function apuntar(c, tipo, extra = {}) {
   const id = crypto.randomUUID();
   const delta = { suma: 1, resta: -1 }[tipo] ?? 0;
   const para = esCompeticion(c) ? extra.para ?? miId() : null;
+  if (tipo === 'suma' && (!para || para === miId())) return { id, delta, para, contador: c, ...cola.meter(c, id) };
   if (delta) { pendientes.set(id, { contador: c.id, delta, para, ahora: vistaDe(c) === 'actual' }); emitir(); }
-  const promesa = enCola(async () => {
+  const promesa = enFila(async () => {
     try {
       const e = await pedir(sb.from('contador_entradas').insert({ id, contador_id: c.id, tipo, ...extra }).select().single());
-      const k = uno(c.id);
-      if (k && esCompeticion(k)) { k.valor += delta; ajustarEstado(k, e.para, e.periodo, delta); k.ultima_en = e.creado_en; }
-      else if (k) {
-        if (e.valor !== null) k.valor = e.valor;
-        if (tipo === 'reinicio') { k.desde = e.creado_en; k.record_segundos = Math.max(k.record_segundos ?? 0, e.racha_segundos); }
-        k.ultima_en = e.creado_en;
-      }
-      avisarWidgets();
+      asentar(e, delta, tipo);
       return e;
     } catch (e) { aviso(mensaje(e)); throw e; }
     finally { pendientes.delete(id); emitir(); }
   });
   promesa.catch(() => {});
-  return { id, delta, promesa, para };
+  return { id, delta, promesa, guardado: promesa, para };
 }
-export function deshacer(c, { id, delta, para = null, periodo, promesa }) {
+export async function deshacer(c, { id, delta, para = null, periodo, promesa }) {
+  if (await cola.quitar(id)) return; // no habia llegado
   const marca = `quitar-${id}`;
   // En una competicion, una suma recien apuntada cuenta en el periodo en curso.
   const ahora = periodo !== undefined ? !!periodo && periodo === estadoDe(c)?.actual?.clave : vistaDe(c) === 'actual';
   if (delta) { pendientes.set(marca, { contador: c.id, delta: -delta, para, ahora }); emitir(); }
-  return enCola(async () => {
+  return enFila(async () => {
     try {
       if (promesa) await promesa.catch(() => {});
       const quitadas = await pedir(sb.from('contador_entradas').delete().eq('id', id).select('id, para, periodo'));

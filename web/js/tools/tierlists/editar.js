@@ -4,6 +4,7 @@ import { abrirCapa, aviso, confirmar } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import { gente, nombreDe } from '../../core/gente.js';
 import { selector } from '../../core/selector.js';
+import { quien as elegirQuien, confirmarAnterior } from '../../core/quien.js';
 import { reordenable } from '../../core/arrastrar.js';
 import { subir, fotoEditada } from '../../core/imagenes.js';
 import { reemplazar, irAPestana } from '../../core/rutas.js';
@@ -22,12 +23,11 @@ const MAX = 200, MAX_TIERS = 12;
 
 export function montar(raiz, id = null, soloAnadir = false) {
   const f = { titulo: '', descripcion: '', abierta: true, cierra: '', ver_otros: 'votar', niveles: DE_SERIE.map(([nombre, c, descripcion]) => ({ nombre, color: c, descripcion })), elementos: [], gente: new Set() };
-  let vivo = true, ocupado = false, listo = !id, orig = null, tocada = false, orden = null, sinMeter = 0;
+  let vivo = true, ocupado = false, listo = !id, orig = null, tocada = false, vis = 'grupo', orden = null, sinMeter = 0;
   const clave = `${miId()}:${id ?? 'nueva'}${soloAnadir ? ':mas' : ''}`; // de que son los borradores del modo rapido
   const creador = () => (orig ? orig.creador : miId());
   const personas = () => gente().filter((p) => p.activo || p.id === creador() || orig?.miembros.includes(p.id)).map((p) => p.id);
-  const paraTodos = () => personas().every((u) => f.gente.has(u));
-  const quien = selector({ personas, si: () => f.gente, cambia: () => { tocada = true; leer(); dibujar(); }, fijo: (u) => u === creador(),
+  const quien = elegirQuien({ tipo: () => vis, poner: (v) => { vis = v; }, personas, si: () => f.gente, cambia: () => { tocada = true; leer(); dibujar(); }, fijo: (u) => u === creador(),
     motivo: (u) => (u === miId() ? 'La tier list es tuya: la ves siempre.' : 'Quien la creó la ve siempre.') });
 
   function cargar() {
@@ -50,7 +50,7 @@ export function montar(raiz, id = null, soloAnadir = false) {
   function dibujar() {
     if (!vivo) return;
     if (!listo) return pintar(raiz, html`<div class="pagina tl">${cabecera('Plantilla')}<p class="tl-vacio">Cargando\u2026</p></div>`);
-    if (!tocada) f.gente = new Set(orig?.visibilidad === 'personas' ? [...orig.miembros, creador()] : personas());
+    if (!tocada) { vis = orig?.visibilidad ?? 'grupo'; f.gente = new Set(vis === 'personas' ? [...orig.miembros, creador()] : [creador()]); }
     pintar(raiz, html`<div class="pagina tl">${cabecera(soloAnadir ? 'Añadir elementos' : id ? 'Editar plantilla' : 'Nueva plantilla')}
       ${soloAnadir ? html`<p class="tl-dato">Se añadirán a «${orig.titulo}» y cada uno los tendrá sin colocar en su versión.</p>` : html`
         <label class="tl-campo"><span>Nombre</span><input data-k="titulo" maxlength="80" value="${f.titulo}" placeholder="Las mejores pelis de miedo" autocomplete="off"></label>
@@ -66,8 +66,8 @@ export function montar(raiz, id = null, soloAnadir = false) {
       <section class="tl-seccion"><h2>Cierre</h2><div class="tl-fecha"><input type="datetime-local" data-k="cierra" value="${f.cierra}" aria-label="Fecha de cierre">${f.cierra && html`<button type="button" class="tl-x" data-sin-cierre aria-label="Quitar la fecha de cierre">${icono('equis', 12)}</button>`}</div>
         <p class="tl-dato">Opcional. Al llegar la fecha ya no se puede votar y se ven todas las versiones.${id ? ' Si pones una que ya ha pasado, se cierra al guardar.' : ''}</p></section>
       <section class="tl-seccion"><h2>Visibilidad</h2><div class="tl-radios" role="radiogroup" aria-label="Cuándo se ven las versiones de los demás">${VER.map(([v, n, t]) => html`<button type="button" role="radio" data-ver="${v}" aria-checked="${String(v === f.ver_otros)}"><i></i><span><b>${n}</b><small>${t}</small></span></button>`)}</div></section>
-      <section class="tl-seccion"><h2>Quién puede votar</h2>${quien.pintar()}
-        <p class="tl-dato">${paraTodos() ? 'Con todos marcados, también podrá quien entre después en la app.' : 'Solo la verán las personas marcadas.'}</p></section>
+      <section class="tl-seccion"><h2>Quién la ve y vota</h2>${quien.pintar()}
+        ${orig?.enviados.length > 0 && html`<p class="tl-dato">Si quitas a alguien que ya ha votado, deja de verla, pero su versión se queda y sigue contando.</p>`}</section>
       <label class="tl-compara ancho"><span id="tl-abierta">Los demás pueden añadir elementos</span><button type="button" role="switch" aria-labelledby="tl-abierta" aria-checked="${String(f.abierta)}" data-abierta><i></i></button></label>`}
       <p class="tl-error" role="alert" hidden></p>
       <button type="button" class="tl-btn" data-guardar>${soloAnadir ? 'Añadir' : id ? 'Guardar cambios' : 'Crear y votar'}</button>
@@ -227,8 +227,9 @@ export function montar(raiz, id = null, soloAnadir = false) {
     const cierra = f.cierra ? new Date(f.cierra) : null;
     if (!soloAnadir && f.ver_otros === 'cierre' && !cierra) return mal('Para que se vea al cerrar, pon una fecha de cierre.');
     if (!soloAnadir && !id && cierra && cierra <= Date.now()) return mal('La fecha de cierre ya ha pasado.');
-    const todos = paraTodos(), otros = personas().filter((u) => f.gente.has(u) && u !== creador());
+    const todos = vis === 'grupo', otros = personas().filter((u) => f.gente.has(u) && u !== creador());
     if (!soloAnadir && !todos && !otros.length) return mal('Elige al menos a otra persona.');
+    if (orig && !soloAnadir && tocada && !(await confirmarAnterior({ tipo: orig.visibilidad, personas: [...orig.miembros, creador()] }, { tipo: vis, personas: [creador(), ...otros] }))) return;
     const quitar = soloAnadir ? [] : (orig?.elementos ?? []).filter((e) => !els.some((x) => x.id === e.id)).map((e) => e.id);
     const sinTier = soloAnadir ? [] : (orig?.niveles ?? []).filter((n) => !f.niveles.some((x) => x.id === n.id)).map((n) => n.id);
     ocupado = b.disabled = true; err.hidden = true;

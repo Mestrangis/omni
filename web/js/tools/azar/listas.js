@@ -1,8 +1,9 @@
 // Crear y editar listas de opciones (texto, con foto y color opcionales).
 import { html, pintar } from '../../core/html.js';
 import { aviso, confirmar } from '../../core/ui.js';
-import { mensaje } from '../../core/nube.js';
-import { miniatura, nombreDe } from '../../core/gente.js';
+import { mensaje, miId } from '../../core/nube.js';
+import { gente, miniatura, nombreDe } from '../../core/gente.js';
+import { quien as elegirQuien, confirmarAnterior } from '../../core/quien.js';
 import { subir, fotoEditada } from '../../core/imagenes.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
@@ -10,14 +11,17 @@ import { cabecera, PALETA, colores, icono, ajustar } from './piezas.js';
 
 export function montar(raiz, id) {
   const nueva = id === 'nueva';
-  let l = null, puede = true, ocupado = false, abierta = -1;
+  let l = null, puede = true, ocupado = false, abierta = -1, antes = null;
+  const si = new Set([miId()]); // con quien se comparte
+  const quien = elegirQuien({ tipos: ['privado', 'grupo', 'personas'], tipo: () => l.visibilidad, poner: (v) => { l.visibilidad = v; }, si, cambia: () => { leer(); dibujar(); },
+    personas: () => gente().filter((p) => p.activo || si.has(p.id)).map((p) => p.id), fijo: (u) => u === miId(), motivo: () => 'La lista es tuya: la ves siempre.' });
   const fotos = new Map(); // indice -> blob pendiente de subir
 
   function cargar() {
     if (l) return;
     if (nueva) { l = { id: crypto.randomUUID(), nombre: '', visibilidad: 'privado', opciones: [{ texto: '' }, { texto: '' }] }; return; }
     const x = datos.una(id);
-    if (x) { l = structuredClone(x); puede = datos.puedeEditar(x); }
+    if (x) { l = structuredClone(x); puede = datos.puedeEditar(x); (l.miembros ?? []).forEach((u) => si.add(u)); antes = { tipo: x.visibilidad, personas: [...si] }; }
   }
   function dibujar() {
     cargar();
@@ -25,7 +29,7 @@ export function montar(raiz, id) {
     const c = colores(l.opciones);
     if (!puede) {
       pintar(raiz, html`<div class="pagina az">${cabecera(l.nombre, html`<a class="az-cuadro" href="#/azar/ruleta/${l.id}" aria-label="Girar con esta lista">${icono('otra', 18)}</a>`)}
-        <p class="az-texto">Lista del grupo de ${nombreDe(l.creador)}. Solo puede cambiarla quien la creó.</p>
+        <p class="az-texto">Lista de ${nombreDe(l.creador)}${l.visibilidad === 'grupo' ? ' para todo el grupo' : ''}. Solo puede cambiarla quien la creó.</p>
         <ul class="az-ops">${l.opciones.map((o, i) => html`<li style="--c:${c[i]}"><div><span class="raya"></span>${o.imagen_url && html`<span class="foto"><img src="${miniatura(o.imagen_url, 132)}" alt="" loading="lazy"></span>`}<span style="flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere">${o.texto}</span></div></li>`)}</ul>
         <div class="az-pie"><a class="az-btn oro" href="#/azar/ruleta/${l.id}"><span>Girar con esta lista</span></a></div></div>`);
       return ajustar(raiz);
@@ -34,8 +38,8 @@ export function montar(raiz, id) {
       <header class="az-cab-lista"><button type="button" data-volver>Cancelar</button><h1><span data-ajusta="16">${nueva ? 'Nueva lista' : 'Editar lista'}</span></h1><button type="button" data-guardar>Guardar</button></header>
       <label class="az-grupo"><span class="az-etq">Nombre</span><input class="az-campo az-nombre-lista" data-nombre maxlength="60" value="${l.nombre}" placeholder="Dónde cenamos" autocomplete="off"></label>
       <div class="az-grupo"><h2 class="az-etq">Quién la ve</h2>
-        <div class="az-seg" role="group" aria-label="Quién la ve"><button type="button" data-vis="privado" aria-pressed="${String(l.visibilidad === 'privado')}">Privada</button><button type="button" data-vis="grupo" aria-pressed="${String(l.visibilidad === 'grupo')}">Del grupo</button></div>
-        <p class="az-texto" style="font-size:12.5px">${l.visibilidad === 'grupo' ? 'Del grupo: cualquiera puede usarla en la ruleta. Solo puede cambiarla quien la creó.' : 'Privada: solo la ves tú.'}</p></div>
+        ${quien.pintar()}
+        ${l.visibilidad !== 'privado' && html`<p class="az-texto" style="font-size:12.5px">Quien la ve puede usarla en la ruleta. Solo la cambias tú.</p>`}</div>
       <section class="az-sec" style="gap:10px"><div class="az-tit"><h2 class="az-etq">Opciones · ${l.opciones.length}</h2>${!nueva && html`<a href="#/azar/ruleta/${l.id}">Girar con ella</a>`}</div>
         <ul class="az-ops">${l.opciones.map((o, i) => html`<li class="${abierta === i ? 'abierta' : ''}" style="--c:${c[i]}"><div>
             <span class="raya" aria-hidden="true"></span>
@@ -60,7 +64,7 @@ export function montar(raiz, id) {
     const t = (s) => e.target.closest(s);
     if (t('[data-volver]')) return volver('#/azar');
     if (!l || !puede || ocupado) return;
-    if (t('[data-vis]')) { leer(); l.visibilidad = t('[data-vis]').dataset.vis; return dibujar(); }
+    if (quien.pulsar(e)) return;
     if (t('[data-anadir]')) { leer(); l.opciones.push({ texto: '' }); dibujar(); return raiz.querySelector(`[data-texto="${l.opciones.length - 1}"]`)?.focus(); }
     if (t('[data-quitar]')) {
       leer();
@@ -100,10 +104,13 @@ export function montar(raiz, id) {
       if (!l.nombre) return mal('Ponle nombre a la lista.');
       const ops = l.opciones.map((o, i) => ({ o: { ...o, texto: o.texto.trim().replace(/\s+/g, ' ') }, i })).filter((x) => x.o.texto);
       if (ops.length < 2) return mal('Pon al menos dos opciones.');
+      l.miembros = l.visibilidad === 'personas' ? [...si].filter((u) => u !== miId()) : [];
+      if (l.visibilidad === 'personas' && !l.miembros.length) return mal('Elige al menos a otra persona.');
+      if (!(await confirmarAnterior(antes, { tipo: l.visibilidad, personas: [...si] }))) return;
       ocupado = true; b.disabled = true; err.hidden = true;
       try {
         for (const x of ops) if (fotos.has(x.i)) x.o.imagen_url = await subir(fotos.get(x.i).blob);
-        await datos.guardar({ ...l, opciones: ops.map((x) => x.o) }, nueva);
+        await datos.guardar({ ...l, opciones: ops.map((x) => x.o) });
         aviso(nueva ? 'Lista creada' : 'Guardada');
         volver('#/azar');
       } catch (x) { mal(mensaje(x)); b.disabled = false; } finally { ocupado = false; }

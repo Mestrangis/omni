@@ -5,7 +5,7 @@ import { mensaje } from '../core/nube.js';
 import { abrirCapa, aviso, campo, confirmar, enviar } from '../core/ui.js';
 import { fotoEditada, subir } from '../core/imagenes.js';
 import { reordenable } from '../core/arrastrar.js';
-import { selector } from '../core/selector.js';
+import { quien as elegirQuien } from '../core/quien.js';
 import * as gente from '../core/gente.js';
 import * as enlaces from '../core/enlaces.js';
 import { baldosa } from '../tools/baldosas.js';
@@ -31,17 +31,15 @@ export function montarEnlaces(raiz) {
       ${campo({ id: 'nombre', nombre: 'Nombre', valor: e?.nombre, max: 20 })}
       ${campo({ id: 'url', nombre: 'Dirección', tipo: 'url', valor: e?.url, max: 500, ejemplo: 'https://' })}
       ${campo({ id: 'color', nombre: 'Color de fondo', tipo: 'color', valor: d.color })}
-      <div class="enl-quien"><span class="crece" id="enl-todos"><b>Lo ve todo el grupo</b><small>Apágalo para elegir quién lo ve</small></span>
-        <button type="button" class="interruptor" role="switch" aria-labelledby="enl-todos" data-todos></button></div><div data-personas></div>
+      <div data-personas></div>
       <p class="error" role="alert" hidden></p><button class="boton principal">Guardar</button>
       ${e && html`<button type="button" class="boton fantasma" data-borrar>Borrar acceso</button>`}<button type="button" class="boton fantasma" data-cerrar>Cancelar</button></form></div>`);
     const $ = (q) => el.querySelector(q), form = $('form');
     const ver = () => {
       pintar($('[data-baldosa]'), baldosa({ ...d, id: '', nombre: form.elements.nombre.value }, 60));
-      $('[data-todos]').setAttribute('aria-checked', String(d.para_todos));
-      pintar($('[data-personas]'), d.para_todos ? '' : s.pintar());
+      pintar($('[data-personas]'), s.pintar());
     };
-    const s = selector({ personas: () => gente.gente().filter((p) => p.activo || si.has(p.id)).map((p) => p.id), si, cambia: () => ver() });
+    const s = elegirQuien({ tipo: () => (d.para_todos ? 'grupo' : 'personas'), poner: (v) => { d.para_todos = v === 'grupo'; }, personas: () => gente.gente().filter((p) => p.activo || si.has(p.id)).map((p) => p.id), si, cambia: () => ver() });
     let subiendo = false;
     async function ponerIcono() {
       if (subiendo) return;
@@ -60,7 +58,6 @@ export function montarEnlaces(raiz) {
       if (x.target === el || x.target.closest('[data-cerrar]')) return capa.cerrar();
       if (s.pulsar(x)) return;
       if (x.target.closest('[data-icono]')) return ponerIcono();
-      if (x.target.closest('[data-todos]')) { d.para_todos = !d.para_todos; return ver(); }
       if (x.target.closest('[data-borrar]') && (await confirmar(`Borrar ${e.nombre}`, 'Desaparece del inicio de todos. La web no se toca.', 'Borrar'))) {
         try { await enlaces.borrar(e.id); capa.cerrar(); await cargar(); } catch (z) { aviso(mensaje(z)); }
       }

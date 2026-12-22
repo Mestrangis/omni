@@ -7,7 +7,8 @@ import * as cache from '../../core/cache.js';
 import * as gente from '../../core/gente.js';
 import * as datos from './datos.js';
 import { LETRAS, TIPOS, fuente, medidas, acento, tiempoDe } from './estilo.js';
-import { fondo, acentos, ponerNumero } from './franja.js';
+import { fondo, acentos, ponerNumero, barraPendientes } from './franja.js';
+import { pendientes, alPoner, alAcabar } from './cola.js';
 import { temaDe } from './temas.js';
 import { escenario, latir, LATIDO } from './escenas.js';
 import { cada } from '../../core/vida.js';
@@ -82,6 +83,7 @@ export function montar(raiz, id) {
         ${c.tipo === 'tiempo' && marcaRecord(c, rec)}
       </div>
       ${reciente && html`<button class="cnt-avisonota" data-a="nota">${icono('nota', 16)}<span>${reciente.texto} Añade lo que ha dicho o una captura</span>${icono('adelante', 16)}</button>`}
+      ${barraPendientes(c)}
       ${mandos(c, suma)}</section>`;
   }
   function marcaRecord(c, rec) {
@@ -167,15 +169,18 @@ export function montar(raiz, id) {
   }
   function cambio(c, tipo) {
     if (tipo === 'resta' && datos.valorDe(c) <= 0) return aviso('Ya está a cero.');
+    if (tipo === 'resta' && pendientes(c.id).length) return acciones.despendiente(c);
     const e = datos.apuntar(c, tipo);
     vibrar();
     reciente = tipo === 'resta' ? null : { e, texto: '+1 apuntado.', etiqueta: '+1 apuntado' };
     dibujar();
     if (tipo === 'suma') celebrar(c);
     if (tipo === 'suma' && hayCamara && datos.fotoSiempre(c)) fotoDe(e, { hecha: () => { if (reciente?.e === e) { reciente = null; dibujar(); } }, fin: cargar });
-    e.promesa.then(cargar, () => { if (reciente?.e === e) reciente = null; dibujar(); });
+    e.promesa.then(e.contador ? null : cargar, () => { if (reciente?.e === e) reciente = null; dibujar(); });
   }
   const acciones = {
+    // Quita el ultimo +1 que aun no se ha enviado.
+    despendiente(c) { const x = pendientes(c.id).at(-1); if (x) { reciente = null; vibrar(); datos.deshacer(c, { id: x.id, delta: 1 }).catch(() => {}); } },
     volver: () => volver('#/contadores'),
     campana: tocarCampana,
     sumar: (c) => cambio(c, 'suma'),
@@ -242,7 +247,7 @@ export function montar(raiz, id) {
   addEventListener('resize', reajustar);
   document.fonts?.addEventListener('loadingdone', reajustar);
   const pararTic = cada(1000, () => { const c = datos.uno(id); if (c && c.tipo !== 'contador' && $hero.firstElementChild) numero(c); }, $hero);
-  const bajas = [datos.alCambiar(dibujar), gente.alCambiar(dibujar), datos.enDirecto(cargar)];
+  const bajas = [datos.alCambiar(dibujar), gente.alCambiar(dibujar), datos.enDirecto(cargar), alPoner(cargar), alAcabar(cargar)];
   (async () => {
     await datos.cargarCache();
     const g = await cache.leer(`contador-${id}`);

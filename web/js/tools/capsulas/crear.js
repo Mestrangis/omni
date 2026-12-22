@@ -4,7 +4,7 @@ import { aviso, confirmar } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import { gente } from '../../core/gente.js';
 import { hueco } from '../../core/lista.js';
-import { selector } from '../../core/selector.js';
+import { quien } from '../../core/quien.js';
 import { fotoEditada, subir } from '../../core/imagenes.js';
 import { reemplazar } from '../../core/rutas.js';
 import { volver } from '../../app.js';
@@ -22,7 +22,7 @@ const secreto = () => `capsula-${[...crypto.getRandomValues(new Uint8Array(32))]
 export function montar(raiz, { ancho = false } = {}) {
   b ??= vacio();
   let ocupado = '', vivo = true;
-  const sel = selector({ personas: () => gente().filter((p) => p.activo).map((p) => p.id), si: () => b.quien, cambia: () => dibujar(), cara: (u) => cara(u, 48) });
+  const sel = quien({ tipo: () => (b.todos ? 'grupo' : 'personas'), poner: (v) => { b.todos = v === 'grupo'; }, personas: () => gente().filter((p) => p.activo).map((p) => p.id), si: () => b.quien, cambia: () => dibujar(), cara: (u) => cara(u, 48) });
   pintar(raiz, html`<div class="${ancho ? 'cp-hoja' : 'pagina cp cp-hoja'} cp-crear">${!ancho && cielo}${cabecera('Nueva cápsula')}
     <div data-h="tipos"></div>
     <label class="cp-papel" data-con="mensaje"><textarea name="mensaje" maxlength="1000" rows="5" aria-label="Mensaje" placeholder="Querido grupo del futuro…">${b.mensaje}</textarea><small data-h="van"></small></label>
@@ -47,7 +47,7 @@ export function montar(raiz, { ancho = false } = {}) {
     for (const el of raiz.querySelectorAll('[data-con]')) el.hidden = !lleva(el.dataset.con);
     contar();
     h.fotos(html`<div class="cp-subir">${b.fotos.map((f, i) => html`<span><img src="${f.ver}" alt="Foto ${i + 1}"><button type="button" data-quita="${i}" aria-label="Quitar la foto ${i + 1}">${icono('cerrar', 12)}</button></span>`)}${b.fotos.length < MAX_FOTOS && html`<button type="button" class="otra" data-foto>${icono('camara', 20)}Foto</button>`}</div>`);
-    h.para(html`<div class="cp-seg" role="radiogroup" aria-label="Para quién">${[[true, 'Todo el grupo'], [false, 'Elegir personas']].map(([v, n]) => html`<button type="button" role="radio" data-todos="${String(v)}" aria-checked="${String(v === b.todos)}">${n}</button>`)}</div>${!b.todos && sel.pintar()}`);
+    h.para(sel.pintar());
     h.plazos(html`<div class="cp-plazos" role="radiogroup" aria-label="Cuándo se abre">${PLAZOS.filter(([m]) => m <= tope * 12).map(([m, n]) => html`<button type="button" role="radio" data-plazo="${m}" aria-checked="${String(m === b.plazo)}">${n}</button>`)}<button type="button" role="radio" data-plazo="0" aria-checked="${String(!b.plazo)}">Fecha…</button></div>`);
     const d = dia(), campo = raiz.querySelector('[name=dia]');
     campo.min = sumarDia(hoy); campo.max = sumar(hoy, tope * 12); if (campo.value !== d) campo.value = d;
@@ -61,7 +61,7 @@ export function montar(raiz, { ancho = false } = {}) {
     ${b.predicciones.length < MAX_PRED && html`<button type="button" class="cp-nada" data-otra>Añadir otra</button>`}<p class="cp-texto">Frases de sí o no. Al abrirla, votaréis si se cumplieron.</p>`);
   async function sellar() {
     const d = dia();
-    if (!(await confirmar('Sellar la cápsula', `Se abrirá el ${decirDia(`${d}T12:00:00Z`)}. Hasta entonces nadie podrá leerla, tampoco tú, y no se puede editar.`, 'Sellar', { peligro: false }))) return;
+    if (!(await confirmar('Sellar la cápsula', `Se abrirá el ${decirDia(`${d}T12:00:00Z`)}. Hasta entonces nadie podrá leerla, tampoco tú. Lo de dentro ya no se puede cambiar; para quién es, sí.`, 'Sellar', { peligro: false }))) return;
     const este = b, fotos = lleva('fotos') ? b.fotos : [], datosDe = { mensaje: lleva('mensaje') ? b.mensaje : '', predicciones: frases(), para: b.todos ? null : [...b.quien], dia: d };
     ocupado = 'Sellando…'; pie();
     try {
@@ -75,7 +75,7 @@ export function montar(raiz, { ancho = false } = {}) {
   }
   const pulsar = async (e) => {
     if (ocupado) return;
-    if (!b.todos && sel.pulsar(e)) return;
+    if (sel.pulsar(e)) return;
     const t = e.target.closest('button')?.dataset;
     if (!t) return;
     if ('sellar' in t) return sellar();
@@ -86,7 +86,6 @@ export function montar(raiz, { ancho = false } = {}) {
     if (t.quita) URL.revokeObjectURL(b.fotos.splice(+t.quita, 1)[0].ver);
     if ('otra' in t) { b.predicciones.push(''); predicciones(); raiz.querySelector(`[name=p${b.predicciones.length - 1}]`).focus(); }
     if (t.fuera) { b.predicciones.splice(+t.fuera, 1); predicciones(); }
-    if (t.todos) b.todos = t.todos === 'true';
     if (t.plazo) { const antes = dia(); b.plazo = +t.plazo; if (!b.plazo) { b.dia ||= antes; dibujar(); const c = raiz.querySelector('[name=dia]'); try { c.showPicker(); } catch { c.focus(); } } }
     dibujar();
   };

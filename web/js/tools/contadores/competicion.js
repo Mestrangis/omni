@@ -7,7 +7,8 @@ import { mensaje, miId } from '../../core/nube.js';
 import * as gente from '../../core/gente.js';
 import * as datos from './datos.js';
 import { LETRAS, fuente, medidas, acento } from './estilo.js';
-import { fondo, acentos, ponerNumero } from './franja.js';
+import { fondo, acentos, ponerNumero, barraPendientes } from './franja.js';
+import { pendientes, caducadas, nocheDe, fotoDe as fotoGuardada, descartar, alPoner, alAcabar } from './cola.js';
 import { temaDe } from './temas.js';
 import { escenario, latir, LATIDO } from './escenas.js';
 import { cada } from '../../core/vida.js';
@@ -84,6 +85,7 @@ export function montar(raiz, id) {
           : html`<span>Nadie ha sumado ${v === 'actual' ? datos.nombrePeriodo(c) : 'aún'}</span>`}${lineaPeriodo(c) && html`<span>${lineaPeriodo(c)}</span>`}</div>
       </div>
       ${reciente && html`<button class="cnt-avisonota" data-a="nota">${icono('nota', 16)}<span>+1 apuntado. Añade una nota o una foto</span>${icono('adelante', 16)}</button>`}
+      ${barraPendientes(c)}${caducadas(c.id).filter((x) => nocheDe(x, datos.tardias(c))).slice(0, 1).map((x) => html`<button class="cnt-avisonota" data-a="caducada">${icono('tiempo', 16)}<span>Un +1 (${fecha(x.pulsado)}) pasó más de 48 horas sin conexión. Anótalo a mano</span>${icono('adelante', 16)}</button>`)}
       ${c.archivado ? '' : yo ? html`<div class="cnt-mandos"><button class="menos" data-a="quitar" aria-label="Quitar mi último +1">−1</button><button class="suma" data-a="sumar" aria-label="Sumarme uno">+1</button></div>`
         : c.abierta ? html`<div class="cnt-mandos"><button class="banda cnt-ancho" style="background:${acento(c)}" data-a="unirme">${icono('mas', 24)}Unirme</button></div>` : ''}</section>`;
   }
@@ -165,10 +167,19 @@ export function montar(raiz, id) {
       const n = $hero.querySelector('.cnt-num');
       if (n && temaDe(c) && c.tema_suma !== false) { golpe = performance.now(); tema.sumar(c); latir(n, c); }
       else if (n) { n.style.transform = 'scale(1.06)'; setTimeout(() => { n.style.transform = ''; }, 220); }
-      e.promesa.then(cargar, () => { if (reciente?.e === e) reciente = null; dibujar(); });
+      e.promesa.catch(() => { if (reciente?.e === e) reciente = null; dibujar(); });
       if (hayCamara && datos.fotoSiempre(c)) fotoDe(e, { hecha: () => { if (reciente?.e === e) { reciente = null; dibujar(); } }, fin: cargar });
     },
     tarde: (c) => abrirNota(c, { tarde: datos.tardias(c).map((t) => ({ ...t, nombre: dia(t.clave) })), alGuardar: () => { aviso('Anotada. Sale en el registro como «anotado tarde».'); cargar(); } }),
+    despendiente(c) { const x = pendientes(c.id).at(-1); if (x) { reciente = null; vibrar(); datos.deshacer(c, { id: x.id, delta: 1, para: miId() }).catch(() => {}); } },
+    // Uno que no se pudo enviar en 48 horas: el panel de "anotar tarde", con lo que ya se sabia.
+    caducada(c) {
+      const x = caducadas(c.id).find((y) => nocheDe(y, datos.tardias(c)));
+      if (!x) return;
+      const t = nocheDe(x, datos.tardias(c));
+      abrirNota(c, { tarde: [{ ...t, nombre: dia(t.clave) }], previa: { hora: hora(x.pulsado), texto: x.texto, foto: fotoGuardada(x) },
+        alGuardar: () => { descartar(x.id); aviso('Anotada. Sale en el registro como «anotado tarde».'); cargar(); } });
+    },
     quitar(c) {
       reciente = null;
       datos.quitarUltima(c).then((q) => { if (q !== null) { aviso('Quitado tu último +1.'); cargar(); } }, () => {});
@@ -245,7 +256,7 @@ export function montar(raiz, id) {
     const plazos = (est(c).tardias ?? []).some((t) => Date.now() >= new Date(t.limite)); // se ha cerrado el margen de alguna noche
     if (Date.now() >= limite || plazos) datos.refrescar().catch(() => {});
   });
-  const bajas = [datos.alCambiar(dibujar), gente.alCambiar(dibujar), datos.enDirecto(cargar)];
+  const bajas = [datos.alCambiar(dibujar), gente.alCambiar(dibujar), datos.enDirecto(cargar), alPoner(cargar), alAcabar(cargar)];
   (async () => {
     await datos.cargarCache();
     dibujar();

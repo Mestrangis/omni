@@ -4,6 +4,7 @@ import { aviso, confirmar } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import { gente, nombreDe, avatar } from '../../core/gente.js';
 import { selector } from '../../core/selector.js';
+import { TODOS_AHORA, confirmarAnterior } from '../../core/quien.js';
 import { subir, fotoEditada } from '../../core/imagenes.js';
 import { reemplazar, irAPestana } from '../../core/rutas.js';
 import { volver } from '../../app.js';
@@ -15,7 +16,7 @@ export function montar(raiz, id = null) {
   let foto = null, vivo = true, ocupado = false, listo = !id; // foto: { blob, url } si es nueva; { url, remota } si ya estaba
   const saldos = () => (id && datos.uno(id)?.saldos) || [];
   const conGastos = (u) => { const s = saldos().find((x) => x.usuario === u); return !!s && !!(s.pagado || s.debe || s.enviado || s.recibido); };
-  const quien = selector({ personas: () => [...new Set([...gente().filter((p) => p.activo).map((p) => p.id), ...saldos().map((s) => s.usuario)])],
+  const quien = selector({ todos: TODOS_AHORA, personas: () => [...new Set([...gente().filter((p) => p.activo).map((p) => p.id), ...saldos().map((s) => s.usuario)])],
     si: () => f.gente, cambia: () => { leer(); dibujar(); }, fijo: (u) => u === miId() || conGastos(u), cara: (u) => avatar(u, 48),
     motivo: (u) => (u === miId() ? 'Tú participas siempre en tus grupos.' : `${nombreDe(u)} ya tiene gastos en el grupo.`) });
   function cargar() {
@@ -35,7 +36,7 @@ export function montar(raiz, id = null) {
       <label class="cu-campo"><span>Nombre</span><input data-k="nombre" maxlength="60" autocomplete="off" placeholder="Viaje a Gijón" value="${f.nombre}"></label>
       <div class="cu-campo"><span>Imagen, si quieres</span><button type="button" class="cu-imagen" data-foto>${foto ? html`<img src="${foto.url}" alt="Imagen del grupo (toca para cambiarla)">` : html`${icono('galeria', 18)}Añadir una imagen`}</button></div>
       <div class="cu-campo"><span>Quién participa</span>${quien.pintar()}
-        <p class="cu-pequeno">Solo los marcados verán el grupo.${g?.gastos > 0 ? ' Quien ya tiene gastos no se puede quitar.' : ''}</p></div>
+        <p class="cu-pequeno">Solo los marcados verán el grupo. Quien entre más adelante no lo verá.${g?.gastos > 0 ? ' Quien ya tiene gastos o pagos no se puede quitar.' : ''}</p></div>
       <p class="cu-error" role="alert" hidden></p>
       ${id && html`<button type="button" class="cu-btn nada" data-borrar>Borrar el grupo</button>`}
       <div class="cu-pie"><button type="button" class="cu-btn" data-guardar>${id ? 'Guardar cambios' : 'Crear grupo'}</button></div></div>`);
@@ -60,6 +61,7 @@ export function montar(raiz, id = null) {
       const err = raiz.querySelector('.cu-error'), b = t('[data-guardar]'), mal = (m) => { err.textContent = m; err.hidden = false; err.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
       if (f.nombre.trim().length < 2) return mal('Ponle un nombre al grupo.');
       if (f.gente.size < 2) return mal('Elige al menos a otra persona.');
+      if (id && !(await confirmarAnterior({ tipo: 'personas', personas: [miId(), ...saldos().map((s) => s.usuario)] }, { tipo: 'personas', personas: [...f.gente] }))) return;
       ocupado = true; b.disabled = true; err.hidden = true;
       try {
         const imagen_url = !foto ? null : foto.remota ? foto.url : await subir(foto.blob);

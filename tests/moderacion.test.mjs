@@ -49,6 +49,8 @@ assert.deepEqual(await que(3, 'porras'), ['nueva']); assert.deepEqual(await que(
 await db.query("update porras set cierre = now() + interval '1 hour', creado_en = now() - interval '5 hours' where id = $1", [P]);
 assert.deepEqual(await puntos(3), [], 'ya entro estando a punto de cerrar');
 await db.query("update visitas set en = now() - interval '3 hours' where usuario = $1 and herramienta = 'porras'", [U(3)]);
+assert.deepEqual(await puntos(3), [], 'la porra es de antes de que llegara');
+await db.query("update usuarios set creado_en = now() - interval '1 day' where id = $1", [U(3)]);
 assert.deepEqual(await que(3, 'porras'), ['cierra']);
 await db.query("update visitas set en = now() - interval '3 hours' where usuario = $1 and herramienta = 'porras'", [U(3)]); await como(3, 'select porras_apostar($1, opcion => 0)', [P]);
 assert.deepEqual(await puntos(3), [], 'ya he apostado'); await como(4, 'select porras_apostar($1, opcion => 1)', [P]);

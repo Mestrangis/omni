@@ -15,6 +15,7 @@ import { golpear, latir } from './escenas.js';
 import { franja, ponerNumero } from './franja.js';
 import { abrirNota } from './anotar.js';
 import { fotoDe, hayCamara } from './foto.js';
+import { pendientes } from './cola.js';
 import * as tutorial from '../../core/tutorial.js';
 import { cada, alCambiarPlano, enPrimerPlano } from '../../core/vida.js';
 import { volver } from '../../app.js';
@@ -135,6 +136,8 @@ export function montar(raiz, archivados, { ancho = false, actual = null } = {}) 
       cerrarAccion();
       if (datos.valorDe(c) <= 0) return aviso('Ya está a cero.');
       if (datos.esCompeticion(c)) return datos.quitarUltima(c).then((q) => q && aviso('Quitado tu último +1.'), () => {});
+      const sinMandar = pendientes(c.id).at(-1);
+      if (sinMandar) return void datos.deshacer(c, { id: sinMandar.id, delta: 1 }).then(() => aviso('Quitado el último +1 pendiente.'), () => {});
       ponerBarra(c, datos.apuntar(c, 'resta'), '−1');
     };
     accion.querySelector('[data-anotar]').onclick = () => { cerrarAccion(); abrirNota(c); };

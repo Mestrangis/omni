@@ -87,6 +87,7 @@ async function entrar() {
     gente.alCambiar(() => tema.sincronizar(gente.yo()?.apariencia));
     sb.rpc('latido').then(() => {});
     avisos.arrancar();
+    import('./tools/contadores/cola.js').then((m) => m.arrancar()).catch(console.warn); // los +1 que se quedaron sin enviar
     novedades.arrancar();
     push.arrancar();
   } catch (e) { console.warn(e); }

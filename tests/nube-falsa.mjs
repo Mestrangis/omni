@@ -174,7 +174,9 @@ async function rest(ruta, q, req, cuerpo) {
   }
   const t = id(ruta), p = [], donde = [];
   for (const [k, v] of q) if (v.startsWith('eq.')) { p.push(v.slice(3)); donde.push(`${id(k)} = $${p.length}`); }
-  const w = donde.length ? ` where ${donde.join(' and ')}` : '', sel = (q.get('select') ?? '*');
+  const w = donde.length ? ` where ${donde.join(' and ')}` : '', 
+    // Lo unico que se pide junto: las personas de una lista de Azar.
+    sel = (q.get('select') ?? '*').replace('miembros:azar_listas_miembros(usuario_id)', `(select coalesce(jsonb_agg(jsonb_build_object('usuario_id', m.usuario_id)), '[]') from azar_listas_miembros m where m.lista_id = azar_listas.id) miembros`);
   const orden = q.get('order') ? ` order by ${id(q.get('order').split('.')[0])} ${q.get('order').endsWith('desc') ? 'desc' : 'asc'}` : '';
   const lim = q.get('limit') ? ` limit ${+q.get('limit')}` : '';
   let sql, k;

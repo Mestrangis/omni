@@ -1,6 +1,6 @@
 # Putedex: estado del proyecto y traspaso
 
-Actualizado el 22-12-2026, con la versión **1.43.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
+Actualizado el 22-12-2026, con la versión **1.44.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
 
 > El repositorio es **público**. Aquí no van contraseñas, claves, correos, la clave del grupo, nombres de personas, ni nombres o claves de cartas. Mantenlo así.
 
@@ -53,7 +53,7 @@ HTML, CSS y JavaScript con módulos ES, **sin framework ni compilación**. Rutas
 | `web/js/tools/manifiesto.js` | Registro de herramientas |
 | `web/js/config.js` | URL y clave **publicable** de Supabase (públicas), repo y dirección web |
 | `web/sw.js`, `web/push/` | Service worker de la app y el de OneSignal |
-| `supabase/migrations/` | 44 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
+| `supabase/migrations/` | 45 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
 | `supabase/functions/` | Edge Functions: `acceso`, `nombres`, `push`, `tiermaker` |
 | `android/` | Proyecto de Capacitor con código propio en `app/omni/grupo/` |
 | `scripts/` | `sellar.mjs` (prepara `_site/` con versión y huellas), `actualizacion.mjs` (decide caliente o APK), `servir.mjs`, `vendor.mjs`, `tres.mjs`, `iconos.mjs`/`.py`, `equidad.mjs` (comprueba que dados y moneda son justos) |
@@ -73,7 +73,7 @@ Pasos:
 
 1. Carpeta `web/js/tools/<id>/` con `index.js` y su CSS propio.
 2. Entrada en `manifiesto.js`.
-3. Migración nueva con tablas, **RLS activada en todas** y funciones. La fecha del nombre debe ser posterior a la última (`20270121100000`: van por delante del calendario real).
+3. Migración nueva con tablas, **RLS activada en todas** y funciones. La fecha del nombre debe ser posterior a la última (`20270122100000`: van por delante del calendario real).
 4. Conectarla con lo transversal, todo en SQL: `novedades_mias()` y `novedades_entrar()` (punto rojo), funciones `mod_*` (Moderación), disparador `castigo_frena` en lo que se crea, y `avisos_tipos()` más `avisar()` si manda notificaciones (también `web/js/pages/notificaciones.js`).
 5. Añadir su lectura en directo a la publicación `supabase_realtime` solo si hace falta, y soltarla al salir o en segundo plano.
 6. Prueba en `tests/` y datos de muestra en `nube-falsa.mjs`.
@@ -101,7 +101,7 @@ Proyecto `omni` (referencia `sbuipejpvhjqrigezhtc`), plan gratuito.
 | Base | `usuarios` (incluye `apariencia`), `ajustes`, `secretos`, `acceso_intentos`, `visitas`, `tutoriales`, `herramientas_orden`, `enlaces`, `enlaces_personas` |
 | Contadores | `contadores`, `contador_entradas`, `contador_miembros`, `contador_participantes`, `contador_seguidores`, `contadores_orden` |
 | Cartas | `cartas`, `carta_variantes`, `carta_coleccion`, `carta_casi`, `carta_pistas`, `carta_avisos`, `cartas_ajustes`, `cartas_pulso` |
-| Azar | `azar_listas` (y `ajustes.dados`) |
+| Azar | `azar_listas`, `azar_listas_miembros` (y `ajustes.dados`) |
 | Porras | `porras`, `porra_apuestas`, `porra_miembros` |
 | Cuentas | `cuentas_grupos`, `cuentas_miembros`, `cuentas_gastos`, `cuentas_reparto`, `cuentas_pagos` |
 | Tier lists | `tier_plantillas`, `tier_niveles`, `tier_elementos`, `tier_votos`, `tier_envios`, `tier_miembros`, `tier_comentarios`, `tier_gustos`, `ia_llamadas` |
@@ -201,7 +201,7 @@ Siempre se hace igual; el sistema decide solo si es en caliente.
 ```bash
 git add -A && git commit        # revisando antes que no se cuele nada privado
 git push origin main            # con la cuenta Mestrangis
-gh release create v1.44.0 -R Mestrangis/omni --target main --title "Putedex 1.44.0" --notes-file notas.md
+gh release create v1.45.0 -R Mestrangis/omni --target main --title "Putedex 1.45.0" --notes-file notas.md
 gh workflow run web.yml -R putedex/putedex.github.io
 ```
 
@@ -302,9 +302,34 @@ Sin correos ni claves. Las contraseñas las pone siempre el usuario.
 - Cualquier alta, edición o borrado **recalcula el juego entero** por fecha (`piques_recalcular`). El autor puede corregir durante 24 horas. En empate a puntos, el rey conserva el trono.
 - `elo.js` hace la misma cuenta en el cliente. El redondeo tiene que coincidir.
 
+### Quién ve cada cosa (1.44.0)
+
+La misma regla en todo lo que deja elegir. El selector es `web/js/core/quien.js`: textos, "Seleccionar a todos los de ahora" y el aviso de que verán también lo anterior.
+
+- **Todo el grupo** (`grupo`): los de ahora y quien entre después, con lo anterior incluido.
+- **Personas concretas** (`personas`): lista cerrada, aunque estén todos marcados. **Nunca convertirla en `grupo`.**
+- Quien crea puede cambiar tipo y personas cuando quiera. Al quitar a alguien deja de verlo, pero lo suyo no se borra, sigue contando y lo recupera si vuelve.
+- Quien acaba de entrar no recibe avisos ni puntos de lo anterior a `usuarios.creado_en`, salvo que se le añada a mano.
+- Lo decide siempre el servidor (RLS y funciones). Algo nuevo con visibilidad tiene que filtrar también `avisar`, `novedades_mias` y sus resúmenes. Prueba: `tests/visibilidad.test.mjs`.
+
+| Herramienta | Cómo |
+|---|---|
+| Porras | `porra_ve`, `porra_miembros` |
+| Contadores | `contador_miembros`; también "Solo yo". En una **competición**, la lista dice quién la ve (permiso `ver`) y suman solo los participantes |
+| Tier lists | `tier_miembros`; `tier_cuenta` hace que siga contando el voto de quien ya no la ve |
+| Cápsulas | `capsulas.para` (null: todo el grupo); se cambia con `capsula_para`, también sellada |
+| Azar | `azar_listas_miembros` y `azar_lista_guardar`; también "Solo yo" |
+| Accesos directos | `para_todos` o `enlaces_personas` (los gestiona el admin) |
+| Cuentas | Siempre lista cerrada. No se puede quitar a quien tenga gastos o pagos |
+| Bingo y salas de Juegos | La lista de jugadores de la partida |
+| Piques y botes | Siempre todo el grupo |
+| Cartas | Reglas propias, sin cambios |
+
+En Moderación el admin lo ve todo, a propósito (menos el interior de las cápsulas).
+
 ### Porras
 
-- **Visibilidad** (`porra_ve`): todo el grupo, o creador y personas elegidas. Se comprueba en todos los estados y también en avisos y novedades.
+- **Visibilidad**: la regla común. Cambiarla no destapa apuestas ni reabre una cerrada.
 - **Apuestas ocultas** hasta el cierre (`porra_destapada`, por RLS). Antes solo se sabe quién ha apostado.
 - Número y fecha: gana quien más se acerca; los empatados ganan todos.
 - **"Nunca"** (solo de fecha): si no ha pasado, ganan solo los de "Nunca"; si ha pasado, "Nunca" pierde siempre.
@@ -313,7 +338,7 @@ Sin correos ni claves. Las contraseñas las pone siempre el usuario.
 ### Cápsulas
 
 - Selladas, solo se sabe que existen. El contenido (`capsulas_contenido`) se lee únicamente si ha llegado la fecha, es para ti o tuya y **ya la has abierto** (`capsulas_leible`). Ni el autor ni el admin lo ven antes, tampoco en Moderación.
-- El autor puede borrarla mientras está sellada, pero no editarla.
+- El autor puede borrarla mientras está sellada, y cambiar para quién es (también abierta), pero no editar lo de dentro.
 
 ### Novedades (punto rojo)
 
@@ -333,7 +358,13 @@ Sin correos ni claves. Las contraseñas las pone siempre el usuario.
 - **Noches anteriores** (`competiciones_estado`, `ganadores`): todos los empatados, y "provisional" mientras dura el margen. Sin anotaciones no hay línea.
 - **Foto rápida** (`contadores/foto.js`): deslizar un tercio, +1; más del 58 %, +1 y cámara. El +1 no depende de la foto. En la web la cámara se abre dentro del mismo gesto, sin esperas en medio: si se mete un `await` antes, el iPhone la bloquea. Por si acaso, queda el botón "Hacer foto". `foto_siempre` es del contador; quien no la quiera, `usuarios.contadores_sin_foto`.
 - **Aspecto**: `tema_intensidad` (0 a 100; 50 es la de serie) y `tema_detalles` (hielos, portería y bocadillos). Con `color_auto`, el color del texto lo calcula la app y se guarda ya resuelto en `color_numero`, así que los widgets no se enteran.
-- **Sin cobertura, un +1 se pierde**: se ve al momento, falla, avisa y se quita. No hay cola para mandarlo después, y la hora que cuenta es la de llegada al servidor.
+- **+1 sin cobertura** (`contadores/cola.js`): cada +1 mío se guarda antes en el móvil (IndexedDB `omni-cola`) con un id propio y la hora en que se pulsó, y se manda con `contador_sumar(c, id, hace, nota)`. Se reintenta al abrir, al volver a primer plano, al recuperar la red y cada cierto tiempo. Con la app cerrada no se manda.
+  - `hace` son los milisegundos desde que se pulsó, no una fecha: así no importa que el reloj del móvil vaya mal. El servidor la coloca en su sitio (`entradas_antes` reordena los números) y en la noche que toque, sin "anotado tarde".
+  - Repetir un envío con el mismo id no duplica nada.
+  - Más de 48 horas: error `PU048`. La app avisa y, si el margen de esa noche sigue abierto, ofrece anotarlo a mano.
+  - La foto se manda después del +1; si falla, el +1 se queda.
+  - Un +1 que llega tarde puede cambiar un ganador que ya era definitivo.
+  - **Widgets**: tienen que usar lo mismo. Cola nativa con id propio por pulsación y `contador_sumar` con `hace`, no un insert en `contador_entradas`. El contrato está en la cabecera de `cola.js`.
 
 ### Bingo
 
@@ -400,6 +431,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 
 | Versión | Qué trajo | Tipo |
 |---|---|---|
+| 1.44.0 | Misma regla de quién ve cada cosa en todas las herramientas; +1 sin cobertura | Caliente |
 | 1.43.0 | Un tema por modo; Contadores: anotar tarde, noches anteriores, foto rápida, intensidad, detalles y colores; Bingo con cartón propio | Caliente |
 | 1.42.2 | Modo rápido de Cartas: flujo de teclado con los chips | Caliente |
 | 1.42.1 | Modo rápido de Cartas: editar claves y variantes, reordenar, necesarias, avisos por borrador, foto por fila | Caliente |
@@ -407,7 +439,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 | 1.41.0 | Novedades (punto rojo) y Moderación con castigos | Caliente |
 | 1.40.0 a 1.40.2 | Notificaciones push y mudanza a putedex.github.io | **APK** (1.40.0) |
 
-Base de datos al día: 44 migraciones, la última `20270121100000_tarde_bingo_temas`. **No hay código a medio escribir ni cambios sin publicar.**
+Base de datos al día: 45 migraciones, la última `20270122100000_quien_lo_ve_y_sin_cobertura`. **No hay código a medio escribir ni cambios sin publicar.**
 
 ### 7.2 A medias: publicado, pero sin comprobar
 
@@ -421,6 +453,7 @@ Base de datos al día: 44 migraciones, la última `20270121100000_tarde_bingo_te
 8. **Importar de TierMaker.** La lectura directa no trae las imágenes (su web las bloquea) y no se va a esquivar. El **plan B** es descargarlas con una extensión y soltar la carpeta o el .zip en el modo rápido. No se ha probado con un .zip real de una de esas extensiones. Se propuso añadir a la ayuda "Guardar página como" (Ctrl+S) y quedó sin respuesta.
 9. **Nombres por IA.** Falta la clave de Gemini, así que no se ven. Rekognition no se ha probado con Amazon.
 10. **Contadores (1.43.0).** La subida real de la foto del gesto, y la fluidez de la intensidad al máximo en un móvil modesto. Lo demás se vio en capturas; anotar tarde, ganadores y Bingo sin bote, contra la base real.
+11. **+1 sin cobertura (1.44.0).** Probado en navegador cortando la red, y el servidor contra la base real. Falta un móvil de verdad en modo avión, sobre todo la foto y cerrar la app del todo.
 
 ### 7.3 Bugs y límites conocidos
 
@@ -428,8 +461,8 @@ Base de datos al día: 44 migraciones, la última `20270121100000_tarde_bingo_te
 - El **widget** no enseña ni la animación ni la letra del tema del contador. Necesita APK.
 - La **web tarda 6 u 8 horas** en publicarse si no se lanza el workflow a mano.
 - **Maven 429** tumba a veces la compilación del APK: se repite y ya está.
-- Un **+1 sin cobertura se pierde** (ver el apartado 5). Guardarlo y mandarlo después está sin decidir.
-- Los **widgets** no se tocaron en la 1.43.0: van en otra tanda.
+- Los **+1 pendientes** no se mandan con la app cerrada: ni el iPhone ni la app de Android sin código nativo lo permiten. Salen al abrirla. Si el sistema borra los datos de la app antes, se pierden.
+- **Tanda de widgets de Android, sin empezar**: el diseño está en `design/putedex-widgets-android.html` (solo local). Necesita APK. El widget actual sigue sumando con un insert directo, sin cola.
 
 ### 7.4 Pendiente del usuario (sin confirmar)
 

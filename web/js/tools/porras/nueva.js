@@ -3,7 +3,7 @@ import { html, pintar } from '../../core/html.js';
 import { aviso, confirmar, vibrar } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import { gente, nombreDe } from '../../core/gente.js';
-import { selector } from '../../core/selector.js';
+import { quien as elegirQuien, confirmarAnterior } from '../../core/quien.js';
 import { subir, fotoEditada } from '../../core/imagenes.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
@@ -23,12 +23,10 @@ export function montar(raiz, id = null) {
   // opciones: { texto, usuario } si es alguien de la app; { texto, foto } si es libre (foto opcional).
   // foto: { blob, url } si es nueva; { url, remota: true } si ya estaba.
   let foto = null, ocupado = false, vivo = true, orig = null, cargada = !id;
-  // Se empieza con todos marcados. Con todos, la porra es de todo el grupo (tambien de quien entre despues).
-  let tocada = false;
+  let tocada = false, vis = 'grupo';
   const creador = () => (orig ? orig.creador : miId());
   const personas = () => { const m = id ? datos.miembrosDe(id) : []; return gente().filter((p) => p.activo || m.includes(p.id) || p.id === creador()).map((p) => p.id); };
-  const paraTodos = () => personas().every((u) => f.gente.has(u));
-  const quien = selector({ personas, si: () => f.gente, cambia: () => { tocada = true; leer(); dibujar(); }, fijo: (u) => u === creador(), cara: (u) => cara(u, 48),
+  const quien = elegirQuien({ tipo: () => vis, poner: (v) => { vis = v; }, personas, si: () => f.gente, cambia: () => { tocada = true; leer(); dibujar(); }, fijo: (u) => u === creador(), cara: (u) => cara(u, 48),
     motivo: (u) => (u === miId() ? 'La porra es tuya: la ves siempre.' : 'Quien creó la porra la ve siempre.') });
   const abierta = () => !orig || (orig.estado === 'abierta' && new Date(orig.cierre) > Date.now());
 
@@ -74,7 +72,7 @@ export function montar(raiz, id = null) {
   function dibujar() {
     if (!vivo) return;
     if (!cargada) return pintar(raiz, html`<div class="pagina po po-nuevo">${cabeza}<p class="po-vacio">${datos.todas() ? 'Esta porra no existe o no es para ti.' : 'Cargando…'}</p></div>`);
-    if (!tocada) f.gente = new Set(orig?.visibilidad === 'personas' ? [...datos.miembrosDe(id), creador()] : personas());
+    if (!tocada) { vis = orig?.visibilidad ?? 'grupo'; f.gente = new Set(vis === 'personas' ? [...datos.miembrosDe(id), creador()] : [creador()]); }
     const ab = abierta(), gx = raiz.querySelector('.po-gente')?.scrollLeft;
     pintar(raiz, html`<div class="pagina po po-nuevo" style="${tono(f.color)}">${cabeza}
       <div data-vista>${vista()}</div>
@@ -89,7 +87,7 @@ export function montar(raiz, id = null) {
           <small>Hasta entonces cada uno apuesta una vez y puede cambiarla. Nadie ve las apuestas de los demás, solo quién ha apostado ya.</small></div>`
         : html`<p class="po-suave">La porra ya ha cerrado: el tipo de respuesta, las opciones y la fecha límite ya no se pueden cambiar.</p>`}
       <div class="po-campo"><span>Quién la ve y apuesta</span>${quien.pintar()}
-        <small>${paraTodos() ? 'Con todos marcados, también la verá quien entre después en la app.' : 'Solo la verán las personas marcadas.'}${orig?.apuestas ? ' A quien ya ha apostado no se le puede quitar.' : ''}</small></div>
+        ${orig?.apuestas > 0 && html`<small>Si quitas a alguien que ya ha apostado, deja de verla, pero su apuesta se queda y sigue contando.</small>`}</div>
       <p class="po-error" role="alert" hidden></p>
       <div class="po-abajo"><button type="button" class="po-boton" data-crear>${id ? 'Guardar cambios' : 'Crear porra'}</button></div></div>`);
     if (gx) raiz.querySelector('.po-gente').scrollLeft = gx;
@@ -159,8 +157,10 @@ export function montar(raiz, id = null) {
       }
       const ops = [...porTexto.keys()];
       if (f.tipo === 'opcion' && ops.length < 2) return mal('Pon al menos dos opciones distintas.');
-      const visibilidad = paraTodos() ? 'grupo' : 'personas', otros = personas().filter((u) => f.gente.has(u) && u !== creador());
+      const visibilidad = vis, otros = personas().filter((u) => f.gente.has(u) && u !== creador());
       if (visibilidad === 'personas' && !otros.length) return mal('Elige al menos a otra persona.');
+      if (orig && tocada && !(await confirmarAnterior({ tipo: orig.visibilidad, personas: [...datos.miembrosDe(id), creador()] }, { tipo: vis, personas: [creador(), ...otros] },
+        { extra: abierta() ? 'Las apuestas siguen ocultas hasta el cierre.' : '' }))) return;
       ocupado = true; b.disabled = true; err.hidden = true;
       try {
         const imagen_url = !foto ? null : foto.remota ? foto.url : await subir(foto.blob);

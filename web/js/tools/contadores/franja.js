@@ -10,6 +10,7 @@ import { temaDe } from './temas.js';
 import { escena, medir } from './escenas.js';
 import { procedencia, valorDe, lider, vistaDe, nombrePeriodo, participa, fotoSiempre } from './datos.js';
 import { hayCamara } from '../../core/imagenes.js';
+import { pendientes } from './cola.js';
 
 // Fondo completo: color o imagen, tinte, capa del tema y velado. Las URL no llevan comillas ni parentesis (lo exige la base de datos).
 // capa: 'lista' o 'detalle' (con las frases de los bocadillos de Gilipolleces); sin capa, el tema solo pone su color.
@@ -33,6 +34,13 @@ export function pieDe(c, personas) {
   return p;
 }
 
+// Los +1 que esperan a que haya conexion.
+export const textoPendientes = (n) => (n === 1 ? '1 pendiente' : `${n} pendientes`);
+export function barraPendientes(c) {
+  const n = pendientes(c.id).length;
+  return n > 0 && html`<div class="cnt-avisonota cnt-espera" role="status">${icono('tiempo', 16)}<span>${textoPendientes(n)} de enviar. ${n === 1 ? 'Se manda solo' : 'Se mandan solos'} al volver la conexión</span><button type="button" data-a="despendiente">Deshacer</button></div>`;
+}
+
 // modo: '' (vista previa), 'ver' (se abre) o 'sumar' (se abre y, deslizando, suma)
 export function franja(c, { modo = '', gemela = false, personas } = {}) {
   const l = LETRAS[c.tipografia], f = fuente(c), pie = pieDe(c, personas), a = acentos(c);
@@ -42,7 +50,7 @@ export function franja(c, { modo = '', gemela = false, personas } = {}) {
       ${modo && html`<span class="cnt-asa" aria-hidden="true">${icono('asa', 18)}</span><a class="cnt-abrir" draggable="false" href="#/contadores/${c.id}" aria-label="Abrir ${c.titulo}"></a>`}${modo === 'sumar' && html`<button type="button" class="cnt-mas-raton" data-mas="${c.id}" aria-label="Sumar 1 a ${c.titulo}">+1</button>`}
       <div class="cnt-cont">
         <div class="cnt-izq">
-          <div class="cnt-tipo">${icono(c.tipo, 13)}${TIPOS[c.tipo]}${modo && novedades.marca(c.id)}</div>
+          <div class="cnt-tipo">${icono(c.tipo, 13)}${TIPOS[c.tipo]}${modo && novedades.marca(c.id)}${modo && pendientes(c.id).length > 0 && html`<span class="cnt-pend">${icono('tiempo', 11)}${textoPendientes(pendientes(c.id).length)}</span>`}</div>
           <div class="cnt-tit" style="${f.titulo}font-size:${l.titulo}px">${c.titulo || 'Título del marcador'}</div>
           ${c.tipo === 'competicion' ? cabeza(c, pie) : html`<div class="cnt-pie">${pie.icono && icono(pie.icono, 13)}<span>${pie.texto}</span></div>`}
         </div>
