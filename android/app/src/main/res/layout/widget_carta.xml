@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Una imagen para el modo claro y otra para el oscuro: cual se ve lo decide el sistema (integers.xml). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/pieza"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <ImageView android:id="@+id/clara" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:importantForAccessibility="no" android:scaleType="fitCenter" android:visibility="@integer/ver_claro" />
+    <ImageView android:id="@+id/oscura" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:importantForAccessibility="no" android:scaleType="fitCenter" android:visibility="@integer/ver_oscuro" />
+</FrameLayout>

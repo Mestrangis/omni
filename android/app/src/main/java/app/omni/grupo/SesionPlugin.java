@@ -36,7 +36,11 @@ public class SesionPlugin extends Plugin {
         Almacen.poner(getContext(), k, v);
         if (Nube.SESION.equals(k) && v == null) new Thread(() -> Avisos.desactivar(getContext())).start(); // al cerrar sesion
         // Al entrar o salir, los widgets se repintan (con datos o con el aviso de entrar).
-        if (Nube.SESION.equals(k) && (antes == null) != (v == null)) Widgets.pintarTodos(getContext());
+        if (Nube.SESION.equals(k) && (antes == null) != (v == null)) {
+            android.content.Context c = getContext().getApplicationContext();
+            if (v == null) Datos.borrar(c); else if (Widgets.hay(c)) Trabajos.refrescar(c, 0);
+            Widgets.HILO.execute(() -> Widgets.pintarTodos(c));
+        }
         call.resolve();
     }
 

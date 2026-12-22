@@ -20,6 +20,8 @@ final class Almacen {
     private static final String ALIAS = "putedex_sesion";
     private static final String PREFS = "putedex_seguro";
 
+    private static final java.util.Map<String, String[]> visto = new java.util.HashMap<>();
+
     private Almacen() {}
 
     private static SharedPreferences prefs(Context c) {
@@ -42,11 +44,15 @@ final class Almacen {
     static synchronized String leer(Context c, String k) {
         String guardado = prefs(c).getString(k, null);
         if (guardado == null) return null;
+        String[] v = visto.get(k);
+        if (v != null && v[0].equals(guardado)) return v[1]; // descifrar cuesta, y los widgets lo miran a menudo
         try {
             byte[] todo = Base64.decode(guardado, Base64.NO_WRAP);
             Cipher ci = Cipher.getInstance("AES/GCM/NoPadding");
             ci.init(Cipher.DECRYPT_MODE, clave(), new GCMParameterSpec(128, todo, 0, 12));
-            return new String(ci.doFinal(todo, 12, todo.length - 12), StandardCharsets.UTF_8);
+            String claro = new String(ci.doFinal(todo, 12, todo.length - 12), StandardCharsets.UTF_8);
+            visto.put(k, new String[] { guardado, claro });
+            return claro;
         } catch (Exception e) {
             // Clave perdida (p. ej., copia restaurada en otro movil): el valor ya no sirve.
             prefs(c).edit().remove(k).apply();

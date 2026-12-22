@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Carrusel de cartas. Hay uno por cada tiempo de paso, que es lo unico que cambia: en un widget no se puede poner de otra forma. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_sistema">
+
+    <include android:id="@+id/aviso" layout="@layout/widget_dos_fondos" />
+
+    <AdapterViewFlipper
+        android:id="@+id/pase"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:autoStart="true"
+        android:flipInterval="60000"
+        android:loopViews="true" />
+
+    <include layout="@layout/widget_flechas" />
+</FrameLayout>

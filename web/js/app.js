@@ -134,10 +134,11 @@ for (const t of ['contextmenu', 'dragstart', 'selectstart']) {
   document.addEventListener(t, (e) => { if (!(e.target.closest ? e.target : e.target.parentElement)?.closest('input, textarea')) e.preventDefault(); });
 }
 
-// Enlaces desde el widget de Contadores (app.omni.grupo://abrir/contadores/<id>). Las notificaciones van por core/push.js.
+// Enlaces desde los widgets: app.omni.grupo://abrir/ y inicio, una herramienta, contadores/<id>, cartas/<id> o cartas/descubrir. Las notificaciones van por core/push.js.
 const deEnlace = (url) => {
-  const m = /^app\.omni\.grupo:\/\/abrir\/(contadores\/[0-9a-f-]{36})$/.exec(url ?? '');
-  return m ? `#/${m[1]}` : null;
+  const m = /^app\.omni\.grupo:\/\/abrir\/(([a-z]+)(?:\/(?:[0-9a-f-]{36}|descubrir))?)$/.exec(url ?? '');
+  if (!m) return null;
+  return m[1] === 'inicio' ? '#/' : HERRAMIENTAS.some((h) => h.ruta === m[2]) ? `#/${m[1]}` : null;
 };
 if (nativa) {
   AppNativa.addListener('appUrlOpen', ({ url }) => { const h = deEnlace(url); if (h && miId()) location.hash = h; });

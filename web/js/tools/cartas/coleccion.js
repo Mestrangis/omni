@@ -14,7 +14,7 @@ import { hueco, porLotes } from '../../core/lista.js';
 import { pc } from '../../core/pc.js';
 
 const ANCHO_CREADA = 72; // .crt-creada .crt-caja
-const FILTROS = [['todas', 'Todas'], ['creada', 'Creadas', 'editar'], ['descubierta', 'Descubiertas', 'buscar'], ['regalada', 'Regaladas', 'regalo'], ['comunitaria', 'Comunitarias', 'grupo']];
+const FILTROS = [['todas', 'Todas'], ['creada', 'Creadas', 'editar'], ['descubierta', 'Descubiertas', 'buscar'], ['regalada', 'Regaladas', 'regalo'], ['comunitaria', 'Comunitarias', 'grupo'], ['favoritas', 'Favoritas', 'estrella']];
 // Orden: [id, nombre, valor, descendente de entrada]. Los empates, por numero de carta.
 const PESO = Object.keys(RAREZAS);
 const ORDENES = [
@@ -42,7 +42,7 @@ try {
   if (ORDENES.some(([id]) => id === g.orden)) { pref.orden = g.orden; pref.desc = !!g.desc; }
 } catch { /* sin almacenamiento */ }
 const guardar = () => { try { localStorage.setItem(GUARDA, JSON.stringify(pref)); } catch { /* sin espacio */ } };
-const entra = (c) => (pref.origen === 'todas' || c.origen === pref.origen || (pref.origen === 'comunitaria' && c.comunitaria))
+const entra = (c) => (pref.origen === 'todas' || c.origen === pref.origen || (pref.origen === 'comunitaria' && c.comunitaria) || (pref.origen === 'favoritas' && datos.esFavorita(c.id)))
   && (pref.rareza === 'todas' || c.rareza === pref.rareza) && (!plano(busca) || plano(c.nombre).includes(plano(busca)));
 function elegidas(cartas) {
   const valor = ORDENES.find(([id]) => id === pref.orden)[2], s = pref.desc ? -1 : 1;

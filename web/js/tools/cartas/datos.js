@@ -1,6 +1,7 @@
 // Datos de Cartas. Todo llega por funciones del servidor; las claves ajenas nunca salen de alli.
 import { sb, pedir, escuchar } from '../../core/nube.js';
 import * as cache from '../../core/cache.js';
+import { refrescarWidgets } from '../../core/widgets.js';
 
 let estado = null, cargando = null;
 const oyentes = new Set();
@@ -81,6 +82,15 @@ export const guardar = (d) => cambia('cartas_guardar', { d });
 export const guardarSinRefrescar = (d) => llamar('cartas_guardar', { d }); // para publicar muchas seguidas
 export const borrar = (c) => cambia('cartas_borrar', { c });
 export const regalar = (c, personas) => cambia('cartas_regalar', { c, personas });
+// Las favoritas son mias y solo las veo yo. Sirven para el filtro de la coleccion y para el carrusel de Android.
+export const esFavorita = (id) => !!estado?.favoritas?.includes(id);
+export async function favorita(id, si) {
+  const marcar = (v) => { if (estado) poner({ ...estado, favoritas: [...(estado.favoritas ?? []).filter((x) => x !== id), ...(v ? [id] : [])].sort() }); };
+  marcar(si);
+  try { await llamar('carta_favorita', { c: id, si }); } catch (e) { marcar(!si); throw e; }
+  await refrescarYa().catch(console.warn);
+  refrescarWidgets();
+}
 export const quienTiene = (c) => llamar('cartas_quien_tiene', { c });
 export const tienen = (c) => llamar('cartas_tienen', { c });
 export const paraEditar = (c) => llamar('cartas_para_editar', { c });

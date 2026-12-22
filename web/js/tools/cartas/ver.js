@@ -63,8 +63,9 @@ export function montar(raiz, id, enVisor = null) {
       pintar(raiz, html`<div class="crt-ver"><header>${enVisor ? cerrarX : botonVolver(donde, html`data-a="volver"`)}</header><p class="vacio">${cargada ? 'Esta carta no está en tu colección.' : 'Cargando…'}</p></div>`);
       return;
     }
-    const mia = c.creador === miId(), s = String(html`<div class="crt-ver r-${c.rareza}">
+    const mia = c.creador === miId(), tengo = !!c.origen, fav = datos.esFavorita(id), s = String(html`<div class="crt-ver r-${c.rareza}">
       <header>${!enVisor && botonVolver(donde, html`data-a="volver"`)}<span class="crt-num">${numero(c, datos.cuenta().total)}</span>
+        ${tengo && html`<button class="cuadrado crt-fav" data-a="favorita" aria-pressed="${String(fav)}" aria-label="Favorita">${icono(fav ? 'estrella' : 'estrellaVacia', 18)}</button>`}
         ${mia && html`<button class="cuadrado" data-a="opciones" aria-label="Más opciones">${icono('opciones', 18)}</button>`}${enVisor && cerrarX}</header>
       <div class="crt-mesa">${dosCaras(anverso(c, { viva: true, ancho: 1000 }), reverso(c, e, botonTienen(c)))}</div>
       <div class="crt-autores"><div class="crt-autor">${gente.avatar(c.creador, 24)}<span>Creada por <b>${gente.nombreDe(c.creador)}</b></span></div>
@@ -126,6 +127,10 @@ export function montar(raiz, id, enVisor = null) {
   const acciones = {
     volver: salir,
     girar: () => giro?.girar(),
+    async favorita() {
+      const si = !datos.esFavorita(id);
+      try { await datos.favorita(id, si); } catch (x) { aviso(mensaje(x)); }
+    },
     regalar: (c) => regalar(c),
     tienen: (c) => abrirTienen(c),
     async opciones(c) {

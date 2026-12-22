@@ -1,0 +1,52 @@
+[
+{
+"id": "contadores",
+"nombre": "Contadores",
+"ruta": "contadores"
+},
+{
+"id": "cartas",
+"nombre": "Cartas",
+"ruta": "cartas"
+},
+{
+"id": "azar",
+"nombre": "Azar",
+"ruta": "azar"
+},
+{
+"id": "porras",
+"nombre": "Porras",
+"ruta": "porras"
+},
+{
+"id": "cuentas",
+"nombre": "Cuentas",
+"ruta": "cuentas"
+},
+{
+"id": "tierlists",
+"nombre": "Tier lists",
+"ruta": "tierlists"
+},
+{
+"id": "juegos",
+"nombre": "Juegos",
+"ruta": "juegos"
+},
+{
+"id": "bingo",
+"nombre": "Bingo",
+"ruta": "bingo"
+},
+{
+"id": "piques",
+"nombre": "Piques",
+"ruta": "piques"
+},
+{
+"id": "capsulas",
+"nombre": "Cápsulas",
+"ruta": "capsulas"
+}
+]

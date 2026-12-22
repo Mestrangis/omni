@@ -92,8 +92,8 @@
 
         <meta-data android:name="com.onesignal.NotificationServiceExtension" android:value="app.omni.grupo.Avisos$Llegada" />
 
-        <!-- Widgets de Contadores (ver Widgets.java). -->
-        <activity android:name=".ConfigurarWidget" android:exported="true" android:label="Elige un contador"
+        <!-- Widgets (ver Widgets.java). WidgetPequeno y WidgetMediano son el Contador: su nombre no se puede cambiar. -->
+        <activity android:name=".ConfigurarWidget" android:exported="true" android:label="Configurar el widget"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:excludeFromRecents="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -111,6 +111,27 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_mediano" />
         </receiver>
+        <receiver android:name=".WidgetClasificacion" android:exported="false" android:label="@string/widget_clasificacion">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_clasificacion" />
+        </receiver>
+        <receiver android:name=".WidgetCarrusel" android:exported="false" android:label="@string/widget_carrusel">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_carrusel" />
+        </receiver>
+        <receiver android:name=".WidgetAccesos" android:exported="false" android:label="@string/widget_accesos">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_accesos" />
+        </receiver>
+        <service android:name=".CarruselServicio" android:exported="false" android:permission="android.permission.BIND_REMOTEVIEWS" />
+        <!-- Las imagenes del carrusel, que las pide la pantalla de inicio. Van con una llave en la direccion (Laminas.java). -->
+        <provider android:name=".Laminas" android:authorities="${applicationId}.laminas" android:exported="true" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

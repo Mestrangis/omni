@@ -1,82 +1,73 @@
 package app.omni.grupo;
 
-import java.io.IOException;
+import android.content.Context;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import org.json.JSONArray;
-import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Competiciones en el widget: el numero es mi cuenta (esta noche o el historico) y la etiqueta dice quien va primero. */
+/** La tabla de una competicion tal y como toca verla ahora: esta noche, el resultado de la ultima o el historico. */
 final class Competicion {
-    private Competicion() { }
+    static final class Fila {
+        String usuario, nombre, foto, color;
+        int n, puesto; // puesto 0: aun no ha sumado
+        long unido;
+        boolean yo;
+    }
+
+    /** De mayor a menor, solo quien ha sumado. Con empate comparten puesto y el siguiente se salta (1, 1, 3). */
+    final List<Fila> filas = new ArrayList<>();
+    Fila mia;          // null si no participo
+    boolean enCurso;   // la noche no ha terminado
+    boolean suma;      // un +1 de ahora cambia lo que se ve
+    String cuando;
 
     static boolean es(JSONObject k) { return k != null && "competicion".equals(k.optString("tipo")); }
 
-    /** Pone en cada competicion mi cuenta, si participo y el lider, con el estado que calcula el servidor. */
-    static void completar(Nube n, String yo, List<JSONObject> lista) throws IOException, Nube.SinSesion, JSONException {
-        List<JSONObject> ks = new ArrayList<>();
-        JSONArray ids = new JSONArray();
-        for (JSONObject k : lista) if (es(k)) { ks.add(k); ids.put(k.optString("id")); }
-        if (ks.isEmpty()) return;
-        Nube.Respuesta r = n.pedir("POST", "/rest/v1/rpc/competiciones_estado", new JSONObject().put("ids", ids).toString(), null);
-        if (!r.bien()) return;
-        JSONObject todo = new JSONObject(r.cuerpo);
-        Set<String> lideres = new HashSet<>();
-        for (JSONObject k : ks) {
-            JSONObject e = todo.optJSONObject(k.optString("id"));
-            if (e == null) continue;
-            JSONObject act = e.optJSONObject("actual");
-            boolean actual = act != null && act.optBoolean("en_curso") && !"ninguno".equals(k.optString("periodo"));
-            String campo = actual ? "actual" : "total";
-            JSONArray ps = e.optJSONArray("participantes");
-            int mia = 0, max = 0;
-            boolean participo = false;
-            String lider = null;
-            for (int i = 0; ps != null && i < ps.length(); i++) {
-                JSONObject p = ps.getJSONObject(i);
-                String u = p.optString("usuario");
-                int v = p.optInt(campo, 0);
-                if (u.equals(yo)) { participo = true; mia = v; }
-                if (v > max) { max = v; lider = u; }
-            }
-            k.put("valor", mia).put("participo", participo).put("vista", campo)
-                .put("clave", act == null || act.isNull("clave") ? JSONObject.NULL : act.optString("clave"))
-                .put("lider_id", lider == null ? JSONObject.NULL : lider).put("lider_valor", max).put("lider_soy_yo", yo.equals(lider));
-            if (lider != null) lideres.add(lider);
+    /** resultado: acabada la noche, se queda como termino; si no, se pasa al historico (como en la app). */
+    static Competicion de(Context c, Datos d, JSONObject k, boolean resultado) {
+        Competicion t = new Competicion();
+        JSONObject a = k.optJSONObject("actual");
+        long ahora = System.currentTimeMillis(), dia = 86400000L, desde = 0, hasta = 0;
+        boolean pasada = false, porDia = "dia".equals(k.optString("periodo"));
+        if (a != null) {
+            desde = Datos.instante(a.optString("desde"));
+            hasta = Datos.instante(a.optString("hasta"));
+            long pasan = Math.max(0, (ahora - desde) / dia);
+            if (pasan > 0) { desde += pasan * dia; hasta += pasan * dia; pasada = true; } // ha empezado otra y aun no hay datos nuevos
+            t.enCurso = ahora < hasta;
         }
-        if (lideres.isEmpty()) return;
-        Nube.Respuesta u = n.pedir("GET", "/rest/v1/usuarios?select=id,nombre&id=in.(" + String.join(",", lideres) + ")", null, null);
-        if (!u.bien()) return;
-        JSONArray l = new JSONArray(u.cuerpo);
-        Map<String, String> nombres = new HashMap<>();
-        for (int i = 0; i < l.length(); i++) nombres.put(l.getJSONObject(i).optString("id"), l.getJSONObject(i).optString("nombre"));
-        for (JSONObject k : ks) if (!k.isNull("lider_id")) k.put("lider_nombre", nombres.getOrDefault(k.optString("lider_id"), ""));
+        boolean actual = a != null && (t.enCurso || resultado);
+        t.suma = t.enCurso || !actual;
+        t.cuando = !actual ? "Histórico" : t.enCurso ? (porDia ? "Hoy" : "Esta noche") : porDia ? "Ayer" : "Anoche";
+        String yo = d.yo();
+        JSONArray ps = k.optJSONArray("participantes");
+        for (int i = 0; ps != null && i < ps.length(); i++) {
+            JSONObject p = ps.optJSONObject(i), u = d.persona(p.optString("usuario"));
+            Fila f = new Fila();
+            f.usuario = p.optString("usuario");
+            f.nombre = d.nombre(f.usuario);
+            f.foto = Datos.cadena(u, "foto");
+            f.color = u == null ? null : Datos.cadena(u, "color");
+            f.n = actual ? (pasada ? 0 : p.optInt("actual")) : p.optInt("total");
+            f.unido = Datos.instante(p.optString("unido_en"));
+            f.yo = f.usuario.equals(yo);
+            if (f.yo) { f.n = Math.max(0, f.n + Cola.pendientes(c, k.optString("id"), actual ? desde : 0, actual ? hasta : 0)); t.mia = f; }
+            if (f.n > 0) t.filas.add(f);
+        }
+        t.filas.sort((x, y) -> x.n != y.n ? Integer.compare(y.n, x.n) : Long.compare(x.unido, y.unido));
+        for (int i = 0; i < t.filas.size(); i++) t.filas.get(i).puesto = i > 0 && t.filas.get(i).n == t.filas.get(i - 1).n ? t.filas.get(i - 1).puesto : i + 1;
+        return t;
     }
 
-    /** Tras un +1 desde el widget: sube mi cuenta si cuenta en lo que se ve, y quiza paso a ir primero. */
-    static void sumado(JSONObject k, JSONObject entrada) throws JSONException {
-        String periodo = entrada.isNull("periodo") ? null : entrada.optString("periodo");
-        boolean cuenta = "total".equals(k.optString("vista")) || (periodo != null && periodo.equals(k.optString("clave")));
-        if (!cuenta) return;
-        int v = k.optInt("valor", 0) + 1;
-        k.put("valor", v);
-        if (v > k.optInt("lider_valor", 0)) k.put("lider_valor", v).put("lider_soy_yo", true);
-    }
-
-    /** Etiqueta pequena del widget: quien va primero. */
-    static String etiqueta(JSONObject k, int valor) {
-        int lv = k.optInt("lider_valor", 0);
-        boolean yoPrimero = k.optBoolean("lider_soy_yo", false);
-        String nombre = k.isNull("lider_nombre") ? "" : k.optString("lider_nombre", "");
-        if (lv <= 0 && valor <= 0) return "Nadie ha sumado aún";
-        if (!k.optBoolean("participo", false)) return "Lidera " + nombre + " · " + lv;
-        if (yoPrimero || valor > lv) return "Vas primero";
-        if (valor == lv) return "Empatas con " + nombre;
-        return "Lidera " + nombre + " · " + lv;
+    /** Quien manda, en una linea. */
+    String resumen() {
+        if (filas.isEmpty()) return enCurso ? "Nadie ha sumado aún" : "Sin anotaciones";
+        List<Fila> primeros = new ArrayList<>();
+        for (Fila f : filas) if (f.puesto == 1) primeros.add(f);
+        Fila p = primeros.get(0);
+        boolean yo = mia != null && mia.puesto == 1;
+        if (primeros.size() > 1) return yo ? "Empatas en el primer puesto" : "Empate a " + p.n + " en cabeza";
+        return yo ? (enCurso || "Histórico".equals(cuando) ? "Vas primero" : "Ganaste") : (enCurso || "Histórico".equals(cuando) ? "Primero, " : "Ganó ") + p.nombre + " con " + p.n;
     }
 }

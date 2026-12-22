@@ -220,6 +220,7 @@ crt-texto.una.corta > span { overflow: hidden; text-overflow: ellipsis; }
 .crt-ver::before { content: ''; position: absolute; z-index: -1; left: -40px; right: -40px; top: 70px; height: 560px; background: radial-gradient(closest-side, var(--halo), rgba(255,255,255,0)); }
 .crt-ver > header { width: 100%; display: flex; align-items: center; gap: 10px; }
 .crt-ver > header .crt-num { flex: 1; text-align: right; }
+.crt-fav[aria-pressed="true"] { color: #C9982E; }
 .crt-mesa { width: min(300px, 100%, calc((100dvh - 290px) * .716)); min-width: 220px; flex: none; touch-action: none; transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .3s ease-out; cursor: grab; }
 .crt-giro { position: relative; }
 .crt-cara.detras { position: absolute; inset: 0; transform: scaleX(-1); }

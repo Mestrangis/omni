@@ -1,4 +1,5 @@
 // Datos de Contadores: cache local, sumas optimistas y cambios en directo.
+import { Widgets } from '../../core/widgets.js';
 import { sb, pedir, miId, escuchar, mensaje } from '../../core/nube.js';
 import * as cache from '../../core/cache.js';
 import { yo, nombreDe, persona, refrescar as refrescarGente } from '../../core/gente.js';
@@ -15,7 +16,6 @@ const emitir = () => oyentes.forEach((f) => f());
 export const alCambiar = (f) => { oyentes.add(f); return () => oyentes.delete(f); };
 
 // Los widgets de Android se actualizan con lo que ya sabe la app (sin pedir nada a la red).
-const Widgets = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.registerPlugin('Widgets') : null;
 let avisoWidgets = 0;
 function avisarWidgets() {
   if (!Widgets || !lista) return;

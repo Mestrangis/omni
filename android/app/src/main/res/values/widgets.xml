@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widgets: lo que cambia con el modo claro y el oscuro. ver_*: 0 se ve, 2 no esta. -->
+<resources>
+    <color name="widget_papel">#FFFFFF</color>
+    <color name="widget_tinta">#141518</color>
+    <color name="widget_boton">#EFEFEC</color>
+    <integer name="ver_claro">0</integer>
+    <integer name="ver_oscuro">2</integer>
+</resources>

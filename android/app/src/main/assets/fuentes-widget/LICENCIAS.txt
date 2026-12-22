@@ -1,3 +1,4 @@
-Fuentes de las franjas de Contadores para el widget (convertidas a TTF desde los paquetes de Fontsource).
-Anton, Bebas Neue, DM Serif Display y Space Mono: SIL Open Font License 1.1.
+Letras de los widgets, convertidas a TTF con scripts/recursos-widgets.py desde las de web/fonts.
+Anton, Bebas Neue, DM Serif Display, Space Mono, Big Shoulders Display, Unbounded, Abril Fatface, Righteous, Teko,
+JetBrains Mono, Bangers, Bungee, Archivo Black, Fredoka, Arimo, IBM Plex Sans Condensed y Nunito: SIL Open Font License 1.1.
 El texto completo de la licencia esta en web/fonts/LICENCIAS.txt.

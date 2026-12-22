@@ -58,7 +58,31 @@ async function enviar() {
     if (!data.length) break;
     for (let i = 0; i < data.length; i += 10) enviados += (await Promise.all(data.slice(i, i + 10).map((m: Mensaje) => mandar(a, m)))).filter(Boolean).length;
   }
+  await avisarWidgets(a);
   return { enviados };
+}
+// Los widgets de Android: un mensaje sin titulo ni texto, que no se ve y solo les dice que pidan sus datos (Avisos.java).
+// deno-lint-ignore no-explicit-any
+async function avisarWidgets(a: any) {
+  for (let vuelta = 0; vuelta < 2; vuelta++) {
+    const { data, error } = await admin.rpc('widgets_tomar');
+    if (error) return console.error(error);
+    if (data.dispositivos.length) {
+      try {
+        const r = await fetch(API, {
+          method: 'POST', signal: AbortSignal.timeout(12_000),
+          headers: { 'Content-Type': 'application/json', Authorization: `Key ${a.onesignal_clave}` },
+          body: JSON.stringify({ app_id: a.onesignal_app, target_channel: 'push', include_subscription_ids: data.dispositivos, content_available: true,
+            data: { widgets: '1' }, collapse_id: 'widgets', priority: 5, ttl: 900 }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) console.error('widgets', r.status, JSON.stringify(d.errors ?? d).slice(0, 300));
+      } catch (e) { console.error('widgets', String(e)); }
+    }
+    // Se le acaba de avisar y ya hay algo mas: se espera a que le vuelva a tocar.
+    if (!data.esperan) return;
+    if (!vuelta) await new Promise((f) => setTimeout(f, 10_500));
+  }
 }
 // deno-lint-ignore no-explicit-any
 async function configurar(c: any) {

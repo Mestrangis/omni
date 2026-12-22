@@ -3,182 +3,87 @@ package app.omni.grupo;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.Rect;
+import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
-import android.os.Build;
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import java.io.File;
 import java.text.NumberFormat;
-import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import org.json.JSONObject;
 
-/** Dibuja la franja del contador (fondo o imagen con velado, titulo y numero con su tipografia) en un bitmap. */
+/** Herramientas de dibujo de los widgets. Todo se dibuja en dp sobre un lienzo ya escalado. */
 final class Pintor {
-    private Pintor() {}
-
+    static final Locale ES = new Locale("es", "ES");
     private static final Map<String, Typeface> LETRAS = new HashMap<>();
 
-    /** La tipografia de la franja; Grada y Bloque (fuentes variables) usan una fuerte del sistema. */
-    static synchronized Typeface letra(Context c, String tipo) {
-        if (tipo == null) tipo = "cartel";
-        Typeface t = LETRAS.get(tipo);
-        if (t != null) return t;
-        switch (tipo) {
-            case "cartel": case "estadio": case "titular": case "marcador":
-                try { t = Typeface.createFromAsset(c.getAssets(), "fuentes-widget/" + tipo + ".ttf"); } catch (RuntimeException e) { t = null; }
-                break;
-            case "grada":
-                t = Typeface.create("sans-serif-condensed", Typeface.BOLD);
-                break;
-            default:
-                t = Build.VERSION.SDK_INT >= 28 ? Typeface.create(Typeface.SANS_SERIF, 900, false) : Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD);
+    private Pintor() {}
+
+    /** De assets/fuentes-widget: las seis de Contadores, la de cada tema, "texto", "negrita", "cifras" y "relato". */
+    static synchronized Typeface letra(Context c, String nombre) {
+        Typeface t = LETRAS.get(nombre);
+        if (t == null) {
+            try { t = Typeface.createFromAsset(c.getAssets(), "fuentes-widget/" + nombre + ".ttf"); } catch (RuntimeException e) { t = Typeface.DEFAULT_BOLD; }
+            LETRAS.put(nombre, t);
         }
-        if (t == null) t = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD);
-        LETRAS.put(tipo, t);
         return t;
     }
+    static TextPaint tinta(Context c, String letra, float tam, int color) {
+        TextPaint p = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG);
+        p.setTypeface(letra(c, letra));
+        p.setTextSize(tam);
+        p.setColor(color);
+        return p;
+    }
+    /** Rotulos pequenos en mayusculas. */
+    static TextPaint rotulo(Context c, float tam, int color) {
+        TextPaint p = tinta(c, "negrita", tam, color);
+        p.setLetterSpacing(0.08f);
+        return p;
+    }
+    static Paint liso(int color) { Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG); p.setColor(color); return p; }
+    static Paint raya(int color, float grueso) { Paint p = liso(color); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(grueso); return p; }
+    static Paint sombreado(Shader s) { Paint p = liso(0xFFFFFFFF); p.setShader(s); return p; }
+    static Shader lineal(float x0, float y0, float x1, float y1, int... colores) { return new LinearGradient(x0, y0, x1, y1, colores, null, Shader.TileMode.CLAMP); }
+    static Paint radial(float x, float y, float r, int color) {
+        return sombreado(new RadialGradient(x, y, Math.max(1, r), new int[] { color, color & 0xFFFFFF }, null, Shader.TileMode.CLAMP));
+    }
+    static int alfa(int color, float a) { return (Math.round(Math.max(0, Math.min(1, a)) * 255) << 24) | (color & 0xFFFFFF); }
 
-    static boolean mayusculas(String tipo) {
-        return "cartel".equals(tipo) || "grada".equals(tipo) || "marcador".equals(tipo);
+    static int color(String hex, int defecto) { try { return Color.parseColor(hex); } catch (RuntimeException e) { return defecto; } }
+    static float luz(int c) { return 0.299f * Color.red(c) + 0.587f * Color.green(c) + 0.114f * Color.blue(c); }
+    static int sobre(int c) { return luz(c) > 150 ? 0xFF141518 : 0xFFFFFFFF; }
+    static String cifra(long n) { return NumberFormat.getIntegerInstance(ES).format(n); }
+    static String mayus(String s) { return s.toUpperCase(ES); }
+
+    static String corta(String s, TextPaint p, float ancho) { return TextUtils.ellipsize(s, p, Math.max(0, ancho), TextUtils.TruncateAt.END).toString(); }
+    static StaticLayout parrafo(String s, TextPaint p, float ancho, int lineas, float interlineado) {
+        boolean centro = p.getTextAlign() == Paint.Align.CENTER; // entonces se coloca por su centro
+        p.setTextAlign(Paint.Align.LEFT);
+        return StaticLayout.Builder.obtain(s, 0, s.length(), p, Math.max(1, (int) ancho)).setMaxLines(Math.max(1, lineas)).setEllipsize(TextUtils.TruncateAt.END)
+            .setIncludePad(false).setLineSpacing(0, interlineado).setAlignment(centro ? Layout.Alignment.ALIGN_CENTER : Layout.Alignment.ALIGN_NORMAL).build();
+    }
+    static float parrafo(Canvas cv, StaticLayout l, float x, float y) { cv.save(); cv.translate(l.getAlignment() == Layout.Alignment.ALIGN_CENTER ? x - l.getWidth() / 2f : x, y); l.draw(cv); cv.restore(); return y + l.getHeight(); }
+    /** El texto centrado en una caja. */
+    static void centrado(Canvas cv, String s, TextPaint p, RectF r) {
+        Paint.FontMetrics m = p.getFontMetrics();
+        cv.drawText(s, r.centerX() - p.measureText(s) / 2, r.centerY() - (m.ascent + m.descent) / 2, p);
     }
 
-    static int color(String hex, int defecto) {
-        try { return Color.parseColor(hex); } catch (RuntimeException e) { return defecto; }
-    }
-
-    static long instante(String iso) {
-        if (iso == null || iso.isEmpty() || "null".equals(iso)) return 0;
-        try { return OffsetDateTime.parse(iso.replace(' ', 'T')).toInstant().toEpochMilli(); } catch (RuntimeException e) { return 0; }
-    }
-
-    /** Numero grande y etiqueta pequena que corresponden al contador ahora mismo. */
-    static String[] cifras(JSONObject k, int valor, long ahora) {
-        String tipo = k.optString("tipo", "contador");
-        if (Competicion.es(k)) return new String[] { NumberFormat.getIntegerInstance(new Locale("es", "ES")).format(valor), Competicion.etiqueta(k, valor) };
-        if ("contador".equals(tipo)) return new String[] { NumberFormat.getIntegerInstance(new Locale("es", "ES")).format(valor), "" };
-        boolean atras = "cuenta".equals(tipo);
-        long s = Math.max(0, (atras ? instante(k.optString("hasta")) - ahora : ahora - instante(k.optString("desde"))) / 1000);
-        long d = s / 86400, h = (s % 86400) / 3600;
-        if (atras && s == 0) return new String[] { "0", "Ha llegado" };
-        String dias = d == 1 ? "día" : "días";
-        return new String[] { NumberFormat.getIntegerInstance(new Locale("es", "ES")).format(d), dias + " · " + h + " h" };
-    }
-
-    static Bitmap pintar(Context c, JSONObject k, int valor, boolean mediano, boolean conBoton, String aviso, int w, int h, float dp) {
-        Bitmap b = Bitmap.createBitmap(Math.max(w, 1), Math.max(h, 1), Bitmap.Config.ARGB_8888);
-        Canvas cv = new Canvas(b);
-        Path borde = new Path();
-        borde.addRoundRect(new RectF(0, 0, w, h), 20 * dp, 20 * dp, Path.Direction.CW);
-        cv.clipPath(borde);
-
-        int fondo = k == null ? 0xFF1A1A1C : color(k.optString("color_fondo"), 0xFF2A2A2E);
-        int tinta = k == null ? 0xFFF5F2EA : color(k.optString("color_numero"), 0xFFF5F2EA);
-        cv.drawColor(fondo);
-
-        Bitmap foto = k == null ? null : Widgets.imagen(c, k.optString("id"), w);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        if (foto != null) {
-            // Recorte centrado (object-fit: cover) y velado oscuro para que se lea el numero.
-            float esc = Math.max((float) w / foto.getWidth(), (float) h / foto.getHeight());
-            float fw = foto.getWidth() * esc, fh = foto.getHeight() * esc;
-            cv.drawBitmap(foto, null, new RectF((w - fw) / 2, (h - fh) / 2, (w + fw) / 2, (h + fh) / 2), p);
-            foto.recycle();
-            cv.drawColor(0x59000000);
-        }
-        Paint velo = new Paint();
-        velo.setShader(new LinearGradient(0, h * 0.35f, 0, h, 0x00000000, foto != null ? 0x8C000000 : 0x33000000, Shader.TileMode.CLAMP));
-        cv.drawRect(0, 0, w, h, velo);
-
-        float pad = 14 * dp;
-        if (k == null || aviso != null) {
-            TextPaint t = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-            t.setColor(0xFFF5F2EA);
-            t.setTextSize(Math.min(15 * dp, h * 0.14f));
-            t.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
-            String texto = aviso != null ? aviso : "Toca para elegir un contador";
-            StaticLayout l = capa(texto, t, (int) (w - 2 * pad), 4, Layout.Alignment.ALIGN_CENTER);
-            cv.save();
-            cv.translate(pad, (h - l.getHeight()) / 2f);
-            l.draw(cv);
-            cv.restore();
-            return b;
-        }
-
-        String tipo = k.optString("tipografia", "cartel");
-        Typeface letra = letra(c, tipo);
-        String[] cif = cifras(k, valor, System.currentTimeMillis());
-        float top = pad;
-
-        if (mediano) {
-            TextPaint t = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-            t.setTypeface(letra);
-            t.setColor(0xFFF5F2EA);
-            t.setTextSize(Math.min(19 * dp, h * 0.15f));
-            t.setShadowLayer(3 * dp, 0, dp, 0x66000000);
-            String titulo = k.optString("titulo", "");
-            if (mayusculas(tipo)) titulo = titulo.toUpperCase(new Locale("es", "ES"));
-            StaticLayout l = capa(titulo, t, (int) (w - 2 * pad), 2, Layout.Alignment.ALIGN_NORMAL);
-            cv.save();
-            cv.translate(pad, pad);
-            l.draw(cv);
-            cv.restore();
-            top = pad + l.getHeight() + 4 * dp;
-        }
-
-        // Etiqueta (dias y horas) abajo; el numero ocupa el resto, encogido para que quepa.
-        TextPaint et = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-        et.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        et.setTextSize(Math.min(13 * dp, h * 0.12f));
-        et.setColor((tinta & 0x00FFFFFF) | 0xE6000000);
-        et.setShadowLayer(2 * dp, 0, dp, 0x66000000);
-        float alturaEt = cif[1].isEmpty() ? 0 : et.getTextSize() * 1.3f;
-        float boton = conBoton ? 56 * dp : 0;
-
-        Paint num = new Paint(Paint.ANTI_ALIAS_FLAG);
-        num.setTypeface(letra);
-        num.setColor(tinta);
-        num.setShadowLayer(4 * dp, 0, dp, 0x55000000);
-        float alto = h - top - pad - alturaEt;
-        float ancho = w - 2 * pad - (mediano ? boton : 0);
-        float tam = Math.max(10 * dp, alto * (mediano ? 0.95f : 0.78f));
-        num.setTextSize(tam);
-        Rect caja = new Rect();
-        num.getTextBounds(cif[0], 0, cif[0].length(), caja);
-        float medida = num.measureText(cif[0]);
-        if (medida > ancho) { tam = tam * ancho / medida; num.setTextSize(tam); num.getTextBounds(cif[0], 0, cif[0].length(), caja); }
-        if (caja.height() > alto) { tam = tam * alto / caja.height(); num.setTextSize(tam); num.getTextBounds(cif[0], 0, cif[0].length(), caja); }
-
-        float base;
-        if (mediano) base = h - pad - alturaEt;
-        else base = conBoton ? top + caja.height() : top + (alto + caja.height()) / 2f;
-        cv.drawText(cif[0], pad - caja.left, base - caja.bottom, num);
-        if (!cif[1].isEmpty()) {
-            String e = TextUtils.ellipsize(cif[1], et, w - 2 * pad - (conBoton ? boton : 0), TextUtils.TruncateAt.END).toString();
-            cv.drawText(e, pad, mediano || !conBoton ? h - pad - et.descent() : base + et.getTextSize() * 1.25f, et);
-        }
-        return b;
-    }
-
-    private static StaticLayout capa(String texto, TextPaint t, int ancho, int lineas, Layout.Alignment al) {
-        return StaticLayout.Builder.obtain(texto, 0, texto.length(), t, Math.max(ancho, 1))
-            .setAlignment(al).setMaxLines(lineas).setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).build();
-    }
-
-    static Bitmap leerImagen(File f, int ancho) {
-        if (!f.exists()) return null;
+    static Bitmap leer(File f, int ancho) {
+        if (f == null || !f.exists()) return null;
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(f.getPath(), o);
@@ -187,5 +92,45 @@ final class Pintor {
         o = new BitmapFactory.Options();
         o.inSampleSize = s;
         return BitmapFactory.decodeFile(f.getPath(), o);
+    }
+    static synchronized Bitmap recurso(Context c, String nombre) {
+        try (java.io.InputStream in = c.getAssets().open("widget/" + nombre + ".webp")) { return BitmapFactory.decodeStream(in); } catch (java.io.IOException e) { return null; }
+    }
+    /** Como object-fit: cover, con las esquinas redondeadas. */
+    static void cubrir(Canvas cv, Bitmap b, RectF r, float radio) {
+        float k = Math.max(r.width() / b.getWidth(), r.height() / b.getHeight());
+        Matrix m = new Matrix();
+        m.setScale(k, k);
+        m.postTranslate(r.centerX() - b.getWidth() * k / 2, r.centerY() - b.getHeight() * k / 2);
+        BitmapShader s = new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        s.setLocalMatrix(m);
+        cv.drawRoundRect(r, radio, radio, sombreado(s));
+    }
+    /** La cara de alguien, con su foto o sus iniciales. aro: 0 para no ponerlo. */
+    static void cara(Context c, Canvas cv, float x, float y, float r, File foto, String nombre, String color, int aro, int fondo) {
+        if (aro != 0) { cv.drawCircle(x, y, r + 4, liso(aro)); cv.drawCircle(x, y, r + 2, liso(fondo)); }
+        Bitmap b = leer(foto, 160);
+        RectF caja = new RectF(x - r, y - r, x + r, y + r);
+        if (b != null) { cubrir(cv, b, caja, r); b.recycle(); return; }
+        int k = color(color, 0xFF6A6D75);
+        cv.drawCircle(x, y, r, sombreado(lineal(x - r, y - r, x + r, y + r, k, alfa(k, .8f))));
+        String i = nombre == null || nombre.isEmpty() ? "?" : mayus(nombre.substring(0, nombre.offsetByCodePoints(0, Math.min(2, nombre.codePointCount(0, nombre.length())))));
+        centrado(cv, i, tinta(c, "negrita", r * 0.72f, sobre(k)), caja);
+    }
+
+    static Path redonda(RectF r, float radio) { Path p = new Path(); p.addRoundRect(r, radio, radio, Path.Direction.CW); return p; }
+
+    /** Un lienzo de w x h dp, con las esquinas del widget ya recortadas. */
+    static final class Lamina {
+        final Bitmap b;
+        final Canvas cv;
+        final float w, h;
+        Lamina(float w, float h, float escala, float radio) {
+            this.w = w; this.h = h;
+            b = Bitmap.createBitmap(Math.max(1, Math.round(w * escala)), Math.max(1, Math.round(h * escala)), Bitmap.Config.ARGB_8888);
+            cv = new Canvas(b);
+            cv.scale(escala, escala);
+            if (radio > 0) cv.clipPath(redonda(new RectF(0, 0, w, h), radio));
+        }
     }
 }

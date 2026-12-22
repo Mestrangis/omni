@@ -15,8 +15,8 @@ import androidx.work.WorkerParameters;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Trabajo en segundo plano de los widgets con WorkManager, que agrupa y espacia las ejecuciones segun
- * las reglas de bateria de Android: enviar las sumas (cuando haya red) y refrescar cada hora.
+ * Trabajo en segundo plano de los widgets con WorkManager, que agrupa y espacia las ejecuciones segun las reglas de bateria
+ * de Android: enviar los +1 (cuando haya red) y traer los datos.
  */
 final class Trabajos {
     private Trabajos() {}
@@ -25,23 +25,26 @@ final class Trabajos {
         return new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
     }
 
-    static void enviar(Context c) {
+    /** espera (ms): el plazo de deshacer o, con lo de la app, lo que tarda ella en mandarlo si puede. */
+    static void enviar(Context c, long espera) {
         OneTimeWorkRequest r = new OneTimeWorkRequest.Builder(Enviar.class)
             .setConstraints(conRed())
+            .setInitialDelay(espera, TimeUnit.MILLISECONDS)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS)
             .build();
-        WorkManager.getInstance(c).enqueueUniqueWork("widget-enviar", ExistingWorkPolicy.APPEND_OR_REPLACE, r);
+        WorkManager.getInstance(c).enqueueUniqueWork("widget-enviar", ExistingWorkPolicy.REPLACE, r);
     }
 
-    static void refrescar(Context c) {
-        OneTimeWorkRequest r = new OneTimeWorkRequest.Builder(Refrescar.class).setConstraints(conRed()).build();
+    static void refrescar(Context c, long espera) {
+        OneTimeWorkRequest r = new OneTimeWorkRequest.Builder(Refrescar.class).setConstraints(conRed()).setInitialDelay(espera, TimeUnit.MILLISECONDS).build();
         WorkManager.getInstance(c).enqueueUniqueWork("widget-refrescar", ExistingWorkPolicy.REPLACE, r);
     }
 
-    /** Cada hora: repinta (dias y horas de los de tiempo) y, si hay red, trae los datos. */
+    /** Cada 15 minutos (lo minimo que deja Android) si hay contadores a la vista; si solo hay cartas o accesos, cada 6 horas. */
     static void periodico(Context c) {
-        PeriodicWorkRequest r = new PeriodicWorkRequest.Builder(Periodico.class, 1, TimeUnit.HOURS).build();
-        WorkManager.getInstance(c).enqueueUniquePeriodicWork("widget-periodico", ExistingPeriodicWorkPolicy.KEEP, r);
+        boolean contadores = !Widgets.contadoresEnUso(c).isEmpty();
+        PeriodicWorkRequest r = new PeriodicWorkRequest.Builder(Periodico.class, contadores ? 15 : 360, TimeUnit.MINUTES).build();
+        WorkManager.getInstance(c).enqueueUniquePeriodicWork("widget-periodico", ExistingPeriodicWorkPolicy.UPDATE, r);
     }
 
     static void cancelar(Context c) {
@@ -51,7 +54,9 @@ final class Trabajos {
     public static class Enviar extends Worker {
         public Enviar(@NonNull Context c, @NonNull WorkerParameters p) { super(c, p); }
         @NonNull @Override public Result doWork() {
-            return Widgets.enviarCola(getApplicationContext()) ? Result.success() : Result.retry();
+            Context c = getApplicationContext();
+            Widgets.pintarContadores(c); // se acabo el plazo de deshacer
+            return Cola.enviar(c) ? Result.success() : Result.retry();
         }
     }
 
@@ -59,7 +64,7 @@ final class Trabajos {
         public Refrescar(@NonNull Context c, @NonNull WorkerParameters p) { super(c, p); }
         @NonNull @Override public Result doWork() {
             Context c = getApplicationContext();
-            if (Widgets.cola(c).length() > 0) Widgets.enviarCola(c);
+            Cola.enviar(c);
             return Widgets.refrescarRed(c) ? Result.success() : Result.retry();
         }
     }
@@ -68,8 +73,8 @@ final class Trabajos {
         public Periodico(@NonNull Context c, @NonNull WorkerParameters p) { super(c, p); }
         @NonNull @Override public Result doWork() {
             Context c = getApplicationContext();
-            if (Widgets.ids(c).length == 0) { cancelar(c); return Result.success(); }
-            if (Widgets.cola(c).length() > 0) Widgets.enviarCola(c);
+            if (!Widgets.hay(c)) { cancelar(c); Widgets.refrescarRed(c); return Result.success(); }
+            Cola.enviar(c);
             Widgets.refrescarRed(c); // sin red no pasa nada: repinta con lo guardado
             return Result.success();
         }

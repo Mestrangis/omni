@@ -6,11 +6,13 @@
 // Cada uno: { id, usuario, contador, titulo, pulsado (ms), estado, texto, foto: { datos, tipo }, foto_url, intentado, fallo }
 //   estado: 'suma' (por mandar), 'puesta' (ya esta; falta el comentario o la foto), 'quitar' (se deshizo cuando quiza ya
 //   habia llegado) o 'caducada' (mas de 48 horas: hay que decidir que se hace con el).
-// Los widgets tienen que usar este mismo contrato: guardar id, contador y hora, y llamar a contador_sumar con el mismo id.
+// Los widgets de Android usan este mismo contrato (Cola.java). Ademas, los que esperan aqui se le pasan a ella: si la app se
+// cierra, los manda al volver la conexion. Con el mismo id, da igual que lleguen por los dos lados.
 import { sb, pedir, miId, mensaje } from '../../core/nube.js';
 import { comoMucho } from '../../core/espera.js';
 import { alCambiarPlano, enPrimerPlano } from '../../core/vida.js';
 import { aviso, elegir, fecha } from '../../core/ui.js';
+import { Widgets } from '../../core/widgets.js';
 
 let bd = null;
 function almacen(modo, f) {
@@ -47,8 +49,32 @@ export const sumas = (contador) => mios().filter((x) => x.contador === contador 
 export const pendientes = (contador) => sumas(contador).filter((x) => x.fallo || !navigator.onLine);
 export const caducadas = (contador) => mios().filter((x) => x.contador === contador && x.estado === 'caducada');
 
-const guardar = (x) => escribir((a) => a.put(x));
-const borrar = (x) => { todos.delete(x.id); return escribir((a) => a.delete(x.id)); };
+const guardar = (x) => { pasar(); return escribir((a) => a.put(x)); };
+const borrar = (x) => { todos.delete(x.id); pasar(); return escribir((a) => a.delete(x.id)); };
+
+// Con cobertura el +1 llega antes de este segundo y no hay nada que pasarle.
+let relojMovil = 0, pasados = '[]';
+function pasar(ya = false) {
+  if (!Widgets) return;
+  clearTimeout(relojMovil);
+  if (!ya) { relojMovil = setTimeout(() => pasar(true), 1000); return; }
+  const l = mios().filter((x) => x.estado === 'suma'), lista = l.map((x) => ({ id: x.id, contador: x.contador, pulsado: x.pulsado, nota: x.texto })), s = JSON.stringify(lista);
+  if (s === pasados) return;
+  pasados = s;
+  for (const x of l) if (!x.intentado) { x.intentado = true; escribir((a) => a.put(x)); } // desde ahora puede haber llegado por el otro lado
+  Widgets.pendientes({ lista }).catch(() => {});
+}
+// Los +1 de los widgets que han pasado mas de 48 horas sin enviarse: se deciden aqui, como los demas.
+async function recoger() {
+  const r = await Widgets?.caducadas().catch(() => null);
+  for (const x of r?.lista ?? []) {
+    if (todos.has(x.id)) continue;
+    const n = { id: x.id, usuario: x.usuario, contador: x.contador, titulo: '', pulsado: x.pulsado, estado: 'caducada', texto: null, foto: null, foto_url: null, intentado: true, fallo: false };
+    todos.set(n.id, n);
+    await guardar(n);
+  }
+  if (r?.lista?.length) emitir();
+}
 
 // Apunta un +1 mio. guardado: ya esta a salvo en el movil. promesa: el servidor lo tiene (sin cobertura puede tardar horas);
 // si se deshace antes, da null.
@@ -142,7 +168,7 @@ async function sumar(x) {
   }
   if (x.estado !== 'suma') return true;
   x.estado = 'puesta';
-  if (x.texto === texto) x.texto = null;
+  if (x.texto === texto && (!texto || fila?.texto)) x.texto = null; // si lo mando antes el movil, iba sin el
   puestas.forEach((f) => f(fila, x));
   if (!x.texto && !x.foto) await borrar(x); else await guardar(x);
   esperan.get(x.id)?.ok(fila); esperan.delete(x.id);
@@ -188,6 +214,7 @@ async function avisarCaducadas() {
     for (const x of mios().filter((y) => y.estado === 'caducada')) {
       let estado;
       try { estado = await pedir(sb.rpc('competiciones_estado', { ids: [x.contador] })); } catch { return; } // otra vez sera
+      if (!x.titulo) x.titulo = (await pedir(sb.from('contadores').select('titulo').eq('id', x.contador)).catch(() => null))?.[0]?.titulo ?? 'Un contador';
       const noche = nocheDe(x, estado?.[x.contador]?.tardias);
       const que = await elegir({ titulo: 'Un +1 sin enviar', texto: `El de «${x.titulo}» (${fecha(x.pulsado)}) ha pasado más de 48 horas sin conexión y ya no se apunta solo.${noche ? ' Todavía se puede anotar a mano.' : ' El plazo para anotarlo a mano también ha terminado.'}`,
         opciones: noche ? [{ id: 'mano', nombre: 'Anotarlo a mano', clase: 'principal' }, { id: 'fuera', nombre: 'Descartarlo', clase: 'peligro' }] : [{ id: 'fuera', nombre: 'Entendido', clase: 'principal' }] });
@@ -209,7 +236,8 @@ export async function arrancar() {
   arrancada = true;
   addEventListener('online', () => { espera = 0; mandar(); });
   addEventListener('offline', emitir);
-  alCambiarPlano((v) => { if (v) { espera = 0; mandar(); } else clearTimeout(reloj); });
+  alCambiarPlano((v) => { if (v) { espera = 0; mandar(); recoger().then(() => { if (mios().some((x) => x.estado === 'caducada')) avisarCaducadas(); }); } else { clearTimeout(reloj); pasar(true); } });
   await mandar();
+  await recoger();
   if (mios().some((x) => x.estado === 'caducada')) avisarCaducadas();
 }

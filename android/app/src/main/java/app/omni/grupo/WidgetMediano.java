@@ -1,4 +1,4 @@
 package app.omni.grupo;
 
-/** Widget mediano: titulo, imagen, numero y +1. */
-public class WidgetMediano extends ContadorWidget {}
+/** Contador, de 4 x 2. El nombre no se puede cambiar: es el de los que ya estan colocados. */
+public class WidgetMediano extends WidgetBase {}

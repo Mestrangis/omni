@@ -5,7 +5,13 @@
     <string name="package_name">app.omni.grupo</string>
     <string name="custom_url_scheme">app.omni.grupo</string>
     <string name="widget_pequeno">Contador pequeño</string>
-    <string name="widget_mediano">Contador</string>
     <string name="widget_pequeno_desc">El número de uno de tus contadores y el botón +1</string>
-    <string name="widget_mediano_desc">Uno de tus contadores con su título, su imagen y el botón +1</string>
+    <string name="widget_mediano">Contador</string>
+    <string name="widget_mediano_desc">Uno de tus contadores con su tema y el botón +1</string>
+    <string name="widget_clasificacion">Clasificación de esta noche</string>
+    <string name="widget_clasificacion_desc">Quién va ganando en una competición, tu puesto y tu +1</string>
+    <string name="widget_carrusel">Carrusel de cartas</string>
+    <string name="widget_carrusel_desc">Las cartas de tu colección, una detrás de otra</string>
+    <string name="widget_accesos">Accesos</string>
+    <string name="widget_accesos_desc">Cuatro herramientas de Putedex a un toque</string>
 </resources>

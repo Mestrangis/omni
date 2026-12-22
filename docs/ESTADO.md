@@ -1,6 +1,6 @@
 # Putedex: estado del proyecto y traspaso
 
-Actualizado el 22-12-2026, con la versión **1.44.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
+Actualizado el 22-12-2026, con la versión **1.45.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
 
 > El repositorio es **público**. Aquí no van contraseñas, claves, correos, la clave del grupo, nombres de personas, ni nombres o claves de cartas. Mantenlo así.
 
@@ -53,7 +53,7 @@ HTML, CSS y JavaScript con módulos ES, **sin framework ni compilación**. Rutas
 | `web/js/tools/manifiesto.js` | Registro de herramientas |
 | `web/js/config.js` | URL y clave **publicable** de Supabase (públicas), repo y dirección web |
 | `web/sw.js`, `web/push/` | Service worker de la app y el de OneSignal |
-| `supabase/migrations/` | 45 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
+| `supabase/migrations/` | 46 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
 | `supabase/functions/` | Edge Functions: `acceso`, `nombres`, `push`, `tiermaker` |
 | `android/` | Proyecto de Capacitor con código propio en `app/omni/grupo/` |
 | `scripts/` | `sellar.mjs` (prepara `_site/` con versión y huellas), `actualizacion.mjs` (decide caliente o APK), `servir.mjs`, `vendor.mjs`, `tres.mjs`, `iconos.mjs`/`.py`, `equidad.mjs` (comprueba que dados y moneda son justos) |
@@ -73,7 +73,7 @@ Pasos:
 
 1. Carpeta `web/js/tools/<id>/` con `index.js` y su CSS propio.
 2. Entrada en `manifiesto.js`.
-3. Migración nueva con tablas, **RLS activada en todas** y funciones. La fecha del nombre debe ser posterior a la última (`20270122100000`: van por delante del calendario real).
+3. Migración nueva con tablas, **RLS activada en todas** y funciones. La fecha del nombre debe ser posterior a la última (`20270123100000`: van por delante del calendario real).
 4. Conectarla con lo transversal, todo en SQL: `novedades_mias()` y `novedades_entrar()` (punto rojo), funciones `mod_*` (Moderación), disparador `castigo_frena` en lo que se crea, y `avisos_tipos()` más `avisar()` si manda notificaciones (también `web/js/pages/notificaciones.js`).
 5. Añadir su lectura en directo a la publicación `supabase_realtime` solo si hace falta, y soltarla al salir o en segundo plano.
 6. Prueba en `tests/` y datos de muestra en `nube-falsa.mjs`.
@@ -83,8 +83,28 @@ Las herramientas enlace **no** van en el código: se crean en Admin > Accesos di
 ### Android (Capacitor 9)
 
 - Paquete **`app.omni.grupo`**, nombre visible Putedex. **Nunca cambiar el paquete ni la firma**: el APK nuevo debe instalarse encima.
-- Código nativo propio: actualizador, widgets de contadores, cambio de icono (10 variantes), pantalla encendida, sesión compartida con el widget y notificaciones (OneSignal, canal "Avisos del grupo").
-- No hay Android Studio en el PC: compila GitHub Actions. El único emulador disponible es de Android TV.
+- Código nativo propio: actualizador, widgets, cambio de icono (10 variantes), pantalla encendida, sesión compartida con el widget y notificaciones (OneSignal, canal "Avisos del grupo").
+- El APK que se publica lo compila GitHub Actions. En el PC también compila (`ANDROID_HOME` en `AppData/Local/Android/Sdk`, `JAVA_HOME` en Temurin 21, `node scripts/sellar.mjs desarrollo`, `npx cap sync android` y `./gradlew assembleDebug` en `android/`). El único emulador es de Android TV, que no admite widgets.
+
+#### Widgets (1.45.0)
+
+Cuatro: Contador (`WidgetPequeno` y `WidgetMediano`; **no renombrar esas clases**, o se pierden los ya colocados), Clasificación de esta noche, Carrusel de cartas y Accesos. El diseño está en `design/putedex-widgets-android.html` (solo local).
+
+| Archivo (`app/omni/grupo/`) | Qué hace |
+|---|---|
+| `Widgets.java`, `WidgetBase.java` | Lo común: configuración de cada uno, +1, deshacer, puesta al día y pintado |
+| `Datos.java` | Última respuesta de `widgets_datos` guardada en el móvil; sin red se pinta con ella |
+| `Cola.java`, `Trabajos.java` | +1 sin enviar y tareas en segundo plano (WorkManager) |
+| `Marcador.java`, `Escena.java`, `Competicion.java` | Contador y Clasificación, con los temas dibujados quietos |
+| `Carrusel.java`, `Carta.java`, `Laminas.java`, `CarruselServicio.java` | Carrusel: cada carta es una imagen que se dibuja cuando hace falta |
+| `Accesos.java`, `ConfigurarWidget.java`, `WidgetsPlugin.java` | Accesos, pantallas de configuración y puente con la web (`core/widgets.js`, Perfil > Widgets) |
+
+- Todo se dibuja en una imagen: es la única forma de usar las letras de los temas. Los botones son vistas transparentes encima (`widget_lamina.xml`), así que si se mueve un botón en `Marcador.java` hay que moverlo también ahí. En un widget no se puede usar `<View>`: el widget sale en blanco.
+- Letras, humo, llamas y baldosas salen de `scripts/recursos-widgets.py`. **Si se añade una herramienta o un tema, hay que volver a lanzarlo** y añadir la escena a `Escena.java`.
+- El carrusel lo pasa la propia pantalla de inicio (`AdapterViewFlipper`) y solo mientras se ve. El tiempo no se puede cambiar desde código: hay un layout por cada uno.
+- Tamaño: un solo widget por tipo, que cambia de forma al estirarlo.
+- **Actualización**: un cambio en un contador, competición o carta que enseña un móvil lo apunta en `widgets_dispositivos`; la función `push` le manda un aviso silencioso (como mucho uno cada 10 s por móvil) y el widget pide los datos. Solo llega a quien tiene las notificaciones activadas; sin ellas, cada 15 minutos (6 horas si solo hay cartas o accesos). Con ahorro de batería Android puede retrasarlo.
+- Muestras de todos los tamaños y prueba del +1 en el emulador: `design/lab/muestra-widgets/` (solo local; `debug/` se copia a `android/app/src/` y **se quita antes de publicar**).
 
 ### PWA (iPhone y web)
 
@@ -217,7 +237,7 @@ Un cambio solo de documentación no necesita release.
 
 ### Versionado
 
-Etiqueta `vX.Y.Z`; `versionName` es `X.Y.Z` y **`versionCode` = X·10000 + Y·100 + Z** (1.42.2 → 14202). Y y Z no pueden pasar de 99. `apkMin` actual: **14000** (1.40.0, cuando entraron las notificaciones nativas).
+Etiqueta `vX.Y.Z`; `versionName` es `X.Y.Z` y **`versionCode` = X·10000 + Y·100 + Z** (1.42.2 → 14202). Y y Z no pueden pasar de 99. `apkMin` actual: **14500** (1.45.0, los widgets nuevos).
 
 ### Firma (keystore)
 
@@ -294,6 +314,7 @@ Sin correos ni claves. Las contraseñas las pone siempre el usuario.
 - El **Nº** es la posición por fecha de creación entre las cartas que existen (`cartas_numero`), de 1 a N sin huecos: al borrar una, las siguientes se recolocan. No se guarda.
 - **Todos los totales** (total, tengo, faltan, a medias, creadas) salen de `cartas_cuenta`. No calcularlos en el cliente.
 - "Quién la tiene" solo se ve si tienes la carta (el admin, siempre).
+- **Favoritas** (`carta_coleccion.favorita`, `carta_favorita`): cada uno marca las suyas con la estrella al abrir la carta y solo las ve él. Sirven para el filtro de la colección y para el carrusel.
 
 ### Piques: ELO
 
@@ -358,13 +379,13 @@ En Moderación el admin lo ve todo, a propósito (menos el interior de las cáps
 - **Noches anteriores** (`competiciones_estado`, `ganadores`): todos los empatados, y "provisional" mientras dura el margen. Sin anotaciones no hay línea.
 - **Foto rápida** (`contadores/foto.js`): deslizar un tercio, +1; más del 58 %, +1 y cámara. El +1 no depende de la foto. En la web la cámara se abre dentro del mismo gesto, sin esperas en medio: si se mete un `await` antes, el iPhone la bloquea. Por si acaso, queda el botón "Hacer foto". `foto_siempre` es del contador; quien no la quiera, `usuarios.contadores_sin_foto`.
 - **Aspecto**: `tema_intensidad` (0 a 100; 50 es la de serie) y `tema_detalles` (hielos, portería y bocadillos). Con `color_auto`, el color del texto lo calcula la app y se guarda ya resuelto en `color_numero`, así que los widgets no se enteran.
-- **+1 sin cobertura** (`contadores/cola.js`): cada +1 mío se guarda antes en el móvil (IndexedDB `omni-cola`) con un id propio y la hora en que se pulsó, y se manda con `contador_sumar(c, id, hace, nota)`. Se reintenta al abrir, al volver a primer plano, al recuperar la red y cada cierto tiempo. Con la app cerrada no se manda.
+- **+1 sin cobertura** (`contadores/cola.js`): cada +1 mío se guarda antes en el móvil (IndexedDB `omni-cola`) con un id propio y la hora en que se pulsó, y se manda con `contador_sumar(c, id, hace, nota)`. Se reintenta al abrir, al volver a primer plano, al recuperar la red y cada cierto tiempo. Con la app cerrada solo se manda en Android (desde la 1.45.0).
   - `hace` son los milisegundos desde que se pulsó, no una fecha: así no importa que el reloj del móvil vaya mal. El servidor la coloca en su sitio (`entradas_antes` reordena los números) y en la noche que toque, sin "anotado tarde".
   - Repetir un envío con el mismo id no duplica nada.
   - Más de 48 horas: error `PU048`. La app avisa y, si el margen de esa noche sigue abierto, ofrece anotarlo a mano.
   - La foto se manda después del +1; si falla, el +1 se queda.
   - Un +1 que llega tarde puede cambiar un ganador que ya era definitivo.
-  - **Widgets**: tienen que usar lo mismo. Cola nativa con id propio por pulsación y `contador_sumar` con `hace`, no un insert en `contador_entradas`. El contrato está en la cabecera de `cola.js`.
+  - **Widgets** (`Cola.java`): el mismo contrato. El +1 no se manda hasta que pasan los 5 segundos de "Deshacer". En Android la app le pasa además sus pendientes (`Widgets.pendientes`), que se mandan aunque esté cerrada; los que caducan en un widget los recoge la app al abrirse.
 
 ### Bingo
 
@@ -431,6 +452,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 
 | Versión | Qué trajo | Tipo |
 |---|---|---|
+| 1.45.0 | Cuatro widgets de Android, cartas favoritas y +1 pendientes que salen con la app cerrada | **APK** |
 | 1.44.0 | Misma regla de quién ve cada cosa en todas las herramientas; +1 sin cobertura | Caliente |
 | 1.43.0 | Un tema por modo; Contadores: anotar tarde, noches anteriores, foto rápida, intensidad, detalles y colores; Bingo con cartón propio | Caliente |
 | 1.42.2 | Modo rápido de Cartas: flujo de teclado con los chips | Caliente |
@@ -439,7 +461,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 | 1.41.0 | Novedades (punto rojo) y Moderación con castigos | Caliente |
 | 1.40.0 a 1.40.2 | Notificaciones push y mudanza a putedex.github.io | **APK** (1.40.0) |
 
-Base de datos al día: 45 migraciones, la última `20270122100000_quien_lo_ve_y_sin_cobertura`. **No hay código a medio escribir ni cambios sin publicar.**
+Base de datos al día: 46 migraciones, la última `20270123100000_widgets`. **No hay código a medio escribir ni cambios sin publicar.**
 
 ### 7.2 A medias: publicado, pero sin comprobar
 
@@ -448,21 +470,21 @@ Base de datos al día: 45 migraciones, la última `20270122100000_quien_lo_ve_y_
 3. **Tema "Tu foto" (1.42.0).** Falta subir una foto real a Cloudinary desde esa pantalla. Los demás temas se revisaron en capturas.
 4. **Notificaciones en iPhone.** Nunca se han probado activación ni llegada. Hay que instalar la web desde la dirección nueva y activar en Perfil > Notificaciones.
 5. **Siete tipos de aviso sin prueba real**, porque el usuario los tenía apagados: carta descubierta, carta comunitaria, pistas, porra que cierra, resultado pendiente, adelantamiento en competición y duelo de Piques.
-6. **En un móvil Android real:** widget, pantalla encendida en Bingo, abrir accesos directos, cámara en "Añadir elemento" y tacto al agitar los dados.
+6. **En un móvil Android real:** pantalla encendida en Bingo, abrir accesos directos, cámara en "Añadir elemento" y tacto al agitar los dados.
 7. **En un iPhone real:** el arreglo de elegir una foto a la primera, y si el gesto largo de Contadores abre la cámara o hay que tocar "Hacer foto".
 8. **Importar de TierMaker.** La lectura directa no trae las imágenes (su web las bloquea) y no se va a esquivar. El **plan B** es descargarlas con una extensión y soltar la carpeta o el .zip en el modo rápido. No se ha probado con un .zip real de una de esas extensiones. Se propuso añadir a la ayuda "Guardar página como" (Ctrl+S) y quedó sin respuesta.
 9. **Nombres por IA.** Falta la clave de Gemini, así que no se ven. Rekognition no se ha probado con Amazon.
 10. **Contadores (1.43.0).** La subida real de la foto del gesto, y la fluidez de la intensidad al máximo en un móvil modesto. Lo demás se vio en capturas; anotar tarde, ganadores y Bingo sin bote, contra la base real.
 11. **+1 sin cobertura (1.44.0).** Probado en navegador cortando la red, y el servidor contra la base real. Falta un móvil de verdad en modo avión, sobre todo la foto y cerrar la app del todo.
+12. **Widgets (1.45.0).** Aspecto revisado en capturas; +1, deshacer y sin conexión, en el emulador con BOT-1 contra la base en memoria; las funciones nuevas, contra la base real con `rollback`. Nunca se han visto en una pantalla de inicio de verdad: falta colocarlos, estirarlos, volver a su configuración, el carrusel en Android 11 o anterior, el aviso silencioso y que los colocados antes sigan con su contador.
 
 ### 7.3 Bugs y límites conocidos
 
 - **Service worker:** en el navegador integrado de la app de Claude salió un error al registrarlo. Sin investigar; no se sabe si pasa en Opera o Safari.
-- El **widget** no enseña ni la animación ni la letra del tema del contador. Necesita APK.
+- Los **widgets** enseñan el tema quieto: Android no deja animarlos.
 - La **web tarda 6 u 8 horas** en publicarse si no se lanza el workflow a mano.
 - **Maven 429** tumba a veces la compilación del APK: se repite y ya está.
-- Los **+1 pendientes** no se mandan con la app cerrada: ni el iPhone ni la app de Android sin código nativo lo permiten. Salen al abrirla. Si el sistema borra los datos de la app antes, se pierden.
-- **Tanda de widgets de Android, sin empezar**: el diseño está en `design/putedex-widgets-android.html` (solo local). Necesita APK. El widget actual sigue sumando con un insert directo, sin cola.
+- En el **iPhone** los +1 pendientes no se mandan con la app cerrada: salen al abrirla. Si el sistema borra los datos de la app antes, se pierden.
 
 ### 7.4 Pendiente del usuario (sin confirmar)
 

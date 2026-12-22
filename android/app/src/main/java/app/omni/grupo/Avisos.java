@@ -92,6 +92,15 @@ final class Avisos {
         return null;
     }
 
+    /** El id con el que me conoce el servidor, si estan activadas. Los widgets lo dicen para que les avise de los cambios. */
+    static String dispositivo(Context c) {
+        try {
+            if (!permitidos(c) || !arrancar(c, null)) return null;
+            String id = OneSignal.getUser().getPushSubscription().getId();
+            return id == null || !id.matches("[0-9a-f-]{36}") ? null : id;
+        } catch (RuntimeException e) { return null; }
+    }
+
     static void desactivar(Context c) {
         try {
             if (arrancar(c, null)) {
@@ -122,6 +131,13 @@ final class Avisos {
     public static class Llegada implements INotificationServiceExtension {
         @Override
         public void onNotificationReceived(@NonNull INotificationReceivedEvent e) {
+            // Aviso silencioso para los widgets: no se ensena nada.
+            if (dato(e.getNotification(), "widgets") != null) {
+                e.preventDefault();
+                Context c = e.getContext().getApplicationContext();
+                if (Widgets.hay(c)) { Cola.enviar(c); if (!Widgets.refrescarRed(c)) Trabajos.refrescar(c, 0); }
+                return;
+            }
             String origen = dato(e.getNotification(), "origen");
             if (origen == null) return;
             SharedPreferences p = prefs(e.getContext());
