@@ -26,3 +26,7 @@ verify_jwt = false
 
 [functions.push]
 verify_jwt = false
+
+[functions.copia]
+# Comprueba ella misma el pase de GitHub.
+verify_jwt = false

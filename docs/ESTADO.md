@@ -1,6 +1,6 @@
 # Putedex: estado del proyecto y traspaso
 
-Actualizado el 22-12-2026, con la versión **1.45.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
+Actualizado el 22-12-2026, con la versión **1.45.1** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
 
 > El repositorio es **público**. Aquí no van contraseñas, claves, correos, la clave del grupo, nombres de personas, ni nombres o claves de cartas. Mantenlo así.
 
@@ -53,7 +53,7 @@ HTML, CSS y JavaScript con módulos ES, **sin framework ni compilación**. Rutas
 | `web/js/tools/manifiesto.js` | Registro de herramientas |
 | `web/js/config.js` | URL y clave **publicable** de Supabase (públicas), repo y dirección web |
 | `web/sw.js`, `web/push/` | Service worker de la app y el de OneSignal |
-| `supabase/migrations/` | 46 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
+| `supabase/migrations/` | 47 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
 | `supabase/functions/` | Edge Functions: `acceso`, `nombres`, `push`, `tiermaker` |
 | `android/` | Proyecto de Capacitor con código propio en `app/omni/grupo/` |
 | `scripts/` | `sellar.mjs` (prepara `_site/` con versión y huellas), `actualizacion.mjs` (decide caliente o APK), `servir.mjs`, `vendor.mjs`, `tres.mjs`, `iconos.mjs`/`.py`, `equidad.mjs` (comprueba que dados y moneda son justos) |
@@ -73,7 +73,7 @@ Pasos:
 
 1. Carpeta `web/js/tools/<id>/` con `index.js` y su CSS propio.
 2. Entrada en `manifiesto.js`.
-3. Migración nueva con tablas, **RLS activada en todas** y funciones. La fecha del nombre debe ser posterior a la última (`20270123100000`: van por delante del calendario real).
+3. Migración nueva con tablas, **RLS activada en todas** y funciones. La fecha del nombre debe ser posterior a la última (`20270124100000`: van por delante del calendario real).
 4. Conectarla con lo transversal, todo en SQL: `novedades_mias()` y `novedades_entrar()` (punto rojo), funciones `mod_*` (Moderación), disparador `castigo_frena` en lo que se crea, y `avisos_tipos()` más `avisar()` si manda notificaciones (también `web/js/pages/notificaciones.js`).
 5. Añadir su lectura en directo a la publicación `supabase_realtime` solo si hace falta, y soltarla al salir o en segundo plano.
 6. Prueba en `tests/` y datos de muestra en `nube-falsa.mjs`.
@@ -170,6 +170,34 @@ Subida directa desde el cliente con el preset **sin firma** `omni_preset`, que t
 ### Notificaciones (OneSignal + Firebase)
 
 Todo se decide en el servidor: `avisar()` guarda el aviso → `push_cola` → función `push` → OneSignal → FCM (Android) o web push. El usuario enciende o apaga cada tipo y pone "no molestar"; lo retenido se entrega junto después. Las sumas de un contador se agrupan cada 15 minutos. Solo el aviso manual del admin (`admin-aviso`) ignora los interruptores por tipo. El de pistas viene apagado de fábrica.
+
+### Copias de seguridad
+
+Supabase no hace ninguna en el plan gratuito. Las hace el repositorio **privado** `Mestrangis/putedex-copias` (`.github/workflows/copia.yml`) cada día a las 02:17 UTC, con un segundo intento a las 08:17 si falta la de hoy.
+
+- **Qué guarda**: la release `copias` tiene las 14 últimas `diaria-AAAA-MM-DD.copia` y las 12 últimas `mensual-AAAA-MM.copia` (la primera buena de cada mes). Solo se borran viejas después de guardar bien la nueva.
+- **Cómo**: el workflow llama a la función `copia`, que lee todo con `copia_datos()` (tablas de `public`, cuentas de `auth` y lista de migraciones) y lo devuelve **ya cifrado** (AES-256-GCM, con la clave cerrada con RSA-4096). La función solo contesta a ese repositorio, que se identifica con el pase OIDC de GitHub: no hay contraseñas guardadas en ningún sitio.
+- **La clave que las abre** está solo en `firma/copias-privada.pem`. Si se pierde, las copias no sirven. Si se cambia, hay que poner la pública nueva en `supabase/functions/copia/index.ts` y conservar la vieja para las copias viejas.
+- **Avisos**: si falla, aviso de Putedex al admin (`copia_anotar`). Si pasan 36 horas sin una buena, otro al día (`copias_vigilar`, cada hora). Si lo que falla es el propio Supabase, solo queda el correo de GitHub a la cuenta `Mestrangis`. También se da por fallida, aunque se guarda, si ocupa menos de la mitad que la anterior.
+- **No entra**: las fotos de Cloudinary, los archivos de `firma/`, la configuración de OneSignal, Firebase y Cloudinary (sí la clave de OneSignal, en `secretos`), ni Storage, que no se usa.
+
+**Restaurar** (`gh` con la cuenta `Mestrangis`)
+
+```bash
+gh release view copias -R Mestrangis/putedex-copias                                   # qué copias hay
+gh release download copias -R Mestrangis/putedex-copias -p 'diaria-AAAA-MM-DD.copia' -D "$TEMP/copia"
+node scripts/copias.mjs probar "$TEMP/copia/diaria-AAAA-MM-DD.copia"                   # en memoria; no toca la real
+node scripts/copias.mjs sql "$TEMP/copia/diaria-AAAA-MM-DD.copia" "$TEMP/copia/sql"    # deja los dos .sql, SIN cifrar: borrarlos al acabar
+```
+
+1. **`probar` siempre primero.** Monta una base local con las migraciones, carga la copia y compara cada tabla con su suma. Tiene que decir que todas coinciden.
+2. **Se ha estropeado algo en la base de siempre:** hacer antes una copia nueva (`gh workflow run copia.yml -R Mestrangis/putedex-copias`; ojo, sustituye a la de hoy: bajar esa antes) y ejecutar `2-datos.sql`. **Vacía todas las tablas y deja lo que había en la copia**: lo posterior se pierde. Si solo falta una parte, sacar esas filas de `2-datos.sql`. Pedir siempre permiso al usuario.
+   - Tiene que estar en las mismas migraciones que la copia. Si después hubo más, `2-datos.sql` borra también su registro: volver a apuntarlas en `schema_migrations`.
+3. **El proyecto de Supabase ya no existe:** crear otro, activar `pg_cron` y `pg_net`, ejecutar `1-estructura.sql` y `2-datos.sql`, desplegar las cinco funciones, cambiar la dirección y la clave en `web/js/config.js`, la dirección en `secretos.push_url` y en `copia.yml`, y sacar release. Las contraseñas siguen valiendo; todos tienen que volver a entrar.
+
+Las órdenes para ejecutar los `.sql` son las de "Supabase", más arriba. Probado el 22-12-2026 con la primera copia real: 90 tablas y 1.760 filas, todas iguales. El caso 3 no se ha probado en un proyecto nuevo de verdad. Prueba automática: `tests/copias.test.mjs`.
+
+**Fotos de Cloudinary: no están cubiertas.** Son 148 y ocupan unos 12 MB; la base solo guarda sus direcciones. Opción gratuita: su copia automática (Settings > Backup), que gasta de la cuota gratuita y hay que encender antes de perder nada, con la copia inicial para las que ya están. No protege si se pierde la cuenta entera; para eso habría que llevarlas también al repositorio privado.
 
 ### Caché y tiempo real
 
@@ -452,6 +480,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 
 | Versión | Qué trajo | Tipo |
 |---|---|---|
+| 1.45.1 | Copias de seguridad diarias (la app no cambia) | Caliente |
 | 1.45.0 | Cuatro widgets de Android, cartas favoritas y +1 pendientes que salen con la app cerrada | **APK** |
 | 1.44.0 | Misma regla de quién ve cada cosa en todas las herramientas; +1 sin cobertura | Caliente |
 | 1.43.0 | Un tema por modo; Contadores: anotar tarde, noches anteriores, foto rápida, intensidad, detalles y colores; Bingo con cartón propio | Caliente |
@@ -461,7 +490,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 | 1.41.0 | Novedades (punto rojo) y Moderación con castigos | Caliente |
 | 1.40.0 a 1.40.2 | Notificaciones push y mudanza a putedex.github.io | **APK** (1.40.0) |
 
-Base de datos al día: 46 migraciones, la última `20270123100000_widgets`. **No hay código a medio escribir ni cambios sin publicar.**
+Base de datos al día: 47 migraciones, la última `20270124100000_copias`. **No hay código a medio escribir ni cambios sin publicar.**
 
 ### 7.2 A medias: publicado, pero sin comprobar
 
@@ -488,7 +517,8 @@ Base de datos al día: 46 migraciones, la última `20270123100000_widgets`. **No
 
 ### 7.4 Pendiente del usuario (sin confirmar)
 
-- Guardar una copia de `firma/` fuera del PC.
+- **Guardar una copia de `firma/` fuera del PC.** Ahora lleva también `copias-privada.pem`: sin ella, las copias de seguridad no se pueden abrir.
+- Encender la copia de las fotos en Cloudinary (ver "Copias de seguridad").
 - Renovar el API Secret de Cloudinary por precaución. La app no lo usa, así que no se rompe nada.
 - Poner la clave de Gemini, si quiere nombres automáticos.
 
