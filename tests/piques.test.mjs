@@ -21,7 +21,7 @@ async function como(n, sql, p) {
 }
 const uno = async (...a) => Object.values((await como(...a))[0])[0];
 const falla = (n, sql, p, re) => assert.rejects(() => como(n, sql, p), re, sql);
-for (const [n, x] of [[1, 'PRUEBA-1'], [2, 'PRUEBA-2'], [3, 'PRUEBA-3'], [4, 'PRUEBA-4'], [5, 'PRUEBA-5']]) {
+for (const [n, x] of [[1, 'BOT-1'], [2, 'BOT-2'], [3, 'BOT-3'], [4, 'BOT-4'], [5, 'BOT-5']]) {
   await db.query('insert into auth.users values ($1)', [U(n)]);
   await db.query('select crear_perfil($1, $2)', [U(n), x]);
 }
@@ -62,7 +62,7 @@ const d3 = await guardar(2, null, G, [2, 4], [3, 5], 0, 9, '2026-01-03T10:00Z');
 assert.deepEqual(await tabla(G), { 2: 1497, 3: 1503, 4: 1479, 5: 1521 });
 await iguales(G);
 assert.deepEqual(await avisos(2, 'piques-trono'), []); // lo apunto ella misma
-assert.equal((await avisos(3, 'piques-duelo'))[2], 'PRUEBA-2 te ha apuntado una victoria, 9–0 contra PRUEBA-2 y PRUEBA-4 (+21)');
+assert.equal((await avisos(3, 'piques-duelo'))[2], 'BOT-2 te ha apuntado una victoria, 9–0 contra BOT-2 y BOT-4 (+21)');
 // Borrar uno antiguo rehace lo de despues
 await borrar(2, d1);
 const t = await tabla(G);
@@ -82,7 +82,7 @@ assert.deepEqual(await tabla(K), { 2: 1516, 3: 1484 });
 // Con K distintas cada uno se mueve con la suya: e(1516 contra 1500) = .523 -> -17 y +21
 await guardar(3, null, K, [2], [4], 0, 1, '2026-03-02T10:00Z');
 assert.deepEqual(await tabla(K), { 2: 1499, 3: 1484, 4: 1521 });
-assert.equal((await avisos(2, 'piques-trono')).at(-1), 'Has perdido el trono. Ahora manda PRUEBA-4');
+assert.equal((await avisos(2, 'piques-trono')).at(-1), 'Has perdido el trono. Ahora manda BOT-4');
 await iguales(K);
 
 // Validaciones y permisos
@@ -97,7 +97,7 @@ await falla(2, 'select piques_duelo_guardar($1, $2)', [d2, { juego: G, a: [U(2)]
 await assert.rejects(() => guardar(1, d2, G, [2], [3], 5, 0, '2026-01-02T10:00Z'), /24 horas/); // ni el admin: desde moderacion
 await como(1, "select mod_editar('duelo', $1, $2)", [d2, { pa: 5, pb: 0, fecha: '2026-01-02T10:00Z' }]);
 await iguales(G);
-assert.match((await avisos(3, 'piques-duelo')).at(-1), /^El admin ha corregido un duelo tuyo: PRUEBA-2 5–0 PRUEBA-3/);
+assert.match((await avisos(3, 'piques-duelo')).at(-1), /^El admin ha corregido un duelo tuyo: BOT-2 5–0 BOT-3/);
 // Mover un duelo a otro juego recalcula los dos
 await guardar(2, d3, K, [2, 4], [3, 5], 0, 9, '2026-01-03T10:00Z');
 await iguales(G); await iguales(K);

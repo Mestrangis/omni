@@ -30,7 +30,8 @@ window.putedexTema = (() => {
   const guardada = () => { try { return JSON.parse(leer('apariencia')) || {}; } catch (e) { return {}; } };
   const modo = () => leer('tema') || 'sistema';
   const nocheModo = () => (modo() === 'sistema' ? sistema.matches : modo() === 'oscuro');
-  const temaDe = (a) => (TEMAS.indexOf(a.tema) >= 0 && (a.tema !== 'foto' || a.foto) ? a.tema : 'clasico');
+  // Un tema para el modo claro y otro para el oscuro; quien no los ha separado lleva el mismo (a.tema) en los dos.
+  const temaDe = (a, noche) => { const t = a[(noche == null ? nocheModo() : noche) ? 'tema_oscuro' : 'tema_claro'] || a.tema; return TEMAS.indexOf(t) >= 0 && (t !== 'foto' || a.foto) ? t : 'clasico'; };
   // Si el tema es oscuro. Clasico y Atardecer siguen al modo; Tu foto, a sus textos.
   const oscuro = (a) => {
     const t = temaDe(a);
@@ -63,7 +64,7 @@ window.putedexTema = (() => {
   const color = (a) => { const t = temaDe(a); return OSCUROS[t] || CLAROS[t] || (t === 'atardecer' ? (oscuro(a) ? '#1E1426' : '#FFEAD6') : t === 'foto' ? (oscuro(a) ? '#12131C' : '#ECECEC') : oscuro(a) ? '#17181B' : '#FFFFFF'); };
   const base = BASE.indexOf(location.hash.replace(/^#\/?/, '').split('/')[0]) >= 0;
   if (base) { const n = poner(true); document.documentElement.classList.toggle('noche', n); document.querySelector('meta[name=theme-color]').content = color(guardada()); }
-  return { TEMAS, poner, oscuro, color, sobre, guardada, temaDe, unModo: (t) => !!(OSCUROS[t] || CLAROS[t]) };
+  return { TEMAS, poner, oscuro, color, sobre, guardada, temaDe };
 })();
 </script>
 <script src="vendor/capacitor.js" defer></script>

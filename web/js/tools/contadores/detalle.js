@@ -6,12 +6,13 @@ import { mensaje, miId } from '../../core/nube.js';
 import * as cache from '../../core/cache.js';
 import * as gente from '../../core/gente.js';
 import * as datos from './datos.js';
-import { LETRAS, TIPOS, fuente, medidas, tinta, acento, tiempoDe } from './estilo.js';
+import { LETRAS, TIPOS, fuente, medidas, acento, tiempoDe } from './estilo.js';
 import { fondo, acentos, ponerNumero } from './franja.js';
 import { temaDe } from './temas.js';
 import { escenario, latir, LATIDO } from './escenas.js';
 import { cada } from '../../core/vida.js';
 import { abrirNota } from './anotar.js';
+import { fotoDe, hayCamara } from './foto.js';
 import { campana, tocarCampana } from './campana.js';
 import { botonVolver } from '../../core/volver.js';
 import { volver } from '../../app.js';
@@ -45,7 +46,7 @@ export function montar(raiz, id) {
       return;
     }
     const h = String(hero(c));
-    tema.poner(c, temaDe(c) && fondo(c, 1600, 'detalle'));
+    tema.poner(c, temaDe(c) && fondo(c, 1600, 'detalle', (d.entradas ?? []).filter((e) => e.texto).slice(0, 5).map((e) => e.texto)));
     if (h !== moldeHero) {
       $hero.innerHTML = moldeHero = h; numero(c, true);
       if (performance.now() - golpe < LATIDO) latir($hero.querySelector('.cnt-num'), c, performance.now() - golpe);
@@ -63,7 +64,7 @@ export function montar(raiz, id) {
   function hero(c) {
     const l = LETRAS[c.tipografia], f = fuente(c), suma = datos.puedeSumar(c) && !c.archivado;
     const deQuien = datos.sujeto(c), ult = d.entradas?.[0], rec = diasDe(c.record_segundos), a = acentos(c);
-    return html`<section class="cnt-hero${a.clase}" style="${a.estilo}">${!a.clase && fondo(c, 1600)}
+    return html`<section class="cnt-hero${a.clase}" style="${a.estilo}">${!temaDe(c) && fondo(c, 1600)}
       <header>${botonVolver('Contadores', html`data-a="volver"`)}<div>
         ${c.tipo === 'contador' && !c.archivado && campana(c)}
         ${datos.gestiona(c) && html`<a class="cnt-b44" href="#/contadores/${c.id}/editar" aria-label="Editar marcador">${icono('editar', 20)}</a>`}
@@ -126,7 +127,7 @@ export function montar(raiz, id) {
         nota: `${r.texto ? `${r.texto}${/[.!?…»]$/.test(r.texto) ? '' : '.'} ` : 'Sin nota. '}${r.autor ? `Apuntado por ${gente.nombreDe(r.autor)}.` : ''}`, mejor: r === mejor }))];
     const media = todas.reduce((s, r) => s + r.s, 0) / todas.length;
     return html`<section class="cnt-sec"><h2 class="cnt-lab">Rachas</h2>${todas.map((r, i) => {
-      const color = r.viva ? tinta(c) : r.mejor ? '#F5F2EA' : 'rgba(245,242,234,.5)';
+      const color = r.viva ? acento(c) : r.mejor ? '#F5F2EA' : 'rgba(245,242,234,.5)';
       return html`<article class="cnt-racha"><div class="cnt-racha-cab"><span>#${todas.length - i}</span><b>${r.rotulo}</b><strong style="color:${color}">${r.dias} d</strong>${r.r && menu(r.r, c)}</div>
         <div class="cnt-regla"><div style="width:${Math.max(2, Math.round((r.s / tope) * 100))}%;background:${color}"></div></div><p>${r.nota}</p>${r.r && captura(r.r)}</article>`;
     })}</section>
@@ -171,6 +172,7 @@ export function montar(raiz, id) {
     reciente = tipo === 'resta' ? null : { e, texto: '+1 apuntado.', etiqueta: '+1 apuntado' };
     dibujar();
     if (tipo === 'suma') celebrar(c);
+    if (tipo === 'suma' && hayCamara && datos.fotoSiempre(c)) fotoDe(e, { hecha: () => { if (reciente?.e === e) { reciente = null; dibujar(); } }, fin: cargar });
     e.promesa.then(cargar, () => { if (reciente?.e === e) reciente = null; dibujar(); });
   }
   const acciones = {
@@ -201,9 +203,11 @@ export function montar(raiz, id) {
       const que = await elegir({ titulo: c.titulo, oscura: true, opciones: [
         !c.archivado && { id: 'fijar', nombre: fijado ? 'Quitar del inicio' : 'Fijar en el inicio', icono: icono('inicio', 18) },
         datos.puedeSumar(c) && !c.archivado && { id: 'nota', nombre: 'Añadir nota suelta', icono: icono('nota', 18) },
+        c.foto_siempre && hayCamara && datos.puedeSumar(c) && !c.archivado && { id: 'foto', nombre: datos.sinFoto(c) ? 'Volver a la foto siempre' : 'Quitarme la foto siempre', icono: icono('camara', 18) },
         datos.gestiona(c) && { id: 'archivar', nombre: c.archivado ? 'Sacar del archivo' : 'Archivar', icono: icono('archivo', 18) }].filter(Boolean) });
       if (que === 'fijar') datos.fijarEnInicio(c.id, !fijado).then(() => aviso(fijado ? 'Ya no sale en el inicio.' : 'Fijado en el inicio.'), (e) => aviso(mensaje(e)));
       if (que === 'nota') abrirNota(c, { alGuardar: cargar });
+      if (que === 'foto') { const si = !datos.sinFoto(c); datos.ponerSinFoto(c, si).then(() => aviso(si ? 'Tu +1 ya no abrirá la cámara. A los demás les sigue igual.' : 'Tu +1 vuelve a abrir la cámara.'), (e) => aviso(mensaje(e))); }
       if (que === 'archivar') datos.archivar(c.id, !c.archivado).then(() => aviso(c.archivado ? 'Vuelve a estar en la lista.' : 'Archivado.'), (e) => aviso(mensaje(e)));
     },
   };

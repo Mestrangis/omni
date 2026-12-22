@@ -39,7 +39,7 @@ const sesion = (id) => ({ access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${
 const deToken = (req) => { try { return JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')).sub; } catch { return null; } };
 
 // Datos de muestra inventados
-const u1 = await alta('PRUEBA-1', '2580'), u2 = await alta('PRUEBA-2', '2580'), u3 = await alta('PRUEBA-3', '2580');
+const u1 = await alta('BOT-1', '2580'), u2 = await alta('BOT-2', '2580'), u3 = await alta('BOT-3', '2580');
 const hace = (d) => new Date(Date.now() - d * 864e5).toISOString();
 async function marcador(uid, d, gente = []) {
   const id = crypto.randomUUID();
@@ -49,12 +49,19 @@ async function marcador(uid, d, gente = []) {
 const entrada = (uid, c, tipo, texto) => como(uid, () => db.query('insert into contador_entradas (contador_id, tipo, texto) values ($1, $2, $3)', [c, tipo, texto ?? null]));
 await marcador(u1, { titulo: 'Bans en el server', tipo: 'contador', color_fondo: '#A3401F', tipografia: 'grada', valor_inicial: 8 });
 await marcador(u1, { titulo: 'Audios de más de 3 minutos', tipo: 'contador', color_fondo: '#5B2A6E', color_numero: '#FF8FB8', tipografia: 'bloque', valor_inicial: 29, visibilidad: 'privado' });
-await marcador(u2, { titulo: 'Veces que PRUEBA-3 llega tarde', tipo: 'contador', color_fondo: '#2B3A80', color_numero: '#FFD84D', tipografia: 'estadio', valor_inicial: 112, visibilidad: 'personas' }, [{ usuario_id: u1, permiso: 'sumar' }]);
+await marcador(u2, { titulo: 'Veces que BOT-3 llega tarde', tipo: 'contador', color_fondo: '#2B3A80', color_numero: '#FFD84D', tipografia: 'estadio', valor_inicial: 112, visibilidad: 'personas' }, [{ usuario_id: u1, permiso: 'sumar' }]);
 await marcador(u1, { titulo: 'Cena de Navidad', tipo: 'cuenta', hasta: hace(-9.6), color_fondo: '#6E5514', tipografia: 'titular' });
-const racha = await marcador(u1, { titulo: 'PRUEBA-3 sin marcar gol', tipo: 'tiempo', desde: hace(201), color_fondo: '#1F5B4A', color_numero: '#7DE3C0', tipografia: 'marcador', sujeto_usuario: u3 });
+const racha = await marcador(u1, { titulo: 'BOT-3 sin marcar gol', tipo: 'tiempo', desde: hace(201), color_fondo: '#1F5B4A', color_numero: '#7DE3C0', tipografia: 'marcador', sujeto_usuario: u3 });
 await entrada(u2, racha, 'reinicio', 'Gol de cabeza en el último minuto');
 await db.query('update contadores set desde = $2 where id = $1', [racha, hace(143.26)]);
-const c = await marcador(u1, { titulo: 'Frases célebres de PRUEBA-3', tipo: 'contador', color_fondo: '#8E1B2C', tipografia: 'cartel', valor_inicial: 20, sujeto_usuario: u3 });
+// Una competicion con noches ya cerradas: ayer (provisional: queda margen para anotar) y otra con empate.
+const comp = await marcador(u1, { titulo: 'Cubatas de la noche', tipo: 'competicion', tema: 'cubatas', color_fondo: '#2A2A2E', tipografia: 'cartel', grupo_permiso: 'ver', periodo: 'dia', periodo_inicio: 0, periodo_fin: 0, zona: 'Europe/Madrid', participantes: [u1, u2, u3], abierta: true, margen_horas: 48, foto_siempre: true });
+await db.query(`update contadores set creado_en = now() - interval '9 days', desde = now() - interval '9 days' where id = $1`, [comp]);
+for (const [u, d] of [[u1, 1], [u2, 1], [u2, 1], [u1, 4], [u3, 4], [u2, 0]]) {
+  await entrada(u, comp, 'suma');
+  await db.query(`update contador_entradas set creado_en = now() - make_interval(days => $2::int), periodo = ((now() at time zone 'Europe/Madrid')::date - $2::int), periodo_fin = periodo_fin - make_interval(days => $2::int) where id = (select id from contador_entradas where contador_id = $1 order by creado_en desc limit 1)`, [comp, d]);
+}
+const c = await marcador(u1, { titulo: 'Frases célebres de BOT-3', tipo: 'contador', color_fondo: '#8E1B2C', tipografia: 'cartel', valor_inicial: 20, sujeto_usuario: u3 });
 await db.query(`update contadores set creado_en = now() - interval '80 days', desde = now() - interval '80 days' where id = $1`, [c]);
 for (let i = 0; i < 27; i++) await entrada([u1, u2, u3][i % 3], c, i === 20 ? 'resta' : 'suma', { 20: 'Estaba repetido.', 24: 'Dice que el agua con gas engorda' }[i]);
 await db.query(`with o as (select id, row_number() over (order by creado_en desc) n from contador_entradas where contador_id = $1)
@@ -64,7 +71,7 @@ const foto = 'https://res.cloudinary.com/demo/image/upload/';
 async function carta(uid, nombre, rareza, claves, o = {}) {
   const id = crypto.randomUUID();
   await como(uid, () => db.query('select cartas_guardar($1)', [JSON.stringify({ id, nombre, rareza, claves, foto_url: foto + 'sample.jpg', descripcion: 'Salió de la cocina a las tres de la mañana. Nadie ha sabido explicar qué hacía allí.',
-    estadisticas: [{ nombre: 'Fuego', valor: 92 }, { nombre: 'Sigilo', valor: 14 }, { nombre: 'Drama', valor: 100 }], fecha: hace(20), lugar: 'Piso de PRUEBA-2', comunitaria: false, ...o })]));
+    estadisticas: [{ nombre: 'Fuego', valor: 92 }, { nombre: 'Sigilo', valor: 14 }, { nombre: 'Drama', valor: 100 }], fecha: hace(20), lugar: 'Piso de BOT-2', comunitaria: false, ...o })]));
   return id;
 }
 const revela = (uid, t) => como(uid, () => db.query('select cartas_revelar($1)', [t]));
@@ -74,18 +81,18 @@ await carta(u2, 'Paella a medianoche', 'epica', [['paella']], { foto_url: foto +
 await carta(u2, 'La farola y la guindilla', 'legendaria', [['guindilla'], ['farola', 'linterna'], ['en llamas', 'on fire']], { claves_necesarias: 2, foto_url: foto + 'cld-sample-3.jpg' });
 await carta(u3, 'El karaoke infinito', 'mitica', [['karaoke']], { comunitaria: true, foto_url: foto + 'cld-sample-5.jpg' });
 // Con todo al maximo, para ver que la carta no cambia de tamano.
-await carta(u1, 'La noche que PRUEBA-3 perdió los zapatos', 'legendaria', [['zapatos'], ['noche']], { descripcion: 'Salió descalzo del karaoke, cruzó medio barrio jurando que iba a por hielo y volvió tres horas después con un extintor, dos desconocidos y ninguna explicación que convenciera a nadie. ¡Nunca!'.slice(0, 180), lugar: 'Karaoke de la plaza, al fondo a la izq.' });
+await carta(u1, 'La noche que BOT-3 perdió los zapatos', 'legendaria', [['zapatos'], ['noche']], { descripcion: 'Salió descalzo del karaoke, cruzó medio barrio jurando que iba a por hielo y volvió tres horas después con un extintor, dos desconocidos y ninguna explicación que convenciera a nadie. ¡Nunca!'.slice(0, 180), lugar: 'Karaoke de la plaza, al fondo a la izq.' });
 await carta(u3, 'Paraguas perdido', 'mitica', [['paraguas'], ['lluvia']], { comunitaria: true });
 await carta(u3, 'La mesa del fondo', 'legendaria', [['mesa']]);
 await carta(u3, 'Cosa rara', 'comun', [['asdfgh'], ['zxcvbn']]);
 await db.query(`update cartas set creado_en = now() - interval '41 days' where creador <> $1`, [u1]);
 
-// Coleccion grande: cartas de los tres, todas en la coleccion de PRUEBA-1.
+// Coleccion grande: cartas de los tres, todas en la coleccion de BOT-1.
 if (MUCHAS) {
   await db.query(`insert into cartas (id, creador, nombre, descripcion, foto_url, rareza, estadisticas, fecha, lugar, claves_total, claves_necesarias, creado_en)
     select gen_random_uuid(), (array[$2, $3, $4]::uuid[])[1 + n % 3], 'Carta de relleno con nombre ' || n, left(repeat('Nadie ha sabido explicar qué hacía allí a esas horas. ', 1 + n % 4), 180),
       'https://res.cloudinary.com/demo/image/upload/v1/relleno-' || n || '.jpg', (array['comun', 'rara', 'epica', 'legendaria', 'mitica'])[1 + n % 5],
-      '[{"nombre":"Fuego","valor":92},{"nombre":"Sigilo","valor":14},{"nombre":"Drama","valor":100}]', now() - make_interval(days => n), 'Piso de PRUEBA-2', 1, 1, now() - make_interval(days => n)
+      '[{"nombre":"Fuego","valor":92},{"nombre":"Sigilo","valor":14},{"nombre":"Drama","valor":100}]', now() - make_interval(days => n), 'Piso de BOT-2', 1, 1, now() - make_interval(days => n)
     from generate_series(1, $1::int) n`, [MUCHAS, u1, u2, u3]);
   await db.query(`insert into carta_coleccion (usuario, carta_id, origen, creado_en) select $1, id, case when creador = $1 then 'creada' else 'descubierta' end, creado_en from cartas where nombre like 'Carta de relleno%' on conflict do nothing`, [u1]);
   // Como si llevaran tiempo ahi: si no, todo contaria como recien cambiado.
@@ -97,9 +104,9 @@ if (MUCHAS) {
 await como(u2, () => db.query(`insert into azar_listas (nombre, visibilidad, opciones) values ('Dónde cenamos', 'grupo', $1)`, [JSON.stringify([{ texto: 'Pizza' }, { texto: 'Sushi', color: '#8E1B2C' }, { texto: 'Hamburguesa' }, { texto: 'Kebab' }, { texto: 'Tacos' }, { texto: 'El chino de siempre' }])]));
 const porra = (uid, d, gente = []) => como(uid, () => db.query('select porras_crear($1, $2) id', [JSON.stringify({ cierre: hace(-3), ...d }), gente])).then((r) => r.rows[0].id);
 const apuesta = (uid, p, n, f, o) => como(uid, () => db.query('select porras_apostar($1, $2, $3, $4)', [p, n ?? null, f ?? null, o ?? null]));
-const p1 = await porra(u1, { pregunta: '¿Cuántos días dura PRUEBA-4 con su novia?', descripcion: 'Empezaron el sábado. Vale desde que lo anunció en el grupo.', tipo: 'numero' });
+const p1 = await porra(u1, { pregunta: '¿Cuántos días dura BOT-4 con su novia?', descripcion: 'Empezaron el sábado. Vale desde que lo anunció en el grupo.', tipo: 'numero' });
 await apuesta(u2, p1, 45); await apuesta(u3, p1, 120);
-const p2 = await porra(u2, { pregunta: '¿Quién llega antes a la cena?', tipo: 'opcion', opciones: ['PRUEBA-1', 'PRUEBA-2', 'PRUEBA-3'] });
+const p2 = await porra(u2, { pregunta: '¿Quién llega antes a la cena?', tipo: 'opcion', opciones: ['BOT-1', 'BOT-2', 'BOT-3'] });
 await apuesta(u1, p2, null, null, 2); await apuesta(u3, p2, null, null, 2);
 await db.query(`update porras set cierre = now() - interval '2 hours' where id = $1`, [p2]);
 const p3 = await porra(u3, { pregunta: '¿Qué día sale por fin el viaje?', tipo: 'fecha' });
@@ -114,7 +121,7 @@ const g2 = await grupoDe(u1, { nombre: 'Cena de Navidad', miembros: [u2] });
 await gasta(u1, g2, 'Menú', 4701, u1, 'igual', [[u1], [u2]], 1);
 const debe = (await db.query('select importe from cuentas_reparto where grupo_id = $1 and usuario_id = $2', [g2, u2])).rows[0].importe;
 await como(u2, () => db.query('select cuentas_pagar($1, $2, $3, $4)', [g2, u2, u1, debe]));
-await grupoDe(u1, { nombre: 'Regalo de PRUEBA-3', miembros: [u2] });
+await grupoDe(u1, { nombre: 'Regalo de BOT-3', miembros: [u2] });
 await db.query('select cartas_publicar_pistas()');
 await db.query("update carta_pistas set turno = turno - interval '1 day'");
 await revela(u1, 'paella'); await revela(u1, 'farola fiesta'); await revela(u2, 'karaoke'); await revela(u2, 'tren estacion'); await revela(u3, 'gato');
@@ -126,15 +133,15 @@ const capsula = async (uid, d, dejada, abre) => { const c = (await como(uid, () 
   await db.query('update capsulas set creado_en = now() + $2::interval, abre = now() + $3::interval, aviso_en = now() + $3::interval where id = $1', [c, dejada, abre]); return c; };
 await capsula(u2, { mensaje: 'Aún no' }, '-290 days', '11 days 6 hours 10 minutes'); await capsula(u1, { mensaje: 'Para dentro de mucho' }, '-18 days', '4 years 362 days');
 await capsula(u3, { mensaje: 'Solo para dos', para: [u1, u2] }, '-36 days', '528 days');
-await capsula(u3, { mensaje: 'Si estáis leyendo esto es que seguimos juntos, que ya es mucho. Apuesto a que PRUEBA-2 sigue llegando tarde y que PRUEBA-1 sigue diciendo que esta es la última. Os quiero, idiotas.',
-  fotos: [1, 2, 3].map((i) => `${foto}v1/capsula-${i}.jpg`), predicciones: ['PRUEBA-2 tendrá carnet antes de verano', 'PRUEBA-1 llegará puntual al menos una vez', 'Seguiremos yendo a Gijón'] }, '-365 days', '-1 hour');
-const vieja = await capsula(u2, { predicciones: ['En 2026 PRUEBA-3 seguirá sin carnet'] }, '-400 days', '-19 days');
+await capsula(u3, { mensaje: 'Si estáis leyendo esto es que seguimos juntos, que ya es mucho. Apuesto a que BOT-2 sigue llegando tarde y que BOT-1 sigue diciendo que esta es la última. Os quiero, idiotas.',
+  fotos: [1, 2, 3].map((i) => `${foto}v1/capsula-${i}.jpg`), predicciones: ['BOT-2 tendrá carnet antes de verano', 'BOT-1 llegará puntual al menos una vez', 'Seguiremos yendo a Gijón'] }, '-365 days', '-1 hour');
+const vieja = await capsula(u2, { predicciones: ['En 2026 BOT-3 seguirá sin carnet'] }, '-400 days', '-19 days');
 for (const u of [u1, u2]) await como(u, () => db.query('select capsula_abrir($1)', [vieja]));
 await db.query("update capsulas_aperturas set abierta_en = now() - interval '19 days'; "); await db.query("update capsulas set abierta_en = now() - interval '19 days' where id = $1", [vieja]);
 await como(u2, () => db.query('select capsula_votar($1, 0, true)', [vieja]));
 
 // GENTE=6: mas personas, todas con foto (para ver la ruleta llena).
-for (const n of ['PRUEBA-400000000000', 'PRUEBA-5', 'PRUEBA-6', 'PRUEBA-7', 'PRUEBA-8', 'PRUEBA-9', 'PRUEBA-10'].slice(0, Math.max(0, (process.env.GENTE ?? 0) - 3))) await alta(n, '2580');
+for (const n of ['BOT-400000000000', 'BOT-5', 'BOT-6', 'BOT-7', 'BOT-8', 'BOT-9', 'BOT-10'].slice(0, Math.max(0, (process.env.GENTE ?? 0) - 3))) await alta(n, '2580');
 if (process.env.GENTE) await db.query('update usuarios set foto_url = $1 || id || $2', [`${foto}v1/`, '.jpg']);
 
 const acciones = {

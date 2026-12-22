@@ -19,6 +19,7 @@ const P = {
   bote: '<path opacity=".35" d="M6 6h12l1 3v10a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V9z"/><path d="M7 2h10v3H7z"/>',
   luz: '<circle cx="12" cy="12" r="5"/><path opacity=".45" d="M11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM4.2 5.6l1.4-1.4 2.8 2.8L7 8.4zM15.6 17l1.4-1.4 2.8 2.8-1.4 1.4zM4.2 18.4 7 15.6 8.4 17l-2.8 2.8zM15.6 7l2.8-2.8 1.4 1.4L17 8.4z"/>',
   luna: '<path d="M14.5 2.5a9.5 9.5 0 1 0 7 13.5A8 8 0 0 1 14.5 2.5z"/>',
+  lapiz: '<path opacity=".35" d="M3 21l1.2-5.2 4 4z"/><path d="M15.8 2.8l5.4 5.4L9.4 20 4 14.6z"/>',
   hecho: '<path d="M9.5 15.6 19 6l2.1 2.1L9.5 19.8 3 13.3l2.1-2.1z"/>',
 };
 export const icono = (n, t = 20) => crudo(`<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${P[n]}</svg>`);
@@ -59,13 +60,14 @@ export function salpicar(cuantas, colores) {
   }).join(''));
 }
 
-// El carton. tocable: son botones. textos: false para la version en pequeno (solo manchas). premio: la linea que se resalta.
-export function carton(p, u, { tocable = false, textos = true, premio = null } = {}) {
+// El carton. tocable: son botones que marcan; escribe: son botones para cambiar lo que pone (una casilla vacia lleva un mas). textos: false para la version en pequeno (solo manchas). premio: la linea que se resalta.
+export function carton(p, u, { tocable = false, escribe = false, textos = true, premio = null } = {}) {
   const m = marcasDe(p), s = situacion(p, u, m), que = premio ?? s.linea, gana = que ? ganadoras(p, u, que) : new Set();
   return html`<div class="bg-rejilla l${p.lado}${textos ? '' : ' mini'}" style="--l:${p.lado}">${s.carton.map((f, i) => {
     const x = m.get(f), clase = `${x ? 'marcada' : ''}${s.casi.has(i) ? ' casi' : ''}${gana.has(i) ? ' gana' : ''}`, texto = p.frases[f].texto;
-    const dentro = html`${x && mancha(f)}${textos && html`<span class="t"><b>${texto}</b></span>${x && html`<span class="q">${cara(x.u, 16)}<i>${hora(x.c)}</i></span>`}`}`;
-    return tocable ? html`<button type="button" class="${clase}" data-f="${f}" aria-pressed="${String(!!x)}" aria-label="${texto}${x ? `, lo marcó ${quien(x.u)} a las ${hora(x.c)}` : ''}">${dentro}</button>`
+    if (escribe) return html`<button type="button" class="${texto ? 'escrita' : 'vacia'}" data-i="${i}" aria-label="${texto ? `Cambiar: ${texto}` : `Escribir la casilla ${i + 1}`}"><span class="t">${texto ? html`<b>${texto}</b>` : icono('mas', 20)}</span></button>`;
+    const dentro = html`${x && mancha(f)}${textos && html`<span class="t"><b>${texto ?? ''}</b></span>${x && html`<span class="q"><i>${hora(x.c)}</i></span>`}`}`;
+    return tocable ? html`<button type="button" class="${clase}" data-f="${f}" aria-pressed="${String(!!x)}" aria-label="${texto}${x ? `, marcada a las ${hora(x.c)}` : ''}">${dentro}</button>`
       : html`<span class="${clase}" data-f="${f}" ${textos ? '' : html`aria-hidden="true"`}>${dentro}</span>`;
   })}</div>`;
 }

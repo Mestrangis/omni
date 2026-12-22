@@ -16,9 +16,9 @@ const BALDOSAS = ['#F4ECE0', '#1E1F22', '#EFE2CC', '#202126', '#2E7D5B', '#F0E4C
 const ANIMADOS = new Set(['nacar', 'atardecer', 'neon']);
 const miniFoto = (url) => url && `url("${gente.miniatura(url, 480)}")`;
 
-// Como queda un tema (o la apariencia "a" con su foto) en pequeno.
-function vista(t, a, conFoto = true) {
-  const m = t === 'foto' ? (tema.oscuroCon({ ...a, tema: 'foto', foto: a.foto || 'x' }) ? 'oscuro' : 'claro') : tema.unModo(t) ? '' : tema.nocheGeneral() ? 'oscuro' : 'claro';
+// Como queda un tema (o la apariencia "a" con su foto) en pequeno, en claro o en oscuro.
+function vista(t, a, noche, conFoto = true) {
+  const m = (t === 'foto' ? tema.fotoOscura(a) : noche) ? 'oscuro' : 'claro';
   const estilo = t === 'foto' && conFoto && a.foto ? `--tv-foto: ${miniFoto(a.foto)} center / cover; --tema-velo: ${(a.velo ?? 45) / 100}` : '';
   return html`<span class="tv" data-tema="${t}" data-modo="${m}" style="${estilo}"><small>Domingo 20</small><b>Hola</b>
     <span class="tv-ico">${BALDOSAS.map((c) => html`<i style="background:${c}"></i>`)}</span><span class="tv-tar"><span></span><span></span></span></span>`;
@@ -31,17 +31,24 @@ async function guardar(a) {
   catch (e) { aviso(mensaje(e)); }
 }
 
+// Para que modos se elige la foto al ir a #/perfil/fondo (false: claro, true: oscuro).
+let paraFoto = null;
 export function montar(raiz) {
+  // Los modos que se ven: el puesto o, en Automatico, los dos.
+  const modos = () => (tema.modo() === 'sistema' ? [false, true] : [tema.modo() === 'oscuro']);
+  const elector = (a, noche) => { const t = tema.temaDe(noche), titulo = noche ? 'Tema del modo oscuro' : 'Tema del modo claro';
+    return html`<section class="bloque"><h2 class="etiqueta">${titulo}</h2>
+      <div class="temas" role="radiogroup" aria-label="${titulo}">${tema.TEMAS.map(([id, nombre, nota]) => html`<button type="button" role="radio" data-tema-id="${id}" data-noche="${noche ? '1' : ''}" aria-checked="${String(id === t)}">
+        ${vista(id, a, noche)}${id === 'foto' && !a.foto && html`<span class="tv-foto">Subir foto</span>`}<span>${nombre}</span><small>${nota}</small></button>`)}</div></section>`; };
   const dibujar = () => {
-    const a = tema.apariencia(), t = tema.temaActual(), acento = a.acento ?? '';
+    const a = tema.apariencia(), acento = a.acento ?? '', vistos = modos().map(tema.temaDe);
     pintar(raiz, html`<div class="pagina">
       ${cabeceraDentro('Ajustes', 'Tema')}
       <p class="suave" style="margin:0">Cambia el inicio, el perfil, los ajustes, el panel de admin, los menús y los avisos. Las herramientas mantienen su estilo.</p>
-      <div class="temas" role="radiogroup" aria-label="Tema">${tema.TEMAS.map(([id, nombre, nota]) => html`<button type="button" role="radio" data-tema-id="${id}" aria-checked="${String(id === t)}">
-        ${vista(id, a)}${id === 'foto' && !a.foto && html`<span class="tv-foto">Subir foto</span>`}<span>${nombre}</span><small>${nota}</small></button>`)}</div>
       <section class="bloque"><h2 class="etiqueta">Modo</h2>
-        <div class="segmento" role="radiogroup" aria-label="Modo">${tema.MODOS.map(([m, n]) => html`<button type="button" role="radio" data-modo="${m}" aria-checked="${String(m === tema.modo())}">${m === 'sistema' ? 'Automático' : n}</button>`)}</div>
-        <p class="suave" style="margin:0">${tema.unModo(t) ? `${tema.TEMAS.find(([x]) => x === t)[1]} ${t === 'foto' ? 'va en claro u oscuro según la foto' : `es ${tema.TEMAS.find(([x]) => x === t)[2].toLowerCase()}`}: el modo se nota en Clásico, en Atardecer y en las herramientas.` : 'Solo Clásico y Atardecer tienen versión clara y oscura; el modo también vale para las herramientas.'} Se guarda en este dispositivo.</p></section>
+        <div class="segmento" role="radiogroup" aria-label="Modo">${tema.MODOS.map(([m, n]) => html`<button type="button" role="radio" data-modo="${m}" aria-checked="${String(m === tema.modo())}">${n}</button>`)}</div>
+        <p class="suave" style="margin:0">${tema.modo() === 'sistema' ? 'Cambia solo entre tus dos temas, según esté el móvil en claro o en oscuro.' : 'Cada modo tiene su propio tema.'} El modo se guarda en este dispositivo.</p></section>
+      ${modos().map((n) => elector(a, n))}
       <section class="bloque"><h2 class="etiqueta">Color de acento</h2>
         <div class="acentos" role="radiogroup" aria-label="Color de acento">
           <button type="button" role="radio" class="del-tema" data-acento="" aria-checked="${String(!acento)}">Del tema</button>
@@ -50,8 +57,8 @@ export function montar(raiz) {
         </div>
         <p class="suave" style="margin:0">Va en los botones, los interruptores, el aro de tus cartas y el de tu foto.</p></section>
       <section class="bloque"><h2 class="etiqueta">Fondo personalizado</h2><div class="panel">
-        <a class="fila" href="#/perfil/fondo">${a.foto ? html`<span class="tv-mini" style="background:${miniFoto(a.foto)} center / cover"></span>` : icono('galeria', 20)}<span class="crece">Foto de fondo<small>${a.foto ? (t === 'foto' ? 'Puesta en el inicio' : 'Guardada: elige «Tu foto» para usarla') : 'Sustituye al fondo del tema'}</small></span>${icono('adelante', 16)}</a>
-        ${ANIMADOS.has(t) && html`<div class="fila">${icono('ver', 20)}<span class="crece">Fondo en movimiento<small>Despacio y solo con la app delante</small></span><button type="button" class="interruptor" role="switch" data-animar aria-checked="${String(a.animar !== false)}" aria-label="Fondo en movimiento"></button></div>`}
+        <a class="fila" href="#/perfil/fondo">${a.foto ? html`<span class="tv-mini" style="background:${miniFoto(a.foto)} center / cover"></span>` : icono('galeria', 20)}<span class="crece">Foto de fondo<small>${a.foto ? (vistos.includes('foto') ? 'Puesta en el inicio' : 'Guardada: elige «Tu foto» para usarla') : 'Sustituye al fondo del tema'}</small></span>${icono('adelante', 16)}</a>
+        ${vistos.some((t) => ANIMADOS.has(t)) && html`<div class="fila">${icono('ver', 20)}<span class="crece">Fondo en movimiento<small>Despacio y solo con la app delante</small></span><button type="button" class="interruptor" role="switch" data-animar aria-checked="${String(a.animar !== false)}" aria-label="Fondo en movimiento"></button></div>`}
       </div></section>
     </div>`);
     const p = raiz.querySelector('.acentos .propio');
@@ -61,9 +68,9 @@ export function montar(raiz) {
     if (e.target.closest('[data-volver]')) return volver('#/perfil/ajustes');
     const a = tema.apariencia(), x = (s) => e.target.closest(s);
     if (x('[data-tema-id]')) {
-      const t = x('[data-tema-id]').dataset.temaId;
-      if (t === 'foto' && !a.foto) { location.hash = '#/perfil/fondo'; return; }
-      if (t !== tema.temaActual()) guardar({ ...a, tema: t }).then(dibujar);
+      const { temaId: t, noche } = x('[data-tema-id]').dataset;
+      if (t === 'foto' && !a.foto) { paraFoto = [!!noche]; location.hash = '#/perfil/fondo'; return; }
+      if (t !== tema.temaDe(!!noche)) guardar(tema.conTema(a, t, [!!noche])).then(dibujar);
       dibujar();
     } else if (x('[data-modo]')) { tema.poner(x('[data-modo]').dataset.modo); dibujar(); }
     else if (x('[data-acento]')) { const c = x('[data-acento]').dataset.acento; const n = { ...a }; if (c) n.acento = c; else delete n.acento; guardar(n); dibujar(); }
@@ -92,11 +99,14 @@ async function esClara(blob) {
 export function montarFondo(raiz) {
   const antes = tema.apariencia();
   let a = { velo: 45, textos: 'auto', ...antes }, subiendo = false, vivo = true;
+  const puesta = [false, true].filter((n) => tema.temaDe(n) === 'foto');
+  let para = paraFoto ?? (puesta.length ? puesta : [false, true]);
+  paraFoto = null;
   const dibujar = () => {
     if (!vivo) return;
     pintar(raiz, html`<div class="pagina">
       ${cabeceraDentro('Tema', 'Fondo del inicio')}
-      <div class="fondo-vista">${vista('foto', a)}${!a.foto && html`<span class="tv-foto">${subiendo ? 'Subiendo…' : 'Sin foto'}</span>`}</div>
+      <div class="fondo-vista">${vista('foto', a, false)}${!a.foto && html`<span class="tv-foto">${subiendo ? 'Subiendo…' : 'Sin foto'}</span>`}</div>
       <div class="mod-dos"><button type="button" class="boton secundario" data-x="foto" ${subiendo && 'disabled'}>${icono('galeria', 18)}${a.foto ? 'Cambiar foto' : 'Elegir foto'}</button>
         <button type="button" class="boton secundario" data-x="quitar" ${!a.foto && 'disabled'}>Quitar</button></div>
       <section class="deslizador"><label for="velo" class="etiqueta">Velado <b>${a.velo} %</b></label>
@@ -104,6 +114,8 @@ export function montarFondo(raiz) {
       <section class="bloque"><h2 class="etiqueta">Textos</h2>
         <div class="segmento" role="radiogroup" aria-label="Textos">${[['auto', 'Automático'], ['claro', 'Texto claro'], ['oscuro', 'Texto oscuro']].map(([v, n]) => html`<button type="button" role="radio" data-textos="${v}" aria-checked="${String(a.textos === v)}">${n}</button>`)}</div></section>
       <div class="panel"><div class="fila">${icono('ver', 20)}<span class="crece">Tarjetas de cristal<small>Desenfocan la foto detrás de cada tarjeta</small></span><button type="button" class="interruptor" role="switch" data-cristal aria-checked="${String(a.cristal !== false)}" aria-label="Tarjetas de cristal"></button></div></div>
+      <section class="bloque"><h2 class="etiqueta">Usarla en</h2>
+        <div class="segmento" role="radiogroup" aria-label="Usarla en">${[['01', 'Los dos modos'], ['0', 'Claro'], ['1', 'Oscuro']].map(([v, n]) => html`<button type="button" role="radio" data-para="${v}" aria-checked="${String(para.map(Number).join('') === v)}">${n}</button>`)}</div></section>
       <button type="button" class="boton principal" data-x="usar" ${(!a.foto || subiendo) && 'disabled'}>Usar esta foto</button>
     </div>`);
   };
@@ -119,14 +131,15 @@ export function montarFondo(raiz) {
     quitar() {
       const n = { ...a }; delete n.foto; delete n.clara;
       a = n; dibujar();
-      if (antes.foto) guardar({ ...n, tema: n.tema === 'foto' ? 'clasico' : n.tema }).then(() => { aviso('Foto quitada.'); });
+      if (antes.foto) guardar(tema.conTema(n, 'clasico', puesta)).then(() => { aviso('Foto quitada.'); });
     },
-    async usar() { await guardar({ ...a, tema: 'foto' }); aviso('Fondo puesto.'); volver('#/perfil/tema'); },
+    async usar() { await guardar(tema.conTema(a, 'foto', para)); aviso('Fondo puesto.'); volver('#/perfil/tema'); },
   };
   const alPulsar = (e) => {
     if (e.target.closest('[data-volver]')) return volver('#/perfil/tema');
     const x = (s) => e.target.closest(s);
-    if (x('[data-textos]')) { a = { ...a, textos: x('[data-textos]').dataset.textos }; dibujar(); }
+    if (x('[data-para]')) { para = [...x('[data-para]').dataset.para].map((v) => v === '1'); dibujar(); }
+    else if (x('[data-textos]')) { a = { ...a, textos: x('[data-textos]').dataset.textos }; dibujar(); }
     else if (x('[data-cristal]')) { a = { ...a, cristal: a.cristal === false }; dibujar(); }
     else acciones[x('[data-x]')?.dataset.x]?.();
   };

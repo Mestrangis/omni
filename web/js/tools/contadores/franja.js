@@ -5,22 +5,24 @@ import { diaCorto, hora, dias } from '../../core/ui.js';
 import { miniatura, avatar, nombreDe, anchoPara } from '../../core/gente.js';
 import { miId } from '../../core/nube.js';
 import * as novedades from '../../core/novedades.js';
-import { LETRAS, TIPOS, fuente, medidas, tiempoDe, ajustar } from './estilo.js';
+import { LETRAS, TIPOS, fuente, medidas, tiempoDe, ajustar, enClaro } from './estilo.js';
 import { temaDe } from './temas.js';
 import { escena, medir } from './escenas.js';
-import { procedencia, valorDe, lider, vistaDe, nombrePeriodo, participa } from './datos.js';
+import { procedencia, valorDe, lider, vistaDe, nombrePeriodo, participa, fotoSiempre } from './datos.js';
+import { hayCamara } from '../../core/imagenes.js';
 
 // Fondo completo: color o imagen, tinte, capa del tema y velado. Las URL no llevan comillas ni parentesis (lo exige la base de datos).
-// capa: 'lista' o 'detalle'; sin capa, el tema solo pone su color.
-export function fondo(c, ancho, capa = null) {
+// capa: 'lista' o 'detalle' (con las frases de los bocadillos de Gilipolleces); sin capa, el tema solo pone su color.
+export function fondo(c, ancho, capa = null, frases = null) {
   const t = temaDe(c), color = t?.fondo ?? c.color_fondo;
   return html`<div class="cnt-fondo" style="${crudo(escapar(
     `background-color:${color};${c.imagen_url ? `background-image:url("${miniatura(c.imagen_url, ancho)}")` : ''}`))}"></div>
-  ${c.imagen_url && !t && html`<div class="cnt-tinte" style="background:${color}"></div>`}${t && capa && escena(c, capa)}
+  ${c.imagen_url && !t && html`<div class="cnt-tinte" style="background:${color}"></div>`}${t && capa && escena(c, capa, { frases })}
   <div class="cnt-velo${t ? ' tema' : ''}${c.imagen_url ? ' foto' : ''}"></div>`;
 }
 // Clase y colores de acento para la franja o la cabecera de un contador con tema.
-export const acentos = (c) => { const t = temaDe(c); return { clase: t ? ` cnt-tema cnt-t-${c.tema}` : '', estilo: t ? `--acento:${t.acento};--sobre:${t.sobre}` : '' }; };
+// "clara": color automatico sobre un fondo claro, con todo el texto en oscuro.
+export const acentos = (c) => { const t = temaDe(c); return { clase: t ? ` cnt-tema cnt-t-${c.tema}` : enClaro(c) ? ' clara' : '', estilo: t ? `--acento:${t.acento};--sobre:${t.sobre}` : '' }; };
 
 export function pieDe(c, personas) {
   const p = procedencia(c, personas);
@@ -35,7 +37,7 @@ export function pieDe(c, personas) {
 export function franja(c, { modo = '', gemela = false, personas } = {}) {
   const l = LETRAS[c.tipografia], f = fuente(c), pie = pieDe(c, personas), a = acentos(c);
   return html`<section class="cnt-franja${gemela ? ' gemela' : ''}${a.clase}" data-id="${c.id}" ${a.estilo && html`style="${a.estilo}"`}>
-    ${modo === 'sumar' && html`<div class="cnt-detras" aria-hidden="true">${icono('mas', 22)}<b>+1</b></div>`}
+    ${modo === 'sumar' && html`<div class="cnt-detras" aria-hidden="true"><span class="uno">${icono(fotoSiempre(c) && hayCamara ? 'camara' : 'mas', 22)}<b>+1</b></span><span class="dos">${icono('camara', 30)}<b>+1 y foto</b></span></div>`}
     <div class="cnt-capa">${fondo(c, anchoPara(Math.min(innerWidth, 620)), 'lista')}
       ${modo && html`<span class="cnt-asa" aria-hidden="true">${icono('asa', 18)}</span><a class="cnt-abrir" draggable="false" href="#/contadores/${c.id}" aria-label="Abrir ${c.titulo}"></a>`}${modo === 'sumar' && html`<button type="button" class="cnt-mas-raton" data-mas="${c.id}" aria-label="Sumar 1 a ${c.titulo}">+1</button>`}
       <div class="cnt-cont">

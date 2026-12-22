@@ -5,6 +5,8 @@ const LIGERA = 'id, nombre, creador, lado, jugadores, marcas, premios, estado, c
 export const partidas = () => pedir(sb.from('bingo_partidas').select(LIGERA).order('creada_en', { ascending: false }).limit(60));
 export const frases = () => pedir(sb.rpc('bingo_frases'));
 export const crear = (d) => pedir(sb.rpc('bingo_crear', d));
+// casillas: [{ i, texto, id }] de mi carton (id: la idea del bote, si es tal cual). Sin texto, se vacia.
+export const escribir = (p, casillas) => pedir(sb.rpc('bingo_escribir', { p, casillas }));
 export const marcar = (p, f) => pedir(sb.rpc('bingo_marcar', { p, f }));
 export const deshacer = (p, marca) => pedir(sb.rpc('bingo_deshacer', { p, marca }));
 export const terminar = (p) => pedir(sb.rpc('bingo_terminar', { p }));
@@ -49,5 +51,9 @@ export function ganadoras(p, u, premio) {
   if (tope < 0) return new Set();
   return new Set(lineas(p.lado, p.diagonales).filter((l) => Math.max(...l.map((i) => orden.get(carton[i]) ?? Infinity)) === tope).flat());
 }
-export const conFrase = (p, f) => p.jugadores.filter((u) => p.cartones[u]?.includes(f));
+// Cada jugador tiene sus casillas (cartones[u]: que posiciones de "frases" son suyas) y las escribe el.
+export const textos = (p, u) => (p.cartones[u] ?? []).map((f) => p.frases[f]?.texto ?? null);
+export const porEscribir = (p, u) => textos(p, u).filter((t) => !t).length;
+// Con la primera marca, el carton se cierra.
+export const cerrado = (p, u) => { const suyas = new Set(p.cartones[u]); return p.marcas.some((m) => suyas.has(m.f)); };
 export const soyYo = (u) => u === miId();

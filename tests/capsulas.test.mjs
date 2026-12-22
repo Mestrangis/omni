@@ -23,7 +23,7 @@ async function como(n, sql, p, rol = 'authenticated') {
 }
 const uno = async (...a) => Object.values((await como(...a))[0])[0];
 const falla = (n, sql, p, re, rol) => assert.rejects(() => como(n, sql, p, rol), re, sql);
-for (const [n, x] of [[1, 'PRUEBA-1'], [2, 'PRUEBA-2'], [3, 'PRUEBA-3'], [4, 'PRUEBA-4']]) {
+for (const [n, x] of [[1, 'BOT-1'], [2, 'BOT-2'], [3, 'BOT-3'], [4, 'BOT-4']]) {
   await db.query('insert into auth.users values ($1)', [U(n)]);
   await db.query('select crear_perfil($1, $2)', [U(n), x]);
 }
@@ -31,7 +31,7 @@ await db.query('update usuarios set es_admin = (id = $1)', [U(1)]);
 const hoy = (await db.query("select (now() at time zone 'Europe/Madrid')::date::text d")).rows[0].d;
 const dentro = async (t) => (await db.query(`select ($1::date + interval '${t}')::date::text d`, [hoy])).rows[0].d;
 const FOTO = 'https://res.cloudinary.com/demo/image/upload/v1/zz.jpg';
-const D = { mensaje: 'Querido grupo', fotos: [FOTO], predicciones: ['PRUEBA-5 tendrá carnet', ' ', 'PRUEBA-6 llegará puntual'], para: null, dia: await dentro('1 year') };
+const D = { mensaje: 'Querido grupo', fotos: [FOTO], predicciones: ['BOT-5 tendrá carnet', ' ', 'BOT-6 llegará puntual'], para: null, dia: await dentro('1 year') };
 const crear = (n, d = {}) => uno(n, 'select capsula_crear($1)', [{ ...D, ...d }]);
 const abrir = (n, c) => como(n, 'select capsula_abrir($1)', [c]);
 const dentroDe = (n, c) => como(n, 'select * from capsulas_contenido where capsula = $1', [c]);
@@ -85,7 +85,7 @@ await como(4, 'select capsula_avisarme($1, false)', [C]);
 await llega(C);
 await falla(3, 'select capsulas_avisar()', [], /permission denied/);
 await db.exec('select capsulas_avisar(); select capsulas_avisar();');
-assert.deepEqual([await avisos(1), await avisos(2), await avisos(3), await avisos(4)], [['Se abre hoy la cápsula de PRUEBA-2'], ['Se abre hoy tu cápsula'], ['Se abre hoy la cápsula de PRUEBA-2'], []]);
+assert.deepEqual([await avisos(1), await avisos(2), await avisos(3), await avisos(4)], [['Se abre hoy la cápsula de BOT-2'], ['Se abre hoy tu cápsula'], ['Se abre hoy la cápsula de BOT-2'], []]);
 
 // Llegada la fecha: hay que abrirla, y la primera vez queda apuntada
 await falla(2, 'select capsula_borrar($1)', [C], /sellada/);
@@ -94,15 +94,15 @@ await abrir(3, C); await abrir(1, C); await abrir(3, C);
 const [k] = await dentroDe(3, C);
 assert.equal(k.mensaje, 'Querido grupo');
 assert.deepEqual(k.fotos, [FOTO]);
-assert.deepEqual(k.predicciones.map((x) => x.t), ['PRUEBA-5 tendrá carnet', 'PRUEBA-6 llegará puntual']);
+assert.deepEqual(k.predicciones.map((x) => x.t), ['BOT-5 tendrá carnet', 'BOT-6 llegará puntual']);
 assert.equal((await como(1, 'select abierta_por p from capsulas where id = $1', [C]))[0].p, U(3));
-assert.equal((await dentroDe(4, C)).length, 0); // PRUEBA-4 aun no la ha abierto
+assert.equal((await dentroDe(4, C)).length, 0); // BOT-4 aun no la ha abierto
 
 // Votos
 const votar = (n, c, i, si) => como(n, 'select capsula_votar($1, $2, $3)', [c, i, si]);
 await votar(3, C, 0, true); await votar(1, C, 0, false); await votar(1, C, 0, true); await votar(1, C, 1, false); await votar(1, C, 1, null);
 const v = (await dentroDe(1, C))[0].predicciones;
-assert.deepEqual(v, [{ t: 'PRUEBA-5 tendrá carnet', v: { [U(3)]: true, [U(1)]: true } }, { t: 'PRUEBA-6 llegará puntual', v: {} }]);
+assert.deepEqual(v, [{ t: 'BOT-5 tendrá carnet', v: { [U(3)]: true, [U(1)]: true } }, { t: 'BOT-6 llegará puntual', v: {} }]);
 await assert.rejects(() => votar(1, C, 2, true), /no existe/);
 await assert.rejects(() => votar(4, C, 0, true), /Primero/);
 await llega(P); await abrir(2, P); // quien la dejo la abre, pero no vota si no es para el

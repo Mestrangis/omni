@@ -1,6 +1,6 @@
 # Putedex: estado del proyecto y traspaso
 
-Actualizado el 22-12-2026, con la versión **1.42.2** publicada (commit `7a31a07`). Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
+Actualizado el 22-12-2026, con la versión **1.43.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
 
 > El repositorio es **público**. Aquí no van contraseñas, claves, correos, la clave del grupo, nombres de personas, ni nombres o claves de cartas. Mantenlo así.
 
@@ -22,14 +22,14 @@ El inicio enseña las herramientas (ordenadas por uso hasta que se coloca una a 
 
 | Herramienta | Qué hace |
 |---|---|
-| **Contadores** | Marcadores del grupo o privados, en franjas a todo el ancho. Deslizar a la derecha suma; mantener pulsado y soltar resta o anota; mantener y arrastrar reordena. Cada suma puede llevar frase y foto. Detalle con estadísticas, cronología y rachas. **Temas** animados por contador. **Competiciones**: cada uno suma solo lo suyo, con ranking de esta noche e histórico. Widget de Android y campana "Avisarme cuando sumen". |
+| **Contadores** | Marcadores del grupo o privados, en franjas a todo el ancho. Deslizar a la derecha suma; mantener pulsado y soltar resta o anota; mantener y arrastrar reordena. Cada suma puede llevar frase y foto. Detalle con estadísticas, cronología y rachas. Deslizar más lejos suma y abre la cámara. **Temas** animados por contador, con intensidad y, en tres de ellos, dibujos. **Competiciones**: cada uno suma solo lo suyo, con ranking de esta noche e histórico, noches anteriores y un margen para anotar lo olvidado. Widget de Android y campana "Avisarme cuando sumen". |
 | **Cartas** | Cartas coleccionables que crea el grupo y que los demás descubren escribiendo palabras. **Claves** con **variantes**, mínimo de claves, 5 rarezas (común, rara, épica, legendaria, mítica) y cartas comunitarias. Colección, "a medias", regalos, "Quién la tiene" y tablón de **pistas** por persona. **Modo rápido** en el PC (borradores, teclado, recorte) e importación **CSV/JSON** con fotos. |
 | **Azar** | Dados 3D con física (d4 a d20), moneda, ruleta, equipos, sorteos por eliminación y listas de opciones propias. |
 | **Porras** | Apuestas sin dinero de tres tipos: opciones, número o fecha (con "Nunca"). Las apuestas se destapan al cerrar. Cuadro de honor por temporada (año natural) y de siempre. |
 | **Cuentas** | Gastos compartidos por grupos, reparto, foto del ticket y "cómo saldar" con el mínimo de transferencias. |
 | **Tier lists** | Plantillas con elementos e imágenes; cada persona ordena la suya y sale la del grupo, con polémicos y comentarios. **Modo rápido** para muchas imágenes e **importación de TierMaker** (ver 7.2). |
 | **Juegos** | "¿Quién soy?" y "¿Quién es más probable que…?" (salas en directo), con botes de palabras y preguntas que llena el grupo. |
-| **Bingo** | Cartones 4×4 o 5×5 con frases del bote del grupo. Se marca lo que pasa y se cantan línea y bingo. |
+| **Bingo** | Cada uno escribe su cartón (4×4 o 5×5) con lo que cree que va a pasar esa noche y lo va marcando; se cantan línea y bingo. Un bote de ideas ayuda a rellenarlo. |
 | **Piques** | Duelos 1 contra 1 o por parejas en cualquier juego, con ranking ELO, "rey" de cada juego y cara a cara. |
 | **Cápsulas** | Mensajes, fotos y predicciones sellados hasta una fecha. |
 | **Accesos directos** | "Herramientas enlace" que abren otra web: **CVJ** (todo el grupo) y **Shits League** (solo personas elegidas). Los gestiona el admin. |
@@ -53,7 +53,7 @@ HTML, CSS y JavaScript con módulos ES, **sin framework ni compilación**. Rutas
 | `web/js/tools/manifiesto.js` | Registro de herramientas |
 | `web/js/config.js` | URL y clave **publicable** de Supabase (públicas), repo y dirección web |
 | `web/sw.js`, `web/push/` | Service worker de la app y el de OneSignal |
-| `supabase/migrations/` | 43 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
+| `supabase/migrations/` | 44 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
 | `supabase/functions/` | Edge Functions: `acceso`, `nombres`, `push`, `tiermaker` |
 | `android/` | Proyecto de Capacitor con código propio en `app/omni/grupo/` |
 | `scripts/` | `sellar.mjs` (prepara `_site/` con versión y huellas), `actualizacion.mjs` (decide caliente o APK), `servir.mjs`, `vendor.mjs`, `tres.mjs`, `iconos.mjs`/`.py`, `equidad.mjs` (comprueba que dados y moneda son justos) |
@@ -73,7 +73,7 @@ Pasos:
 
 1. Carpeta `web/js/tools/<id>/` con `index.js` y su CSS propio.
 2. Entrada en `manifiesto.js`.
-3. Migración nueva con tablas, **RLS activada en todas** y funciones. La fecha del nombre debe ser posterior a la última (`20270120100000`: van por delante del calendario real).
+3. Migración nueva con tablas, **RLS activada en todas** y funciones. La fecha del nombre debe ser posterior a la última (`20270121100000`: van por delante del calendario real).
 4. Conectarla con lo transversal, todo en SQL: `novedades_mias()` y `novedades_entrar()` (punto rojo), funciones `mod_*` (Moderación), disparador `castigo_frena` en lo que se crea, y `avisos_tipos()` más `avisar()` si manda notificaciones (también `web/js/pages/notificaciones.js`).
 5. Añadir su lectura en directo a la publicación `supabase_realtime` solo si hace falta, y soltarla al salir o en segundo plano.
 6. Prueba en `tests/` y datos de muestra en `nube-falsa.mjs`.
@@ -168,7 +168,7 @@ Las claves se ponen en Admin > Tier lists. Sin clave, las sugerencias por IA no 
 
 ### Temas de la base
 
-Nueve temas: Clásico, Grafito, Tapete, Cartel, Nácar, Atardecer, Noche de neón, Papel y Tu foto, con color de acento. Solo cambian inicio, perfil, ajustes, admin, menús y avisos; **las herramientas conservan su estilo**. Tema, acento y foto se guardan por persona (`usuarios.apariencia`); el modo claro/oscuro, por dispositivo. El script de `web/index.html` (`window.putedexTema`) lo aplica antes de pintar. Estilos en `web/css/temas.css`.
+Nueve temas: Clásico, Grafito, Tapete, Cartel, Nácar, Atardecer, Noche de neón, Papel y Tu foto, con color de acento. Solo cambian inicio, perfil, ajustes, admin, menús y avisos; **las herramientas conservan su estilo**. Cada persona tiene **un tema para el modo claro y otro para el oscuro** (`usuarios.apariencia`: `tema_claro` y `tema_oscuro`; `tema` se sigue escribiendo para las versiones viejas); vale cualquier tema en cualquier modo. Acento y foto son comunes. El modo (Automático, Claro u Oscuro) se guarda por dispositivo. El script de `web/index.html` (`window.putedexTema`) lo aplica antes de pintar. Estilos en `web/css/temas.css`.
 
 Ojo: `scripts/vendor.mjs` quita las fuentes que no tiene en su lista (Manrope, Zilla Slab, Courier Prime, Cinzel…). Si lo ejecutas, revisa el diff y recupera `fuentes.css` y `LICENCIAS.txt`.
 
@@ -190,9 +190,9 @@ Ojo: `scripts/vendor.mjs` quita las fuentes que no tiene en su lista (Manrope, Z
 | omni | `android.yml` | Al publicar una release | Sella, compila, firma y adjunta `putedex.apk`, `omni.apk` (copia para versiones antiguas), `web.zip` y, lo último, `actualizacion.json` |
 | omni | `web.yml` ("Redireccion") | Cambios en `redireccion/` | Publica la redirección en `mestrangis.github.io/omni` |
 | omni | `despierto.yml` | Lunes y jueves | Llama a `sigo_aqui` para que Supabase no pause el proyecto |
-| putedex.github.io | `web.yml` ("Web") | A mano, con push o cada hora (minuto 17) | Si `version.txt` no coincide con el último commit de `omni`, sella y publica |
+| putedex.github.io | `web.yml` ("Web") | A mano, con push o por horario (pone cada hora, pero GitHub lo lanza de verdad cada 6 a 8 horas) | Si `version.txt` no coincide con el último commit de `omni`, sella y publica |
 
-Un push a `main` **no** publica la web al momento: hay que lanzar el workflow de la organización o esperar a la hora.
+Un push a `main` **no** publica la web al momento: hay que lanzar siempre a mano el workflow de la organización (el horario puede tardar 6 u 8 horas).
 
 ### Sacar una release
 
@@ -201,7 +201,7 @@ Siempre se hace igual; el sistema decide solo si es en caliente.
 ```bash
 git add -A && git commit        # revisando antes que no se cuele nada privado
 git push origin main            # con la cuenta Mestrangis
-gh release create v1.43.0 -R Mestrangis/omni --target main --title "Putedex 1.43.0" --notes-file notas.md
+gh release create v1.44.0 -R Mestrangis/omni --target main --title "Putedex 1.44.0" --notes-file notas.md
 gh workflow run web.yml -R putedex/putedex.github.io
 ```
 
@@ -326,12 +326,26 @@ Sin correos ni claves. Las contraseñas las pone siempre el usuario.
 - Un castigo impide **crear** en una herramienta o en todas hasta una fecha (disparador `castigo_frena`; en Cartas, `castigo_mirar` dentro de sus funciones). Mirar, votar o sumar en un contador sigue permitido; lo que se frena en las sumas es el texto y la foto.
 - "Borrar todo lo de una persona" pide escribir su nombre; las sumas de contadores se conservan sin texto ni foto.
 
+### Contadores
+
+- **Competiciones**: cada uno suma solo a sí mismo; −1 quita su último +1. La noche va por defecto de 18:00 a 08:00.
+- **Anotar tarde** (`contador_anotar_tarde`): cerrada la noche, se puede anotar lo olvidado durante `margen_horas` (24 por defecto, 0 es sin margen, máximo 720). De una en una, solo para uno mismo y con una hora dentro de esa noche. Cuenta para esa noche y para el histórico, queda marcada (`tarde`, y `anotado_en` con el momento real) y no manda avisos. Solo la borra quien la anotó. Qué noches siguen abiertas lo dice `competicion_tardias`.
+- **Noches anteriores** (`competiciones_estado`, `ganadores`): todos los empatados, y "provisional" mientras dura el margen. Sin anotaciones no hay línea.
+- **Foto rápida** (`contadores/foto.js`): deslizar un tercio, +1; más del 58 %, +1 y cámara. El +1 no depende de la foto. En la web la cámara se abre dentro del mismo gesto, sin esperas en medio: si se mete un `await` antes, el iPhone la bloquea. Por si acaso, queda el botón "Hacer foto". `foto_siempre` es del contador; quien no la quiera, `usuarios.contadores_sin_foto`.
+- **Aspecto**: `tema_intensidad` (0 a 100; 50 es la de serie) y `tema_detalles` (hielos, portería y bocadillos). Con `color_auto`, el color del texto lo calcula la app y se guarda ya resuelto en `color_numero`, así que los widgets no se enteran.
+- **Sin cobertura, un +1 se pierde**: se ve al momento, falla, avisa y se quita. No hay cola para mandarlo después, y la hora que cuenta es la de llegada al servidor.
+
+### Bingo
+
+- Cada jugador tiene sus propias posiciones en `bingo_partidas.frases` (`cartones[usuario]` dice cuáles) y solo escribe y marca esas.
+- Se escribe con `bingo_escribir` hasta la primera marca propia; ahí el cartón se cierra. Para marcar tiene que estar entero. Máximo 40 letras por casilla y sin repetir dentro del cartón.
+- El bote es solo inspiración ("Dame una idea") y puede estar vacío. Lo llena cualquiera; se corrige en Moderación > Bingo.
+
 ### Otras
 
 - **Cuentas**: céntimos enteros. El céntimo que sobra se reparte de forma fija, para que siempre salga igual. Solo lo ven los miembros.
-- **Competiciones**: cada uno suma solo a sí mismo; −1 quita su último +1. La noche va por defecto de 18:00 a 08:00.
+- **Botes** (Juegos): avisan de repetidas y parecidas. Lo que acaba de salir va "al fondo" y recupera su peso en 21 días. Cada uno ve lo suyo y el total. El de Bingo es distinto: son ideas y las ve todo el grupo.
 - **Tier lists**: la del grupo es la media de puntos. Cada plantilla decide cuándo se ven las versiones ajenas (al votar, al cerrar o siempre) y si otros pueden añadir elementos.
-- **Botes** (Juegos y Bingo): avisan de repetidas y parecidas. Lo que acaba de salir va "al fondo" y recupera su peso en 21 días. Cada uno ve lo suyo y el total. Bingo necesita 16 frases (4×4) o 25 (5×5).
 - **Dados y moneda**: el resultado debe ser justo. La moneda se decide con `crypto` antes de animar; los dados, por la física. Si tocas la física, pasa `scripts/equidad.mjs`.
 
 ---
@@ -353,7 +367,7 @@ Sin correos ni claves. Las contraseñas las pone siempre el usuario.
 
 **Pruebas y datos**
 
-- Cuentas de prueba: solo **"PRUEBA-N"**, marcadas como tales y **borradas siempre** al acabar. Nada de nombres de personas. También en `tests/` y `nube-falsa.mjs` (se entra como PRUEBA-1, PRUEBA-2…, código 2580).
+- Cuentas de prueba: solo **"BOT-N"** (BOT-1, BOT-2…; nunca "prueba"), **borradas siempre** al acabar. Nada de nombres de personas. También en `tests/` y `nube-falsa.mjs` (se entra como BOT-1, BOT-2…, código 2580).
 - Contra la base real, mejor `begin … rollback`. No dejar contenido de prueba. No cambiar los ajustes de avisos del usuario.
 - El usuario juega: **no enseñarle nombres de cartas ni palabras de pistas** en las respuestas.
 - Los cambios pequeños se suben sin pruebas.
@@ -386,13 +400,14 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 
 | Versión | Qué trajo | Tipo |
 |---|---|---|
+| 1.43.0 | Un tema por modo; Contadores: anotar tarde, noches anteriores, foto rápida, intensidad, detalles y colores; Bingo con cartón propio | Caliente |
 | 1.42.2 | Modo rápido de Cartas: flujo de teclado con los chips | Caliente |
 | 1.42.1 | Modo rápido de Cartas: editar claves y variantes, reordenar, necesarias, avisos por borrador, foto por fila | Caliente |
 | 1.42.0 | Temas de la base, acento y fondo propio | Caliente |
 | 1.41.0 | Novedades (punto rojo) y Moderación con castigos | Caliente |
 | 1.40.0 a 1.40.2 | Notificaciones push y mudanza a putedex.github.io | **APK** (1.40.0) |
 
-Base de datos al día: 43 migraciones, la última `20270120100000_apariencia`. **No hay código a medio escribir ni cambios sin publicar.**
+Base de datos al día: 44 migraciones, la última `20270121100000_tarde_bingo_temas`. **No hay código a medio escribir ni cambios sin publicar.**
 
 ### 7.2 A medias: publicado, pero sin comprobar
 
@@ -402,17 +417,19 @@ Base de datos al día: 43 migraciones, la última `20270120100000_apariencia`. *
 4. **Notificaciones en iPhone.** Nunca se han probado activación ni llegada. Hay que instalar la web desde la dirección nueva y activar en Perfil > Notificaciones.
 5. **Siete tipos de aviso sin prueba real**, porque el usuario los tenía apagados: carta descubierta, carta comunitaria, pistas, porra que cierra, resultado pendiente, adelantamiento en competición y duelo de Piques.
 6. **En un móvil Android real:** widget, pantalla encendida en Bingo, abrir accesos directos, cámara en "Añadir elemento" y tacto al agitar los dados.
-7. **En un iPhone real:** el arreglo de elegir una foto a la primera.
+7. **En un iPhone real:** el arreglo de elegir una foto a la primera, y si el gesto largo de Contadores abre la cámara o hay que tocar "Hacer foto".
 8. **Importar de TierMaker.** La lectura directa no trae las imágenes (su web las bloquea) y no se va a esquivar. El **plan B** es descargarlas con una extensión y soltar la carpeta o el .zip en el modo rápido. No se ha probado con un .zip real de una de esas extensiones. Se propuso añadir a la ayuda "Guardar página como" (Ctrl+S) y quedó sin respuesta.
 9. **Nombres por IA.** Falta la clave de Gemini, así que no se ven. Rekognition no se ha probado con Amazon.
+10. **Contadores (1.43.0).** La subida real de la foto del gesto, y la fluidez de la intensidad al máximo en un móvil modesto. Lo demás se vio en capturas; anotar tarde, ganadores y Bingo sin bote, contra la base real.
 
 ### 7.3 Bugs y límites conocidos
 
 - **Service worker:** en el navegador integrado de la app de Claude salió un error al registrarlo. Sin investigar; no se sabe si pasa en Opera o Safari.
 - El **widget** no enseña ni la animación ni la letra del tema del contador. Necesita APK.
-- La **web tarda hasta una hora** en publicarse si no se lanza el workflow a mano.
+- La **web tarda 6 u 8 horas** en publicarse si no se lanza el workflow a mano.
 - **Maven 429** tumba a veces la compilación del APK: se repite y ya está.
-- El bote de **frases de Bingo está vacío**: hasta que haya 16 no se puede empezar una partida.
+- Un **+1 sin cobertura se pierde** (ver el apartado 5). Guardarlo y mandarlo después está sin decidir.
+- Los **widgets** no se tocaron en la 1.43.0: van en otra tanda.
 
 ### 7.4 Pendiente del usuario (sin confirmar)
 
@@ -439,7 +456,8 @@ Base de datos al día: 43 migraciones, la última `20270120100000_apariencia`. *
 | Número de carta calculado, no guardado | Al borrar quedaban huecos y los totales no cuadraban |
 | Sin grupos de gente guardados | Se cambió por un selector de personas común |
 | Sin ajuste de sensibilidad de los dados | Un solo comportamiento para todos, desde el laboratorio |
-| Temas de contador sin dibujos figurativos | Solo efectos de ambiente |
+| Dibujos solo en tres temas de contador | Se quitaron todos y volvieron hielos, portería y bocadillos, con interruptor. El cigarro de Humo no vuelve |
+| Bingo: cada uno escribe su cartón | Antes se repartían frases de un bote común y marcar tachaba en todos; no era la idea |
 | Admin sin botones especiales en las herramientas | Se juntó todo en Moderación, con registro |
 | Puntos rojos en vez de números | Menos ruido |
 | Porras sin estilo boleto y Cuentas sin estilo papel | Rediseñadas: portadas de color, y blanco o negro limpio |

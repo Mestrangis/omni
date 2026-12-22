@@ -1,4 +1,5 @@
-// Lista de franjas y sus gestos: tocar abre el detalle, deslizar a la derecha suma y mantener pulsado la coge:
+// Lista de franjas y sus gestos: tocar abre el detalle, deslizar a la derecha suma (mas lejos, suma y abre la camara) y
+// mantener pulsado la coge:
 // si se suelta sin moverla, resta o anota; si se arrastra arriba o abajo, cambia de sitio. Con raton hay ademas un asa
 // y, en el PC, un boton de +1; alli las franjas van en columnas y la lista se desplaza por su cuenta.
 import { html, pintar, crear } from '../../core/html.js';
@@ -13,13 +14,16 @@ import { temaDe } from './temas.js';
 import { golpear, latir } from './escenas.js';
 import { franja, ponerNumero } from './franja.js';
 import { abrirNota } from './anotar.js';
+import { fotoDe, hayCamara } from './foto.js';
+import * as tutorial from '../../core/tutorial.js';
 import { cada, alCambiarPlano, enPrimerPlano } from '../../core/vida.js';
 import { volver } from '../../app.js';
 import { reemplazar } from '../../core/rutas.js';
 import { botonVolver } from '../../core/volver.js';
 
 const FILTROS = [['todos', 'Todos'], ['mio', 'Míos'], ['compartido', 'Compartidos'], ['grupo', 'Del grupo']];
-const MANTENER = 400, BARRA = 5000, BORDE = 110;
+const MANTENER = 400, BARRA = 5000, BARRA_FOTO = 12000, BORDE = 110;
+const CORTO = 1 / 3, LARGO = 0.58; // del ancho de la franja: desde donde suma y desde donde ademas abre la camara
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 let filtro = 'todos', altura = 0; // altura: por donde iba la lista del PC, para no perder el sitio al abrir uno
 
@@ -49,7 +53,7 @@ export function montar(raiz, archivados, { ancho = false, actual = null } = {}) 
     const cuantos = (f) => lista?.filter((c) => f === 'todos' || datos.origen(c) === f).length ?? 0;
     pintar($cab, html`<div class="${archivados ? 'dentro' : ''}">${botonVolver(archivados ? 'Contadores' : '')}
       <h1>${archivados ? 'Archivados' : 'Contadores'}</h1>
-      ${!archivados && html`<a class="cnt-b44 cnt-nuevo" href="#/contadores/nuevo" aria-label="Nuevo marcador">${icono('mas', 20)}</a>`}</div>
+      ${!archivados && html`${tutorial.boton('contadores')}<a class="cnt-b44 cnt-nuevo" href="#/contadores/nuevo" aria-label="Nuevo marcador">${icono('mas', 20)}</a>`}</div>
       <nav class="cnt-tabs" aria-label="Filtro">${FILTROS.map(([id, n]) => html`<button data-filtro="${id}" aria-pressed="${String(filtro === id)}">${n}<span>${cuantos(id)}</span></button>`)}</nav>`);
 
     const ver = lista?.filter((c) => filtro === 'todos' || datos.origen(c) === filtro) ?? [];
@@ -97,21 +101,25 @@ export function montar(raiz, archivados, { ancho = false, actual = null } = {}) 
     mas.animate([{ transform: 'translateY(24px)', opacity: 1 }, { transform: 'none', opacity: 0 }], { duration: 400, easing: 'ease-out' }).onfinish = () => mas.remove();
   }
   function quitarBarra() { clearTimeout(tBarra); barra?.remove(); barra = null; }
-  function ponerBarra(c, e, signo) {
+  // foto: con el boton grande de la camara, por si el movil no la ha dejado abrir con el gesto.
+  function ponerBarra(c, e, signo, foto = false) {
     quitarBarra();
-    barra = crear(html`<div class="cnt-barra" role="status" data-id="${c.id}"><div><small>${signo} · ${c.titulo}</small><b class="cnt-ancho">Va por ${datos.valorDe(c)}</b></div>
+    barra = crear(html`<div class="cnt-barra${foto ? ' con-foto' : ''}" role="status" data-id="${c.id}">${foto && html`<button class="cnt-hacer cnt-ancho" data-hacer>${icono('camara', 26)}Hacer foto</button>`}<div><small>${signo} · ${c.titulo}</small><b class="cnt-ancho">Va por ${datos.valorDe(c)}</b></div>
       <button data-nota>${icono('nota', 16)}Nota</button><button data-deshacer>${icono('deshacer', 16)}Deshacer</button></div>`);
     barra.querySelector('[data-nota]').onclick = () => { quitarBarra(); abrirNota(c, { entrada: e, etiqueta: `${signo} apuntado` }); };
     barra.querySelector('[data-deshacer]').onclick = () => { quitarBarra(); datos.deshacer(c, e).catch(() => {}); };
+    if (foto) barra.querySelector('[data-hacer]').onclick = () => sacar(e);
     el.append(barra);
-    tBarra = setTimeout(quitarBarra, BARRA);
+    tBarra = setTimeout(quitarBarra, foto ? BARRA_FOTO : BARRA);
   }
-  function sumar(id) {
+  const sacar = (e) => { const suya = barra; fotoDe(e, { hecha: () => { if (barra === suya) quitarBarra(); } }); };
+  function sumar(id, foto = false) {
     const c = datos.uno(id);
     const e = datos.apuntar(c, 'suma');
     vibrar();
     golpe(c);
-    ponerBarra(c, e, '+1');
+    ponerBarra(c, e, '+1', foto);
+    if (foto) sacar(e); // lo ultimo, y sin esperas: en la web solo se abre dentro del gesto
   }
 
   // Modo accion (mantener pulsado) ----------------------------------------
@@ -141,7 +149,8 @@ export function montar(raiz, archivados, { ancho = false, actual = null } = {}) 
     if (!sec || accion || !e.isPrimary || e.button) return;
     if (cogida) dejar(false);
     soltar();
-    gesto = { sec, x: e.clientX, y: e.clientY, id: e.pointerId, capa: sec.querySelector('.cnt-capa'), dx: 0, arrastra: false, suma: !!sec.querySelector('.cnt-detras') };
+    gesto = { sec, x: e.clientX, y: e.clientY, id: e.pointerId, capa: sec.querySelector('.cnt-capa'), dx: 0, arrastra: false, suma: !!sec.querySelector('.cnt-detras'), paso: 0,
+      siempre: hayCamara && datos.fotoSiempre(datos.uno(sec.dataset.id) ?? {}) };
     if (e.target.closest('.cnt-asa')) { e.preventDefault(); coger(true); } else if (!e.target.closest('button')) gesto.t = setTimeout(coger, MANTENER, false);
   }
   // Coger una franja: sube con el dedo y las demas le abren hueco. El orden se guarda al soltarla.
@@ -209,24 +218,32 @@ export function montar(raiz, archivados, { ancho = false, actual = null } = {}) 
       gesto.capa.classList.remove('vuelve');
       gesto.sec.setPointerCapture(e.pointerId);
     }
-    const w = gesto.sec.clientWidth, umbral = w / 3;
-    const antes = gesto.dx > umbral;
+    // Paso 1: +1. Paso 2 (solo si hay camara): +1 y foto; la franja da un salto, cambia de color y sale la camara.
+    const w = gesto.sec.clientWidth, umbral = w * CORTO;
     gesto.dx = Math.max(0, dx);
-    if (gesto.dx > umbral && !antes) vibrar(8);
-    gesto.capa.style.transform = `translateX(${gesto.dx > umbral ? umbral + (gesto.dx - umbral) * 0.35 : gesto.dx}px)`;
+    const paso = gesto.dx <= umbral ? 0 : hayCamara && !gesto.siempre && gesto.dx > w * LARGO ? 2 : 1;
+    if (paso !== gesto.paso) {
+      if (paso > gesto.paso) vibrar(paso === 2 ? 25 : 8);
+      if (paso === 2 || gesto.paso === 2) { const { capa } = gesto; capa.classList.add('salta'); clearTimeout(gesto.salto); gesto.salto = setTimeout(() => capa.classList.remove('salta'), 160); }
+      gesto.paso = paso;
+      gesto.sec.dataset.paso = paso;
+    }
+    const x = paso === 2 ? w * 0.56 + (gesto.dx - w * LARGO) * 0.2 : paso ? umbral + (gesto.dx - umbral) * 0.35 : gesto.dx;
+    gesto.sec.style.setProperty('--hueco', `${Math.max(x, 1)}px`);
+    gesto.capa.style.transform = `translateX(${x}px)`;
   }
   function soltar() {
     if (!gesto) return;
     clearTimeout(gesto.t);
-    if (gesto.arrastra) { gesto.capa.classList.add('vuelve'); gesto.capa.style.transform = ''; }
+    if (gesto.arrastra) { gesto.capa.classList.remove('salta'); gesto.capa.classList.add('vuelve'); gesto.capa.style.transform = ''; delete gesto.sec.dataset.paso; }
     gesto = null;
   }
   function arriba(e) {
     if (cogida) { if (e.pointerId === cogida.id) dejar(true); return; }
     if (!gesto || e.pointerId !== gesto.id) return;
-    const { sec, dx, arrastra } = gesto;
+    const { sec, paso, arrastra, siempre } = gesto;
     soltar();
-    if (arrastra && dx > sec.clientWidth / 3) sumar(sec.dataset.id);
+    if (arrastra && paso) sumar(sec.dataset.id, paso === 2 || siempre);
   }
   $lista.addEventListener('pointerdown', abajo);
   $lista.addEventListener('pointermove', mueve);
@@ -261,6 +278,7 @@ export function montar(raiz, archivados, { ancho = false, actual = null } = {}) 
   const animar = () => { for (const { sec } of hechas.values()) sec.classList.toggle('viva', enVista.has(sec) && enPrimerPlano() && !quieto.matches); };
   quieto.addEventListener('change', animar);
   const bajas = [alCambiarPlano(animar), datos.alCambiar(dibujar), novedades.alCambiar(dibujar), gente.alCambiar(dibujar), datos.enDirecto(() => {}), () => quieto.removeEventListener('change', animar)];
+  if (!archivados && !actual) tutorial.primeraVez('contadores');
   datos.cargarCache().then(dibujar);
   datos.refrescar().catch(() => { fallo = true; dibujar(); });
   return () => {

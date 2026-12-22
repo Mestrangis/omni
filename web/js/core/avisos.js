@@ -21,7 +21,7 @@ export const TIPOS = [
   ['tierlists-nueva', 'Tier list nueva', 'Cuando crean una que puedes ver'],
   ['tierlists-comentario', 'Comentarios', 'En tus tier lists y cuando te responden'],
   ['juegos-invita', 'Te invitan a una sala', 'Cuando abren una sala contigo'],
-  ['bingo-invita', 'Partida de bingo', 'Cuando te reparten un cartón'],
+  ['bingo-invita', 'Partida de bingo', 'Cuando te meten en una partida'],
   ['bingo-canta', 'Línea y bingo', 'Cuando alguien canta en una partida tuya'],
   ['piques-duelo', 'Duelo apuntado', 'Cuando apuntan o corrigen un pique tuyo'],
   ['piques-trono', 'Trono perdido', 'Cuando te quitan el primer puesto de un juego'],

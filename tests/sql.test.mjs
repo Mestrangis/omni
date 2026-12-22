@@ -27,17 +27,17 @@ const falla = (n, sql, p) => assert.rejects(() => como(n, sql, p), undefined, sq
 const uno = async (sql, p) => (await db.query(sql, p)).rows[0];
 const val = c => uno('select * from contadores where id = $1', [c]);
 
-for (const [n, x] of [[1, 'PRUEBA-1'], [2, 'PRUEBÁ-2'], [3, 'PRUEBA-3']]) {
+for (const [n, x] of [[1, 'BOT-1'], [2, 'BÓT-2'], [3, 'BOT-3']]) {
   await db.query('insert into auth.users values ($1)', [U(n)]);
   await db.query('select crear_perfil($1, $2)', [U(n), x]);
 }
 
 // Usuarios y ajustes
 assert.deepEqual((await db.query('select nombre_norm, es_admin from usuarios order by id')).rows, [
-  { nombre_norm: 'prueba-1', es_admin: true }, { nombre_norm: 'prueba-2', es_admin: false }, { nombre_norm: 'prueba-3', es_admin: false }]);
+  { nombre_norm: 'bot-1', es_admin: true }, { nombre_norm: 'bot-2', es_admin: false }, { nombre_norm: 'bot-3', es_admin: false }]);
 await falla(2, 'update usuarios set es_admin = true where id = $1', [U(2)]);
 await como(2, `update usuarios set nombre = 'Otro' where id = $1`, [U(3)]);
-assert.equal((await uno('select nombre from usuarios where id = $1', [U(3)])).nombre, 'PRUEBA-3');
+assert.equal((await uno('select nombre from usuarios where id = $1', [U(3)])).nombre, 'BOT-3');
 assert.equal((await como(2, 'select * from ajustes')).length, 0);
 assert.equal((await como(1, 'select * from ajustes')).length, 1);
 await falla(2, 'select * from secretos');

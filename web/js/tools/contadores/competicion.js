@@ -1,4 +1,4 @@
-// Detalle de una competicion: mi cuenta con +1, ranking con podio (esta noche o historico), ganadores y cronologia.
+// Detalle de una competicion: mi cuenta con +1, ranking con podio (esta noche o historico), noches anteriores y cronologia.
 import { html, crear } from '../../core/html.js';
 import { icono } from '../../core/iconos.js';
 import { campana, tocarCampana } from './campana.js';
@@ -12,6 +12,7 @@ import { temaDe } from './temas.js';
 import { escenario, latir, LATIDO } from './escenas.js';
 import { cada } from '../../core/vida.js';
 import { abrirNota } from './anotar.js';
+import { fotoDe, hayCamara } from './foto.js';
 import { botonVolver } from '../../core/volver.js';
 import { volver } from '../../app.js';
 
@@ -52,12 +53,12 @@ export function montar(raiz, id) {
       return;
     }
     const h = String(hero(c));
-    tema.poner(c, temaDe(c) && fondo(c, 1600, 'detalle'));
+    tema.poner(c, temaDe(c) && fondo(c, 1600, 'detalle', (entradas ?? []).filter((e) => e.texto).slice(0, 5).map((e) => e.texto)));
     if (h !== moldeHero) {
       $hero.innerHTML = moldeHero = h; numero(c, true);
       if (performance.now() - golpe < LATIDO) latir($hero.querySelector('.cnt-num'), c, performance.now() - golpe);
     } else numero(c);
-    const r = String(html`${pestanas(c)}${ranking(c)}${ganadores(c)}${cronologia(c)}<div class="cnt-fin"></div>`);
+    const r = String(html`${pestanas(c)}${ranking(c)}${anteriores(c)}${cronologia(c)}<div class="cnt-fin"></div>`);
     if (r !== moldeResto) $resto.innerHTML = moldeResto = r;
   }
   function numero(c, siempre) {
@@ -68,7 +69,7 @@ export function montar(raiz, id) {
   function hero(c) {
     const l = LETRAS[c.tipografia], f = fuente(c), yo = datos.participa(c), v = datos.vistaDe(c);
     const lider = datos.lider(c, v), n = datos.participantesDe(c.id).length, a = acentos(c);
-    return html`<section class="cnt-hero corta${a.clase}" style="${a.estilo}">${!a.clase && fondo(c, 1600)}
+    return html`<section class="cnt-hero corta${a.clase}" style="${a.estilo}">${!temaDe(c) && fondo(c, 1600)}
       <header>${botonVolver('Contadores', html`data-a="volver"`)}<div>
         ${!c.archivado && campana(c)}
         ${datos.gestiona(c) && html`<a class="cnt-b44" href="#/contadores/${c.id}/editar" aria-label="Editar competición">${icono('editar', 20)}</a>`}
@@ -112,17 +113,20 @@ export function montar(raiz, id) {
       ${corrige && html`<button class="cnt-enlace" data-a="corregir">${icono('editar', 16)}Corregir una cuenta</button>`}</section>`;
   }
 
-  function ganadores(c) {
-    const g = est(c)?.ganadores ?? [];
-    if (c.periodo === 'ninguno' || !g.length) return '';
-    const veces = new Map();
-    for (const x of g) veces.set(x.usuario, (veces.get(x.usuario) ?? 0) + 1);
-    const top = [...veces].sort((a, b) => b[1] - a[1]).slice(0, 4);
-    const quien = c.periodo === 'dia' ? 'Ganadores de cada día' : 'Ganadores de cada noche';
-    const de = (p) => (c.periodo === 'dia' ? diaCorto(`${p}T12:00`) : `Noche del ${diaCorto(`${p}T12:00`)}`);
-    return html`<section class="cnt-sec"><h2 class="cnt-lab">${quien}</h2>
-      <p class="cnt-comp-veces">${top.map(([u, n]) => html`<span>${gente.avatar(u, 22, true)}${gente.nombreDe(u)} <b>${n}</b></span>`)}</p>
-      <ol class="cnt-tabla gana">${g.slice(0, 30).map((x) => html`<li><span>${de(x.periodo)}</span>${gente.avatar(x.usuario, 28, true)}<b>${gente.nombreDe(x.usuario)}</b><strong>${x.n}</strong></li>`)}</ol></section>`;
+  // "Sabado 19" (y el mes, si no es el de ahora).
+  function dia(clave) {
+    const f = new Date(`${clave}T12:00`), t = f.toLocaleDateString('es-ES', { weekday: 'long' }), m = f.getMonth() !== new Date().getMonth() || f.getFullYear() !== new Date().getFullYear();
+    return `${t[0].toUpperCase()}${t.slice(1)} ${f.getDate()}${m ? ` de ${f.toLocaleDateString('es-ES', { month: 'long' })}` : ''}`;
+  }
+  const juntar = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`);
+  // Una linea de texto por noche; en empate, todos. Las noches sin anotaciones no vienen del servidor.
+  function anteriores(c) {
+    const g = est(c)?.ganadores ?? [], tarde = datos.tardias(c);
+    if (c.periodo === 'ninguno' || (!g.length && !tarde.length)) return '';
+    const limite = tarde[0] && new Date(tarde[0].limite);
+    return html`<section class="cnt-sec"><h2 class="cnt-lab">${c.periodo === 'dia' ? 'Días anteriores' : 'Noches anteriores'}</h2>
+      ${tarde.length > 0 && html`<button class="cnt-olvidada" data-a="tarde">${icono('tiempo', 20)}<span><b>Anotar una olvidada</b>${dia(tarde[0].clave)}: hasta ${limite.toDateString() === new Date().toDateString() ? 'hoy' : `el ${diaCorto(limite)}`} a las ${hora(limite)}</span>${icono('adelante', 16)}</button>`}
+      ${g.length > 0 && html`<ol class="cnt-noches">${g.slice(0, 30).map((x) => html`<li>${dia(x.periodo)}: <b>${juntar((x.usuarios ?? [x.usuario]).map(gente.nombreDe))}</b>, ${x.n}${x.provisional && html`<em>provisional</em>`}</li>`)}</ol>`}</section>`;
   }
 
   const menu = (e, c) => (e.autor === miId() || datos.gestiona(c)) && !c.archivado
@@ -134,7 +138,7 @@ export function montar(raiz, id) {
     return html`<section class="cnt-sec"><h2 class="cnt-lab">Cronología</h2>
       ${entradas.slice(0, cuantas).map((e) => { const quien = e.para ?? e.autor;
         return html`<article class="cnt-ent"><div>${gente.avatar(quien, 36, true)}<span class="cnt-quien"><b>${gente.nombreDe(quien)}</b>
-          <span>${fecha(e.creado_en)}${e.para && e.autor !== e.para ? ` · corregido por ${gente.nombreDe(e.autor)}` : ''}${e.tipo === 'suma' && !e.periodo && c.periodo !== 'ninguno' ? ' · fuera de horario' : ''}</span></span>
+          <span>${e.tarde ? `${dia(e.periodo)}, hacia las ${hora(e.creado_en)}` : fecha(e.creado_en)}${e.para && e.autor !== e.para ? ` · corregido por ${gente.nombreDe(e.autor)}` : ''}${e.tipo === 'suma' && !e.periodo && c.periodo !== 'ninguno' ? ' · fuera de horario' : ''}</span>${e.tarde && html`<em class="cnt-tarde">Anotado tarde</em>`}</span>
           ${e.tipo === 'suma' && html`<span class="cnt-cuanto">+1 <small>→ ${e.valor}</small></span>`}${menu(e, c)}</div>
           ${e.texto && html`<blockquote>«${e.texto}»</blockquote>`}${captura(e)}</article>`; })}
       ${entradas.length > cuantas && html`<button class="cnt-enlace" data-a="mas">${cuantas === CORTA ? 'Ver toda la cronología' : 'Ver más'}</button>`}</section>`;
@@ -162,7 +166,9 @@ export function montar(raiz, id) {
       if (n && temaDe(c) && c.tema_suma !== false) { golpe = performance.now(); tema.sumar(c); latir(n, c); }
       else if (n) { n.style.transform = 'scale(1.06)'; setTimeout(() => { n.style.transform = ''; }, 220); }
       e.promesa.then(cargar, () => { if (reciente?.e === e) reciente = null; dibujar(); });
+      if (hayCamara && datos.fotoSiempre(c)) fotoDe(e, { hecha: () => { if (reciente?.e === e) { reciente = null; dibujar(); } }, fin: cargar });
     },
+    tarde: (c) => abrirNota(c, { tarde: datos.tardias(c).map((t) => ({ ...t, nombre: dia(t.clave) })), alGuardar: () => { aviso('Anotada. Sale en el registro como «anotado tarde».'); cargar(); } }),
     quitar(c) {
       reciente = null;
       datos.quitarUltima(c).then((q) => { if (q !== null) { aviso('Quitado tu último +1.'); cargar(); } }, () => {});
@@ -187,10 +193,14 @@ export function montar(raiz, id) {
       const que = await elegir({ titulo: c.titulo, oscura: true, opciones: [
         !c.archivado && { id: 'fijar', nombre: fijado ? 'Quitar del inicio' : 'Fijar en el inicio', icono: icono('inicio', 18) },
         yo && !c.archivado && { id: 'nota', nombre: 'Añadir nota suelta', icono: icono('nota', 18) },
+        datos.tardias(c).length > 0 && { id: 'tarde', nombre: 'Anotar una olvidada', icono: icono('tiempo', 18) },
+        yo && c.foto_siempre && hayCamara && !c.archivado && { id: 'foto', nombre: datos.sinFoto(c) ? 'Volver a la foto siempre' : 'Quitarme la foto siempre', icono: icono('camara', 18) },
         yo && c.creador !== miId() && { id: 'salir', nombre: 'Dejar de participar', icono: icono('salir', 18) },
         datos.gestiona(c) && { id: 'archivar', nombre: c.archivado ? 'Sacar del archivo' : 'Archivar', icono: icono('archivo', 18) }].filter(Boolean) });
       if (que === 'fijar') datos.fijarEnInicio(c.id, !fijado).then(() => aviso(fijado ? 'Ya no sale en el inicio.' : 'Fijada en el inicio.'), (e) => aviso(mensaje(e)));
       if (que === 'nota') abrirNota(c, { alGuardar: cargar });
+      if (que === 'tarde') acciones.tarde(c);
+      if (que === 'foto') { const si = !datos.sinFoto(c); datos.ponerSinFoto(c, si).then(() => aviso(si ? 'Tu +1 ya no abrirá la cámara. A los demás les sigue igual.' : 'Tu +1 vuelve a abrir la cámara.'), (e) => aviso(mensaje(e))); }
       if (que === 'salir' && await confirmar('Dejar de participar', 'Tus sumas se quedan guardadas, pero dejas de salir en el ranking. Puedes volver a unirte si la competición está abierta.', 'Salir', { oscura: true })) {
         datos.salir(c).then(() => aviso('Ya no participas.'), (e) => aviso(mensaje(e)));
       }
@@ -207,7 +217,7 @@ export function montar(raiz, id) {
     if (que === 'quitar') {
       if (e.tipo === 'nota' && !(await confirmar('¿Seguro?', 'Se borra esta nota.', 'Sí', { oscura: true }))) return;
       reciente = null;
-      datos.deshacer(c, { id: eid, delta: e.tipo === 'suma' ? 1 : 0, para: e.para, periodo: e.periodo }).then(cargar).catch(() => {});
+      datos.deshacer(c, { id: eid, delta: e.tipo === 'suma' ? 1 : 0, para: e.para, periodo: e.periodo }).then(() => { if (e.tarde) datos.refrescar().catch(() => {}); cargar(); }).catch(() => {});
     }
   }
   el.addEventListener('click', (ev) => {
@@ -232,7 +242,8 @@ export function montar(raiz, id) {
     const c = datos.uno(id), a = c && est(c)?.actual;
     if (!a) return;
     const limite = a.en_curso ? new Date(a.hasta) : proxima(c, a);
-    if (Date.now() >= limite) datos.refrescar().catch(() => {});
+    const plazos = (est(c).tardias ?? []).some((t) => Date.now() >= new Date(t.limite)); // se ha cerrado el margen de alguna noche
+    if (Date.now() >= limite || plazos) datos.refrescar().catch(() => {});
   });
   const bajas = [datos.alCambiar(dibujar), gente.alCambiar(dibujar), datos.enDirecto(cargar)];
   (async () => {

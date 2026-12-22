@@ -218,6 +218,21 @@ export function deshacer(c, { id, delta, para = null, periodo, promesa }) {
     finally { pendientes.delete(marca); emitir(); }
   });
 }
+// Competiciones: apuntar una olvidada en una noche ya cerrada (el plazo lo mira el servidor). id: el mismo si se reintenta.
+export async function anotarTarde(c, { id, noche, minuto, texto, imagen }) {
+  await pedir(sb.rpc('contador_anotar_tarde', { c: c.id, noche, minuto, nota: texto, imagen, id }));
+  await refrescar();
+}
+// Las noches en las que aun se puede.
+export const tardias = (c) => (participa(c) && !c.archivado ? (estadoDe(c)?.tardias ?? []).filter((t) => Date.now() < new Date(t.limite)) : []);
+// "Foto siempre" es del contador, pero cada uno puede apagarsela.
+export const sinFoto = (c) => (yo()?.contadores_sin_foto ?? []).includes(c.id);
+export const fotoSiempre = (c) => !!c.foto_siempre && !sinFoto(c);
+export async function ponerSinFoto(c, si) {
+  const ahora = (yo()?.contadores_sin_foto ?? []).filter((x) => x !== c.id && (!lista || lista.some((k) => k.id === x)));
+  await pedir(sb.from('usuarios').update({ contadores_sin_foto: si ? [...ahora, c.id] : ahora }).eq('id', miId()));
+  await refrescarGente();
+}
 export const anotar = (id, cambios) => pedir(sb.from('contador_entradas').update(cambios).eq('id', id).select().single());
 
 export async function guardar(d, gente) {

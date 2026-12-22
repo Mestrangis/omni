@@ -24,7 +24,7 @@ const rpc = async (n, f, ...a) => (await como(n, `select ${f}(${a.map((_, i) => 
 const falla = (re, ...a) => assert.rejects(() => rpc(...a), re);
 const sql = async (q, p) => (await db.query(q, p)).rows;
 const alta = async (n, x) => { await sql('insert into auth.users values ($1)', [U(n)]); await sql('select crear_perfil($1, $2)', [U(n), x]); };
-for (const [n, x] of [[1, 'PRUEBA-1'], [2, 'PRUEBA-2'], [3, 'PRUEBA-3']]) await alta(n, x);
+for (const [n, x] of [[1, 'BOT-1'], [2, 'BOT-2'], [3, 'BOT-3']]) await alta(n, x);
 await rpc(1, 'cartas_admin_ajustes', { palabras: 6, pistas: 3, antiguedad: 30, rotacion: 24 });
 const carta = (n, claves, o = {}) => ({ id: C(n), nombre: `Carta ${n}`, descripcion: 'x', foto_url: 'https://res.cloudinary.com/a/x.jpg', rareza: 'epica',
   estadisticas: [{ nombre: 'Fuego', valor: 100 }], fecha: '2026-11-02T00:30:00Z', lugar: 'Aquí', comunitaria: false, claves, ...o });
@@ -99,7 +99,7 @@ await rpc(1, 'cartas_guardar', carta(5, [['paraguas']], { comunitaria: true, rar
 r = await revela(3, 'paragua');
 assert.equal(r.desbloqueada, true); assert.equal(r.carta.tienen, 3);
 assert.equal((await rpc(2, 'cartas_estado')).cartas.find((k) => k.id === C(5)).origen, 'comunitaria');
-await alta(4, 'PRUEBA-4');
+await alta(4, 'BOT-4');
 assert.deepEqual((await rpc(4, 'cartas_estado')).cartas.map((k) => k.id), [C(5)]);
 
 // Pistas: cada uno las suyas, de cartas que no tiene; primero las que nadie ha descubierto (los regalos no cuentan)

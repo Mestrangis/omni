@@ -88,6 +88,11 @@ html[data-bingo=claro] {
 .bg-buscar input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--bg-ink); font: 400 16px/1 var(--font-ui); outline: none; }
 .bg-buscar:focus-within { outline: 2px solid var(--bg-lime); }
 
+.bg-rejilla .vacia { background: none; box-shadow: inset 0 0 0 1.5px var(--bg-line); color: var(--bg-ink3); }
+.bg-rejilla .escrita { box-shadow: inset 0 0 0 1.5px var(--bg-ink3); }
+.bg-casilla { display: flex; flex-direction: column; gap: 12px; } .bg-casilla small.mal { color: var(--bg-amber); font-weight: 600; }
+[data-h=escribir] { display: flex; flex-direction: column; gap: 10px; }
+
 /* Bote */
 .bg-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
 .bg .bg-chips button { flex: none; height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--bg-cell); box-shadow: var(--bg-celda); color: var(--bg-ink2); font-weight: 700; font-size: 13px; }
@@ -117,12 +122,6 @@ html[data-bingo=claro] {
 .bg .bg-inter { flex: none; width: 46px; height: 28px; padding: 3px; border: 0; border-radius: 999px; background: var(--bg-ink3); transition: background .15s; position: relative; }
 .bg-inter::before { content: ''; display: block; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; } .bg-inter::after { content: ''; position: absolute; inset: -9px; }
 .bg .bg-inter[aria-checked=true] { background: var(--bg-lime); } .bg-inter[aria-checked=true]::before { transform: translateX(18px); }
-.bg-seg { display: flex; padding: 3px; border-radius: 14px; background: var(--bg-cell); box-shadow: var(--bg-celda); }
-.bg .bg-seg button { flex: 1; height: 42px; border: 0; border-radius: 11px; background: none; color: var(--bg-ink2); font-weight: 700; font-size: 13.5px; }
-.bg .bg-seg [aria-checked=true] { background: var(--bg-ink); color: var(--bg-bg); }
-.bg .bg-elegir button { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 12px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--bg-line); background: none; text-align: left; }
-.bg-elegir b { font: 600 16px/1.2 var(--bg-n); } .bg-elegir i { flex: none; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; background: var(--bg-cell); box-shadow: inset 0 0 0 1px var(--bg-ink3); } .bg-elegir i svg { visibility: hidden; }
-.bg-elegir [aria-checked=true] i { background: var(--bg-cta); color: var(--bg-cta-t); box-shadow: none; } .bg-elegir [aria-checked=true] i svg { visibility: visible; } .bg-elegir [aria-checked=false] b { color: var(--bg-ink3); }
 
 /* Partida */
 .bg-estado { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--bg-ink2); }
@@ -139,7 +138,7 @@ html[data-bingo=claro] {
 .bg-rejilla.l5 .t { padding: 2px; }
 .bg-rejilla .marcada .t { padding-bottom: 20px; }
 .bg-rejilla .marcada .t b { font-weight: 700; color: var(--bg-tinta-m); text-shadow: var(--bg-sombra-m); }
-.bg-rejilla .q { position: absolute; left: 4px; right: 5px; bottom: 4px; display: flex; align-items: center; justify-content: space-between; font: 700 10px/1 var(--font-ui); color: var(--bg-tinta-m); }
+.bg-rejilla .q { position: absolute; left: 4px; right: 4px; bottom: 5px; display: flex; align-items: center; justify-content: center; font: 700 10px/1 var(--font-ui); color: var(--bg-tinta-m); }
 .bg-mancha { position: absolute; left: 50%; top: 50%; width: 114%; transform: translate(-50%, -50%) rotate(var(--g)); color: var(--bg-dab); opacity: .9; }
 html[data-bingo=claro] .bg-rejilla .bg-mancha { opacity: .75; }
 .bg-rejilla .casi { outline: 2.5px dashed var(--bg-lime); outline-offset: -2.5px; }

@@ -35,7 +35,7 @@ export function montar(raiz) {
             aria-label="${de ? `${c}, lo tiene ${de.nombre}` : c}" style="background:${c}">${de && html`<span style="color:${gente.tintaSobre(c)}">${gente.iniciales(de.nombre)}</span>`}</button>`;
         })}</div></section>
       <section class="bloque"><h2 class="etiqueta">La app</h2><div class="panel">
-        <a class="fila" href="#/perfil/tema">${icono('ver', 20)}<span class="crece">Tema<small>${tema.nombreTema()} · ${tema.MODOS.find(([m]) => m === tema.modo())[1].toLowerCase()}</small></span>${icono('adelante', 16)}</a>
+        <a class="fila" href="#/perfil/tema">${icono('ver', 20)}<span class="crece">Tema<small>${tema.resumen()}</small></span>${icono('adelante', 16)}</a>
         <a class="fila" href="#/instalar">${icono('movil', 20)}<span class="crece">Instalar en otro móvil</span>${icono('adelante', 16)}</a>
       </div></section>
       <button class="boton secundario" data-a="salir">${icono('salir', 18)}Cerrar sesión</button>

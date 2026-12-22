@@ -53,7 +53,7 @@ async function como(n, sql, p, rol = 'authenticated') {
   try { return (await db.query(sql, p)).rows; } finally { await db.exec('reset role'); }
 }
 const falla = (n, sql, p, re, rol) => assert.rejects(() => como(n, sql, p, rol), re, sql);
-for (const [n, x] of [[1, 'PRUEBA-1'], [2, 'PRUEBA-2'], [3, 'PRUEBA-3'], [4, 'PRUEBA-4'], [5, 'PRUEBA-5']]) {
+for (const [n, x] of [[1, 'BOT-1'], [2, 'BOT-2'], [3, 'BOT-3'], [4, 'BOT-4'], [5, 'BOT-5']]) {
   await db.query('insert into auth.users values ($1)', [U(n)]);
   await db.query('select crear_perfil($1, $2)', [U(n), x]);
 }
@@ -64,7 +64,7 @@ const saldos = async (n, g) => Object.fromEntries((await como(n, 'select usuario
 const partes = async (id) => (await db.query('select importe from cuentas_reparto where gasto_id = $1 order by usuario_id', [id])).rows.map((r) => r.importe);
 const suma = (l) => l.reduce((a, b) => a + b, 0);
 
-// El admin (PRUEBA-1, 1) no esta en este grupo -------------------------------
+// El admin (BOT-1, 1) no esta en este grupo -------------------------------
 const G = await grupo(2, { nombre: 'Viaje a Gijón', miembros: [U(3), U(4)] });
 const a = await gasto(2, G, 1000, 2, 'igual', [2, 3, 4]), antes = await partes(a);
 assert.deepEqual([...antes].sort(), [333, 333, 334]);
@@ -111,7 +111,7 @@ const C = await grupo(2, { nombre: 'Cena', miembros: [U(1), U(3)] }), c1 = await
 await assert.rejects(() => gasto(1, C, 1200, 3, 'igual', [1, 2, 3], { id: c1 }), /Solo quien/); // ni el admin
 await gasto(3, C, 1200, 3, 'igual', [1, 2, 3], { id: c1 });
 assert.deepEqual(await saldos(1, C), { 1: -400, 2: -400, 3: 800 });
-await falla(2, 'select cuentas_grupo_guardar($1)', [JSON.stringify({ id: C, nombre: 'Cena', miembros: [U(1), U(2)] })], /PRUEBA-3 ya tiene gastos/);
+await falla(2, 'select cuentas_grupo_guardar($1)', [JSON.stringify({ id: C, nombre: 'Cena', miembros: [U(1), U(2)] })], /BOT-3 ya tiene gastos/);
 
 // Saldar: solo los implicados, nunca de mas, y al acabar todos a 0
 const plan = comoSaldar(Object.entries(await saldos(2, C)).map(([u, saldo]) => ({ usuario: U(u), saldo })));

@@ -5,9 +5,13 @@ import { hojas } from '../../core/espera.js';
 import { html, crear } from '../../core/html.js';
 import { pc, segunAncho } from '../../core/pc.js';
 import { volver } from '../../core/rutas.js';
+import * as tutorial from '../../core/tutorial.js';
 
 // Cada herramienta trae sus propias hojas de estilos.
 await hojas(import.meta.url, './contadores.css', './temas.css');
+
+tutorial.registrar('contadores', () => import('./tutorial.js').then((m) => m.tutorialUsar));
+tutorial.registrar('contadores-crear', () => import('./tutorial.js').then((m) => m.tutorialCrear));
 
 let archivados = false; // la lista que se veia: es la que sigue al lado al abrir uno en el PC
 

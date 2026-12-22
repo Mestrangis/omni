@@ -1,11 +1,12 @@
-// Apariencia. El modo (Sistema, Claro u Oscuro) es de este dispositivo; el tema de la base (inicio, perfil, ajustes, admin,
+// Apariencia. El modo (Automatico, Claro u Oscuro) es de este dispositivo; los temas de la base (uno para claro y otro
+// para oscuro) (inicio, perfil, ajustes, admin,
 // menus y avisos), el acento y el fondo propio son de cada persona: se guardan en la base de datos y aqui, para que se
 // apliquen al abrir sin destello (lo hace el script de index.html, window.putedexTema).
 // Las herramientas mantienen su estilo con cualquier tema. El modo oscuro general (html.noche) no se aplica en las que
 // tienen estilo propio (las de "oscura" o "propio").
 import { Barra } from './ui.js';
 
-export const MODOS = [['sistema', 'Como el sistema'], ['claro', 'Claro'], ['oscuro', 'Oscuro']];
+export const MODOS = [['sistema', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']];
 export const TEMAS = [
   ['clasico', 'Clásico', 'Claro y oscuro'], ['grafito', 'Grafito', 'Solo oscuro'], ['tapete', 'Tapete', 'Solo oscuro'],
   ['cartel', 'Cartel', 'Solo oscuro'], ['nacar', 'Nácar', 'Solo claro'], ['atardecer', 'Atardecer', 'Claro y oscuro'],
@@ -18,9 +19,17 @@ export const modo = () => { try { return localStorage.getItem('tema') ?? 'sistem
 export const nocheGeneral = () => (modo() === 'sistema' ? sistema.matches : modo() === 'oscuro');
 export const apariencia = () => T.guardada();
 export const temaActual = () => T.temaDe(apariencia());
-export const nombreTema = () => TEMAS.find(([t]) => t === temaActual())?.[1] ?? 'Clásico';
-export const unModo = (t) => T.unModo(t) || t === 'foto';
-export const oscuroCon = (a) => T.oscuro(a);
+export const temaDe = (noche) => T.temaDe(apariencia(), noche);
+const nombre = (t) => TEMAS.find(([x]) => x === t)[1];
+// Lo que se ensena en Ajustes: el del modo puesto o, en Automatico, los dos.
+export const resumen = () => (modo() !== 'sistema' ? `${nombre(temaActual())} · ${modo()}` : temaDe(false) === temaDe(true) ? `${nombre(temaDe(false))} · automático` : `${nombre(temaDe(false))} de día, ${nombre(temaDe(true))} de noche`);
+// La apariencia con un tema nuevo en esos modos (false: claro, true: oscuro). "tema" es el que leen las versiones anteriores.
+export function conTema(a, t, modos) {
+  const n = { ...a, tema_claro: T.temaDe(a, false), tema_oscuro: T.temaDe(a, true) };
+  for (const m of modos) n[m ? 'tema_oscuro' : 'tema_claro'] = t;
+  return { ...n, tema: nocheGeneral() ? n.tema_oscuro : n.tema_claro };
+}
+export const fotoOscura = (a) => T.oscuro({ tema: 'foto', foto: 'x', textos: a.textos, clara: a.clara });
 
 // Lo llama app.js al cambiar de pantalla, con la herramienta abierta (o null).
 export function aplicar(h = herramienta) {

@@ -1,37 +1,36 @@
-// Bote de frases de Bingo, sobre el motor de botes de Juegos. Cada uno ve las suyas y el total.
+// Ideas para el carton: sucesos que propone "Dame una idea". Las ve todo el grupo, cualquiera mete y cada uno quita las suyas;
+// el admin las corrige o las quita en Moderacion.
 import { html, pintar } from '../../core/html.js';
 import { aviso, confirmar } from '../../core/ui.js';
-import { mensaje } from '../../core/nube.js';
+import { mensaje, miId } from '../../core/nube.js';
 import { porLotes } from '../../core/lista.js';
 import { volver } from '../../app.js';
-import { pila } from '../../core/rutas.js';
-import { totales, quitar } from '../juegos/datos.js';
+import { yo } from '../../core/gente.js';
+import { quitar } from '../juegos/datos.js';
 import { meterEnBote } from '../juegos/motor.js';
 import * as datos from './datos.js';
 import { icono, cabecera } from './piezas.js';
 
 const MAX = 40, AYUDA = `Algo que pueda pasar una noche. Máximo ${MAX} letras.`;
 export function montar(raiz) {
-  const origen = pila.at(-2) === '#/bingo/nueva' ? '#/bingo/nueva' : '#/bingo';
-  let vivo = true, l = null, tot = null, ocupado = false;
-  pintar(raiz, html`<div class="pagina bg">${cabecera('Bote de frases')}
-    <form class="bg-meter"><input class="bg-campo" name="t" maxlength="${MAX}" autocomplete="off" placeholder="Escribe una frase nueva…" aria-label="Frase nueva"><button class="bg-boton" aria-label="Meter en el bote">${icono('mas', 20)}</button>
+  let vivo = true, l = null, ocupado = false;
+  pintar(raiz, html`<div class="pagina bg">${cabecera('Ideas')}
+    <form class="bg-meter"><input class="bg-campo" name="t" maxlength="${MAX}" autocomplete="off" placeholder="Escribe un suceso…" aria-label="Suceso nuevo"><button class="bg-boton" aria-label="Añadir a las ideas">${icono('mas', 20)}</button>
       <small data-quedan>${AYUDA}</small></form>
-    <section class="bg-sec"><h2></h2><div class="bg-frases"></div><p class="bg-texto"></p></section></div>`);
+    <section class="bg-sec"><h2></h2><div class="bg-frases"></div><p class="bg-texto"></p>${yo()?.es_admin && html`<a class="bg-enlace" href="#/admin/moderacion/bingo">Corregir o quitar las de los demás</a>`}</section></div>`);
   const $ = (s) => raiz.querySelector(s);
-  const barra = (e) => html`<span class="bg-veces"><i><u style="width:${e.noches ? Math.round((e.pasadas / e.noches) * 100) : 0}%"></u></i>${e.noches ? `pasó ${e.pasadas} de ${e.noches} ${e.noches === 1 ? 'noche' : 'noches'}` : 'aún no ha salido'}</span>`;
+  const barra = (e) => html`<span class="bg-veces"><i><u style="width:${e.noches ? Math.round((e.pasadas / e.noches) * 100) : 0}%"></u></i>${e.noches ? `pasó ${e.pasadas} de ${e.noches} ${e.noches === 1 ? 'noche' : 'noches'}` : 'aún no se ha jugado'}</span>`;
   const lista = porLotes($('.bg-frases'), { lote: 30, paso: 15, plantilla: (e) => html`<div class="bg-frase"><span class="crece"><b>${e.texto}</b>${barra(e)}</span>
-    <button type="button" class="bg-cuadro" data-quitar="${e.id}" aria-label="Quitar ${e.texto}">${icono('papelera', 16)}</button></div>` });
+    ${e.autor === miId() && html`<button type="button" class="bg-cuadro" data-quitar="${e.id}" aria-label="Quitar ${e.texto}">${icono('papelera', 16)}</button>`}</div>` });
   function dibujar() {
     if (!vivo) return;
-    $('section h2').textContent = `Las que has metido tú${l ? ` · ${l.length}` : ''}`;
+    $('section h2').textContent = `En el bote${l ? ` · ${l.length}` : ''}`;
     lista.poner(l ?? []);
-    $('section > p').textContent = !l ? 'Cargando…' : `${l.length ? '' : 'Ninguna todavía. '}${tot ? `Hay ${tot.bingo} en el bote entre todos. ` : ''}Los demás no ven las tuyas hasta que salen en un cartón.`;
+    $('section > p').textContent = !l ? 'Cargando…' : l.length ? 'Puedes quitar las tuyas.' : 'No hay ninguna todavía. Se puede jugar igual: cada uno escribe su cartón.';
   }
   const cargar = async () => {
     try {
-      const [f, t] = await Promise.all([datos.frases(), totales()]);
-      l = f; tot = t;
+      l = await datos.frases();
       dibujar();
     } catch (e) { if (vivo) aviso(mensaje(e)); }
   };
@@ -43,7 +42,7 @@ export function montar(raiz) {
     ocupado = true;
     try {
       const ha = await meterEnBote('bingo', t);
-      if (ha) aviso('Frase al bote.');
+      if (ha) aviso('Idea añadida.');
       if (ha !== null && vivo) { i.value = ''; contar(); }
       await cargar();
     } catch (x) { aviso(mensaje(x)); } finally { ocupado = false; if (vivo) i.focus(); }
@@ -52,7 +51,7 @@ export function montar(raiz) {
     if (e.target.name === 't') contar();
   };
   const borrar = async (x) => {
-    if (!(await confirmar('Quitar del bote', `«${x.texto}» no volverá a salir. Las partidas ya repartidas no cambian.`, 'Quitar', { oscura: true }))) return;
+    if (!(await confirmar('Quitar la idea', `«${x.texto}» no se volverá a proponer. Los cartones que ya la tienen no cambian.`, 'Quitar', { oscura: true }))) return;
     await quitar(x.id);
     await cargar();
   };
@@ -61,7 +60,7 @@ export function montar(raiz) {
     if (!b) return;
     const t = b.dataset;
     try {
-      if ('volver' in t) return volver(origen);
+      if ('volver' in t) return volver('#/bingo');
       if (t.quitar) return await borrar(l.find((x) => x.id === t.quitar));
     } catch (y) { aviso(mensaje(y)); }
   };
