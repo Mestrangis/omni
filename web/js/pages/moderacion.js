@@ -11,7 +11,7 @@ import { cabeceraDentro } from '../core/volver.js';
 import { volver } from '../app.js';
 import { atras, reemplazar } from '../core/rutas.js';
 
-const BASE = '#/admin/moderacion', TABS = ['contadores', 'porras', 'cartas', 'tierlists', 'juegos', 'bingo', 'piques', 'cuentas', 'capsulas', 'azar'];
+const BASE = '#/admin/moderacion', TABS = ['contadores', 'porras', 'cartas', 'tierlists', 'juegos', 'bingo', 'piques', 'cuentas', 'capsulas', 'encuestas', 'azar'];
 const nombreH = (id) => (id === 'todas' ? 'Todas las herramientas' : HERRAMIENTAS.find((h) => h.id === id)?.nombre ?? id);
 const llamar = (f, d = {}) => pedir(sb.rpc(f, d));
 const plano = (t) => String(t ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -25,6 +25,7 @@ const AL_BORRAR = {
   elemento: 'Se quita también de las versiones de todos.', comentario: 'Las respuestas se quedan.', bote: 'No volverá a salir.', sala: 'Quien esté dentro se sale.', partida: 'Se borra con sus cartones y su registro.',
   juego: 'Se borra con todos sus duelos y su ranking.', duelo: 'Se vuelven a calcular los puntos de todos en ese juego.', grupo: 'Se borran todos sus gastos y pagos: lo que se deben dejará de salir.',
   gasto: 'Cambian los saldos: lo que se debe cada uno se vuelve a calcular.', capsula: 'Se pierde lo que hay dentro, sin que nadie llegue a verlo.', lista: 'Deja de salir en la ruleta.',
+  encuesta: 'Se borra con todos sus votos.', opcion: 'Quien la hubiera votado podrá votar otra vez.',
 };
 const SUELTAS = new Set(['entrada', 'apuesta']);
 

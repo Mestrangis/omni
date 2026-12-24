@@ -105,6 +105,15 @@ export const HERRAMIENTAS = [
     ruta: 'capsulas',
     cargar: () => import('./capsulas/index.js'),
   },
+  {
+    id: 'encuestas',
+    nombre: 'Encuestas',
+    // Pegatina con cara y la esquina levantada.
+    icono: 'M12 2a10 10 0 0 1 9.8 12H17a3 3 0 0 0-3 3v4.8A10 10 0 1 1 12 2zM8.6 8a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zm6.8 0a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zM7.4 13.4a4.8 4.8 0 0 0 7.2 2.4l-1-1.6a2.9 2.9 0 0 1-4.4-1.5zM15.8 21.6V17a1.2 1.2 0 0 1 1.2-1.2h4.6a10 10 0 0 1-5.8 5.8z',
+    color: '#FF5E7E',
+    ruta: 'encuestas',
+    cargar: () => import('./encuestas/index.js'),
+  },
 ];
 
 // Todo lo que sale en el lanzador de quien tiene la sesion abierta.

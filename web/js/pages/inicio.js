@@ -24,6 +24,7 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
 const NOMBRES = {
   herramientas: ['Herramientas', 'Siempre visibles'], toca: ['Te toca', 'Porras y competiciones pendientes'], contadores: ['Contadores fijados', 'Se fijan desde las opciones de cada contador'],
   pista: ['Pista de hoy', 'La del tablón de Cartas'], cartas: ['Tus cartas', 'Las que tienes y las casi encontradas'],
+  encuestas: ['Encuestas', 'La que te falta por votar o cómo van'],
 };
 const CHINCHETA = crudo('<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.5 2 22 9.500l-2.200 1-3.600 3.600.3 4.400L15 20 4 9l1.500-1.500 4.400.3 3.600-3.600zM8.600 14.200l1.400 1.400-5.500 5.500-1.400-1.400z"/></svg>');
 const LAPIZ = crudo('<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path opacity=".35" d="M15.500 3.500l5 5L9 20H4v-5z"/><path d="M15.500 3.500l1.600-1.600a1.400 1.400 0 0 1 2 0l3 3a1.400 1.400 0 0 1 0 2L20.500 8.500zM4 15l5 5H4z"/></svg>');
@@ -38,11 +39,12 @@ function queda(cierre) {
 // Los datos de las herramientas se piden a la vez que esta pagina, sin esperar a pintarla.
 const modulos = Promise.all([import('../tools/contadores/datos.js'), import('../tools/porras/datos.js'), import('../tools/cartas/datos.js')]);
 const guardado = Promise.all([cache.leer('inicio-pista'), modulos.then(([c, p, k]) => Promise.all([c.cargarCache(), p.cargarCache(), k.cargarCache()]))]);
-modulos.catch(() => {}); guardado.catch(() => {});
+const encuestas = import('../tools/encuestas/inicio.js');
+modulos.catch(() => {}); guardado.catch(() => {}); encuestas.catch(() => {});
 
 export function montar(raiz) {
   let arrastre = null, vivo = true, todas = false, todoToca = false, pista = null;
-  let cnt = null, por = null, car = null; // modulos de datos de Contadores, Porras y Cartas
+  let cnt = null, por = null, car = null, enc = null; // modulos de datos de Contadores, Porras y Cartas, y la tarjeta de Encuestas
   const bajas = [];
 
   pintar(raiz, html`<div class="pagina inicio"><header class="ini-cab"></header><div class="ini-rejilla">${orden.BLOQUES.map((k) => html`<div class="ini-hueco" data-b="${k}"></div>`)}</div>
@@ -123,6 +125,7 @@ export function montar(raiz) {
         ${casi ? html`<a href="#/cartas/casi">${casi === 1 ? '1 casi encontrada' : `${casi} casi encontradas`} ›</a>` : html`<a href="#/cartas/descubrir">Ir a Descubrir ›</a>`}</section>`;
     },
   };
+  DIBUJAR.encuestas = () => enc?.tarjeta(baldosa(herramienta('encuestas'), 56)) ?? '';
   function contador(c) {
     const img = c.imagen_url ? gente.miniatura(c.imagen_url, gente.anchoPara(Math.min(innerWidth, 560) / 2)) : null;
     const suma = (c.tipo === 'contador' || c.tipo === 'competicion'), puede = suma && cnt.puedeSumar(c);
@@ -228,6 +231,8 @@ export function montar(raiz) {
     const llega = refrescar();
     orden.sincronizar().then((cambia) => { if (cambia) dibujar(); }, () => {});
     enlaces.refrescar().then((cambia) => { if (cambia) dibujar(); }, () => {});
+    // Encuestas va por su cuenta: su tarjeta es la ultima y no retrasa a las demas.
+    encuestas.then(async (m) => { enc = m; await m.datos.cargarCache(); if (!vivo) return; dibujar(); bajas.push(m.datos.alCambiar(dibujar), m.datos.enDirecto()); }).catch(console.warn);
     guardado.then(([gp]) => { pista ??= gp ?? null; dibujar(); }, () => {});
     llega.finally(() => enCalma(() => {
       if (!vivo) return;

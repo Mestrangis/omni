@@ -1,6 +1,6 @@
 # Putedex: estado del proyecto y traspaso
 
-Actualizado el 24-12-2026, con la versión **1.47.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
+Actualizado el 24-12-2026, con la versión **1.48.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
 
 > El repositorio es **público**. Aquí no van contraseñas, claves, correos, la clave del grupo, nombres de personas, ni nombres o claves de cartas. Mantenlo así.
 
@@ -32,6 +32,7 @@ El inicio enseña las herramientas (ordenadas por uso hasta que se coloca una a 
 | **Bingo** | Cada uno escribe su cartón (4×4 o 5×5) con lo que cree que va a pasar esa noche y lo va marcando; se cantan línea y bingo. Un bote de ideas ayuda a rellenarlo. |
 | **Piques** | Duelos 1 contra 1 o por parejas en cualquier juego, con ranking ELO, "rey" de cada juego y cara a cara. |
 | **Cápsulas** | Mensajes, fotos y predicciones sellados hasta una fecha. |
+| **Encuestas** | Votar pegando tu cara, en directo; con nombre o anónimas, y resultados siempre, al votar o al cerrar. |
 | **Accesos directos** | "Herramientas enlace" que abren otra web: **CVJ** (todo el grupo) y **Shits League** (solo personas elegidas). Los gestiona el admin. |
 
 Fuera de las herramientas: perfil, ajustes, temas de la base, icono de la app (Android), notificaciones, últimos avisos, tutoriales, instalar en otro móvil.
@@ -53,7 +54,7 @@ HTML, CSS y JavaScript con módulos ES, **sin framework ni compilación**. Rutas
 | `web/js/tools/manifiesto.js` | Registro de herramientas |
 | `web/js/config.js` | URL y clave **publicable** de Supabase (públicas), repo y dirección web |
 | `web/sw.js`, `web/push/` | Service worker de la app y el de OneSignal |
-| `supabase/migrations/` | 50 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
+| `supabase/migrations/` | 54 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
 | `supabase/functions/` | Edge Functions: `acceso`, `nombres`, `push`, `tiermaker` |
 | `android/` | Proyecto de Capacitor con código propio en `app/omni/grupo/` |
 | `scripts/` | `sellar.mjs` (prepara `_site/` con versión y huellas), `actualizacion.mjs` (decide caliente o APK), `servir.mjs`, `vendor.mjs`, `tres.mjs`, `iconos.mjs`/`.py`, `equidad.mjs` (comprueba que dados y moneda son justos) |
@@ -73,7 +74,7 @@ Pasos:
 
 1. Carpeta `web/js/tools/<id>/` con `index.js` y su CSS propio.
 2. Entrada en `manifiesto.js`.
-3. Migración nueva con tablas, **RLS activada en todas** y funciones. La fecha del nombre debe ser posterior a la última (`20270124100000`: van por delante del calendario real).
+3. Migración nueva con tablas, **RLS activada en todas** y funciones. La fecha del nombre debe ser posterior a la última (`20270128100000`: van por delante del calendario real).
 4. Conectarla con lo transversal, todo en SQL: `novedades_mias()` y `novedades_entrar()` (punto rojo), funciones `mod_*` (Moderación), disparador `castigo_frena` en lo que se crea, y `avisos_tipos()` más `avisar()` si manda notificaciones (también `web/js/pages/notificaciones.js`).
 5. Añadir su lectura en directo a la publicación `supabase_realtime` solo si hace falta, y soltarla al salir o en segundo plano.
 6. Prueba en `tests/` y datos de muestra en `nube-falsa.mjs`.
@@ -128,6 +129,7 @@ Proyecto `omni` (referencia `sbuipejpvhjqrigezhtc`), plan gratuito.
 | Juegos y Bingo (ver "Juegos con sala") | `juegos_entradas` (los botes de los dos), `juegos_salas`, `juegos_votos`, `juegos_secretos` (lo que no se enseña aún), `juegos_presencia`, `juegos_records`, `juegos_vistos`, `juegos_partidas(_gente)`, `juegos_avisadas`, `juegos_repartos`, `bingo_partidas` |
 | Piques | `piques_juegos`, `piques_duelos` |
 | Cápsulas | `capsulas`, `capsulas_contenido`, `capsulas_aperturas`, `capsulas_ajustes`, `capsulas_sin_aviso` |
+| Encuestas (sin acceso directo, solo funciones) | `encuestas`, `encuestas_opciones`, `encuestas_votos`, `encuestas_miembros`, `encuestas_avisadas` |
 | Avisos | `avisos`, `avisos_ajustes`, `avisos_apagados`, `avisos_hechos`, `push_cola`, `push_dispositivos` |
 | Moderación | `castigos`, `mod_registro` |
 
@@ -137,9 +139,10 @@ Proyecto `omni` (referencia `sbuipejpvhjqrigezhtc`), plan gratuito.
 
 | Tarea | Cada | Hace |
 |---|---|---|
-| `avisos-reloj` | 1 min | `avisos_reloj()`: porras que cierran o esperan resultado, aviso diario de cartas, cola de push, "no molestar" |
+| `avisos-reloj` | 1 min | `avisos_reloj()`: porras que cierran o esperan resultado, aviso diario de cartas, cola de push, "no molestar", y `encuestas_reloj()` (cierra las que tocan y avisa a quien no ha votado) |
 | `capsulas-avisar` | 5 min | `capsulas_avisar()` |
 | `cartas-pistas` | 5 min | `cartas_publicar_pistas()` |
+| `juegos-salas` | 2 min | Cierra las salas vacías o paradas |
 
 **Edge Functions** (todas con `verify_jwt = false`; cada una hace su comprobación):
 
@@ -203,7 +206,7 @@ Las órdenes para ejecutar los `.sql` son las de "Supabase", más arriba. Probad
 
 - **IndexedDB**: `omni` (datos de cada herramienta, para pintar al instante y refrescar después) y `putedex-cartas-rapido` (borradores del modo rápido). Las colecciones grandes se refrescan por diferencias (`cartas_novedades`).
 - **Cache API**: app y fotos, en el service worker.
-- **Realtime** solo de la herramienta visible; se suelta en segundo plano.
+- **Realtime** solo de la herramienta visible; se suelta en segundo plano. Juegos y Encuestas usan avisos privados (Broadcast, `realtime.send`) con lo que ha cambiado dentro; el resto, los cambios de sus tablas.
 - Lo de dentro de las cápsulas no se guarda nunca en caché.
 
 ### Actualizaciones en caliente (Android)
@@ -367,6 +370,7 @@ La misma regla en todo lo que deja elegir. El selector es `web/js/core/quien.js`
 | Contadores | `contador_miembros`; también "Solo yo". En una **competición**, la lista dice quién la ve (permiso `ver`) y suman solo los participantes |
 | Tier lists | `tier_miembros`; `tier_cuenta` hace que siga contando el voto de quien ya no la ve |
 | Cápsulas | `capsulas.para` (null: todo el grupo); se cambia con `capsula_para`, también sellada |
+| Encuestas | `encuesta_ve`, `encuestas_miembros`. Al quitar a alguien cambia el canal en directo (`canal`) y su voto sigue contando |
 | Azar | `azar_listas_miembros` y `azar_lista_guardar`; también "Solo yo" |
 | Accesos directos | `para_todos` o `enlaces_personas` (los gestiona el admin) |
 | Cuentas | Siempre lista cerrada. No se puede quitar a quien tenga gastos o pagos |
@@ -388,6 +392,16 @@ En Moderación el admin lo ve todo, a propósito (menos el interior de las cáps
 
 - Selladas, solo se sabe que existen. El contenido (`capsulas_contenido`) se lee únicamente si ha llegado la fecha, es para ti o tuya y **ya la has abierto** (`capsulas_leible`). Ni el autor ni el admin lo ven antes, tampoco en Moderación.
 - El autor puede borrarla mientras está sellada, y cambiar para quién es (también abierta), pero no editar lo de dentro.
+
+### Encuestas (1.48.0)
+
+- **Todo sale de `encuesta_json(e, persona)`**: decide si van los resultados (`ve`) y, si no, por qué (`falta`: `votar`, `cerrar` o `tres`). Lo usan la lista, el detalle y el directo. Nada tapado llega al móvil, tampoco al del creador.
+- **Votar** (`encuesta_votar`) manda todas mis opciones de una vez, así que se puede repetir sin efectos. El móvil lo enseña al momento y guarda lo pendiente en `localStorage` hasta que hay red. Si se cierra antes, se rechaza y se dice.
+- **Directo**: canal `encuesta:<id>:<canal>`, un aviso cada 700 ms como mucho (`encuesta_difunde`); si queda alguno por salir, el móvil llama a `encuesta_avisar`. Las listas oyen `encuestas`, que solo dice "algo ha cambiado".
+- **Anónimas**: resultados desde 3 votos (también al cerrar), sin nombres, sin quién falta y sin hora de voto. En Moderación solo se ve cuántos han votado. El voto sí se guarda unido a la cuenta, para poder cambiarlo: solo lo vería quien entrara en la base de datos. Quien añade una opción en una anónima no queda apuntado.
+- **Límites a propósito**: con resultados tapados no se puede quitar una opción con votos (se sabría cuántos tenía); "Resultados" solo cambia para enseñar antes; al reabrir una cerrada los resultados quedan a la vista; tras desempatar no se reabre.
+- El montón de caras: `reparto()` y `monton()` en `piezas.js`. Solo se anima `transform`.
+- Prueba: `tests/encuestas.test.mjs`.
 
 ### Novedades (punto rojo)
 
@@ -499,6 +513,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 
 | Versión | Qué trajo | Tipo |
 |---|---|---|
+| 1.48.0 | Encuestas, con su tarjeta en el inicio, dos avisos y moderación | Caliente |
 | 1.47.0 | Juegos: directo más ligero, 15 personas, salas a la vista que se cierran solas, pistas de Sintonía al principio, lo secreto tapado, ¿Quién soy? al instante y datos de cada partida | Caliente |
 | 1.46.1 | Letras del diseño en Sintonía y Contesta por otro | Caliente |
 | 1.46.0 | Cinco juegos nuevos con sala, portada de Juegos nueva y copias semanales | Caliente |
@@ -512,7 +527,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 | 1.41.0 | Novedades (punto rojo) y Moderación con castigos | Caliente |
 | 1.40.0 a 1.40.2 | Notificaciones push y mudanza a putedex.github.io | **APK** (1.40.0) |
 
-Base de datos al día: 53 migraciones, la última `20270127120000_juegos_avisos`. **No hay código a medio escribir ni cambios sin publicar.**
+Base de datos al día: 54 migraciones, la última `20270128100000_encuestas`. **No hay código a medio escribir ni cambios sin publicar.**
 
 ### 7.2 A medias: publicado, pero sin comprobar
 
@@ -529,6 +544,7 @@ Base de datos al día: 53 migraciones, la última `20270127120000_juegos_avisos`
 11. **+1 sin cobertura (1.44.0).** Probado en navegador cortando la red, y el servidor contra la base real. Falta un móvil de verdad en modo avión, sobre todo la foto y cerrar la app del todo.
 12. **Widgets (1.45.0).** Aspecto revisado en capturas; +1, deshacer y sin conexión, en el emulador con BOT-1 contra la base en memoria; las funciones nuevas, contra la base real con `rollback`. Nunca se han visto en una pantalla de inicio de verdad: falta colocarlos, estirarlos, volver a su configuración, el carrusel en Android 11 o anterior, el aviso silencioso y que los colocados antes sigan con su contador.
 13. **Juegos (1.47.0).** Jugadas de verdad el 24-12 con 11 personas: la base se atascó unos 3 minutos al cambiar de juego (diagnóstico en `design/diagnostico-2026-12-24/`, solo en local). La versión nueva se probó contra la base real con 15 BOT-N a la vez, cuatro con mala red: 0,07 s de respuesta típica y ningún fallo, aunque una de las cuatro partidas tardó 17 s en arrancar y no se pudo repetir. Falta verla en móviles de verdad: mirar el panel de admin tras la próxima partida.
+14. **Encuestas (1.48.0).** Probada contra la base real con 15 BOT-N (70 votos cruzados, mala red, tapadas, anónima, quitar a alguien, desempate) y en capturas. Falta verla en móviles de verdad: fluidez al pegar la cara, y la cámara al poner fotos. El widget de Accesos no tiene su baldosa hasta el próximo APK (`scripts/recursos-widgets.py`).
 
 ### 7.3 Bugs y límites conocidos
 

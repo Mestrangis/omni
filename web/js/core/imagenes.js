@@ -141,6 +141,7 @@ export const ENCUADRES = {
   ticket: { libre: true, lado: LADO, titulo: 'Foto del ticket' }, // entero, sin recortar
   porra: { razon: 3 / 2, lado: LADO, titulo: 'Imagen de la porra' },
   capsula: { libre: true, lado: LADO, titulo: 'Foto para la cápsula' },
+  encuesta: { razon: 5 / 4, lado: 900, titulo: 'Foto de la opción' },
   fondo: { razon: 1080 / 2340, lado: 2340, titulo: 'Fondo del inicio' },
 };
 

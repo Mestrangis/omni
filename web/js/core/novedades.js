@@ -4,7 +4,7 @@ import { html } from './html.js';
 import { sb, pedir, miId } from './nube.js';
 import { enPrimerPlano, alCambiarPlano } from './vida.js';
 
-const CON = new Set(['contadores', 'cartas', 'porras', 'cuentas', 'tierlists', 'juegos', 'bingo', 'piques', 'capsulas']);
+const CON = new Set(['contadores', 'cartas', 'porras', 'cuentas', 'tierlists', 'juegos', 'bingo', 'piques', 'capsulas', 'encuestas']);
 let puntos = new Set(), items = [], dentro = null, abiertos = new Set(), cola = Promise.resolve(), pedido = null;
 const oyentes = new Set();
 const emitir = () => oyentes.forEach((f) => f());

@@ -38,7 +38,7 @@ export function lista() {
 }
 
 // Tarjetas del inicio. Las herramientas se mueven pero no se ocultan: son la unica forma de llegar a ellas.
-export const BLOQUES = ['herramientas', 'toca', 'contadores', 'pista', 'cartas'];
+export const BLOQUES = ['herramientas', 'toca', 'contadores', 'pista', 'cartas', 'encuestas'];
 export function bloques() {
   const g = leer().inicio, orden = (g?.orden ?? []).filter((b) => BLOQUES.includes(b));
   return { orden: [...new Set([...orden, ...BLOQUES])], ocultos: (g?.ocultos ?? []).filter((b) => BLOQUES.includes(b) && b !== 'herramientas') };

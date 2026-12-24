@@ -144,6 +144,28 @@ await como(u2, () => db.query('select capsula_votar($1, 0, true)', [vieja]));
 for (const n of ['BOT-400000000000', 'BOT-5', 'BOT-6', 'BOT-7', 'BOT-8', 'BOT-9', 'BOT-10', 'BOT-11', 'BOT-12', 'BOT-13', 'BOT-14', 'BOT-15'].slice(0, Math.max(0, (process.env.GENTE ?? 0) - 3))) await alta(n, '2580');
 if (process.env.GENTE) await db.query('update usuarios set foto_url = $1 || id || $2', [`${foto}v1/`, '.jpg']);
 
+// Encuestas: con nombre, con fotos, anonima, tapadas, muchas opciones, cerradas y empate.
+if (process.env.ENCUESTAS !== '0') {
+  const todos = (await db.query('select id from usuarios order by creado_en, nombre')).rows.map((r) => r.id);
+  const encuesta = async (uid, pregunta, opciones, d = {}, reparte = [], para = []) => {
+    const e = (await como(uid, () => db.query('select encuesta_crear($1, $2) id', [JSON.stringify({ pregunta, opciones: opciones.map((o) => (typeof o === 'string' ? { t: o } : o)), ...d }), para]))).rows[0].id;
+    const ops = (await db.query('select id from encuestas_opciones where encuesta_id = $1 order by orden', [e])).rows.map((r) => r.id);
+    for (const [i, l] of reparte.entries()) if (l?.length && todos[i]) await como(todos[i], () => db.query('select encuesta_votar($1, $2)', [e, l.map((x) => ops[x])]));
+    return e;
+  };
+  const _ = null, dentroDe = (h) => new Date(Date.now() + h * 36e5).toISOString();
+  await encuesta(u2, '¿Dónde cenamos el sábado?', ['Casa de BOT-3', 'El japo de la plaza', 'Kebab y a la calle', 'Pizza en el parque'], { anaden: true, cierra_en: dentroDe(9) }, [_, [0], [0], [1], [0], [2], [0], [1], [0], [3], [1], [0], [2]]);
+  await encuesta(u3, '¿Quién la lía más en Nochevieja?', [{ u: u1 }, { u: u2 }, { u: u3 }, 'Todos'], { anonima: true }, [_, [1], [1], [2], [0], [1], [2]]);
+  await encuesta(u1, '¿Qué días os viene bien la casa rural?', ['Viernes 9', 'Sábado 10', 'Viernes 16', 'Sábado 17'], { varias: true, cierra_en: dentroDe(90) }, [[0, 1], [0, 1, 2], [1], [0, 3], [1, 2], [0, 1, 2, 3]]);
+  await encuesta(u2, '¿Cuánto ponemos para el regalo?', ['10 €', '15 €', '20 €', 'Lo que haga falta'], { ver: 'cerrar' }, [[1], [2], [0], [1]]);
+  await encuesta(u3, '¿Cuánto tarda BOT-2 en llegar?', ['Diez minutos', 'Una hora', 'No viene'], { ver: 'votar', cierra_en: dentroDe(200) }, [_, [1], [2]]);
+  await encuesta(u3, '¿Adónde nos escapamos en Semana Santa?', [{ t: 'Casa rural', f: `${foto}v1/a.jpg` }, { t: 'Playa', f: `${foto}v1/b.jpg` }, { t: 'Montaña', f: `${foto}v1/c.jpg` }, 'Ciudad'], {}, [[0], [0], [1], [2], [1], [0]]);
+  await encuesta(u1, '¿Qué cenamos?', ['Burger', 'Japo', 'Italiano', 'Mexicano', 'Kebab', 'Tapas', 'Chino', 'Indio', 'Vegano', 'Bocatas de los que hacía mi abuela'], {}, [[5], [0], [0], [1], [2], [3], [0], [5], [1], [9], [3]]);
+  const fin = [await encuesta(u1, '¿Peli del viernes?', ['Shrek 2', 'Torrente', 'Titanic'], {}, [[0], [1], [2], [0], [1], [0], [1]]), await encuesta(u1, '¿Quién conduce a la vuelta?', [{ u: u1 }, { u: u2 }, { u: u3 }], {}, [[1], [1], [1], [0], [2], [1], [1]])];
+  for (const e of fin) await como(u1, () => db.query('select encuesta_cerrar($1)', [e]));
+  await db.query('update avisos set visto = true where origen in (select id from encuestas)');
+}
+
 const acciones = {
   async entrar(d) {
     const u = (await db.query('select id from usuarios where nombre_norm = normalizar_nombre($1)', [d.nombre])).rows[0];

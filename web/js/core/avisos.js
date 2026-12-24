@@ -29,6 +29,8 @@ export const TIPOS = [
   ['cuentas-gasto', 'Gasto nuevo', 'Cuando añaden un gasto en el que participas'],
   ['cuentas-pago', 'Pago marcado', 'Cuando marcan un pago tuyo o para ti'],
   ['capsulas-abre', 'Se abre una cápsula', 'El día que se abre una que es tuya o para ti'],
+  ['encuestas-nueva', 'Encuesta nueva', 'Cuando preguntan algo que puedes votar'],
+  ['encuestas-cierra', 'Cierra pronto y no has votado', 'Dos horas antes de que cierre'],
 ];
 const DE_SERIE_NO = new Set(['cartas-pistas']); // como en aviso_quiere() del servidor
 
