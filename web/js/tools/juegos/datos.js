@@ -4,7 +4,7 @@ import { enPrimerPlano, alCambiarPlano } from '../../core/vida.js';
 
 export const TONOS = { suave: 'Suave', picante: 'Picante', negro: 'Negro', verde: 'Verde' };
 export const totales = () => pedir(sb.rpc('juegos_totales'));
-export const mias = (bote) => pedir(sb.from('juegos_entradas').select('id, texto, tono, extra, creado_en').eq('bote', bote).eq('autor', miId()).order('creado_en', { ascending: false }));
+export const mias = (bote) => pedir(sb.from('juegos_entradas').select('id, texto, tono, extra, creado_en, apartada_en').eq('bote', bote).eq('autor', miId()).order('creado_en', { ascending: false }));
 export const anadir = (bote, texto, tono = null, forzar = false, extra = null) => pedir(sb.rpc('juegos_anadir', { b: bote, t: texto, tono, forzar, extra }));
 export const editar = (id, texto, extra = null) => pedir(sb.rpc('juegos_editar', { e: id, t: texto, extra }));
 export const quitar = (id) => pedir(sb.rpc('juegos_quitar', { e: id }));
@@ -30,6 +30,11 @@ export const jugar = (s, accion, d = {}, r = null) => corta(sb.rpc('juegos_sala_
 export const mio = (s, va = -1, m = null) => corta(sb.rpc('juegos_sala_mio', { s, va, m }));
 export const avisar = (s) => pedir(sb.rpc('juegos_sala_avisar', { s }));
 export const sacarImpostor = (excluir, categoria) => pedir(sb.rpc('juegos_sacar_impostor', { excluir, categoria }));
+// "No mola": 'apuntado', 'quitado' o 'apartada'. Lo apartado solo lo ve el admin (null para el resto).
+export const noMola = (e) => pedir(sb.rpc('juegos_no_mola', { e }));
+export const apartadas = (b) => pedir(sb.rpc('juegos_apartadas', { b }));
+export const recuperar = (e) => pedir(sb.rpc('juegos_recuperar', { e }));
+export const borrarApartada = (cual) => pedir(sb.rpc('mod_borrar', { tipo: 'bote', cual, de: null }));
 export const partidas = () => pedir(sb.rpc('juegos_partidas_ver'));
 
 // Avisos que manda el servidor ('sala:<id>' o 'salas'). estado(true) cuando esta en marcha y estado(false) si se corta.

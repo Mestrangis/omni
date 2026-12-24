@@ -2,6 +2,7 @@
 import { html } from '../../core/html.js';
 import { aviso } from '../../core/ui.js';
 import { nombreDe } from '../../core/gente.js';
+import { noMola } from './nomola.js';
 import { etq, boton, pie, sigue, espera, final, cuerpo, caraDe, nombre, nombres, mas, tapado } from './mesa.js';
 
 const LETRAS = 'ABCDEFGHIJKLMNO';
@@ -30,7 +31,7 @@ export function pintar(P) {
   }
   if (d.fase === 'resultado') {
     const orden = [...d.revelado].sort((a, b) => b.verdad - a.verdad || b.votos.length - a.votos.length), sumas = Object.entries(d.sumas).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
-    return html`${cuerpo(html`<div class="jp-centro">${etq('Quién escribió cada una')}<b class="jp-pregunta">${pregunta}</b></div>
+    return html`${cuerpo(html`<div class="jp-centro">${etq('Quién escribió cada una')}<b class="jp-pregunta">${pregunta}</b>${noMola('contesta', d.entrada, 'contesta')}</div>
       <div class="jp-notas sueltas">${orden.map((g) => html`<div class="jp-nota${g.verdad ? ' verdad' : ''}"><p class="jp-mano">${g.t}</p><div class="jp-autor"><span class="jp-pila">${g.autores.map((u) => caraDe(u, 24))}</span><b>${nombres(g.autores)}</b>${g.verdad && html`<em>La verdad</em>`}</div>
         <div class="jp-autor"><small>${g.votos.length ? (g.verdad ? 'Aciertan' : 'Engaña a') : g.verdad ? 'No la acierta nadie' : 'No engaña a nadie'}</small>${g.votos.length > 0 && html`<span class="jp-pila">${g.votos.map((u) => caraDe(u, 24))}</span><small>${nombres(g.votos)}</small>`}</div></div>`)}</div>
       <div class="jp-tarjeta">${etq('Puntos de la ronda')}${sumas.length ? html`<div class="jp-filas lisas">${sumas.map(([u, n]) => html`<div>${caraDe(u, 32)}<span><b>${nombre(u)}</b><small>${d.detalle.filter((x) => x.u === u).map((x) => `${typeof POR[x.por] === 'function' ? POR[x.por](x.n) : POR[x.por]} +${x.p}`).join(' · ')}</small></span>${mas(n)}</div>`)}</div>` : html`<p class="jp-suave">Nadie ha sumado.</p>`}</div>`)}${sigue(P, P.s.ronda < d.rondas ? 'Siguiente pregunta' : 'Ver el final')}`;

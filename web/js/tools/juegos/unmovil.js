@@ -8,6 +8,7 @@ import { volver } from '../../app.js';
 import { jugadores, cara, alAzar, barajar } from '../azar/piezas.js';
 import * as datos from './datos.js';
 import { ajustar } from './piezas.js';
+import { noMola } from './nomola.js';
 import { ic, etq, boton, pie, cuerpo } from './mesa.js';
 import { marco, contenido, vestir, verReglas } from './partida.js';
 import { tapa, alMantener, quienVota } from './impostor.js';
@@ -44,7 +45,7 @@ export function montar(raiz) {
     const imp = quien(impostor), preg = gana && modo === 'sin' && acierta === null;
     return marco('impostor', c, html`${cuerpo(html`<div class="jp-revela">${etq('El impostor era')}<i>${caraDe(imp, 120)}<em>${ic('impostor', 28)}</em></i><h2 data-ajusta="26">${imp.texto}</h2><b class="${gana ? '' : 'escapa'}">${gana ? 'Pillado' : 'Se escapa'}</b></div>
       ${preg ? html`<div class="jp-centro"><h2 class="jp-t2">Última oportunidad</h2><p>${imp.texto}, di en voz alta qué palabra crees que era. El resto dice si aciertas.</p></div>`
-        : html`<div class="jp-tarjeta"><div class="jp-dos arriba"><div>${etq('La palabra era')}<h3>${carta.palabra}</h3></div>${modo === 'parecida' && html`<div class="der">${etq('La parecida')}<h3 class="suave">${carta.parecida}</h3></div>`}</div>${acierta && html`<p class="jp-suave">Ha acertado la palabra: +1</p>`}</div>
+        : html`<div class="jp-tarjeta"><div class="jp-dos arriba"><div>${etq('La palabra era')}<h3>${carta.palabra}</h3></div>${modo === 'parecida' && html`<div class="der">${etq('La parecida')}<h3 class="suave">${carta.parecida}</h3></div>`}</div>${acierta && html`<p class="jp-suave">Ha acertado la palabra: +1</p>`}${noMola('impostor', carta.id, 'impostor')}</div>
         <div class="jp-tarjeta">${etq('Marcador')}<div class="jp-filas lisas">${[...orden].sort((a, b) => (puntos[b.id] ?? 0) - (puntos[a.id] ?? 0)).map((y) => html`<div>${caraDe(y, 32)}<span><b>${y.texto}</b><small>${ganado(y.id) ? `+${ganado(y.id)} en esta ronda` : ''}</small></span><strong class="jp-mas">${puntos[y.id] ?? 0}</strong></div>`)}</div></div>`}`)}
       ${preg ? pie(boton('Ha acertado: +1', { dato: 'data-acierta="1"' }), boton('No ha acertado', { dato: 'data-acierta=""', suave: true })) : pie(boton('Otra ronda', { dato: 'data-empezar', ico: 'otra', no: ocupado }), boton('Terminar', { dato: 'data-terminar', suave: true }))}`);
   }
@@ -59,8 +60,9 @@ export function montar(raiz) {
   async function empezar() {
     ocupado = true; dibujar();
     try {
+      if (fase === 'gente') usadas = []; // partida nueva
       carta = await datos.sacarImpostor(usadas, categoria);
-      usadas = usadas.includes(carta.id) ? [carta.id] : [...usadas, carta.id];
+      usadas = [...usadas, carta.id];
       if (fase === 'gente') { orden = barajar(j.lista().map((x) => ({ ...x, id: x.id }))); puntos = {}; ronda = 0; }
       ronda++; i = 0; visto = false; senalado = null; acierta = null; gana = false; impostor = orden[alAzar(orden.length)].id; sale = alAzar(orden.length); fase = 'pasar';
     } catch (e) { aviso(mensaje(e)); }

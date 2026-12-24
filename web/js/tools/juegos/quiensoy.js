@@ -4,6 +4,7 @@ import { aviso, vibrar } from '../../core/ui.js';
 import { mensaje } from '../../core/nube.js';
 import { volver } from '../../app.js';
 import { jugadores } from '../azar/piezas.js';
+import { noMola } from './nomola.js';
 import * as lote from './lote.js';
 import { icono, cabecera, cara, ajustar, ajustarSiempre } from './piezas.js';
 
@@ -25,7 +26,7 @@ export function montar(raiz) {
     pintar(raiz, html`<div class="pagina az jg jg-palabra-pag">${cabecera('¿Quién soy?', turnos ? html`<button class="az-cuadro" data-elegir aria-label="Cambiar quién juega">${icono('jugadores', 18)}</button>` : '')}
       ${p && html`<div class="jg-para">${cara(p, 44, { p: 3 })}<span>Palabra para <b>${p.texto}</b></span></div>`}
       <button type="button" class="jg-palabra${tapada ? ' tapada' : ''}" data-tapar aria-label="${tapada ? 'Palabra tapada. Toca para verla' : `${palabra.texto}. Toca para taparla`}">
-        ${tapada ? html`<span class="jg-tapa">${icono('tapar', 40)}<small>Toca para verla</small></span>` : html`<span class="az-dsp" data-grande>${palabra.texto}</span>`}</button>
+        ${tapada ? html`<span class="jg-tapa">${icono('tapar', 40)}<small>Toca para verla</small></span>` : html`<span class="az-dsp" data-grande>${palabra.texto}</span>`}</button>${noMola('palabras', palabra.id)}
       <div class="az-pie"><button class="az-btn oro" data-sacar ${ocupado ? 'disabled' : ''}>${icono('otra', 20)}<span>${turnos ? 'Siguiente jugador' : 'Otra palabra'}</span></button>
         <button class="az-btn linea" data-tapar>${icono(tapada ? 'ver' : 'tapar', 20)}<span>${tapada ? 'Ver la palabra' : 'Taparla'}</span></button></div></div>`);
     encajar();

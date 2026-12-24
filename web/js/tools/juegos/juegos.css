@@ -108,3 +108,12 @@
 .jg-vacio { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; min-height: 50dvh; }
 .jg-vacio b { font-size: 46px; }
 .jg-interr { margin: 0; min-height: 44px; font-size: 12px; }
+
+/* "No mola" y "Anadir una": al acabar cada ronda, con los colores y la letra de cada juego. */
+.jg-nomola { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
+.jg-nomola button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 99px; background: none; color: var(--mu, var(--az-muted)); display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 500; cursor: pointer; }
+.jg-nomola button[aria-pressed=true] { color: var(--tx, var(--az-ivory)); font-weight: 700; } .jg-nomola button:active { background: var(--sup, rgba(0,0,0,.06)); }
+.velo.oscura .jg-otra { min-height: 0; isolation: isolate; background: var(--fondo, var(--az-felt)); color: var(--tx, var(--az-ivory)); padding: 24px 20px calc(var(--abajo) + 16px); border-radius: 22px 22px 0 0; gap: 14px; }
+.velo.oscura .jg-otra p { color: var(--mu, var(--az-muted)); } .velo .jg-otra::before { display: none; } .jg-otra.jp h2 { font: var(--peso) 30px/1.05 var(--dsp); } .jg-otra .az-campo { flex: none; background: var(--sup, #fff); } .jg-otra textarea { width: 100%; }
+@media (min-width: 700px) { .velo.oscura .jg-otra { border-radius: 22px; } }
+.jg-parte { display: flex; flex-direction: column; gap: 16px; } .jg-lista .jg-recu { width: auto; height: 38px; padding: 0 12px; font-size: 13.5px; }

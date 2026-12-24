@@ -1,6 +1,7 @@
 // El impostor, con varios moviles: la palabra (o el papel) se ve manteniendo pulsado, pistas en voz alta y voto a la vez.
 import { html, crudo } from '../../core/html.js';
 import { nombreDe } from '../../core/gente.js';
+import { noMola } from './nomola.js';
 import { ic, etq, boton, pie, sigue, espera, final, cuerpo, caraDe, nombre, mas, tapado, mantenerPulsado } from './mesa.js';
 
 export const ronda = (P) => `Ronda ${P.s.ronda} de ${P.d.rondas}`;
@@ -47,7 +48,7 @@ export function pintar(P) {
   if (d.fase === 'resultado') {
     const votos = Object.entries(d.votos ?? {}), sumas = Object.entries(d.sumas).filter(([, n]) => n > 0);
     return html`${cuerpo(html`${quien}${d.anulada && html`<p class="jp-suave centro">Ronda anulada: faltaba gente para seguir. No suma nadie.</p>`}
-      <div class="jp-tarjeta"><div class="jp-dos arriba"><div>${etq('La palabra era')}<h3>${d.palabra}</h3></div>${d.parecida && html`<div class="der">${etq('La parecida')}<h3 class="suave">${d.parecida}</h3></div>`}</div>${d.acierta && html`<p class="jp-suave">Ha acertado la palabra: +1</p>`}</div>
+      <div class="jp-tarjeta"><div class="jp-dos arriba"><div>${etq('La palabra era')}<h3>${d.palabra}</h3></div>${d.parecida && html`<div class="der">${etq('La parecida')}<h3 class="suave">${d.parecida}</h3></div>`}</div>${d.acierta && html`<p class="jp-suave">Ha acertado la palabra: +1</p>`}${noMola('impostor', d.entrada, 'impostor')}</div>
       ${votos.length > 0 && html`<div class="jp-tarjeta">${etq('Votos y puntos')}<div class="jp-filas lisas">${j.map((u) => html`<div>${caraDe(u, 32)}<span><b>${nombre(u)}</b><small>${d.votos[u] ? `Votó a ${d.votos[u] === P.yo ? 'ti' : nombreDe(d.votos[u])}` : ''}</small></span>${mas(sumas.find(([x]) => x === u)?.[1] ?? 0)}</div>`)}</div></div>`}`)}${sigue(P, P.s.ronda < d.rondas ? 'Siguiente ronda' : 'Ver el final')}`;
   }
   const [mejor, n] = Object.entries(d.marcas ?? {}).sort((a, b) => b[1] - a[1])[0] ?? [];

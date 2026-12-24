@@ -4,13 +4,17 @@ import { aviso, confirmar } from '../../core/ui.js';
 import { mensaje } from '../../core/nube.js';
 import { atras } from '../../core/rutas.js';
 import * as datos from './datos.js';
-import { icono, cabecera, ajustar } from './piezas.js';
+import { icono, cabecera, tono as etiquetaTono, ajustar } from './piezas.js';
 import { meterEnBote } from './motor.js';
 import { JUEGOS } from './nuevos.js';
 
+export const limpia = (t) => t.replace(/^¿?\s*qui[eé]n es m[aá]s probable que\s*/i, '').replace(/^[.…]+\s*/, '').replace(/\?$/, '');
 const campo = (n, t, ejemplo, max) => html`<label class="jg-dato"><span>${t}</span><input class="az-campo" name="${n}" maxlength="${max}" autocomplete="off" placeholder="${ejemplo}"></label>`;
 // De cada bote: como se llama, que se rellena, como se lee y como se escribe en la lista.
-const BOTES = {
+export const BOTES = {
+  palabras: { uno: 'una palabra', varios: 'palabras', hecho: 'Palabra al bote.', campos: () => campo('t', 'Palabra', 'Un personaje, una cosa, un famoso…', 160), leer: (f) => ({ t: f.t.value }), linea: (e) => html`<b>${e.texto}</b>` },
+  preguntas: { uno: 'una pregunta', varios: 'preguntas', hecho: 'Pregunta al bote.', campos: () => html`${campo('t', '¿Quién es más probable que…', 'acabe casándose en Las Vegas', 160)}<div class="az-seg" role="radiogroup" aria-label="Tono">${Object.entries(datos.TONOS).map(([k, v]) => html`<button type="button" data-tono="${k}" aria-pressed="${String(k === 'suave')}">${v}</button>`)}</div>`,
+    leer: (f) => ({ t: limpia(f.t.value), tono: f.querySelector('[data-tono][aria-pressed=true]').dataset.tono }), linea: (e) => html`…${e.texto} ${etiquetaTono(e.tono)}` },
   diales: { uno: 'un dial', varios: 'diales', hecho: 'Dial al bote.', campos: () => html`${campo('t', 'Un extremo', 'Cutre', 30)}${campo('der', 'El otro extremo', 'Elegante', 30)}`,
     leer: (f) => ({ t: f.t.value, extra: { der: f.der.value } }), poner: (f, e) => { f.t.value = e.texto; f.der.value = e.extra.der; }, linea: (e) => html`<b>${e.texto}</b> – <b>${e.extra.der}</b>` },
   temas: { uno: 'un tema', varios: 'temas', hecho: 'Tema al bote.', campos: () => html`${campo('t', 'Tema', 'Antojos de madrugada', 50)}<label class="jg-dato"><span>Cosas, una por línea <em data-cuenta></em></span><textarea class="az-campo" name="cosas" rows="8" placeholder="Al menos diez"></textarea></label><p class="az-texto">Con más de diez, cada partida saca diez al azar.</p>`,
@@ -28,7 +32,7 @@ export function montar(raiz, bote) {
     <div class="jg-total"><b class="az-dsp" data-n>…</b><span>${B.varios} en el bote</span></div>
     <form class="az-sec jg-meter" data-meter><h2 class="az-etq" data-tit></h2><div class="az-sec" style="gap:12px" data-campos></div>
       <button class="az-btn oro"><span data-boton></span></button><button type="button" class="az-btn linea" data-dejar hidden><span>Dejarlo como estaba</span></button></form>
-    <section class="az-sec" style="gap:8px" data-mias></section></div>`);
+    <section class="az-sec" style="gap:8px" data-mias></section><section class="az-sec" style="gap:8px" data-apartadas></section></div>`);
   const $ = (x) => raiz.querySelector(x), form = $('[data-meter]');
   let cats = '';
   function dibujar() {
@@ -40,7 +44,7 @@ export function montar(raiz, bote) {
     const c = Object.keys(tot?.categorias ?? {}).sort((a, b) => a.localeCompare(b, 'es'));
     if (!form.t || c.join() !== cats) { const antes = form.t ? B.leer(form) : null; cats = c.join(); pintar($('[data-campos]'), B.campos(c)); if (antes) B.poner(form, { texto: antes.t, extra: antes.extra }); }
     pintar($('[data-mias]'), html`<h2 class="az-etq">Lo que has metido tú${mias ? ` · ${mias.length}` : ''}</h2>${!mias ? html`<p class="az-texto">Cargando…</p>` : !mias.length ? html`<p class="az-texto">Nada todavía. Cada cual solo ve lo suyo y el total.</p>`
-      : html`<div class="jg-lista">${mias.map((e) => html`<div><span class="crece jg-linea">${B.linea(e)}</span><button type="button" class="az-cuadro" data-editar="${e.id}" aria-label="Corregir ${e.texto}">${icono('lapiz', 16)}</button><button type="button" class="az-cuadro" data-quitar="${e.id}" aria-label="Quitar ${e.texto}">${icono('papelera', 16)}</button></div>`)}</div>`}`);
+      : html`<div class="jg-lista">${mias.map((e) => html`<div><span class="crece jg-linea">${B.linea(e)}${e.apartada_en && html`<small>Apartada: no sale</small>`}</span><button type="button" class="az-cuadro" data-editar="${e.id}" aria-label="Corregir ${e.texto}">${icono('lapiz', 16)}</button><button type="button" class="az-cuadro" data-quitar="${e.id}" aria-label="Quitar ${e.texto}">${icono('papelera', 16)}</button></div>`)}</div>`}`);
     ajustar(raiz);
   }
   const cargar = async () => { try { [tot, mias] = await Promise.all([datos.totales(), datos.mias(bote)]); dibujar(); } catch (e) { if (vivo) aviso(mensaje(e)); } };
@@ -77,5 +81,6 @@ export function montar(raiz, bote) {
   };
   raiz.addEventListener('submit', enviar); raiz.addEventListener('click', pulsar); raiz.addEventListener('input', contar);
   dibujar(); cargar();
-  return () => { vivo = false; raiz.removeEventListener('submit', enviar); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('input', contar); };
+  let baja = null; import('./nomola.js').then((m) => { if (vivo) baja = m.montarApartadas($('[data-apartadas]'), bote, cargar); });
+  return () => { vivo = false; baja?.(); raiz.removeEventListener('submit', enviar); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('input', contar); };
 }

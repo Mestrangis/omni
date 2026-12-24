@@ -9,13 +9,13 @@ import { icono } from './piezas.js';
 const MAX = 40;
 let ideas = null, pidiendo = null;
 export const cargarIdeas = () => (pidiendo ??= datos.frases().then((l) => { ideas = l; return l; }).finally(() => { setTimeout(() => { pidiendo = null; }, 60000); }));
-// Una al azar que no este ya en el carton ni se acabe de proponer. Las que menos han salido tienen el doble de papeletas.
+// Una al azar que no este ya en el carton ni se acabe de proponer. Lo que ya ha salido no vuelve hasta que haya salido lo demas.
 export function idea(usadas, dichas = new Set()) {
   const no = new Set(usadas.filter(Boolean).map(normal)), libres = (ideas ?? []).filter((x) => !no.has(normal(x.texto)));
   let l = libres.filter((x) => !dichas.has(x.id));
   if (!l.length) { dichas.clear(); l = libres; }
   if (!l.length) return null;
-  const pocas = Math.min(...l.map((x) => x.noches)), bombo = l.flatMap((x) => (x.noches === pocas ? [x, x] : [x])), x = bombo[Math.floor(Math.random() * bombo.length)];
+  const pocas = Math.min(...l.map((x) => x.noches)), bombo = l.filter((x) => x.noches === pocas), x = bombo[Math.floor(Math.random() * bombo.length)];
   dichas.add(x.id);
   return x;
 }

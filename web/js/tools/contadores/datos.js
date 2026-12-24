@@ -167,15 +167,9 @@ export async function cargarCache() {
 export function refrescar() {
   cargando ??= (async () => {
     try {
-      const antes = vez, [l, m, p, e, o, s] = await Promise.all([
-        pedir(sb.from('contadores').select('*').order('creado_en', { ascending: false })),
-        pedir(sb.from('contador_miembros').select('*')),
-        pedir(sb.from('contador_participantes').select('*')),
-        pedir(sb.rpc('competiciones_estado')),
-        pedir(sb.from('contadores_orden').select('orden')),
-        pedir(sb.from('contador_seguidores').select('contador_id, sigue'))]);
-      lista = l; miembros = m; participantes = p; sigo = s; estados = e ?? {};
-      if (!ordenando && antes === vez) orden = o[0]?.orden ?? [];
+      const antes = vez, r = await pedir(sb.rpc('contadores_todo'));
+      ({ lista, miembros, participantes, sigo } = r); estados = r.estados ?? {};
+      if (!ordenando && antes === vez) orden = r.orden ?? [];
       colocar();
       cache.guardar('contadores', { lista, miembros, participantes, sigo, estados, orden });
       emitir();
@@ -189,10 +183,11 @@ const miradas = new Set();
 let parar = null;
 export function enDirecto(f) {
   miradas.add(f);
-  parar ??= escuchar('contadores', ['contadores', 'contador_miembros', 'contador_participantes', 'contador_entradas'], async () => {
+  parar ??= escuchar('marcadores', [], async () => {
+    if (cargando) await cargando.catch(() => {}); // esa lectura pudo empezar antes del cambio
     await refrescar().catch(console.warn);
     miradas.forEach((g) => g());
-  });
+  }, { difusion: true, espera: 800 });
   return () => { miradas.delete(f); if (!miradas.size) { parar?.(); parar = null; } };
 }
 

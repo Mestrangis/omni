@@ -82,14 +82,15 @@ export function mensaje(e) {
 
 // Llama a f (agrupando rafagas) cuando cambia alguna tabla, al volver a la app o al recuperar la red.
 // En segundo plano el canal se cierra; al volver se abre otra vez y se refresca.
+// Con difusion, en vez de mirar tablas oye los avisos privados que manda el servidor ("algo ha cambiado"), que ya vienen contados.
 // filtro: solo esas filas (p. ej. `id=eq.${id}`). espera: ms que se agrupan los cambios.
-export function escuchar(nombre, tablas, f, { filtro, espera = 250 } = {}) {
-  let t, canal = null, primera = true;
-  const aviso = () => { clearTimeout(t); t = setTimeout(f, espera * (1 + Math.random())); }; // con algo de azar, para que no pregunten todos los moviles a la vez
+export function escuchar(nombre, tablas, f, { filtro, espera = 250, difusion = false } = {}) {
+  let t = null, canal = null, primera = true;
+  const aviso = () => { if (difusion && t) return; clearTimeout(t); t = setTimeout(() => { t = null; f(); }, espera * (1 + Math.random())); }; // con algo de azar, para que no pregunten todos los moviles a la vez
   const abrir = () => {
     if (canal) return;
     primera = true;
-    canal = sb.channel(nombre);
+    canal = difusion ? sb.channel(nombre, { config: { private: true } }).on('broadcast', { event: 'cambio' }, aviso) : sb.channel(nombre);
     for (const table of tablas) canal.on('postgres_changes', { event: '*', schema: 'public', table, ...(filtro && { filter: filtro }) }, aviso);
     canal.subscribe((estado) => {
       if (estado !== 'SUBSCRIBED') return;
@@ -98,7 +99,7 @@ export function escuchar(nombre, tablas, f, { filtro, espera = 250 } = {}) {
     });
   };
   const cerrar = () => { if (canal) { sb.removeChannel(canal).catch(() => {}); canal = null; } };
-  const plano = (v) => { if (v) { abrir(); aviso(); } else { clearTimeout(t); cerrar(); } };
+  const plano = (v) => { if (v) { abrir(); aviso(); } else { clearTimeout(t); t = null; cerrar(); } };
   const red = () => { if (enPrimerPlano()) aviso(); };
   if (enPrimerPlano()) abrir();
   const baja = alCambiarPlano(plano);

@@ -32,7 +32,8 @@ const mio = async (n, s, v = -1) => uno(n, 'select juegos_sala_mio($1, $2)', [s,
 const sala = async (s) => (await db.query('select * from juegos_salas where id = $1', [s])).rows[0];
 const mal = (p, re) => assert.rejects(p, re);
 const secreto = async (s, r, c) => (await db.query('select valor from juegos_secretos where sala = $1 and ronda = $2 and clave = $3', [s, r, c])).rows[0]?.valor;
-const visible = async (n, s) => JSON.stringify(await como(n, 'select * from juegos_salas where id = $1', [s]));
+const VISTAS = (await db.query("select string_agg(column_name, ', ') c from information_schema.columns where table_name = 'juegos_salas' and column_name <> 'usadas'")).rows[0].c;
+const visible = async (n, s) => JSON.stringify(await como(n, `select ${VISTAS} from juegos_salas where id = $1`, [s]));
 
 // ---------- Botes
 let t = await uno(2, 'select juegos_totales()');
@@ -68,7 +69,7 @@ await uno(1, 'select mod_editar($1, $2, $3)', ['bote', frase, JSON.stringify({ t
 // ---------- Salas: quien entra, quien manda y quien no
 let s = await abrir(1, 'sintonia', [2]);
 assert.equal((await uno(2, 'select juegos_totales()')).vistos.join(), 'sintonia', 'entrar quita la marca de nuevo');
-assert.equal((await como(4, 'select * from juegos_salas')).length, 0);
+assert.equal((await como(4, `select ${VISTAS} from juegos_salas`)).length, 0);
 assert.equal(await mio(4, s), null); assert.equal(await uno(4, 'select juegos_sala_juego($1)', [s]), 'sintonia');
 await mal(jugar(1, s, 'empezar'), /al menos 3/);
 await mal(jugar(2, s, 'opciones', { porPersona: 1 }), /quien lleva/);
@@ -376,3 +377,45 @@ const u2 = ids(l1).slice(0, 5), l4 = await lote(1, 'a', ids(l1).slice(5), u2); a
 await lote(1, 'a', ids(l4), u2); assert.deepEqual((await db.query('select veces, ultima_vez is not null h from juegos_entradas where id = any ($1)', [u2])).rows, Array(5).fill({ veces: 1, h: true }), 'repetir la llamada no cuenta dos veces');
 await db.query('delete from juegos_entradas where id = $1', [ids(l4)[0]]); assert.ok(!ids(await lote(1, 'a', ids(l4))).includes(ids(l4)[0]));
 console.log('juegos: quince, salas, lotes y avisos, bien');
+
+// ---------- Al fondo del bote, sin repetir, y "No mola"
+const enBote = async (b) => (await db.query('select id, veces, ultima_vez, apartada_en from juegos_entradas where bote = $1', [b])).rows, veces = async (b) => Object.fromEntries((await enBote(b)).map((e) => [e.id, e.veces]));
+const vuelta = async (gente, pp) => { const z = await abrir(1, 'sintonia', gente); await jugar(1, z, 'opciones', { porPersona: pp }); await jugar(1, z, 'empezar'); const l = []; for (const n of [1, ...gente]) l.push(...(await secreto(z, 0, `d:${U(n)}`)).map((d) => d.id)); return [l, z]; };
+await db.exec("update juegos_entradas set ultima_vez = null, veces = 0 where bote = 'diales'");
+const total = (await enBote('diales')).length, sal = []; let z1;
+for (let i = 0; i < 5; i++) { const [l, z] = await vuelta([2, 3, 4], 2); assert.equal(new Set(l).size, 8, 'en una partida no se repite'); sal.push(...l); z1 ??= z; }
+assert.equal(new Set(sal).size, 40, 'en cinco salas distintas, cuarenta diales distintos'); assert.ok(total >= 43);
+const [ult] = await vuelta([2, 3, 4], 2); assert.equal(ult.filter((d) => !sal.includes(d)).length, total - 40, 'primero salen los que faltan'); assert.ok(ult.filter((d) => sal.includes(d)).every((d) => sal.slice(0, 8).includes(d)), 'y despues, los que hace mas que salieron');
+// Si no llega para no repetir, lo dice antes de empezar
+await db.query("update juegos_entradas set apartada_en = now() where bote = 'diales' and id <> all ($1)", [sal.slice(0, 7)]);
+s = await abrir(1, 'sintonia', [2, 3, 4]); await jugar(1, s, 'opciones', { porPersona: 2 }); await mal(jugar(1, s, 'empezar'), /Hacen falta 8 diales distintos y hay 7/);
+await jugar(1, s, 'opciones', { porPersona: 1 }); await jugar(1, s, 'empezar'); for (const n of [1, 2, 3]) await jugar(n, s, 'cambiar', { i: 0 }); await mal(jugar(4, s, 'cambiar', { i: 0 }), /No queda otro dial/);
+for (const n of [1, 2, 3, 4]) await jugar(n, s, 'pista', { i: 0, t: `p${n}` }); x = await sala(s); assert.ok((await enBote('diales')).some((e) => e.id === x.datos.entrada));
+await db.exec("update juegos_entradas set apartada_en = null where bote = 'diales'");
+// Impostor: la palabra no se puede saber por su id hasta el final, y no se repite aunque se acabe
+s = await abrir(1, 'impostor', [2, 3, 4]); await jugar(1, s, 'opciones', { categoria: 'Ocio' }); const ocio = (await uno(1, 'select juegos_totales()')).categorias.Ocio; await jugar(1, s, 'opciones', { rondas: ocio + 1 }); await mal(jugar(1, s, 'empezar'), /palabras distintas/);
+await jugar(1, s, 'opciones', { rondas: ocio }); await jugar(1, s, 'empezar'); const pal = [];
+for (let k = 1; k <= ocio; k++) {
+  const pid = (await secreto(s, k, 'papel')).id; assert.ok(!JSON.stringify([await visible(2, s), ...(await Promise.all([1]).then(async () => { const v = []; for (const n of [1, 2, 3, 4]) v.push(await mio(n, s)); return v; }))]).includes(pid), 'el id no se ensena en juego');
+  for (const n of [1, 2, 3, 4]) await jugar(n, s, 'lista', {}, k); for (;;) { x = await sala(s); if (x.datos.fase !== 'pistas') break; await jugar(1, s, 'dicha', { turno: x.datos.turno }, k); }
+  for (const n of [1, 2, 3, 4]) await jugar(n, s, 'voto', { u: U(n === 1 ? 2 : 1) }, k); x = await sala(s); if (x.datos.fase === 'adivina') { await jugar(x.datos.impostor === U(1) ? 2 : 1, s, 'adivina', { si: false }, k); x = await sala(s); }
+  assert.equal(x.datos.fase, 'resultado'); assert.equal(x.datos.entrada, pid); pal.push(pid); await jugar(1, s, 'siguiente', {}, k);
+}
+assert.equal(new Set(pal).size, ocio); assert.equal((await sala(s)).datos.fase, 'final');
+let un = []; for (let k = 0; k < ocio; k++) un.push((await uno(2, 'select juegos_sacar_impostor($1, $2)', [un, 'Ocio'])).id); assert.equal(new Set(un).size, ocio); await mal(uno(2, 'select juegos_sacar_impostor($1, $2)', [un, 'Ocio']), /Ya han salido todas/);
+// No mola: dos personas distintas, o el admin
+const nm = (n, e) => uno(n, 'select juegos_no_mola($1)', [e]), [w1, w2] = pal; const hubo = (await uno(1, 'select juegos_totales()')).impostor;
+assert.equal(await nm(2, w1), 'apuntado'); assert.equal(await nm(2, w1), 'quitado'); assert.equal(await nm(3, w1), 'apuntado'); assert.equal((await uno(1, 'select juegos_totales()')).impostor, hubo); assert.equal(await nm(4, w1), 'apartada'); assert.equal(await nm(4, w1), 'apartada');
+assert.equal(await nm(1, w2), 'apartada'); assert.equal((await uno(1, 'select juegos_totales()')).impostor, hubo - 2);
+for (let k = 0; k < ocio - 2; k++) assert.ok(![w1, w2].includes((await uno(2, 'select juegos_sacar_impostor($1, $2)', [[], 'Ocio'])).id));
+await db.query('update juegos_entradas set ultima_vez = null where id = any ($1)', [[w1, w2]]); assert.ok(![w1, w2].includes((await uno(2, 'select juegos_sacar_impostor($1, $2)', [[], 'Ocio'])).id));
+assert.equal(await uno(2, "select juegos_apartadas('impostor')"), null, 'solo las ve el admin'); assert.deepEqual((await uno(1, "select juegos_apartadas('impostor')")).map((e) => e.id).sort(), [w1, w2].sort());
+await mal(uno(2, 'select juegos_recuperar($1)', [w1])); await uno(1, 'select juegos_recuperar($1)', [w1]); assert.equal((await uno(1, "select juegos_apartadas('impostor')")).length, 1); assert.equal(await nm(2, w1), 'apuntado', 'al recuperarla se empieza de cero');
+await uno(1, 'select mod_borrar($1, $2, $3)', ['bote', w2, null]).catch(async () => uno(1, 'select mod_borrar($1, $2)', ['bote', w2])); assert.equal((await uno(1, "select juegos_apartadas('impostor')")).length, 0);
+await mal(como(2, 'select * from juegos_no_molan'), /permission/);
+// ¿Quien soy?: una apartada y la que ha salido en otro movil se caen del lote
+await db.exec('delete from juegos_repartos'); let q1 = ids(await lote(5, 'm')), q2 = q1[1]; await nm(1, q1[0]); await db.query('update juegos_entradas set ultima_vez = clock_timestamp() where id = $1', [q2]); q1 = ids(await lote(5, 'm', q1)); assert.ok(!q1.includes(q2)); assert.equal((await enBote('palabras')).filter((e) => e.apartada_en && q1.includes(e.id)).length, 0);
+// ¿Quien es mas probable?: la entrada va con la pregunta
+s = await uno(1, 'select juegos_sala_crear($1, $2, false)', [['suave'], [U(2)]]); await uno(2, 'select juegos_sala_entrar($1)', [s]); await jugar(1, s, 'siguiente', {}, 0); x = await sala(s); assert.equal((await db.query('select texto from juegos_entradas where id = $1', [x.datos.entrada])).rows[0].texto, x.pregunta);
+assert.equal((await db.query("select count(*)::int n from pg_proc where prosrc ~ 'juegos_peso'")).rows[0].n, 0);
+console.log('juegos: al fondo del bote y no mola, bien');

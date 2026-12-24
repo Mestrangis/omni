@@ -90,6 +90,7 @@
 .az-gente > button:active { transform: scale(.95); }
 .az-anade { display: flex; gap: 8px; }
 .az-anade input, .az-campo { flex: 1; min-width: 0; height: 46px; padding: 0 14px; border-radius: 12px; background: rgba(0,0,0,.25); border: 1px solid var(--az-line); color: var(--az-ivory); font: 400 16px/1 var(--az-ui); outline: 0; }
+.az-grupo > .az-campo { flex: none; } /* en columna, crecer es perder el alto */
 .az-anade input:focus, .az-campo:focus { border-color: var(--az-brass-l); }
 .az-anade .az-cuadro { width: 46px; height: 46px; }
 .az-tit { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
@@ -244,8 +245,10 @@
 .az-formula { font: 900 26px/1 var(--az-dsp); letter-spacing: .01em; color: var(--az-ivory); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .az-vista-tirada, .az-vista-resultado { display: flex; flex-direction: column; gap: 16px; }
 .az-vista-tirada[hidden], .az-vista-resultado[hidden] { display: none; }
-.az-tipos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.az-tipo { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 6px 0 8px; border-radius: 12px; border: 1px solid var(--az-line); background: rgba(0,0,0,.18); }
+.az-tipos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.az-tipo { display: flex; align-items: center; gap: 5px; height: 48px; padding: 0 6px; border-radius: 12px; border: 1px solid var(--az-line); background: rgba(0,0,0,.18); }
+@media (max-width: 380px) { .az-tipo { gap: 3px; } .az-tipo-ico svg { width: 22px; height: 22px; } }
+@media (max-width: 340px) { .az-tipo-ico { display: none; } }
 .az-tipo.si { border-color: var(--az-brass-l); background: rgba(232,207,148,.08); }
 .az-tipo-ico { opacity: .55; flex: none; }
 .az-tipo.si .az-tipo-ico { opacity: 1; }

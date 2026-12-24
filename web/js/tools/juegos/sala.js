@@ -10,6 +10,7 @@ import { volver } from '../../app.js';
 import * as azar from '../azar/datos.js';
 import * as datos from './datos.js';
 import { conectar } from './conexion.js';
+import { noMola } from './nomola.js';
 import { tapado, destapar } from './mesa.js';
 import { icono, cabecera, caraDe, tono as etiquetaTono, ajustar } from './piezas.js';
 import { reemplazar } from '../../core/rutas.js';
@@ -99,7 +100,7 @@ export function montarSala(raiz, id) {
     const orden = Object.entries(cuentas).sort((a, b) => b[1] - a[1]), max = orden[0]?.[1] ?? 0, total = orden.reduce((n, [, v]) => n + v, 0);
     const ganan = orden.filter(([, v]) => v === max).map(([u]) => u);
     const quienes = (u) => (votos ? Object.entries(votos).filter(([, a]) => a === u).map(([v]) => v) : []);
-    pintar(raiz, html`<div class="pagina az jg">${cab}${pregunta}
+    pintar(raiz, html`<div class="pagina az jg">${cab}${pregunta}${noMola('preguntas', s.datos?.entrada)}
       <div class="jg-gana">${ganan.map((u) => caraDe(u, ganan.length > 1 ? 76 : 104, { p: 4 }))}
         <b class="az-dsp">${ganan.map((u) => (u === yo ? 'Tú' : gente.nombreDe(u))).join(' y ')}</b>
         <small>${max === 1 ? '1 voto' : `${max} votos`}${ganan.length > 1 ? ' cada uno · empate' : ''}</small></div>

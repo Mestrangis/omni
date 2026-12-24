@@ -1,6 +1,7 @@
 // Sintonia: un dial con dos extremos, un punto que solo ve quien da la pista y la aguja de cada cual.
 import { html, crudo } from '../../core/html.js';
 import { colorDe } from '../../core/gente.js';
+import { noMola } from './nomola.js';
 import { ic, etq, boton, pie, sigue, espera, final, cuerpo, caraDe, nombre, mas, tapado } from './mesa.js';
 
 // v va de 0 (izquierda) a 100 (derecha). El centro de la esfera es 160,168.
@@ -57,7 +58,7 @@ export function pintar(P) {
   }
   if (d.fase === 'resultado') {
     const lista = Object.entries(d.agujas).sort((a, b) => b[1].p - a[1].p || Math.abs(a[1].v - d.punto) - Math.abs(b[1].v - d.punto));
-    return html`${cuerpo(html`<div class="jp-centro">${etq(da === P.yo ? 'Tu pista' : `Pista de ${nombre(da)}`)}<h2 class="jp-pista menor">«${d.pista}»</h2></div>${dial(d.dial, { punto: Number(d.punto), agujas: lista.map(([u, a]) => ({ u, v: Number(a.v) })) })}
+    return html`${cuerpo(html`<div class="jp-centro">${etq(da === P.yo ? 'Tu pista' : `Pista de ${nombre(da)}`)}<h2 class="jp-pista menor">«${d.pista}»</h2></div>${dial(d.dial, { punto: Number(d.punto), agujas: lista.map(([u, a]) => ({ u, v: Number(a.v) })) })}${noMola('diales', d.entrada, 'sintonia')}
       <div class="jp-filas">${lista.map(([u, a]) => html`<div>${caraDe(u, 44)}<span><b>${nombre(u)}</b><small>${CERCA[a.p]}</small></span>${mas(a.p)}</div>`)}</div>
       <p class="jp-suave centro">${nombre(da)} ${da === P.yo ? 'sumas' : 'suma'} ${d.sumas[da] ? `+${d.sumas[da]}, lo mismo que la mejor aguja` : '0: ninguna aguja ha entrado'}</p>`)}${sigue(P, P.s.ronda < d.rondas ? 'Siguiente pista' : 'Ver el final')}`;
   }

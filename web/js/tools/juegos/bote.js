@@ -6,6 +6,8 @@ import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { icono, cabecera, tono as etiquetaTono, ajustar } from './piezas.js';
 import { meterEnBote } from './motor.js';
+import { limpia } from './contenido.js';
+import { montarApartadas } from './nomola.js';
 
 const NOMBRE = { palabras: 'Palabras', preguntas: 'Preguntas' };
 const seg = (bote) => html`<div class="az-seg" role="tablist">${['palabras', 'preguntas'].map((b) => html`<a href="#/juegos/bote/${b}" data-pestana="#/juegos/bote" ${b === bote ? html`aria-current="page"` : ''}>${NOMBRE[b]}</a>`)}</div>`;
@@ -13,10 +15,13 @@ const seg = (bote) => html`<div class="az-seg" role="tablist">${['palabras', 'pr
 export function montar(raiz, bote) {
   let vivo = true, tot = null, mias = null, tono = 'suave', ocupado = false, texto = '';
   const pregunta = bote === 'preguntas';
+  // La pagina y, debajo, lo apartado (solo el admin): cada parte se pinta por su cuenta.
+  pintar(raiz, html`<div class="pagina az jg"><div class="jg-parte" data-hoja></div><section class="az-sec" style="gap:8px" data-apartadas></section></div>`);
+  const hoja = raiz.querySelector('[data-hoja]');
   function dibujar() {
     if (!vivo) return;
     const n = tot?.[bote];
-    pintar(raiz, html`<div class="pagina az jg">${cabecera('Los botes')}
+    pintar(hoja, html`${cabecera('Los botes')}
       ${seg(bote)}
       <div class="jg-total"><b class="az-dsp">${n ?? '…'}</b><span>${pregunta ? 'preguntas' : 'palabras'} en el bote</span>
         ${pregunta && tot && html`<div class="jg-tonos">${Object.keys(datos.TONOS).map((t) => html`<span>${etiquetaTono(t)} ${tot.tonos?.[t] ?? 0}</span>`)}</div>`}</div>
@@ -28,8 +33,8 @@ export function montar(raiz, bote) {
         <button class="az-btn oro" ${ocupado ? 'disabled' : ''}>${icono('mas', 20)}<span>Al bote</span></button></form>
       <section class="az-sec" style="gap:8px"><h2 class="az-etq">Lo que has metido tú${mias ? ` · ${mias.length}` : ''}</h2>
         ${!mias ? html`<p class="az-texto">Cargando…</p>` : !mias.length ? html`<p class="az-texto">Nada todavía. Los demás tampoco verán lo tuyo: solo el total.</p>`
-          : html`<div class="jg-lista">${mias.map((e) => html`<div><span class="crece">${pregunta ? `…${e.texto}` : e.texto}${e.tono && html` ${etiquetaTono(e.tono)}`}</span>
-            <button type="button" class="az-cuadro" data-quitar="${e.id}" aria-label="Quitar ${e.texto}">${icono('papelera', 16)}</button></div>`)}</div>`}</section></div>`);
+          : html`<div class="jg-lista">${mias.map((e) => html`<div><span class="crece">${pregunta ? `…${e.texto}` : e.texto}${e.tono && html` ${etiquetaTono(e.tono)}`}${e.apartada_en && html`<small>Apartada: no sale</small>`}</span>
+            <button type="button" class="az-cuadro" data-quitar="${e.id}" aria-label="Quitar ${e.texto}">${icono('papelera', 16)}</button></div>`)}</div>`}</section>`);
     ajustar(raiz);
   }
   const cargar = async () => {
@@ -45,7 +50,7 @@ export function montar(raiz, bote) {
     const t = e.target.t.value.trim();
     if (!t || ocupado) return;
     texto = t; ocupado = true; dibujar();
-    try { await meter(t.replace(/^¿?\s*qui[eé]n es m[aá]s probable que\s*/i, '').replace(/^[.…]+\s*/, '').replace(/\?$/, '')); }
+    try { await meter(limpia(t)); }
     catch (x) { aviso(mensaje(x)); }
     finally { ocupado = false; await cargar(); raiz.querySelector('[name=t]')?.focus(); }
   };
@@ -62,5 +67,6 @@ export function montar(raiz, bote) {
   raiz.addEventListener('click', pulsar);
   dibujar();
   cargar();
-  return () => { vivo = false; raiz.removeEventListener('submit', enviar); raiz.removeEventListener('click', pulsar); };
+  const baja = montarApartadas(raiz.querySelector('[data-apartadas]'), bote, cargar);
+  return () => { vivo = false; baja(); raiz.removeEventListener('submit', enviar); raiz.removeEventListener('click', pulsar); };
 }

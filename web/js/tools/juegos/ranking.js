@@ -1,6 +1,7 @@
 // Ranking a ciegas: diez cosas, de una en una, a un puesto que ya no se mueve. Al final se comparan los rankings.
 import { html } from '../../core/html.js';
 import { miniatura } from '../../core/gente.js';
+import { noMola } from './nomola.js';
 import { ic, etq, boton, pie, espera, cuerpo, caraDe, nombre, nombres, tapado, CIFRAS } from './mesa.js';
 
 export const ronda = (P) => `Cosa ${P.s.ronda} de 10`;
@@ -33,7 +34,7 @@ function final(P) {
       <div class="jp-leyenda"><span><i></i>Casi de acuerdo</span><span><i class="raro"></i>Polémica</span></div>`)}${jefe}`;
   }
   const k = d.coincide, x = d.discute;
-  return html`${cuerpo(html`<div class="jp-centro">${etq(html`Final · ${d.tema}`)}</div>
+  return html`${cuerpo(html`<div class="jp-centro">${etq(html`Final · ${d.tema}`)}${noMola('temas', d.entrada, 'ranking')}</div>
     ${k && html`<div class="jp-tarjeta viva">${etq('Mayor coincidencia')}<div class="jp-pareja"><span>${caraDe(k.a, 56)}${caraDe(k.b, 56)}</span><div><h3>${nombres([k.a, k.b])}</h3><p>${k.n} de 10 iguales o a un puesto</p></div></div></div>`}
     ${x ? html`<div class="jp-tarjeta">${etq('Mayor discusión')}<div class="jp-cosa chica">${foto(d.cosas[x.n - 1], 56)}<h2>${texto(d.cosas[x.n - 1])}</h2></div><p class="jp-suave">${x.pa === 1 && x.pb === 10 ? 'Del primer puesto al último' : `Del puesto ${x.pa} al ${x.pb}`}</p><div class="jp-tirante"><i></i>${caraDe(x.alto, 44)}${caraDe(x.bajo, 44)}</div><div class="jp-dos grande"><b>${x.pa}.º</b><b>${x.pb}.º</b></div><div class="jp-dos"><small>${nombre(x.alto)}</small><small>${nombre(x.bajo)}</small></div></div>`
       : html`<div class="jp-tarjeta">${etq('Mayor discusión')}<h3>Ninguna: habéis puesto lo mismo</h3></div>`}`)}${jefe}`;
