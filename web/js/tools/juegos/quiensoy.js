@@ -4,7 +4,7 @@ import { aviso, vibrar } from '../../core/ui.js';
 import { mensaje } from '../../core/nube.js';
 import { volver } from '../../app.js';
 import { jugadores } from '../azar/piezas.js';
-import * as datos from './datos.js';
+import * as lote from './lote.js';
 import { icono, cabecera, cara, ajustar, ajustarSiempre } from './piezas.js';
 
 export function montar(raiz) {
@@ -40,17 +40,22 @@ export function montar(raiz) {
   }
   async function sacar() {
     if (ocupado) return;
-    ocupado = true;
     const siguiente = palabra && !eligiendo;
     eligiendo = false;
-    try {
-      const p = await datos.sacar(salidas);
-      if (!p) { aviso(salidas.length ? 'No quedan más palabras en el bote para esta partida.' : 'El bote de palabras está vacío. Mete alguna.'); return; }
-      if (siguiente) turno++;
-      salidas.push(p.id); palabra = p; tapada = false;
-      vibrar(20);
-    } catch (e) { aviso(mensaje(e)); } finally { ocupado = false; dibujar(); }
+    // Sale de las que hay guardadas en el movil. Solo se espera si no queda ninguna.
+    let p = lote.sacar(salidas);
+    if (!p) {
+      ocupado = true; dibujar();
+      try { await lote.reponer(salidas); p = lote.sacar(salidas); if (!p) aviso(salidas.length ? 'No quedan más palabras en el bote para esta partida.' : 'El bote de palabras está vacío. Mete alguna.'); } catch (e) { aviso(mensaje(e)); }
+      ocupado = false;
+      if (!vivo) return;
+    }
+    if (p) { if (siguiente) turno++; salidas.push(p.id); palabra = p; tapada = false; vibrar(20); }
+    dibujar();
+    clearTimeout(luego); luego = setTimeout(() => ponerAlDia(5), lote.quedanPocas() ? 200 : 3000);
   }
+  let luego = 0;
+  const ponerAlDia = (n) => lote.alDia(salidas, typeof n === 'number' ? n : 1).catch(() => {}); // sin hacer esperar a nadie
   const pulsar = (e) => {
     if (e.target.closest('[data-volver]')) return eligiendo ? (eligiendo = false, dibujar()) : volver('#/juegos');
     if (e.target.closest('[data-turnos]')) { turnos = !turnos; turno = 0; return dibujar(); }
@@ -63,7 +68,8 @@ export function montar(raiz) {
   raiz.addEventListener('click', pulsar);
   raiz.addEventListener('submit', anadir);
   const baja = ajustarSiempre(raiz), redimensionar = () => encajar();
-  addEventListener('resize', redimensionar);
+  addEventListener('resize', redimensionar); addEventListener('online', ponerAlDia);
   dibujar();
-  return () => { vivo = false; baja(); removeEventListener('resize', redimensionar); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('submit', anadir); };
+  ponerAlDia();
+  return () => { vivo = false; clearTimeout(luego); ponerAlDia(); baja(); removeEventListener('online', ponerAlDia); removeEventListener('resize', redimensionar); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('submit', anadir); };
 }

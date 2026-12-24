@@ -102,7 +102,7 @@ assert.ok(abiertas.length > 10); assert.deepEqual(abiertas.filter((f) => !MOD[f]
 assert.equal((await como(1, 'select * from contadores where id = $1', [C(2)])).length, 0);
 for (const [s, p] of [['select porras_borrar($1)', P], ['select tier_borrar($1)', T], ['select piques_juego_borrar($1)', J], ['select tier_comentario_borrar($1)', c1], ['select cartas_borrar($1)', C(1)]]) await falla(1, s, [p], /quien|tus comentarios/i);
 await como(1, 'delete from contadores where id = $1', [C(1)]); await como(1, 'delete from azar_listas'); await como(1, 'select juegos_quitar($1)', [(await uno('select id from juegos_entradas limit 1')).id]);
-assert.ok(await uno('select 1 from contadores where id = $1', [C(1)])); assert.ok(await uno('select 1 from azar_listas')); assert.equal((await uno('select count(*)::int n from juegos_entradas')).n, 38 + 167);
+assert.ok(await uno('select 1 from contadores where id = $1', [C(1)])); assert.ok(await uno('select 1 from azar_listas')); assert.equal((await uno('select count(*)::int n from juegos_entradas')).n, 38 + 167 + 35);
 
 // Moderacion -----------------------------------------------------------------
 const mod = (f, ...a) => v(1, `select ${f}(${a.map((_, i) => '$' + (i + 1))})`, a);

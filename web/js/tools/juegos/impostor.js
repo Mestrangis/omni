@@ -1,7 +1,7 @@
 // El impostor, con varios moviles: la palabra (o el papel) se ve manteniendo pulsado, pistas en voz alta y voto a la vez.
 import { html, crudo } from '../../core/html.js';
 import { nombreDe } from '../../core/gente.js';
-import { ic, etq, boton, pie, sigue, espera, final, cuerpo, caraDe, nombre, mas } from './mesa.js';
+import { ic, etq, boton, pie, sigue, espera, final, cuerpo, caraDe, nombre, mas, tapado, mantenerPulsado } from './mesa.js';
 
 export const ronda = (P) => `Ronda ${P.s.ronda} de ${P.d.rondas}`;
 // El circulo que se mantiene pulsado. Lo secreto solo entra en la pantalla mientras se pulsa.
@@ -10,22 +10,11 @@ export const tapa = (chica = false) => (chica ? html`<button type="button" class
 export const papel = (m) => (m.impostor ? html`${ic('impostor', 52)}<strong>Eres el<br>impostor</strong><small>Categoría: ${m.categoria}. Disimula.</small>` : m.palabra ? html`<small>Tu palabra</small><strong class="${m.palabra.length > 9 ? 'larga' : ''}">${m.palabra}</strong><small>${m.categoria && `Categoría: ${m.categoria}`}</small>` : html`<small>Un momento…</small>`);
 export function alMantener(raiz, que, visto) {
   for (const el of raiz.querySelectorAll('[data-ver]')) {
-    if (el.listo) continue;
-    el.listo = true;
-    const antes = el.innerHTML, chica = el.classList.contains('jp-ver');
-    let tapar = () => {};
-    const ver = () => {
-      const m = que();
-      el.classList.add('viendo'); el.classList.toggle('malo', !!m.impostor);
-      el.innerHTML = chica ? String(html`<b>${m.impostor ? `Eres el impostor · ${m.categoria}` : m.palabra ?? '…'}</b>`) : String(html`<span>${papel(m)}</span>`);
-      tapar = () => { tapar = () => {}; el.classList.remove('viendo', 'malo'); el.innerHTML = antes; if (m.impostor || m.palabra) visto?.(); };
-      addEventListener('blur', () => tapar(), { once: true }); document.addEventListener('visibilitychange', () => tapar(), { once: true });
-    };
-    el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); ver(); });
-    for (const x of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(x, () => tapar());
-    el.addEventListener('keydown', (e) => { if (!e.repeat && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); ver(); } });
-    el.addEventListener('keyup', () => tapar());
-    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    let m = {};
+    mantenerPulsado(el, () => {
+      m = que(); el.classList.toggle('malo', !!m.impostor);
+      return el.classList.contains('jp-ver') ? html`<b>${m.impostor ? `Eres el impostor · ${m.categoria}` : m.palabra ?? '…'}</b>` : html`<span>${papel(m)}</span>`;
+    }, () => { el.classList.remove('malo'); if (m.impostor || m.palabra) visto?.(); });
   }
 }
 export const quienVota = (l, elegido, dato, yo = null) => html`<div class="jp-votar${l.length > 6 ? ' muchos' : ''}">${l.map((u) => (u.id === yo ? html`<div class="no">A ti<br>no puedes<br>votarte</div>`
@@ -46,14 +35,14 @@ export function pintar(P) {
       ${toca === P.yo && pie(boton('Ya la he dicho', { ac: 'dicha', d: { turno: d.turno }, no: P.ocupado, ico: 'hecho' }))}`;
   }
   if (d.fase === 'votando') {
-    if (ya) return espera(P, { etiqueta: 'Votos', quienes: j, texto: 'El voto es secreto hasta la revelación.', cambiar: 'Cambiar mi respuesta' });
-    l.u ??= mi.voto ?? null;
+    if (ya) return espera(P, { etiqueta: 'Votos', quienes: j, texto: 'El voto es secreto hasta la revelación.', extra: tapado('voto', 'tu voto'), cambiar: 'Cambiar mi respuesta' });
+    l.u ??= null;
     return html`${cuerpo(html`<h2 class="jp-t1">¿Quién es?</h2><p class="jp-suave">Hablad lo que haga falta y votad a la vez.</p>${quienVota(j.map((u) => ({ id: u, nombre: nombre(u), cara: caraDe(u, 64) })), l.u, 'data-u', P.yo)}`)}${pie(boton(l.u ? `Votar a ${nombreDe(l.u)}` : 'Elige a alguien', { ac: 'voto', d: l.u && { u: l.u }, no: P.ocupado || !l.u }))}`;
   }
   const quien = html`<div class="jp-revela">${etq('El impostor era')}<i>${caraDe(d.impostor, 132)}<em>${ic('impostor', 30)}</em></i><h2 data-ajusta="26">${nombre(d.impostor)}</h2>${!d.anulada && html`<b class="${d.pillado ? '' : 'escapa'}">${d.pillado ? 'Pillado' : 'Se escapa'}</b>`}</div>`;
   if (d.fase === 'adivina') {
     if (d.impostor === P.yo) return cuerpo(html`${quien}<div class="jp-centro"><h2 class="jp-t2">Última oportunidad</h2><p>Di en voz alta qué palabra crees que era. El resto marca si aciertas.</p></div>`);
-    return html`${cuerpo(html`${quien}<div class="jp-tarjeta"><div class="jp-dos">${etq('La palabra')}</div><h3>${mi.palabra ?? '…'}</h3><p class="jp-suave">Que no la vea ${nombreDe(d.impostor)}. Tiene un intento en voz alta.</p></div>`)}${pie(boton('Ha acertado: +1', { ac: 'adivina', d: { si: true }, no: P.ocupado }), boton('No ha acertado', { ac: 'adivina', d: { si: false }, no: P.ocupado, suave: true }))}`;
+    return html`${cuerpo(html`${quien}<div class="jp-tarjeta"><div class="jp-dos">${etq('La palabra')}</div>${tapa(true)}<p class="jp-suave">Que no la vea ${nombreDe(d.impostor)}. Tiene un intento en voz alta.</p></div>`)}${pie(boton('Ha acertado: +1', { ac: 'adivina', d: { si: true }, no: P.ocupado }), boton('No ha acertado', { ac: 'adivina', d: { si: false }, no: P.ocupado, suave: true }))}`;
   }
   if (d.fase === 'resultado') {
     const votos = Object.entries(d.votos ?? {}), sumas = Object.entries(d.sumas).filter(([, n]) => n > 0);
@@ -69,4 +58,5 @@ export function pulsar(e, P) {
   if (u) { P.l.u = u.dataset.u; P.pintar(); return true; }
   return false;
 }
+export const secreto = (P, que) => que === 'voto' && html`<b>${P.mi.voto ? `Has votado a ${nombreDe(P.mi.voto)}` : '…'}</b>`;
 export const alPintar = (raiz, P) => alMantener(raiz, () => P.mi, () => { if (!P.l.visto) { P.l.visto = true; P.pintar(); } });

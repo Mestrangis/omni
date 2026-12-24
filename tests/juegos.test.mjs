@@ -11,15 +11,19 @@ await db.exec(`create schema auth; create schema extensions;
   create table auth.users (id uuid primary key);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
   grant usage on schema auth, public, extensions to anon, authenticated, service_role;
-  create publication supabase_realtime;`);
+  create publication supabase_realtime;
+  create schema realtime; create table realtime.messages (n serial, payload jsonb, event text, topic text, private boolean, extension text default 'broadcast', en timestamptz default clock_timestamp()); alter table realtime.messages enable row level security;
+  create function realtime.topic() returns text language sql stable as $$ select nullif(current_setting('realtime.topic', true), '')::text $$;
+  create function realtime.send(payload jsonb, event text, topic text, private boolean default true) returns void language sql as $$ insert into realtime.messages (payload, event, topic, private) values (payload, event, topic, private) $$;
+  grant usage on schema realtime to authenticated; grant select on realtime.messages to authenticated;`);
 for (const f of fs.readdirSync('supabase/migrations').sort()) await db.exec(fs.readFileSync('supabase/migrations/' + f, 'utf8'));
-const U = (n) => `00000000-0000-0000-0000-00000000000${n}`, N = (u) => Number(u.at(-1));
+const U = (n) => `00000000-0000-0000-0000-0000000000${String(n).padStart(2, '0')}`, N = (u) => Number(u.slice(-2));
 async function como(n, sql, p) {
   await db.exec(`set role authenticated; select set_config('app.uid', '${U(n)}', false)`);
   try { return (await db.query(sql, p)).rows; } finally { await db.exec('reset role'); }
 }
 const uno = async (...a) => Object.values((await como(...a))[0])[0];
-for (const n of [1, 2, 3, 4, 5]) { await db.query('insert into auth.users values ($1)', [U(n)]); await db.query('select crear_perfil($1, $2)', [U(n), `BOT-${n}`]); }
+for (let n = 1; n <= 16; n++) { await db.query('insert into auth.users values ($1)', [U(n)]); await db.query('select crear_perfil($1, $2)', [U(n), `BOT-${n}`]); }
 await db.query('update usuarios set es_admin = (id = $1)', [U(1)]);
 
 const abrir = async (n, j, otros) => { const s = await uno(n, 'select juegos_sala_abrir($1, $2)', [j, otros.map(U)]); for (const o of otros) await uno(o, 'select juegos_sala_entrar($1)', [s]); return s; };
@@ -32,10 +36,10 @@ const visible = async (n, s) => JSON.stringify(await como(n, 'select * from jueg
 
 // ---------- Botes
 let t = await uno(2, 'select juegos_totales()');
-assert.deepEqual([t.diales, t.temas, t.impostor, t.contesta], [7, 20, 80, 60]);
+assert.deepEqual([t.diales, t.temas, t.impostor, t.contesta], [42, 20, 80, 60]);
 const meter = (n, b, x, e = null, f = false) => uno(n, 'select juegos_anadir($1, $2, null, $4, $3)', [b, x, e && JSON.stringify(e), f]);
 assert.equal((await meter(2, 'diales', 'elegante', { der: 'CUTRE' })).estado, 'repetida', 'al reves es el mismo dial');
-assert.equal((await meter(2, 'diales', 'Frío', { der: 'Caliente' })).estado, 'anadida');
+assert.equal((await meter(2, 'diales', 'Áspero', { der: 'Suave al tacto' })).estado, 'anadida');
 await mal(meter(2, 'diales', 'Frío', { der: 'frio' }), /iguales/);
 await mal(meter(2, 'temas', 'Quesos', { cosas: ['Brie', 'brie', 'Curado'] }), /al menos 10/);
 await mal(meter(2, 'contesta', '¿Qué haría hoy?'), /nombre/);
@@ -57,7 +61,7 @@ assert.equal((await db.query('select extra from juegos_entradas where id = $1', 
 await uno(1, 'select mod_editar($1, $2, $3)', ['bote', mesa.id, JSON.stringify({ parecida: 'Pupitre' })]);
 assert.deepEqual((await db.query('select texto, extra from juegos_entradas where id = $1', [mesa.id])).rows[0], { texto: 'Mesa baja', extra: { categoria: 'Objetos', parecida: 'Pupitre' } });
 await mal(uno(1, 'select mod_editar($1, $2, $3)', ['bote', tema, JSON.stringify({ cosas: 'solo\ndos' })]), /al menos 10/);
-assert.equal((await uno(1, 'select mod_bote($1)', ['diales'])).length, 8);
+assert.equal((await uno(1, 'select mod_bote($1)', ['diales'])).length, 43);
 const frase = (await db.query("select id from juegos_entradas where bote = 'bingo' limit 1")).rows[0].id;
 await uno(1, 'select mod_editar($1, $2, $3)', ['bote', frase, JSON.stringify({ texto: 'Otra frase' })]);
 
@@ -65,51 +69,50 @@ await uno(1, 'select mod_editar($1, $2, $3)', ['bote', frase, JSON.stringify({ t
 let s = await abrir(1, 'sintonia', [2]);
 assert.equal((await uno(2, 'select juegos_totales()')).vistos.join(), 'sintonia', 'entrar quita la marca de nuevo');
 assert.equal((await como(4, 'select * from juegos_salas')).length, 0);
-assert.equal(await mio(4, s), null);
+assert.equal(await mio(4, s), null); assert.equal(await uno(4, 'select juegos_sala_juego($1)', [s]), 'sintonia');
 await mal(jugar(1, s, 'empezar'), /al menos 3/);
 await mal(jugar(2, s, 'opciones', { porPersona: 1 }), /quien lleva/);
 await uno(3, 'select juegos_sala_entrar(null, $1)', [(await sala(s)).codigo.toLowerCase()]);
-assert.equal((await sala(s)).opciones.porPersona, 2);
+assert.equal((await sala(s)).opciones.porPersona, 1, 'de serie, una pista por persona'); await jugar(1, s, 'opciones', { porPersona: 2 });
 
 // ---------- Sintonia, entera
 await jugar(1, s, 'empezar');
 let x = await sala(s);
-assert.equal(x.datos.rondas, 6);
+assert.equal(x.datos.fase, 'escribiendo'); assert.equal(x.ronda, 0);
 await mal(jugar(1, s, 'opciones', { porPersona: 1 }), /ya ha empezado/);
-let puntos = { [U(1)]: 0, [U(2)]: 0, [U(3)]: 0 }, rondas = 0, cayo = false, turnos = {};
+const deCada = {}; // cada cual, dos diales suyos que nadie mas ve
+for (const n of [1, 2, 3]) { const m = (await mio(n, s)).mi.mias; assert.equal(m.length, 2); assert.notEqual(m[0].izq, m[1].izq); deCada[n] = m; }
+assert.equal(new Set(Object.values(deCada).flat().map((m) => m.izq)).size, 6, 'ninguno repetido');
+assert.ok(!(await visible(1, s)).includes(deCada[2][0].izq)); assert.ok(!(await visible(1, s)).includes('punto"'));
+await jugar(1, s, 'cambiar', { i: 0 }); { const m = (await mio(1, s)).mi.mias; assert.notEqual(m[0].izq, deCada[1][0].izq); assert.equal(m[1].izq, deCada[1][1].izq); deCada[1] = m; }
+await mal(jugar(1, s, 'cambiar', { i: 0 }), /una vez/); await mal(jugar(1, s, 'pista', { i: 2, t: 'x' }), /no es tuyo/); await mal(jugar(1, s, 'aguja', { v: 3 }), /ya no toca/);
+for (const n of [1, 2, 3]) for (const i of [0, 1]) {
+  const e = await jugar(n, s, 'pista', { i, t: ` Pista  ${n} ${i} ` }); if (n < 3 || !i) assert.equal(e.mi.mias[i].pista, `Pista ${n} ${i}`);
+  x = await sala(s); assert.equal(x.datos.listos.includes(U(n)), i === 1 && n < 3); if (n < 3) assert.ok(!(await visible(3, s)).includes('Pista '));
+}
+assert.equal(x.datos.rondas, 6); assert.equal(x.ronda, 1);
+await mal(jugar(1, s, 'pista', { i: 0, t: 'tarde' }), /ya están dadas/);
+let puntos = { [U(1)]: 0, [U(2)]: 0, [U(3)]: 0 }, rondas = 0, cayo = false, turnos = {}, primeras = [];
 while (x.datos.fase !== 'final') {
-  rondas++;
-  const da = N(x.datos.da), otros = [1, 2, 3].filter((n) => n !== da);
-  turnos[da] = (turnos[da] ?? 0) + 1;
-  const m = await mio(da, s);
-  assert.ok(m.mi.punto >= 0 && m.mi.punto <= 100);
-  for (const o of otros) { const y = await mio(o, s); assert.ok(!('punto' in y.mi)); assert.ok(!JSON.stringify(y).includes('punto"')); await mal(jugar(o, s, 'pista', { t: 'x' }), /no te toca/); }
-  let punto = m.mi.punto;
-  if (rondas === 1) {
-    await jugar(da, s, 'cambiar'); const y = await sala(s);
-    assert.notDeepEqual(y.datos.dial, x.datos.dial);
-    await mal(jugar(da, s, 'cambiar'), /una vez/);
-    punto = (await mio(da, s)).mi.punto;
-  }
-  await jugar(da, s, 'pista', { t: ' Un kebab  con cubiertos ' });
-  assert.equal((await sala(s)).datos.pista, 'Un kebab con cubiertos');
+  rondas++; assert.equal(x.datos.fase, 'agujas');
+  const da = N(x.datos.da), otros = [1, 2, 3].filter((n) => n !== da), k = turnos[da] ?? 0;
+  turnos[da] = k + 1; primeras.push(k); assert.equal(x.datos.pista, `Pista ${da} ${k}`); assert.equal(x.datos.dial.izq, deCada[da][k].izq);
+  const punto = (await mio(da, s)).mi.punto; assert.equal(punto, deCada[da][k].punto);
+  for (const o of otros) assert.ok(!JSON.stringify(await mio(o, s)).includes('punto"'));
   await mal(jugar(da, s, 'aguja', { v: 3 }), /no mueves/);
-  // Un punto exacto en cada franja, sin salirse
-  const a = punto > 50 ? punto - 5 : punto + 5;
+  const a = punto > 50 ? punto - 5 : punto + 5; // un punto exacto en cada franja, sin salirse
   await jugar(otros[0], s, 'aguja', { v: 50 }); await jugar(otros[0], s, 'aguja', { v: punto }); // se puede cambiar mientras falte alguien
   x = await sala(s);
   assert.deepEqual(x.datos.listos, [U(otros[0])]); assert.ok(!('agujas' in x.datos));
   assert.ok(!(await visible(otros[1], s)).includes('"agujas":'));
-  if (rondas === 2) { // a mitad se cae uno: el anfitrion sigue sin el y vuelve a su sitio
+  const jefe = N(x.creador), fuera = !cayo && otros[1] !== jefe ? otros[1] : null;
+  if (fuera) { // a mitad se cae uno: el anfitrion sigue sin el y vuelve a su sitio
     cayo = true;
-    const jefe = N(x.creador), fuera = otros[1] === jefe ? null : otros[1];
-    if (fuera) {
-      await jugar(jefe, s, 'sin', { u: U(fuera) }); x = await sala(s);
-      assert.equal(x.datos.fase, 'resultado'); assert.equal(x.dentro.length, 2);
-      await mal(jugar(fuera, s, 'aguja', { v: 1 }), /Has salido/);
-      await uno(fuera, 'select juegos_sala_entrar($1)', [s]);
-      assert.equal((await sala(s)).dentro.length, 3);
-    } else await jugar(otros[1], s, 'aguja', { v: a });
+    await jugar(jefe, s, 'sin', { u: U(fuera) }); x = await sala(s);
+    assert.equal(x.datos.fase, 'resultado'); assert.equal(x.dentro.length, 2);
+    await mal(jugar(fuera, s, 'aguja', { v: 1 }), /Has salido/);
+    await uno(fuera, 'select juegos_sala_entrar($1)', [s]);
+    assert.equal((await sala(s)).dentro.length, 3);
   } else await jugar(otros[1], s, 'aguja', { v: a });
   x = await sala(s);
   assert.equal(x.datos.fase, 'resultado'); assert.equal(Number(x.datos.punto), punto);
@@ -121,11 +124,18 @@ while (x.datos.fase !== 'final') {
   await jugar(N(x.creador), s, 'siguiente', {}, x.ronda); await jugar(N(x.creador), s, 'siguiente', {}, x.ronda); // dos toques: solo cuenta uno
   x = await sala(s);
 }
-assert.equal(rondas, 6); assert.deepEqual(turnos, { 1: 2, 2: 2, 3: 2 }); assert.ok(cayo);
+assert.equal(rondas, 6); assert.deepEqual(turnos, { 1: 2, 2: 2, 3: 2 }); assert.deepEqual(primeras, [0, 0, 0, 1, 1, 1], 'primero una de cada persona'); assert.ok(cayo);
 assert.equal(x.datos.mejor.d, 0);
-// Nada que decir fuera del dial: 0 en los dos
+// "Empezar sin X": quien tarda pierde su pista pero mueve aguja; quien se ha caido sale de la sala. Y 0 puntos si caen fuera
 await jugar(N(x.creador), s, 'otra'); await jugar(N(x.creador), s, 'opciones', { porPersona: 1 }); await jugar(N(x.creador), s, 'empezar'); x = await sala(s);
-{ const da = N(x.datos.da), p = (await mio(da, s)).mi.punto; await jugar(da, s, 'pista', { t: 'a' }); for (const o of [1, 2, 3].filter((n) => n !== da)) await jugar(o, s, 'aguja', { v: p > 50 ? 0 : 100 }); x = await sala(s); assert.ok(Object.values(x.datos.sumas).every((v) => v === 0)); }
+{ const j = N(x.creador), [a, b] = [1, 2, 3].filter((n) => n !== j); await jugar(j, s, 'pista', { i: 0, t: 'a' }); await jugar(a, s, 'pista', { t: 'b' });
+  await mal(jugar(a, s, 'sinpista', { u: U(b) }), /quien lleva/); await jugar(j, s, 'sinpista', { u: U(b) }); x = await sala(s);
+  assert.equal(x.datos.rondas, 2); assert.equal(x.datos.fase, 'agujas'); assert.deepEqual(x.datos.juegan.map(N).sort(), [1, 2, 3]);
+  const da = N(x.datos.da), p = (await mio(da, s)).mi.punto; for (const o of [1, 2, 3].filter((n) => n !== da)) await jugar(o, s, 'aguja', { v: p > 50 ? 0 : 100 }); x = await sala(s); assert.ok(Object.values(x.datos.sumas).every((v) => v === 0));
+  await jugar(j, s, 'siguiente'); x = await sala(s); while (x.datos.fase !== 'final') { for (const o of [1, 2, 3].filter((n) => U(n) !== x.datos.da)) await jugar(o, s, 'aguja', { v: 1 }); await jugar(j, s, 'siguiente'); x = await sala(s); }
+  await jugar(j, s, 'otra'); await jugar(j, s, 'empezar'); await jugar(j, s, 'pista', { t: 'a' }); await jugar(a, s, 'pista', { t: 'b' });
+  await db.query("update juegos_presencia set visto_en = now() - interval '1 minute' where sala = $1 and usuario = $2", [s, U(b)]); await jugar(j, s, 'sinpista', { u: U(b) }); x = await sala(s);
+  assert.equal(x.dentro.length, 2); assert.equal(x.datos.fase, 'agujas'); await uno(b, 'select juegos_sala_entrar($1)', [s]); x = await sala(s); }
 // El anfitrion se va: pasa a otro, y con dos se puede acabar la ronda. Si se van todos, se cierra
 const jefe = N(x.creador); await uno(jefe, 'select juegos_sala_salir($1)', [s]); x = await sala(s);
 assert.notEqual(N(x.creador), jefe); assert.equal(x.estado, 'jugando');
@@ -147,7 +157,7 @@ const todas = await secreto(s, 0, 'cosas'); assert.equal(new Set(todas.map((c) =
 assert.ok(!(await visible(2, s)).includes(JSON.stringify(todas[5].t)), 'lo que viene no se sabe');
 for (let n = 1; n <= 10; n++) {
   await jugar(1, s, 'puesto', { n, p: n }, n);
-  if (n === 2) await mal(jugar(1, s, 'puesto', { n, p: 9 }, n), /ya lo has/);
+  if (n === 2) { await jugar(1, s, 'puesto', { n, p: n }, n); await mal(jugar(1, s, 'puesto', { n, p: 9 }, n), /ya lo has/); } // repetir lo mismo no molesta
   await jugar(2, s, 'puesto', { n, p: n === 9 ? 10 : n === 10 ? 9 : n }, n);
   if (n === 3) await mal(jugar(3, s, 'puesto', { n, p: 10 }, n), /ocupado/);
   if (n === 5) { // el tercero se cae dos cosas y vuelve a su sitio
@@ -290,12 +300,79 @@ x = await sala(s); assert.equal(x.datos.vueltas, 1);
 const solo = await uno(2, 'select juegos_sacar_impostor($1, $2)', [[], 'Bebida']); assert.equal(solo.categoria, 'Bebida'); assert.ok(solo.parecida);
 
 // ---------- Abandonadas, y los dos juegos de antes siguen igual
-await db.query("update juegos_presencia set visto_en = now() - interval '1 hour'"); await db.exec('alter table juegos_salas disable trigger juegos_salas_version'); await db.query("update juegos_salas set actualizada_en = now() - interval '1 hour'");
+await db.query("update juegos_presencia set visto_en = now() - interval '1 hour'"); await db.exec('alter table juegos_salas disable trigger juegos_salas_version'); await db.query("update juegos_salas set actualizada_en = now() - interval '1 hour', creada_en = now() - interval '1 hour'");
 await db.query('select juegos_salas_cerrar()'); assert.equal((await db.query("select count(*)::int n from juegos_salas where estado <> 'cerrada'")).rows[0].n, 0); assert.equal((await db.query('select count(*)::int n from juegos_secretos')).rows[0].n, 0);
 await db.exec('alter table juegos_salas enable trigger juegos_salas_version');
 await uno(2, "select juegos_anadir('preguntas', 'acabe en la cárcel', 'suave')");
 const vieja = await uno(1, "select juegos_sala_crear(array['suave'], $1, false)", [[U(2)]]); await uno(2, 'select juegos_sala_entrar($1)', [vieja]);
 await uno(1, 'select juegos_sala_siguiente($1)', [vieja]); await uno(1, 'select juegos_sala_votar($1, $2)', [vieja, U(2)]); await uno(2, 'select juegos_sala_votar($1, $2)', [vieja, U(2)]);
-x = await sala(vieja); assert.equal(x.estado, 'revelada'); assert.equal(x.juego, 'probable'); await uno(1, 'select juegos_sala_salir($1)', [vieja]); assert.equal((await sala(vieja)).estado, 'cerrada');
+x = await sala(vieja); assert.equal(x.estado, 'revelada'); assert.equal(x.juego, 'probable'); await uno(1, 'select juegos_sala_salir($1)', [vieja]); await uno(2, 'select juegos_sala_salir($1)', [vieja]); assert.equal((await sala(vieja)).estado, 'cerrada');
 assert.ok((await uno(1, "select mod_lista('juegos')")).some((z) => z.grupo === 'Temas'));
 console.log('juegos: bien');
+
+// ---------- Quince en todos los juegos, con los avisos contados
+const T = Array.from({ length: 15 }, (_, i) => i + 1), avisos = async (s) => (await db.query("select * from realtime.messages where topic = $1 order by n", [`sala:${s}`])).rows;
+for (const j of ['sintonia', 'ranking', 'telepatia', 'contesta', 'impostor']) {
+  s = await abrir(1, j, T.slice(1)); await mal(uno(16, 'select juegos_sala_entrar($1)', [s]), /caben 15/);
+  await jugar(1, s, 'opciones', j === 'impostor' ? { rondas: 1 } : j === 'contesta' ? { porPersona: 1 } : {}); await jugar(1, s, 'empezar'); x = await sala(s); assert.equal(x.datos.juegan.length, 15);
+  let vueltas = 0;
+  while (x.datos.fase !== 'final' && vueltas++ < 60) {
+    const f = x.datos.fase, l = x.datos.juegan.map(N);
+    if (f === 'resultado') { await jugar(1, s, 'siguiente'); if (vueltas > 3 && j !== 'impostor' && j !== 'ranking') break; }
+    else if (j === 'sintonia' && f === 'escribiendo') for (const n of l) await jugar(n, s, 'pista', { t: `p${n}` });
+    else if (j === 'sintonia') for (const n of l.filter((n) => U(n) !== x.datos.da)) await jugar(n, s, 'aguja', { v: n * 6 });
+    else if (j === 'ranking') for (const n of l) await jugar(n, s, 'puesto', { n: x.ronda, p: ((x.ronda + n) % 10) + 1 });
+    else if (j === 'telepatia') for (const n of l) await jugar(n, s, 'palabra', { t: `${'abcdefghijklmno'[n - 1].repeat(4)} ${x.ronda === 1 ? 'uno' : 'dos'}` });
+    else if (j === 'contesta' && f === 'escribiendo') for (const n of l) await jugar(n, s, 'respuesta', { t: `${'abcdefghijklmno'[n - 1].repeat(5)}` });
+    else if (j === 'contesta') for (const n of l.filter((n) => U(n) !== x.datos.prota)) await jugar(n, s, 'voto', { i: ((await mio(n, s)).mi.mia + 1) % 15 });
+    else if (f === 'papel') for (const n of l) await jugar(n, s, 'lista');
+    else if (f === 'pistas') await jugar(l[x.datos.turno % 15], s, 'dicha', { turno: x.datos.turno });
+    else if (f === 'votando') for (const n of l) await jugar(n, s, 'voto', { u: U(n % 15 + 1) });
+    else if (f === 'adivina') await jugar(l.find((n) => U(n) !== x.datos.impostor), s, 'adivina', { si: false });
+    x = await sala(s);
+  }
+  const m = await avisos(s); assert.ok(m.length > 5 && m.every((a) => a.private && a.payload.sala.v > 0 && !('usadas' in a.payload.sala)));
+  assert.ok(!m.some((a) => /"(punto|autores|impostor)":/.test(JSON.stringify(a.payload)) && !['resultado', 'final', 'adivina'].includes(a.payload.sala.datos.fase)), 'los avisos no llevan secretos');
+  for (const n of T) await uno(n, 'select juegos_sala_salir($1)', [s]);
+  assert.equal((await sala(s)).estado, 'cerrada');
+}
+// Una operacion, un aviso. Si solo cambia quien esta listo, no se avisa de cada uno y queda pendiente
+s = await abrir(1, 'telepatia', [2, 3, 4]); let antes = (await avisos(s)).length; await jugar(1, s, 'empezar'); assert.equal((await avisos(s)).length, antes + 1);
+const e1 = await jugar(1, s, 'palabra', { t: 'uno' }), e2 = await jugar(2, s, 'palabra', { t: 'dos' }); assert.ok(e2.pendiente || e1.pendiente);
+if (e2.pendiente) { await new Promise((ok) => setTimeout(ok, 550)); antes = (await avisos(s)).length; await uno(2, 'select juegos_sala_avisar($1)', [s]); const m = await avisos(s); assert.equal(m.length, antes + 1); assert.equal(m.at(-1).payload.sala.datos.listos.length, 2); }
+const oye = (n, t) => uno(n, 'select juegos_oye($1)', [t]);
+assert.deepEqual([await oye(4, `sala:${s}`), await oye(5, `sala:${s}`), await oye(5, 'salas')], [true, false, true]);
+// Datos de la partida para el admin
+await uno(2, 'select juegos_sala_mio($1, -1, $2)', [s, JSON.stringify({ movil: 'iPhone', jugadas: 4, retraso: 120, peor: 900, llegada: 80, reconexiones: 1, errores: 2 })]);
+const dp = await uno(1, 'select juegos_partidas_ver()'); assert.equal(dp[0].juego, 'telepatia'); assert.equal(dp[0].jugadores, 4); assert.equal(dp[0].gente[0].errores, 2); assert.ok(dp[0].avisos > 0 && dp[0].pico > 0);
+assert.ok(dp.some((z) => z.juego === 'impostor' && z.completa && z.acabo)); await mal(uno(2, 'select juegos_partidas_ver()'), /admin/);
+
+// ---------- Salas a la vista y cierres
+let ab = await uno(9, 'select juegos_salas_abiertas()'); const est = (z) => ab.find((k) => k.id === z);
+assert.equal(est(s).gente.length, 4); assert.equal(est(s).dentro, false); assert.equal(est(s).jugando, true); assert.ok(!('codigo' in est(s)));
+await db.query("update juegos_presencia set visto_en = now() - interval '2 minutes' where sala = $1 and usuario = $2", [s, U(3)]); ab = await uno(9, 'select juegos_salas_abiertas()'); assert.equal(est(s).gente.length, 3, 'quien se ha ido no cuenta');
+await uno(1, 'select juegos_sala_salir($1)', [s]); ab = await uno(9, 'select juegos_salas_abiertas()'); assert.equal(est(s).abrio, U(1), 'sigue siendo la sala de quien la abrio'); assert.notEqual((await sala(s)).creador, U(1));
+await uno(9, 'select juegos_sala_entrar($1)', [s]); assert.ok((await sala(s)).dentro.includes(U(9)), 'entra quien quiera');
+const cerrar = async (z) => { await db.query('select juegos_salas_cerrar()'); return (await sala(z)).estado; }, atras = (z, min) => db.query(`update juegos_presencia set visto_en = now() - interval '${min} minutes' where sala = $1`, [z]);
+const viejo = async (z, c, min) => { await db.exec('alter table juegos_salas disable trigger user'); await db.query(`update juegos_salas set ${c} = now() - interval '${min} minutes' where id = $1`, [z]); await db.exec('alter table juegos_salas enable trigger user'); };
+await viejo(s, 'creada_en', 60); await viejo(s, 'actualizada_en', 11); await viejo(s, 'esperando_desde', 60); assert.equal(await cerrar(s), 'jugando', 'hay gente'); await atras(s, 9); assert.equal(await cerrar(s), 'jugando'); await atras(s, 11); assert.equal(await cerrar(s), 'cerrada');
+s = await abrir(1, 'ranking', [2]); assert.equal(await cerrar(s), 'esperando'); await viejo(s, 'esperando_desde', 31); assert.equal(await cerrar(s), 'cerrada', '30 minutos sin empezar');
+// ¿Quien es mas probable?: tambien con la misma via, y al salir quien la creo pasa a otra persona
+await meter(2, 'palabras', 'relleno'); await db.query("insert into juegos_entradas (bote, texto, normal, tono, autor) values ('preguntas', 'se duerma', 'se duerma', 'suave', $1), ('preguntas', 'se pierda', 'se pierda', 'suave', $1)", [U(1)]);
+s = await uno(1, 'select juegos_sala_crear($1, $2, false)', [['suave'], T.map(U)]); for (const n of T.slice(1)) await uno(n, 'select juegos_sala_entrar($1)', [s]);
+await mal(uno(16, 'select juegos_sala_entrar($1)', [s]), /caben 15/);
+await jugar(1, s, 'siguiente', {}, 0); await jugar(1, s, 'siguiente', {}, 0); x = await sala(s); assert.equal(x.ronda, 1);
+assert.equal((await jugar(2, s, 'voto', { u: U(3) })).mi.voto, U(3)); assert.equal((await mio(4, s)).mi.voto, null);
+await uno(1, 'select juegos_sala_salir($1)', [s]); x = await sala(s); assert.equal(x.estado, 'votando'); assert.ok(x.creador !== U(1));
+for (const u of x.dentro) await jugar(N(u), s, 'voto', { u: U(3) }); x = await sala(s); assert.equal(x.estado, 'revelada'); assert.equal(x.resultado.cuentas[U(3)], 14);
+for (const u of x.dentro) await uno(N(u), 'select juegos_sala_salir($1)', [s]); assert.equal((await sala(s)).estado, 'cerrada');
+
+// ---------- ¿Quien soy?: lotes
+for (let i = 0; i < 60; i++) await db.query("insert into juegos_entradas (bote, texto, normal, autor) values ('palabras', $1, $1, $2)", [`palabra ${i}`, U(1)]);
+const lote = (n, m, ...a) => uno(n, 'select juegos_lote($1, $2, $3, $4)', [m, ...[0, 1, 2].map((i) => a[i] ?? [])]), ids = (l) => l.palabras.map((p) => p.id);
+const l1 = await lote(1, 'a'), l2 = await lote(2, 'b'), l3 = await lote(2, 'c');
+assert.equal(new Set([...ids(l1), ...ids(l2), ...ids(l3)]).size, ids(l1).length * 3, 'cada movil, las suyas'); assert.ok(ids(l1).length >= 20);
+const u2 = ids(l1).slice(0, 5), l4 = await lote(1, 'a', ids(l1).slice(5), u2); assert.deepEqual(ids(l4).slice(0, ids(l1).length - 5), ids(l1).slice(5)); assert.equal(ids(l4).length, ids(l1).length); assert.ok(!u2.some((k) => ids(l4).includes(k)));
+await lote(1, 'a', ids(l4), u2); assert.deepEqual((await db.query('select veces, ultima_vez is not null h from juegos_entradas where id = any ($1)', [u2])).rows, Array(5).fill({ veces: 1, h: true }), 'repetir la llamada no cuenta dos veces');
+await db.query('delete from juegos_entradas where id = $1', [ids(l4)[0]]); assert.ok(!ids(await lote(1, 'a', ids(l4))).includes(ids(l4)[0]));
+console.log('juegos: quince, salas, lotes y avisos, bien');

@@ -1,9 +1,10 @@
 // Contesta por otro: una pregunta sobre alguien, su verdad y lo que el resto cree que diria.
 import { html } from '../../core/html.js';
+import { aviso } from '../../core/ui.js';
 import { nombreDe } from '../../core/gente.js';
-import { etq, boton, pie, sigue, espera, final, cuerpo, caraDe, nombre, nombres, mas } from './mesa.js';
+import { etq, boton, pie, sigue, espera, final, cuerpo, caraDe, nombre, nombres, mas, tapado } from './mesa.js';
 
-const LETRAS = 'ABCDEFGH';
+const LETRAS = 'ABCDEFGHIJKLMNO';
 export const ronda = (P) => `Ronda ${P.s.ronda} de ${P.d.rondas}`;
 const nota = (t, extra = '', clase = '') => html`<div class="jp-nota ${clase}">${extra}<p class="jp-mano">${t}</p></div>`;
 const POR = { acierta: 'acierto', misma: 'la misma verdad', engana: (n) => (n === 1 ? '1 engaño' : `${n} engaños`), fallan: (n) => (n === 1 ? '1 fallo del resto' : `${n} fallos del resto`) };
@@ -11,7 +12,7 @@ const POR = { acierta: 'acierto', misma: 'la misma verdad', engana: (n) => (n ==
 export function pintar(P) {
   const { d, mi, l } = P, q = d.prota, soy = q === P.yo, pregunta = (d.pregunta ?? '').replaceAll('{nombre}', q ? nombreDe(q) : '');
   if (d.fase === 'escribiendo') {
-    if (P.listos.includes(P.yo) && !l.cambia) return espera(P, { etiqueta: 'Respuestas escritas', quienes: d.juegan, texto: 'Luego se mezclan y se vota.', extra: nota(mi.respuesta), cambiar: 'Cambiar mi respuesta' });
+    if (P.listos.includes(P.yo) && !l.cambia) return espera(P, { etiqueta: 'Respuestas escritas', quienes: d.juegan, texto: 'Luego se mezclan y se vota.', extra: tapado('respuesta', 'tu respuesta'), cambiar: 'Cambiar mi respuesta' });
     return html`${cuerpo(html`${soy ? html`<div class="jp-centro"><span class="jp-grande">${caraDe(q, 72)}</span><h2 class="jp-t2">Va sobre ti, ${nombreDe(q)}</h2><p>Escribe la verdad. El resto intentará imitarte.</p></div><div class="jp-tarjeta"><h3 class="jp-preg">${pregunta}</h3></div>`
       : html`<div class="jp-tarjeta"><div class="jp-de">${caraDe(q, 40)}${etq(`Pregunta sobre ${nombreDe(q)}`)}</div><h3 class="jp-preg">${pregunta}</h3></div><h2 class="jp-t3">¿Qué contestaría ${nombreDe(q)}?</h2>`}
       <div class="jp-nota escribe"><textarea class="jp-mano" data-b="respuesta" maxlength="120" rows="3" autocomplete="off" aria-label="Tu respuesta" placeholder="${soy ? 'La verdad es que…' : 'Escríbelo como lo diría'}"></textarea></div>
@@ -21,11 +22,11 @@ export function pintar(P) {
   if (d.fase === 'votando') {
     const votan = d.juegan.filter((u) => u !== q), ya = P.listos.includes(P.yo);
     const hoja = (t, i, op = '') => nota(t, html`<em>${LETRAS[i]}</em>`, op);
-    if (soy || (ya && !l.cambia)) return espera(P, { etiqueta: 'Votos', quienes: votan, texto: soy ? 'La pregunta va sobre ti: tú no votas.' : mi.acierta ? 'Escribiste la verdad: +3 para ti.' : 'Nadie ve los votos hasta que estén todos.', extra: html`<div class="jp-notas">${d.respuestas.map((t, i) => hoja(t, i, mi.voto === i ? 'elegida' : ''))}</div>`, cambiar: !soy && !mi.acierta && 'Cambiar mi respuesta' });
-    if (mi.acierta) return html`${cuerpo(html`${cab}<div class="jp-centro"><h2 class="jp-t2">¡Has escrito la verdad!</h2><p>Tu respuesta se une a la de ${nombreDe(q)}: sumas 3 y esta vez no votas.</p></div>`, 'medio')}${pie(boton('Vale', { ac: 'voto', d: {}, no: P.ocupado }))}`;
-    l.i ??= mi.voto ?? null;
-    return html`${cuerpo(html`${cab}<div class="jp-notas">${d.respuestas.map((t, i) => (i === mi.mia ? html`<div class="jp-tuya">${hoja(t, i)}</div>` : html`<button type="button" data-i="${i}" aria-pressed="${String(l.i === i)}">${hoja(t, i, l.i === i ? 'elegida' : '')}</button>`))}</div>
-      ${mi.mia !== undefined && html`<p class="jp-suave centro">La ${LETRAS[mi.mia]} es la tuya: no puedes votarla</p>`}`)}${pie(boton(l.i === null ? 'Elige una' : `Votar la ${LETRAS[l.i]}`, { ac: 'voto', d: l.i !== null && { i: l.i }, no: P.ocupado || l.i === null }))}`;
+    if (soy || (ya && !l.cambia)) return espera(P, { etiqueta: 'Votos', quienes: votan, texto: soy ? 'La pregunta va sobre ti: tú no votas.' : 'Nadie ve los votos hasta que estén todos.', extra: html`<div class="jp-notas">${d.respuestas.map((t, i) => hoja(t, i))}</div>${!soy && tapado('voto', 'tu voto')}`, cambiar: !soy && !mi.acierta && 'Cambiar mi respuesta' });
+    if (mi.acierta) return html`${cuerpo(html`${cab}<div class="jp-centro"><h2 class="jp-t2">Esta vez no votas</h2><p>Mira por qué sin que te vean.</p></div>${tapado('acierto', 'por qué')}`, 'medio')}${pie(boton('Vale', { ac: 'voto', d: {}, no: P.ocupado }))}`;
+    l.i ??= null;
+    return html`${cuerpo(html`${cab}<div class="jp-notas">${d.respuestas.map((t, i) => html`<button type="button" data-i="${i}" aria-pressed="${String(l.i === i)}">${hoja(t, i, l.i === i ? 'elegida' : '')}</button>`)}</div>
+      ${mi.mia !== undefined && html`<p class="jp-suave centro">La tuya no la puedes votar.</p>${tapado('mia', 'cuál es la tuya')}`}`)}${pie(boton(l.i === null ? 'Elige una' : `Votar la ${LETRAS[l.i]}`, { ac: 'voto', d: l.i !== null && { i: l.i }, no: P.ocupado || l.i === null }))}`;
   }
   if (d.fase === 'resultado') {
     const orden = [...d.revelado].sort((a, b) => b.verdad - a.verdad || b.votos.length - a.votos.length), sumas = Object.entries(d.sumas).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
@@ -39,6 +40,13 @@ export function pintar(P) {
 }
 export function pulsar(e, P) {
   const i = e.target.closest('[data-i]');
+  if (i && +i.dataset.i === P.mi.mia) { aviso('Esa no la puedes votar.'); return true; }
   if (i) { P.l.i = +i.dataset.i; P.pintar(); return true; }
   return false;
+}
+export function secreto({ mi, d }, que) {
+  if (que === 'respuesta') return html`<b class="jp-mano">${mi.respuesta ?? '…'}</b>`;
+  if (que === 'voto') return html`<b>${mi.acierta ? 'Escribiste la verdad: +3 para ti' : typeof mi.voto === 'number' ? `Has votado la ${LETRAS[mi.voto]}` : '…'}</b>`;
+  if (que === 'mia') return html`<b>La ${LETRAS[mi.mia]} es la tuya</b>`;
+  return html`<b>¡Has escrito la verdad! Tu respuesta se une a la de ${nombreDe(d.prota)} y sumas 3</b>`;
 }

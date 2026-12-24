@@ -5,7 +5,6 @@ import { aviso, confirmar, elegir, vibrar } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import * as gente from '../../core/gente.js';
 import { selector } from '../../core/selector.js';
-import { enPrimerPlano, alCambiarPlano } from '../../core/vida.js';
 import { mantener } from '../../core/despierta.js';
 import { botonVolver } from '../../core/volver.js';
 import { reemplazar } from '../../core/rutas.js';
@@ -13,9 +12,10 @@ import * as tema from '../../core/tema.js';
 import { volver } from '../../app.js';
 import * as azar from '../azar/datos.js';
 import * as datos from './datos.js';
+import { conectar } from './conexion.js';
 import { ajustar } from './piezas.js';
 import { JUEGOS } from './nuevos.js';
-import { ic, etq, boton, pie, cuerpo, caraDe, nombre, nombres, caras, seguirSin, CIFRAS } from './mesa.js';
+import { ic, etq, boton, pie, cuerpo, caraDe, nombre, nombres, caras, seguirSin, destapar, datosSala, CIFRAS } from './mesa.js';
 
 const cargar = { sintonia: () => import('./sintonia.js'), ranking: () => import('./ranking.js'), telepatia: () => import('./telepatia.js'), contesta: () => import('./contesta.js'), impostor: () => import('./impostor.js') };
 export const vestir = (j) => tema.aplicar(j === 'contesta' ? { id: 'juegos', propio: JUEGOS[j].fondo } : { id: 'juegos', oscura: JUEGOS[j].fondo });
@@ -33,9 +33,9 @@ export function montarJuego(raiz, j) {
     if (!vivo) return;
     poner(raiz, marco(j, html`<span class="crece"></span>${contenido(j)}`, html`${cuerpo(html`<h1>${J.nombre}</h1><p class="jp-frase">${J.frase}</p>
       ${J.unMovil && html`<div class="jp-seg"><button type="button" aria-pressed="true">${ic('moviles', 20)}Varios móviles</button><a href="#/juegos/impostor/un-movil">${ic('movil', 20)}Un solo móvil</a></div>`}
-      ${abiertas.map((s) => html`<a class="jp-abierta" href="#/juegos/sala/${s.id}">${caraDe(s.creador, 40)}<span><b>${s.dentro.includes(yo) ? 'Sigues en esta sala' : `${gente.nombreDe(s.creador)} te espera`}</b><small>${s.codigo} · ${s.dentro.length} dentro</small></span><em>${s.dentro.includes(yo) ? 'Volver' : 'Entrar'}</em></a>`)}
+      ${abiertas.map((s) => html`<a class="jp-abierta" href="#/juegos/sala/${s.id}">${caraDe(s.abrio, 48)}<span><b>Sala de ${gente.nombreDe(s.abrio)}</b><small>${datosSala(s)}</small></span><em>${s.dentro ? 'Volver' : s.llena ? 'Llena' : 'Entrar'}</em></a>`)}
       <section>${etq('Cómo se juega')}${reglas(j)}</section>
-      <section>${etq(`¿A quién avisas? · de ${J.min} a ${J.max} personas`)}${quien.pintar()}<p class="jp-suave">Les sale un aviso para entrar. También se puede entrar con el código.</p></section>`)}
+      <section>${etq(`¿A quién avisas? · de ${J.min} a ${J.max}, mejor con ${J.mejor}`)}${quien.pintar()}<p class="jp-suave">Les sale un aviso para entrar. También se puede entrar con el código.</p></section>`)}
       ${pie(boton('Abrir sala', { dato: 'data-abrir', ico: 'chispa', no: ocupado }))}`));
   }
   const pulsar = async (e) => {
@@ -49,7 +49,7 @@ export function montarJuego(raiz, j) {
   raiz.addEventListener('click', pulsar);
   vestir(j); dibujar();
   datos.visto(j).catch(() => {});
-  datos.salas().then((l) => { abiertas = l.filter((s) => s.juego === j); dibujar(); }).catch(() => {});
+  datos.abiertas().then((l) => { abiertas = l.filter((s) => s.juego === j); dibujar(); }).catch(() => {});
   const baja = gente.alCambiar(dibujar);
   return () => { vivo = false; baja(); raiz.removeEventListener('click', pulsar); };
 }
@@ -57,7 +57,7 @@ export function montarJuego(raiz, j) {
 const TARDA = 30e3; // desde que empieza la fase, para ofrecer seguir sin quien falta
 export function montarSala(raiz, id) {
   const yo = miId();
-  let vivo = true, s = null, mi = {}, fuera = [], ocupado = false, fallo = null, J = null, juego = null, l = {}, clave = '', hojaAntes = '', entrado = false, directo = false, desde = 0, reloj = 0, tarea = null, otra = false, tot = null, listas = null, borradores = {};
+  let vivo = true, C = null, s = null, mi = {}, fuera = [], ocupado = false, fallo = null, J = null, juego = null, l = {}, clave = '', hojaAntes = '', entrado = false, desde = 0, reloj = 0, tot = null, listas = null, borradores = {};
 
   const P = {
     yo, get s() { return s; }, get d() { return s.datos; }, get mi() { return mi; }, get l() { return l; }, get fuera() { return fuera; }, get ocupado() { return ocupado; },
@@ -65,17 +65,11 @@ export function montarSala(raiz, id) {
     pintar: () => dibujar(),
     // Los botones de seguir sin alguien, sueltos o en el pie.
     sinBotones: (u) => seguirSin(P, u.filter((x) => !P.listos.includes(x))),
-    sin: (u) => { const b = P.sinBotones(u); return b && b.length ? pie(b) : ''; },
-    // Manda algo a la sala. Devuelve si ha ido bien.
+    sin: (u) => { const b = P.sinBotones(u); return b ? pie(b) : ''; },
+    // Manda algo a la sala: se ve al momento y, si falla, vuelve a como estaba. Devuelve si ha ido bien.
     async jugar(ac, d = {}, r = s.ronda) {
-      if (ocupado) return false;
-      ocupado = true; dibujar();
-      let ok = true;
-      try { await datos.jugar(id, ac, d ?? {}, ac === 'puesto' || s.estado !== 'jugando' ? null : r); } catch (e) { ok = false; aviso(mensaje(e)); }
-      await refrescar(true); ocupado = false;
-      if (ok) l.cambia = false;
-      dibujar();
-      return ok;
+      l.cambia = false;
+      return C.jugar(ac, d ?? {}, ac === 'puesto' || s.estado !== 'jugando' ? null : r);
     },
   };
 
@@ -92,7 +86,7 @@ export function montarSala(raiz, id) {
         ${esperan.length > 0 && html`<p class="jp-suave">Sin entrar todavía: ${nombres(esperan)}.</p>`}${P.jefe && caidos.length > 0 && html`<div class="jp-caidos">${seguirSin(P, caidos)}</div>`}</section>
       <section class="jp-ops">${j === 'ranking' && html`${o.fotos && html`${etq('Cómo salen')}${seg('imagen', o.imagen, [[true, 'Con imagen', 'imagen'], [false, 'Solo texto', 'texto']])}`}${fila('lista', o.fuente === 'tier' ? 'Tier list' : 'Tema', o.nombre ?? 'Al azar')}`}
         ${j === 'impostor' && html`${etq('El impostor')}${seg('modo', o.modo, [['sin', 'Sin palabra'], ['parecida', 'Palabra parecida']])}<p class="jp-suave">${o.modo === 'sin' ? 'Sabe que es el impostor y ve la categoría.' : 'Recibe una palabra parecida y nadie le avisa.'}</p>${fila('categoria', 'Categoría', o.categoria ?? 'Todas')}${fila('vueltas', 'Vueltas de pistas', `${vueltas}${o.vueltas ? '' : ' · según la gente'}`)}${fila('rondas', 'Rondas', o.rondas)}`}
-        ${pp && fila('porPersona', 'Rondas', `${CIFRAS[pp][0].toUpperCase()}${CIFRAS[pp].slice(1)} por persona`)}
+        ${pp && fila('porPersona', j === 'sintonia' ? 'Pistas' : 'Rondas', `${CIFRAS[pp][0].toUpperCase()}${CIFRAS[pp].slice(1)} por persona`)}
         ${J.bote && fila('', J.enBote, tot?.[J.bote] ?? '…')}
         ${j === 'telepatia' && html`<p class="jp-suave">Cooperativo: ganáis todos a la vez, cuando escribís la misma palabra.</p>`}</section>`)}
       ${pie(P.jefe ? html`${falta > 0 && html`<p class="jp-aguarda quieta">${falta === 1 ? 'Falta una persona' : `Faltan ${CIFRAS[falta]} personas`} para empezar.</p>`}${boton('Empezar', { ac: 'empezar', ico: 'chispa', no: ocupado || falta > 0 })}` : html`<p class="jp-aguarda">Esperando a que ${gente.nombreDe(s.creador)} empiece…</p>`)}`);
@@ -108,8 +102,8 @@ export function montarSala(raiz, id) {
 
   function pantalla() {
     if (fallo) return suelta('No se puede entrar', fallo, aJuegos);
+    if (s && !datos.viva(s)) return suelta('Se acabó', 'La sala se ha cerrado.', aJuegos);
     if (!s || !J) return suelta('Entrando…');
-    if (!datos.viva(s)) return suelta('Se acabó', 'La sala se ha cerrado.', aJuegos);
     if (!s.dentro.includes(yo)) return entrado ? suelta('Han seguido sin ti', s.estado === 'jugando' ? 'Tu sitio sigue guardado.' : 'Puedes volver a entrar.', pie(boton('Volver a mi sitio', { dato: 'data-entrar', no: ocupado }))) : suelta('Entrando…');
     if (s.estado === 'esperando') return sala();
     if (!juego) return suelta('Un momento…');
@@ -122,6 +116,8 @@ export function montarSala(raiz, id) {
   }
   function dibujar() {
     if (!vivo) return;
+    // Mientras se mantiene pulsado algo secreto no se repinta: se hace al soltar.
+    if (raiz.querySelector('.viendo') && s && `${s.estado}/${s.ronda}/${s.datos.fase ?? ''}` === clave) return;
     // Al cambiar de ronda o de fase se olvida lo que se estaba eligiendo.
     const k = s ? `${s.estado}/${s.ronda}/${s.datos.fase ?? ''}` : '';
     if (k !== clave) {
@@ -141,26 +137,13 @@ export function montarSala(raiz, id) {
       if (scrollY !== y && foco) scrollTo(0, y);
       ajustar(raiz);
     }
-    if (s?.estado === 'jugando' && s.dentro.includes(yo)) juego?.alPintar?.(raiz, P);
+    if (s?.estado === 'jugando' && s.dentro.includes(yo) && juego) { destapar(raiz, (que) => juego.secreto?.(P, que)); juego.alPintar?.(raiz, P); }
   }
-  // Pide lo mio y, si ha cambiado, la sala. Si llega otro aviso mientras tanto, se repite una vez.
-  function refrescar() {
-    if (tarea) { otra = true; return tarea; }
-    tarea = (async () => {
-      try {
-        do {
-          otra = false;
-          const r = await datos.mio(id, s?.v ?? -1);
-          if (!vivo) return;
-          if (!r) { if (s) s = { ...s, estado: 'cerrada' }; else fallo = 'Esa sala no existe o no te han invitado. Pide el código.'; break; }
-          if (r.sala) s = r.sala;
-          mi = r.mi ?? {}; fuera = r.fuera ?? []; fallo = null;
-          if (!J) { J = JUEGOS[s.juego]; vestir(s.juego); cargar[s.juego]().then((m) => { juego = m; dibujar(); }).catch((e) => { fallo = mensaje(e); dibujar(); }); }
-          if (!entrado && datos.viva(s)) { entrado = true; if (!s.dentro.includes(yo)) { await datos.entrar({ id }); otra = true; } }
-        } while (otra && vivo);
-      } catch (e) { if (!s || !entrado || !s.dentro.includes(yo)) fallo = mensaje(e); }
-    })().finally(() => { tarea = null; dibujar(); });
-    return tarea;
+  // Cada novedad de la sala (ver conexion.js).
+  function cambia() {
+    ({ s, mi, fuera, fallo, entrado, ocupado } = C);
+    if (s && !J) { J = JUEGOS[s.juego]; vestir(s.juego); cargar[s.juego]().then((m) => { juego = m; dibujar(); }).catch((e) => { aviso(mensaje(e)); }); }
+    dibujar();
   }
   const mandar = async (b) => {
     const { ac, d, pregunta } = b.dataset;
@@ -171,13 +154,13 @@ export function montarSala(raiz, id) {
     const oscura = true, de = (t, l2) => elegir({ titulo: t, oscura, opciones: l2.map(([k, x]) => ({ id: String(k), nombre: x })) });
     if (n === 'lista') { l.eligiendo = true; dibujar(); scrollTo(0, 0); listas = await datos.listas().catch((e) => { aviso(mensaje(e)); return null; }); return dibujar(); }
     let v = null;
-    if (n === 'porPersona') v = await de('Rondas por persona', [1, 2, 3, 4].map((k) => [k, k === 1 ? 'Una' : `${CIFRAS[k][0].toUpperCase()}${CIFRAS[k].slice(1)}`]));
+    if (n === 'porPersona') v = await de(s.juego === 'sintonia' ? 'Pistas por persona' : 'Rondas por persona', (s.juego === 'sintonia' ? [1, 2] : [1, 2, 3, 4]).map((k) => [k, k === 1 ? 'Una' : `${CIFRAS[k][0].toUpperCase()}${CIFRAS[k].slice(1)}`]));
     if (n === 'rondas') v = await de('Rondas', [2, 3, 4, 6, 8, 10].map((k) => [k, `${k} rondas`]));
     if (n === 'vueltas') v = await de('Vueltas de pistas', [['', 'Según la gente: dos si sois tres, una si sois más'], [1, 'Una'], [2, 'Dos'], [3, 'Tres']]);
     if (n === 'categoria') v = await de('Categoría', [['', 'Todas'], ...Object.entries(tot?.categorias ?? {}).sort().map(([k, c]) => [k, `${k} · ${c}`])]);
     if (v !== null) P.jugar('opciones', { [n]: v === '' ? null : n === 'categoria' ? v : +v });
   }
-  const enviar = (n) => { const t = (borradores[n] ?? '').trim(); if (!t) return aviso('Escribe algo primero.'); document.activeElement?.blur(); P.jugar(n, { t }); };
+  const enviar = (n) => { const t = (borradores[n] ?? '').trim(); if (!t) return aviso('Escribe algo primero.'); document.activeElement?.blur(); P.jugar(n.replace(/\d+$/, ''), /\d$/.test(n) ? { i: +n.match(/\d+$/)[0], t } : { t }); };
   async function salir() {
     if (l.eligiendo) { l.eligiendo = false; return dibujar(); }
     if (s && datos.viva(s) && s.dentro.includes(yo)) {
@@ -190,26 +173,21 @@ export function montarSala(raiz, id) {
     if (e.target.closest('[data-volver]')) return salir();
     if (!s) return;
     if (e.target.closest('[data-reglas]')) return verReglas(s.juego);
-    if (e.target.closest('[data-entrar]')) { ocupado = true; dibujar(); try { await datos.entrar({ id }); } catch (x) { aviso(mensaje(x)); } ocupado = false; return refrescar(); }
+    if (e.target.closest('[data-entrar]')) { return C.entrar(); }
     const op = e.target.closest('[data-op]'), pon = e.target.closest('[data-pon]'), env = e.target.closest('[data-enviar]'), ac = e.target.closest('[data-ac]');
     if (op) return opcion(op.dataset.op);
     if (pon) { const f = JSON.parse(pon.dataset.pon); if (await P.jugar('opciones', f)) { l.eligiendo = false; dibujar(); } return; }
     if (env) return enviar(env.dataset.enviar);
-    if (e.target.closest('[data-cambiar]')) { l.cambia = true; l.i = l.u = undefined; borradores = {}; return dibujar(); }
+    if (e.target.closest('[data-cambiar]')) { l.cambia = true; l.i = l.u = null; borradores = {}; return dibujar(); }
     if (ac) return mandar(ac);
     if (s.estado === 'jugando') juego?.pulsar?.(e, P);
   };
   const escribir = (e) => { if (e.target.dataset.b) borradores[e.target.dataset.b] = e.target.value; };
   const tecla = (e) => { if (e.key === 'Enter' && e.target.dataset?.b && !e.shiftKey) { e.preventDefault(); enviar(e.target.dataset.b); } };
 
-  // En directo mientras se ve; ademas, un repaso cada poco: dice que sigo aqui y arregla lo que se haya perdido.
-  let cortar = null, pulso = 0;
-  const latir = () => { clearTimeout(pulso); if (vivo && enPrimerPlano()) pulso = setTimeout(() => refrescar().finally(latir), directo ? 9000 : 3000); };
-  const abrir = () => { if (cortar) return; cortar = datos.oirSala(id, () => refrescar(), (si) => { if (si && !directo) refrescar(); directo = si; }); refrescar().finally(latir); };
-  const cerrar = () => { cortar?.(); cortar = null; directo = false; clearTimeout(pulso); };
-  raiz.addEventListener('click', pulsar); raiz.addEventListener('input', escribir); raiz.addEventListener('keydown', tecla);
+  raiz.addEventListener('click', pulsar); raiz.addEventListener('input', escribir); raiz.addEventListener('keydown', tecla); raiz.addEventListener('tapado', dibujar);
   dibujar();
-  if (enPrimerPlano()) abrir();
-  const soltar = mantener(), bajas = [alCambiarPlano((si) => (si ? abrir() : cerrar())), gente.alCambiar(() => { hojaAntes = ''; dibujar(); })];
-  return () => { vivo = false; cerrar(); clearTimeout(reloj); soltar(); bajas.forEach((f) => f()); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('input', escribir); raiz.removeEventListener('keydown', tecla); };
+  C = conectar(id, { cambia: () => C && cambia(), falla: aviso });
+  const soltar = mantener(), bajas = [gente.alCambiar(() => { hojaAntes = ''; dibujar(); })];
+  return () => { vivo = false; C.fin(); clearTimeout(reloj); soltar(); bajas.forEach((f) => f()); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('input', escribir); raiz.removeEventListener('keydown', tecla); raiz.removeEventListener('tapado', dibujar); };
 }

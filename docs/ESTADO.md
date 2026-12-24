@@ -1,6 +1,6 @@
 # Putedex: estado del proyecto y traspaso
 
-Actualizado el 23-12-2026, con la versión **1.46.1** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
+Actualizado el 24-12-2026, con la versión **1.47.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
 
 > El repositorio es **público**. Aquí no van contraseñas, claves, correos, la clave del grupo, nombres de personas, ni nombres o claves de cartas. Mantenlo así.
 
@@ -125,7 +125,7 @@ Proyecto `omni` (referencia `sbuipejpvhjqrigezhtc`), plan gratuito.
 | Porras | `porras`, `porra_apuestas`, `porra_miembros` |
 | Cuentas | `cuentas_grupos`, `cuentas_miembros`, `cuentas_gastos`, `cuentas_reparto`, `cuentas_pagos` |
 | Tier lists | `tier_plantillas`, `tier_niveles`, `tier_elementos`, `tier_votos`, `tier_envios`, `tier_miembros`, `tier_comentarios`, `tier_gustos`, `ia_llamadas` |
-| Juegos y Bingo (ver "Juegos con sala") | `juegos_entradas` (los botes de los dos), `juegos_salas`, `juegos_votos`, `juegos_secretos` (lo que no se enseña aún), `juegos_presencia`, `juegos_records`, `juegos_vistos`, `bingo_partidas` |
+| Juegos y Bingo (ver "Juegos con sala") | `juegos_entradas` (los botes de los dos), `juegos_salas`, `juegos_votos`, `juegos_secretos` (lo que no se enseña aún), `juegos_presencia`, `juegos_records`, `juegos_vistos`, `juegos_partidas(_gente)`, `juegos_avisadas`, `juegos_repartos`, `bingo_partidas` |
 | Piques | `piques_juegos`, `piques_duelos` |
 | Cápsulas | `capsulas`, `capsulas_contenido`, `capsulas_aperturas`, `capsulas_ajustes`, `capsulas_sin_aviso` |
 | Avisos | `avisos`, `avisos_ajustes`, `avisos_apagados`, `avisos_hechos`, `push_cola`, `push_dispositivos` |
@@ -421,15 +421,22 @@ En Moderación el admin lo ve todo, a propósito (menos el interior de las cáps
 - Se escribe con `bingo_escribir` hasta la primera marca propia; ahí el cartón se cierra. Para marcar tiene que estar entero. Máximo 40 letras por casilla y sin repetir dentro del cartón.
 - El bote es solo inspiración ("Dame una idea") y puede estar vacío. Lo llena cualquiera; se corrige en Moderación > Bingo.
 
-### Juegos con sala (1.46.0)
+### Juegos con sala (1.46.0, directo nuevo en 1.47.0)
 
-Los cinco nuevos comparten todo menos sus rondas. "¿Quién es más probable que…?" sigue con su código de siempre (`sala.js`); `index.js` mira `juegos_salas.juego` para abrir una pantalla u otra.
+Los cinco nuevos comparten todo menos sus rondas. "¿Quién es más probable que…?" conserva sus pantallas (`sala.js`), pero usa la misma conexión. Máximo: 15 en todos (`juegos_maximo`).
 
-- **Servidor** (`20270126100000_juegos_nuevos.sql`): `juegos_sala_abrir`, `juegos_sala_jugar(s, accion, d, r)` para todo lo que se hace, y `juegos_sala_mio(s, va)`, que devuelve lo mío, quién se ha caído y la sala si ha cambiado de versión. La fila de la sala la ve todo el mundo: **lo secreto (punto, palabras, papel, votos, autores) nunca va en ella** hasta que toca revelarlo.
-- **Presencia**: cada pantalla llama a `juegos_sala_mio` cada pocos segundos. Sin señal 25 s, "Sin conexión" y quien lleva la sala puede seguir sin esa persona (también si tarda más de 30 s). Si se cae quien la lleva, a los 60 s pasa a otra persona. Sin nadie durante 30 minutos, la sala se cierra (cron `juegos-salas`).
+- **Servidor** (`20270126100000`, rehecho en `20270127100000_juegos_ligeros.sql`): `juegos_sala_abrir`, `juegos_sala_jugar(s, accion, d, r)` para todo lo que se hace (contesta ya con el estado nuevo) y `juegos_sala_mio(s, va, m)` para ponerse al día. La fila de la sala la ve toda la sala: **lo secreto (punto, palabras, papel, votos, autores) nunca va en ella** hasta que toca revelarlo.
+- **Directo**: `juegos_salas` ya **no** está en `supabase_realtime`. Un trigger diferido manda un solo aviso por operación con `realtime.send` a `sala:<id>` (canal privado; `juegos_oye` decide quién escucha) con la sala entera, así que nadie tiene que volver a preguntar. Si solo cambia quién está listo, dos por segundo como mucho; quien se queda sin avisar llama luego a `juegos_sala_avisar`. El tema `salas` avisa a la portada.
+- **`conexion.js`** es el único sitio que habla con la sala: enseña lo mío al momento, reintenta si falla la red, descarta versiones viejas y se pone al día al volver a la app, al recuperar la red o al reconectar.
+- **Presencia**: latido cada 12 s en directo, 4 s sin él. Sin señal 30 s, "Sin conexión". Si se cae quien lleva la sala, a los 60 s pasa a otra persona; si sale, en el acto. **Cierre**: al salir el último, a los 10 min sin nadie o a los 30 sin empezar (cron `juegos-salas`, cada 2 min).
+- **Portada**: `juegos_salas_abiertas()` enseña todas las salas a todo el grupo y entra quien quiera; la invitación es solo un aviso.
+- **Sintonía**: fase `escribiendo` con todos a la vez (`juegos_diales` reparte; los diales de cada uno, en `juegos_secretos` ronda 0) y luego una ronda por pista. "Empezar sin X" es la acción `sinpista`.
+- **Lo secreto en pantalla**: `tapado()`/`destapar()` en `mesa.js`; cada juego exporta `secreto(P, que)`. Mientras se mantiene pulsado no se repinta.
+- **Datos de cada partida**: `juegos_partidas` y `juegos_partidas_gente` (90 días). Se ven en el panel de admin, "Partidas de Juegos".
+- **¿Quién soy?**: `lote.js` guarda un lote en el móvil y saca de ahí, también sin red; `juegos_lote` reparte lotes distintos (`juegos_repartos`) y apunta las usadas después.
 - **Volver**: quien sale o es apartado conserva su sitio y sus puntos. Si la ronda ya ha avanzado, entra en la siguiente.
 - **Cliente** (`web/js/tools/juegos/`): `partida.js` (entrada, sala y ciclo), `mesa.js` (piezas comunes), un archivo por juego con `ronda`, `pintar`, `pulsar` y `alPintar`, `unmovil.js`, `contenido.js` (botes nuevos), `nuevos.js` (nombres, reglas, colores, iconos) y `mesas.css`.
-- **Botes nuevos**: `diales`, `temas`, `contesta` e `impostor`; lo que no es el texto va en `juegos_entradas.extra`. El contenido inicial se cargó una vez, sin autor (`20270126110000`). No volver a cargarlo.
+- **Botes nuevos**: `diales`, `temas`, `contesta` e `impostor`; lo que no es el texto va en `juegos_entradas.extra`. El contenido inicial se cargó una vez, sin autor (`20270126110000`, y 35 diales más en `20270127110000`). No volver a cargarlo.
 - **Telepatía** no usa bote. Los récords van por número de personas (`juegos_records`).
 - **Un solo móvil**: todo pasa en el teléfono. Como no se sabe quién señaló a quién, si pillan al impostor suma +1 el resto.
 
@@ -492,6 +499,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 
 | Versión | Qué trajo | Tipo |
 |---|---|---|
+| 1.47.0 | Juegos: directo más ligero, 15 personas, salas a la vista que se cierran solas, pistas de Sintonía al principio, lo secreto tapado, ¿Quién soy? al instante y datos de cada partida | Caliente |
 | 1.46.1 | Letras del diseño en Sintonía y Contesta por otro | Caliente |
 | 1.46.0 | Cinco juegos nuevos con sala, portada de Juegos nueva y copias semanales | Caliente |
 | 1.45.1 | Copias de seguridad (la app no cambia) | Caliente |
@@ -504,7 +512,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 | 1.41.0 | Novedades (punto rojo) y Moderación con castigos | Caliente |
 | 1.40.0 a 1.40.2 | Notificaciones push y mudanza a putedex.github.io | **APK** (1.40.0) |
 
-Base de datos al día: 50 migraciones, la última `20270126110000_juegos_contenido`. **No hay código a medio escribir ni cambios sin publicar.**
+Base de datos al día: 53 migraciones, la última `20270127120000_juegos_avisos`. **No hay código a medio escribir ni cambios sin publicar.**
 
 ### 7.2 A medias: publicado, pero sin comprobar
 
@@ -520,7 +528,7 @@ Base de datos al día: 50 migraciones, la última `20270126110000_juegos_conteni
 10. **Contadores (1.43.0).** La subida real de la foto del gesto, y la fluidez de la intensidad al máximo en un móvil modesto. Lo demás se vio en capturas; anotar tarde, ganadores y Bingo sin bote, contra la base real.
 11. **+1 sin cobertura (1.44.0).** Probado en navegador cortando la red, y el servidor contra la base real. Falta un móvil de verdad en modo avión, sobre todo la foto y cerrar la app del todo.
 12. **Widgets (1.45.0).** Aspecto revisado en capturas; +1, deshacer y sin conexión, en el emulador con BOT-1 contra la base en memoria; las funciones nuevas, contra la base real con `rollback`. Nunca se han visto en una pantalla de inicio de verdad: falta colocarlos, estirarlos, volver a su configuración, el carrusel en Android 11 o anterior, el aviso silencioso y que los colocados antes sigan con su contador.
-13. **Juegos nuevos (1.46.0).** Partidas completas de los cinco con tres BOT-N y desconexiones, en navegador y contra la base en memoria; en la real solo se han aplicado las migraciones. Falta jugar con varios móviles de verdad: el directo entre ellos, mantener pulsado, la aguja con el dedo y la pantalla encendida.
+13. **Juegos (1.47.0).** Jugadas de verdad el 24-12 con 11 personas: la base se atascó unos 3 minutos al cambiar de juego (diagnóstico en `design/diagnostico-2026-12-24/`, solo en local). La versión nueva se probó contra la base real con 15 BOT-N a la vez, cuatro con mala red: 0,07 s de respuesta típica y ningún fallo, aunque una de las cuatro partidas tardó 17 s en arrancar y no se pudo repetir. Falta verla en móviles de verdad: mirar el panel de admin tras la próxima partida.
 
 ### 7.3 Bugs y límites conocidos
 

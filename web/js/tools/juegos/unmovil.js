@@ -22,7 +22,7 @@ export function montar(raiz) {
   const fila = (n, t, v) => html`<button type="button" class="jp-op" data-op="${n}"><span>${t}</span><b>${v}</b>${ic('sigue', 16)}</button>`;
   function pantalla() {
     if (fase === 'gente') {
-      const n = j.lista().length, mal = n < 3 ? `Hacen falta al menos 3 personas: ${n === 0 ? 'no hay nadie' : `hay ${n}`}.` : n > 10 ? 'Como mucho, 10 personas.' : '';
+      const n = j.lista().length, mal = n < 3 ? `Hacen falta al menos 3 personas: ${n === 0 ? 'no hay nadie' : `hay ${n}`}.` : n > 15 ? 'Como mucho, 15 personas.' : '';
       return marco('impostor', cab(contenido('impostor')), html`${cuerpo(html`<h1>El impostor</h1><p class="jp-frase">Todos tienen la misma palabra. Menos uno.</p>
         <div class="jp-seg"><a href="#/juegos/impostor">${ic('moviles', 20)}Varios móviles</a><button type="button" aria-pressed="true">${ic('movil', 20)}Un solo móvil</button></div>
         ${j.pintar('¿Quién juega?')}
@@ -35,9 +35,9 @@ export function montar(raiz) {
     if (fase === 'pasar') return marco('impostor', c, html`${cuerpo(html`<div class="jp-centro pasar">${ic('pasar', 64)}${etq(`Persona ${i + 1} de ${orden.length}`)}${caraDe(x, 112)}<h2 class="jp-t1">Pásale el móvil a ${x.texto}</h2><p>El resto, mirad para otro lado.</p></div>`, 'medio')}${pie(boton(`Soy ${x.texto}`, { dato: 'data-soy' }))}`);
     if (fase === 'ver') return marco('impostor', c, html`${cuerpo(html`<div class="jp-centro"><div class="jp-de centro">${caraDe(x, 40)}<b>${x.texto}</b></div></div>${tapa()}`, 'medio')}${pie(boton(i + 1 < orden.length ? `Tapar y pasar a ${orden[i + 1].texto}` : 'Tapar y empezar las pistas', { dato: 'data-tapar', no: !visto, ico: 'candado' }))}`);
     if (fase === 'corro') {
-      const n = orden.length, r = n > 6 ? 39 : 36;
+      const n = orden.length, r = n > 10 ? 43 : n > 6 ? 39 : 36;
       return marco('impostor', c, html`${cuerpo(html`<h2 class="jp-t1 menor">Pistas en corro</h2><p class="jp-suave">Empieza ${orden[sale].texto} y seguid por orden. Una palabra cada persona${cuantas() > 1 ? `, ${cuantas() === 2 ? 'dos' : 'tres'} vueltas` : ''}.</p>
-        <div class="jp-corro">${ic('corro', 110)}${orden.map((_, k) => { const y = orden[(sale + k) % n], a = (k / n) * 2 * Math.PI; return html`<div class="${k ? '' : 'sale'}" style="left:${(50 + r * Math.sin(a)).toFixed(1)}%;top:${(48 - r * Math.cos(a)).toFixed(1)}%">${caraDe(y, n > 6 ? 44 : 60)}<b>${k ? '' : 'Empieza '}${y.texto}</b></div>`; })}</div>`)}${pie(boton(cuantas() > 1 ? 'Ya hemos dado las vueltas' : 'Ya hemos dado la vuelta', { dato: 'data-senalad' }))}`);
+        <div class="jp-corro${n > 10 ? ' muchos' : ''}">${ic('corro', 110)}${orden.map((_, k) => { const y = orden[(sale + k) % n], a = (k / n) * 2 * Math.PI; return html`<div class="${k ? '' : 'sale'}" style="left:${(50 + r * Math.sin(a)).toFixed(1)}%;top:${(48 - r * Math.cos(a)).toFixed(1)}%">${caraDe(y, n > 10 ? 34 : n > 6 ? 44 : 60)}<b>${k ? '' : 'Empieza '}${y.texto}</b></div>`; })}</div>`)}${pie(boton(cuantas() > 1 ? 'Ya hemos dado las vueltas' : 'Ya hemos dado la vuelta', { dato: 'data-senalad' }))}`);
     }
     if (fase === 'senalad') return marco('impostor', c, html`${cuerpo(html`<h2 class="jp-t1 menor">A la de tres, señalad</h2><p class="jp-suave">¿A quién señala más gente? Tocad a esa persona.</p>${quienVota(orden.map((y) => ({ id: clave(y), nombre: y.texto, cara: caraDe(y, 56) })), senalado, 'data-u')}
       <button type="button" class="jp-enlace${senalado === 'empate' ? ' marcado' : ''}" data-u="empate">Hay empate: nadie destaca</button>`)}${pie(boton(!senalado ? 'Elegid a alguien' : senalado === 'empate' ? 'Revelar quién era' : `Revelar si es ${quien(senalado).texto}`, { dato: 'data-revelar', no: !senalado }))}`);

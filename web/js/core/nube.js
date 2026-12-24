@@ -85,7 +85,7 @@ export function mensaje(e) {
 // filtro: solo esas filas (p. ej. `id=eq.${id}`). espera: ms que se agrupan los cambios.
 export function escuchar(nombre, tablas, f, { filtro, espera = 250 } = {}) {
   let t, canal = null, primera = true;
-  const aviso = () => { clearTimeout(t); t = setTimeout(f, espera); };
+  const aviso = () => { clearTimeout(t); t = setTimeout(f, espera * (1 + Math.random())); }; // con algo de azar, para que no pregunten todos los moviles a la vez
   const abrir = () => {
     if (canal) return;
     primera = true;

@@ -1,14 +1,16 @@
 // ¿Quien es mas probable que…?: una sala, todos votan desde su movil a la vez y se revela al votar todos.
-// En directo solo esta pantalla y solo en primer plano (Realtime de la fila de la sala).
+// En directo solo esta pantalla y solo en primer plano (ver conexion.js).
 import { html, pintar } from '../../core/html.js';
 import { aviso, confirmar, vibrar } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
 import * as gente from '../../core/gente.js';
 import { selector } from '../../core/selector.js';
-import { enPrimerPlano, alCambiarPlano } from '../../core/vida.js';
+import { mantener } from '../../core/despierta.js';
 import { volver } from '../../app.js';
 import * as azar from '../azar/datos.js';
 import * as datos from './datos.js';
+import { conectar } from './conexion.js';
+import { tapado, destapar } from './mesa.js';
 import { icono, cabecera, caraDe, tono as etiquetaTono, ajustar } from './piezas.js';
 import { reemplazar } from '../../core/rutas.js';
 
@@ -49,9 +51,10 @@ export function montarNueva(raiz) {
 }
 
 export function montarSala(raiz, id) {
-  let vivo = true, s = null, miVoto = null, rondaVoto = -1, ocupado = false, fallo = null, entrando = false;
+  let vivo = true, C = null, s = null, mi = {}, fuera = [], ocupado = false, fallo = null, cambia = false, clave = '';
   const yo = miId();
   const soyCreador = () => s?.creador === yo;
+  const nom = (u) => (u === yo ? 'Tú' : gente.nombreDe(u));
   function dibujar() {
     if (!vivo) return;
     if (!s || !datos.viva(s)) {
@@ -60,15 +63,19 @@ export function montarSala(raiz, id) {
         ${(fallo || s) && html`<div class="az-pie"><a class="az-btn linea" data-atras href="#/juegos"><span>Volver a Juegos</span></a></div>`}</div>`);
       return;
     }
-    if (s.ronda !== rondaVoto) { miVoto = null; rondaVoto = s.ronda; }
-    const dentro = s.dentro, salir = html`<button class="az-cuadro" data-salir aria-label="${soyCreador() ? 'Cerrar la sala' : 'Salir de la sala'}">${icono('cerrar', 16)}</button>`;
+    if (!s.dentro.includes(yo)) {
+      pintar(raiz, html`<div class="pagina az jg">${cabecera('Sala')}<div class="jg-vacio"><b class="az-dsp">Has salido de la sala</b><p class="az-texto">Puedes volver a entrar cuando quieras.</p></div>
+        <div class="az-pie"><button class="az-btn oro" data-entrar ${ocupado ? 'disabled' : ''}><span>Volver a entrar</span></button></div></div>`);
+      return;
+    }
+    const dentro = s.dentro, salir = html`<button class="az-cuadro" data-salir aria-label="Salir de la sala">${icono('cerrar', 16)}</button>`;
     const cab = cabecera(`Sala ${s.codigo}`, salir);
     if (s.estado === 'esperando') {
-      const fuera = s.jugadores.filter((u) => !dentro.includes(u));
+      const faltan = s.jugadores.filter((u) => !dentro.includes(u));
       pintar(raiz, html`<div class="pagina az jg">${cab}
         <div class="jg-codigo-grande"><span class="az-etq">Código para unirse</span><b class="az-dsp">${s.codigo}</b></div>
-        <section class="az-sec"><h2 class="az-etq">Dentro · ${dentro.length}</h2><div class="az-gente">${dentro.map((u) => html`<button type="button" aria-pressed="true" tabindex="-1"><i>${caraDe(u, 60)}</i><b>${u === yo ? 'Tú' : gente.nombreDe(u)}</b></button>`)}</div></section>
-        ${fuera.length > 0 && html`<section class="az-sec"><h2 class="az-etq">Invitados que aún no han entrado</h2><div class="az-gente">${fuera.map((u) => html`<button type="button" aria-pressed="false" tabindex="-1"><i>${caraDe(u, 60)}</i><b>${gente.nombreDe(u)}</b></button>`)}</div></section>`}
+        <section class="az-sec"><h2 class="az-etq">Dentro · ${dentro.length}</h2><div class="az-gente">${dentro.map((u) => html`<button type="button" aria-pressed="${String(!fuera.includes(u))}" tabindex="-1"><i>${caraDe(u, 60)}</i><b>${nom(u)}</b></button>`)}</div></section>
+        ${faltan.length > 0 && html`<section class="az-sec"><h2 class="az-etq">Invitados que aún no han entrado</h2><div class="az-gente">${faltan.map((u) => html`<button type="button" aria-pressed="false" tabindex="-1"><i>${caraDe(u, 60)}</i><b>${gente.nombreDe(u)}</b></button>`)}</div></section>`}
         <div class="az-pie">${soyCreador() ? html`<button class="az-btn oro" data-siguiente ${ocupado || dentro.length < 2 ? 'disabled' : ''}>${icono('pregunta', 22)}<span>Primera pregunta</span></button>
           ${dentro.length < 2 && html`<p class="az-texto" style="text-align:center">Hace falta al menos otra persona dentro.</p>`}`
           : html`<p class="jg-espera">Esperando a que ${gente.nombreDe(s.creador)} saque la primera pregunta…</p>`}</div></div>`);
@@ -76,14 +83,15 @@ export function montarSala(raiz, id) {
     }
     const pregunta = html`<div class="jg-pregunta"><span class="az-etq">¿Quién es más probable que…</span><p>${s.pregunta}</p>${etiquetaTono(s.tono)}</div>`;
     if (s.estado === 'votando') {
-      const voto = miVoto, votaron = s.votaron ?? [], yaVote = votaron.includes(yo);
+      const votaron = s.votaron ?? [], yaVote = votaron.includes(yo) && !cambia;
       pintar(raiz, html`<div class="pagina az jg">${cab}${pregunta}
-        <section class="az-sec"><h2 class="az-etq">${yaVote ? 'Tu voto' : 'Vota a alguien'}</h2>
-          <div class="az-gente jg-votar">${dentro.map((u) => html`<button type="button" data-votar="${u}" aria-pressed="${String(voto ? voto === u : !yaVote)}" ${ocupado ? 'disabled' : ''}><i>${caraDe(u, 64)}</i><b>${u === yo ? 'Tú' : gente.nombreDe(u)}</b></button>`)}</div>
-          ${yaVote && html`<p class="az-texto">Puedes cambiar tu voto hasta que voten todos.</p>`}</section>
+        <section class="az-sec"><h2 class="az-etq">${yaVote ? 'Has votado' : 'Vota a alguien'}</h2>
+          ${yaVote ? html`${tapado('voto', 'tu voto')}<button type="button" class="az-btn linea" data-cambiar><span>Cambiar mi voto</span></button>`
+            : html`<div class="az-gente jg-votar">${dentro.map((u) => html`<button type="button" data-votar="${u}" aria-pressed="true"><i>${caraDe(u, 64)}</i><b>${nom(u)}</b></button>`)}</div>`}</section>
         <section class="az-sec" style="gap:8px"><h2 class="az-etq">Han votado ${votaron.length} de ${dentro.length}</h2>
           <div class="jg-votaron">${dentro.map((u) => html`<span class="${votaron.includes(u) ? 'si' : ''}">${caraDe(u, 32)}</span>`)}</div></section>
         ${soyCreador() && html`<div class="az-pie"><button class="az-btn linea" data-revelar ${ocupado || !votaron.length ? 'disabled' : ''}><span>Revelar ya</span></button></div>`}</div>`);
+      destapar(raiz, () => html`<b>${mi.voto ? `Has votado a ${mi.voto === yo ? 'ti' : gente.nombreDe(mi.voto)}` : '…'}</b>`);
       return ajustar(raiz);
     }
     // Revelada
@@ -102,45 +110,30 @@ export function montarSala(raiz, id) {
         : html`<p class="jg-espera">Esperando a que ${gente.nombreDe(s.creador)} saque la siguiente…</p>`}</div></div>`);
     ajustar(raiz);
   }
-  function poner(n) {
-    if (!vivo) return;
+  function novedad() {
     const antes = s;
-    s = n ?? (s ? { ...s, estado: 'cerrada' } : null);
-    if (antes && s && antes.estado !== 'revelada' && s.estado === 'revelada') vibrar(40);
-    if (s && !s.dentro.includes(yo) && datos.viva(s) && !entrando) { entrar(); return; }
-    dibujar();
+    ({ s, mi, fuera, fallo, ocupado } = C);
+    const k = s && `${s.ronda}/${s.estado}`;
+    if (k !== clave) { clave = k; cambia = false; if (antes && s?.estado === 'revelada') vibrar(40); }
+    if (!raiz.querySelector('.viendo') || antes?.estado !== s?.estado) dibujar();
   }
-  async function entrar() {
-    entrando = true;
-    try { await datos.entrar({ id }); s = await datos.sala(id); fallo = null; } catch (e) { fallo = mensaje(e); } finally { entrando = false; dibujar(); }
-  }
-  const hacer = async (f) => {
-    if (ocupado) return;
-    ocupado = true; dibujar();
-    try { await f(); } catch (e) { aviso(mensaje(e)); } finally { ocupado = false; dibujar(); }
-  };
   const pulsar = async (e) => {
     if (e.target.closest('[data-volver]')) return volver('#/juegos');
     const v = e.target.closest('[data-votar]');
-    if (v) { const a = v.dataset.votar; miVoto = a; vibrar(15); return hacer(() => datos.votar(id, a)); }
-    if (e.target.closest('[data-siguiente]')) return hacer(() => datos.siguiente(id));
-    if (e.target.closest('[data-revelar]')) return hacer(() => datos.revelar(id));
+    if (v) { cambia = false; vibrar(15); return C.jugar('voto', { u: v.dataset.votar }, s.ronda); }
+    if (e.target.closest('[data-cambiar]')) { cambia = true; return dibujar(); }
+    if (e.target.closest('[data-entrar]')) return C.entrar();
+    if (e.target.closest('[data-siguiente]')) return C.jugar('siguiente', {}, s.ronda);
+    if (e.target.closest('[data-revelar]')) return C.jugar('revelar', {}, s.ronda);
     if (e.target.closest('[data-salir]')) {
-      const c = soyCreador();
-      if (!(await confirmar(c ? 'Cerrar la sala' : 'Salir de la sala', c ? 'Se acaba para todos.' : 'Dejas de votar en esta sala.', c ? 'Cerrar' : 'Salir', { oscura: true }))) return;
+      if (!(await confirmar('Salir de la sala', 'La sala sigue con el resto. Puedes volver desde Juegos.', 'Salir', { oscura: true }))) return;
       try { await datos.salir(id); } catch (x) { aviso(mensaje(x)); }
       volver('#/juegos');
     }
   };
-  // Realtime solo con la pantalla delante.
-  let cortar = null;
-  const abrir = () => { if (!cortar) cortar = datos.enSala(id, poner); };
-  const cerrar = () => { cortar?.(); cortar = null; };
-  const plano = (si) => (si ? abrir() : cerrar());
-  raiz.addEventListener('click', pulsar);
+  raiz.addEventListener('click', pulsar); raiz.addEventListener('tapado', dibujar);
   dibujar();
-  datos.sala(id).then((n) => { if (!n) { fallo = 'Esa sala no existe o no te han invitado. Pide el código.'; dibujar(); } else poner(n); }).catch((e) => { fallo = mensaje(e); dibujar(); });
-  if (enPrimerPlano()) abrir();
-  const bajas = [alCambiarPlano(plano), gente.alCambiar(dibujar)];
-  return () => { vivo = false; cerrar(); bajas.forEach((f) => f()); raiz.removeEventListener('click', pulsar); };
+  C = conectar(id, { cambia: () => C && novedad(), falla: aviso });
+  const baja = gente.alCambiar(dibujar), soltar = mantener();
+  return () => { vivo = false; C.fin(); baja(); soltar(); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('tapado', dibujar); };
 }

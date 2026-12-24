@@ -141,7 +141,7 @@ await db.query("update capsulas_aperturas set abierta_en = now() - interval '19 
 await como(u2, () => db.query('select capsula_votar($1, 0, true)', [vieja]));
 
 // GENTE=6: mas personas, todas con foto (para ver la ruleta llena).
-for (const n of ['BOT-400000000000', 'BOT-5', 'BOT-6', 'BOT-7', 'BOT-8', 'BOT-9', 'BOT-10'].slice(0, Math.max(0, (process.env.GENTE ?? 0) - 3))) await alta(n, '2580');
+for (const n of ['BOT-400000000000', 'BOT-5', 'BOT-6', 'BOT-7', 'BOT-8', 'BOT-9', 'BOT-10', 'BOT-11', 'BOT-12', 'BOT-13', 'BOT-14', 'BOT-15'].slice(0, Math.max(0, (process.env.GENTE ?? 0) - 3))) await alta(n, '2580');
 if (process.env.GENTE) await db.query('update usuarios set foto_url = $1 || id || $2', [`${foto}v1/`, '.jpg']);
 
 const acciones = {

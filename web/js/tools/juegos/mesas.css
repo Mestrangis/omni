@@ -64,3 +64,15 @@
 .jp .sel-gente b, .jp .az-gente b { white-space: normal; overflow: visible; overflow-wrap: anywhere; text-align: center; line-height: 1.2; display: block; } .jp [data-hoy] { min-height: 38px; border: 0; background: none; color: var(--mu); font-size: 14px; }
 .jp-ranking { --base: #120E18; } .jp-telepatia { --base: #1E1845; } .jp-contesta { --base: #F2E5D1; } .jp-impostor { --base: #0B0809; }
 @media (prefers-reduced-motion: reduce) { .jp-franjas { animation: none; } }
+/* Lo secreto: tapado hasta mantener pulsado. */
+.jp-ver > b { padding: 8px 10px; overflow-wrap: anywhere; } .jp-ver.viendo { border-style: solid; border-color: var(--ac); } .jp-tapadial { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; border-radius: 20px; } .jp-tapadial .jp-suave { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; } .jp-tuyos { width: 100%; padding: 8px 14px; display: flex; flex-direction: column; gap: 4px; text-align: left; } .jp-tuyos span { display: flex; gap: 10px; overflow-wrap: anywhere; } .jp-tuyos b { min-width: 22px; color: var(--ac); }
+.jg .jp-ver { --li: var(--az-line); --ac: var(--az-brass-l); min-height: 60px; color: var(--az-ivory); font: inherit; }
+.jg .jg-votar + .az-texto { text-align: center; }
+/* Quince personas. */
+.jp-caras.muchas { grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); gap: 10px 4px; } .jp-caras.muchas > div { font-size: 12.5px; } .jp-caras.muchas em { width: 21px; height: 21px; } .jp-caras.muchas small { display: none; }
+.jp-tabla.muchos > div { gap: 2px; } .jp-tabla.muchos b { height: 26px; border-radius: 5px; font-size: 15px; } .jp-palabras.muchas { gap: 8px; } .jp-palabras.muchas > div { min-height: 78px; padding: 10px 8px 8px; border-radius: 20px; gap: 6px; } .jp-palabras.muchas > div > b { font-size: 17px; }
+.jp-corro.muchos { width: 100%; height: 480px; } .jp-corro.muchos > div { width: 62px; font-size: 11.5px; line-height: 1.1; }
+.jx-viva b { display: block; font-size: 22px; line-height: 1.1; } .jx-viva .jx-que { display: flex; align-items: center; gap: 6px; margin: 5px 0 2px; color: var(--tx); font-size: 14.5px; font-weight: 600; } .jx-viva .jp-pila { align-items: center; } .jx-viva .jp-pila i { margin-left: 6px; font-style: normal; font-size: 14px; color: var(--mu); }
+.jp-sines { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; } .jp-sines p { width: 100%; text-align: center; } .jx-viva.jp-sintonia { --tx: #F4EAD5; --mu: #9DBAB3; --ac: #FF6B4A; --act: #200B05; }
+.jp-tele .jp-pila { flex-wrap: wrap; justify-content: center; row-gap: 6px; padding: 0 8px; }
+@media (max-width: 359px) { .jp-tabla.muchos i { zoom: .8; } } .jx { overflow-x: clip; }
