@@ -1,9 +1,9 @@
 // Las personas del grupo, disponibles para todas las herramientas.
 import { sb, pedir, miId, escuchar } from './nube.js';
-import * as cache from './cache.js';
+import * as copia from './copia.js';
 import { html, crudo } from './html.js';
 
-let lista = [], ultima = '';
+let lista = [];
 const oyentes = new Set();
 export const alCambiar = (f) => { oyentes.add(f); return () => oyentes.delete(f); };
 export const gente = () => lista;
@@ -15,13 +15,18 @@ function poner(l) {
   lista = [...l].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   oyentes.forEach((f) => f());
 }
-export async function cargarCache() { const l = await cache.leer('gente'); if (l) poner(l); }
-export async function refrescar() {
-  const l = await pedir(sb.from('usuarios').select('*')), s = JSON.stringify(l);
-  if (s !== ultima) { ultima = s; poner(l); cache.guardar('gente', l); }
-  return l;
+export async function cargarCache() { const l = await copia.leer('gente'); if (l) poner(l); }
+// dado: la promesa de lo que ya viene con el inicio (core/carga.js). Igual en los demas datos.
+export async function refrescar(dado) {
+  const l = await copia.traer('gente', dado);
+  if (l) { poner(l); copia.guardar('gente', l); }
+  return lista;
 }
-export const directo = () => escuchar('gente', ['usuarios'], () => refrescar().catch(console.warn));
+// Con la ultima vez de cada uno, que no cuenta como cambio (solo la mira el panel de admin).
+export async function refrescarTodo() { poner(await pedir(sb.from('usuarios').select('*'))); }
+// Que alguien abra la app cambia su "ultima vez": por eso solo no se vuelve a pedir la gente.
+const importa = ({ eventType, new: n }) => { const p = eventType === 'UPDATE' && persona(n?.id); return !p || Object.keys(n).some((k) => k !== 'ultima_vez' && k !== 'creado_en' && JSON.stringify(n[k]) !== JSON.stringify(p[k])); };
+export const directo = () => escuchar('gente', ['usuarios'], () => refrescar().catch(console.warn), { importa });
 
 const CLAROS = ['#D9DDE3', '#E7DBD3', '#D4DEE6', '#E6E0CF', '#DFD7E3', '#D5E1D9', '#E4E1CD', '#E8D9CE', '#D4E2E4'];
 const VIVOS = ['#F5F2EA', '#FF8FB8', '#7DE3C0', '#FFD84D', '#8EC5FF', '#FF7A59'];

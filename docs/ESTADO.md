@@ -1,6 +1,6 @@
 # Putedex: estado del proyecto y traspaso
 
-Actualizado el 24-12-2026, con la versión **1.49.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
+Actualizado el 25-12-2026, con la versión **1.50.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
 
 > El repositorio es **público**. Aquí no van contraseñas, claves, correos, la clave del grupo, nombres de personas, ni nombres o claves de cartas. Mantenlo así.
 
@@ -25,7 +25,7 @@ El inicio enseña las herramientas (ordenadas por uso hasta que se coloca una a 
 | **Contadores** | Marcadores del grupo o privados, en franjas a todo el ancho. Deslizar a la derecha suma; mantener pulsado y soltar resta o anota; mantener y arrastrar reordena. Cada suma puede llevar frase y foto. Detalle con estadísticas, cronología y rachas. Deslizar más lejos suma y abre la cámara. **Temas** animados por contador, con intensidad y, en tres de ellos, dibujos. **Competiciones**: cada uno suma solo lo suyo, con ranking de esta noche e histórico, noches anteriores y un margen para anotar lo olvidado. Widget de Android y campana "Avisarme cuando sumen". |
 | **Cartas** | Cartas coleccionables que crea el grupo y que los demás descubren escribiendo palabras. **Claves** con **variantes**, mínimo de claves, 5 rarezas (común, rara, épica, legendaria, mítica) y cartas comunitarias. Colección, "a medias", regalos, "Quién la tiene" y tablón de **pistas** por persona. **Modo rápido** en el PC (borradores, teclado, recorte) e importación **CSV/JSON** con fotos. |
 | **Azar** | Dados 3D con física (d4 a d20), moneda, ruleta, equipos, sorteos por eliminación y listas de opciones propias. |
-| **Porras** | Apuestas sin dinero de tres tipos: opciones, número o fecha (con "Nunca"). Las apuestas se destapan al cerrar. Cuadro de honor por temporada (año natural) y de siempre. |
+| **Porras** | Apuestas sin dinero de tres tipos: opciones, número o fecha (con "Nunca"). Las apuestas se destapan al cerrar. Cuadro de honor por temporada (el año en que se cierran las apuestas, aunque se resuelva después) y de siempre. |
 | **Cuentas** | Gastos compartidos por grupos, reparto, foto del ticket y "cómo saldar" con el mínimo de transferencias. |
 | **Tier lists** | Plantillas con elementos e imágenes; cada persona ordena la suya y sale la del grupo, con polémicos y comentarios. **Modo rápido** para muchas imágenes e **importación de TierMaker** (ver 7.2). |
 | **Juegos** | "¿Quién soy?", "¿Quién es más probable que…?", Sintonía, Ranking a ciegas, Telepatía, Contesta por otro y El impostor. Salas en directo, con botes que llena el grupo. |
@@ -48,13 +48,13 @@ HTML, CSS y JavaScript con módulos ES, **sin framework ni compilación**. Rutas
 | Ruta | Contenido |
 |---|---|
 | `web/` | La app entera (lo que se publica) |
-| `web/js/core/` | Lo común: `nube.js` (Supabase), `cache.js`, `ui.js`, `html.js` (plantillas que escapan), `imagenes.js` y `imagen-obrero.js`, `gente.js`, `selector.js`, `novedades.js`, `push.js`, `avisos.js`, `actualizar.js`, `tema.js`, `vida.js` (primer/segundo plano), `volver.js`, `rutas.js`, `pegar.js`, `zip.js`, `pc.js`… Cada archivo empieza con un comentario que explica qué hace |
+| `web/js/core/` | Lo común: `nube.js` (Supabase), `cache.js`, `copia.js` (lo guardado en el móvil), `guardadas.js` (fotos), `red.js` (aviso de sin conexión), `ui.js`, `html.js` (plantillas que escapan), `imagenes.js` y `imagen-obrero.js`, `gente.js`, `selector.js`, `novedades.js`, `carga.js` (el inicio en una petición), `push.js`, `avisos.js`, `actualizar.js`, `tema.js`, `vida.js` (primer/segundo plano), `volver.js`, `rutas.js`, `pegar.js`, `zip.js`, `pc.js`… Cada archivo empieza con un comentario que explica qué hace |
 | `web/js/pages/` | Pantallas generales (inicio, perfil, ajustes, temas, admin, moderación, notificaciones…) |
 | `web/js/tools/<id>/` | Cada herramienta, con su `index.js`, sus datos (`datos.js`) y su CSS |
 | `web/js/tools/manifiesto.js` | Registro de herramientas |
 | `web/js/config.js` | URL y clave **publicable** de Supabase (públicas), repo y dirección web |
 | `web/sw.js`, `web/push/` | Service worker de la app y el de OneSignal |
-| `supabase/migrations/` | 58 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
+| `supabase/migrations/` | 62 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
 | `supabase/functions/` | Edge Functions: `acceso`, `nombres`, `push`, `tiermaker` |
 | `android/` | Proyecto de Capacitor con código propio en `app/omni/grupo/` |
 | `scripts/` | `sellar.mjs` (prepara `_site/` con versión y huellas), `actualizacion.mjs` (decide caliente o APK), `servir.mjs`, `vendor.mjs`, `tres.mjs`, `iconos.mjs`/`.py`, `equidad.mjs` (comprueba que dados y moneda son justos) |
@@ -74,8 +74,8 @@ Pasos:
 
 1. Carpeta `web/js/tools/<id>/` con `index.js` y su CSS propio.
 2. Entrada en `manifiesto.js`.
-3. Migración nueva con tablas, **RLS activada en todas** y funciones. La fecha del nombre debe ser posterior a la última (`20270201100000`: van por delante del calendario real).
-4. Conectarla con lo transversal, todo en SQL: `novedades_mias()` y `novedades_entrar()` (punto rojo), funciones `mod_*` (Moderación), disparador `castigo_frena` en lo que se crea, y `avisos_tipos()` más `avisar()` si manda notificaciones (también `web/js/pages/notificaciones.js`).
+3. Migración nueva con tablas, **RLS activada en todas** y funciones. La fecha del nombre debe ser posterior a la última (`20270202130000`: van por delante del calendario real).
+4. Conectarla con lo transversal, todo en SQL: `novedades_de()` y la lista de `novedades_mias()` (punto rojo), funciones `mod_*` (Moderación), disparador `castigo_frena` en lo que se crea, y `avisos_tipos()` más `avisar()` si manda notificaciones (también `web/js/pages/notificaciones.js`).
 5. Añadir su lectura en directo a la publicación `supabase_realtime` solo si hace falta, y soltarla al salir o en segundo plano.
 6. Prueba en `tests/` y datos de muestra en `nube-falsa.mjs`.
 
@@ -204,10 +204,26 @@ Las órdenes para ejecutar los `.sql` son las de "Supabase", más arriba. Probad
 
 ### Caché y tiempo real
 
-- **IndexedDB**: `omni` (datos de cada herramienta, para pintar al instante y refrescar después) y `putedex-cartas-rapido` (borradores del modo rápido). Las colecciones grandes se refrescan por diferencias (`cartas_novedades`).
-- **Cache API**: app y fotos, en el service worker.
+- **IndexedDB**: `omni` (copias de cada herramienta), `omni-cola` (los +1 sin enviar) y los borradores de los modos rápidos. Las cartas se refrescan por diferencias (`cartas_novedades`); el resto, ver "Qué se guarda en el móvil".
+- **Cache API**: la app (service worker) y las fotos (`omni-fotos`).
 - **Realtime** solo de la herramienta visible; se suelta en segundo plano. Juegos y Encuestas usan avisos privados (Broadcast, `realtime.send`) con lo que ha cambiado dentro; Contadores, un aviso vacío (`escuchar` con `difusion`); el resto, los cambios de sus tablas.
-- Lo de dentro de las cápsulas no se guarda nunca en caché.
+
+### Qué se guarda en el móvil (1.50.0)
+
+| Qué | Dónde |
+|---|---|
+| Pantallas, iconos, letras, sonidos y reglas | Siempre: service worker en la web y el iPhone; dentro de la app en Android |
+| Miembros, mis cartas, contadores, porras, encuestas, cuentas, tier lists, piques, listas de Azar, noches de Bingo acabadas, ideas, totales de los botes y lo que he metido | Copia: se enseña al momento y solo baja si ha cambiado |
+| ¿Quién soy? | Un lote por móvil; se repone cuando queda un cuarto (o 3) |
+| Fotos | Las ya vistas, en el tamaño en que se vieron, 60 MB como mucho; fuera las más antiguas |
+| Salas abiertas, partidas en juego (también de Bingo), quién vota y los +1 de los demás | Del servidor. La copia de una lista lleva los totales de la última vez, que se corrigen al ponerse al día |
+| Cartas sin descubrir, apuestas ocultas, cápsulas (ni abiertas), votantes de una anónima, secretos de una sala | Nunca: el servidor no los manda, o no se guardan |
+
+- **`copias(pide, zona)`** (SQL) recibe `{ copia: huella }` y devuelve `{ h, v }`, sin `v` si la huella es la misma. `una_copia(k)` dice qué hay en cada una, **con los permisos de quien pregunta**. `inicio_todo(..., tengo)` hace lo mismo con las del inicio.
+- **`core/copia.js`**: `leer`, `traer` (undefined si no ha cambiado, null si ya no es para mí) y `guardar`. Las que se piden a la vez van en una petición. Si una herramienta cambia lo suyo sin esperar al servidor, llama a `tocada(k)` y la próxima vez baja entera. Una herramienta nueva: su clave en `una_copia` y estas funciones.
+- **Al perder el acceso o borrarse algo**, al ponerse al día se va su copia, su detalle (`podar`) y sus fotos, si no salen en otra copia. **Al cerrar sesión** (`borrarTodo`) no queda nada de la persona, tampoco los +1 sin enviar ni los borradores: antes se avisa de cuántos se pierden. Si la sesión se acaba sola, esos esperan a que vuelva a entrar.
+- **Sin conexión**: `red.js` pone abajo "Sin conexión · puede no estar al día". Lo dicen el móvil y las propias peticiones (wifi sin internet). En las salas, no: tienen su aviso.
+- **En Android** las fotos que no son de cartas las guarda el propio sistema (WebView), con su tope: la app no puede borrarlas una a una.
 
 ### Actualizaciones en caliente (Android)
 
@@ -403,9 +419,19 @@ En Moderación el admin lo ve todo, a propósito (menos el interior de las cáps
 - El montón de caras: `reparto()` y `monton()` en `piezas.js`. Solo se anima `transform`.
 - Prueba: `tests/encuestas.test.mjs`.
 
+### El inicio en una petición (1.50.0)
+
+- **`inicio_todo(desde, usos, abre, tengo)`** junta lo que antes eran unas 16 peticiones. Cada parte sale de la misma función y con los mismos permisos que por separado; si una falla, va sin ella y el móvil la pide aparte. `abre` añade gente, avisos y "última vez". Prueba: `tests/inicio.test.mjs`.
+- **`core/carga.js`** la pide y reparte cada parte con `refrescar(dado)`. Lo guardado se pinta antes. No se repite si han pasado menos de 30 s (10 s al volver a la app); al abrir hay un repaso a los 20-40 s, por lo que cambie mientras se conectan los canales.
+- **Tras una partida**, cada móvil espera un rato al azar (hasta 8 s) antes de pedir (`respiro()`).
+- **Canales** (`escuchar` en `nube.js`): con el inicio delante se conectan de uno en uno tras una espera al azar, y al salir de una pantalla siguen conectados de 5 a 15 s por si se vuelve.
+- **Sala**: `juegos_sala_llegar` entra y trae la sala de una vez; novedades, totales y avisos vistos esperan unos segundos. El aviso nuevo se lee del propio cambio, sin preguntar.
+- Una herramienta nueva con tarjeta en el inicio va en `inicio_todo` y en `carga.js`, no con su propia petición.
+- "Última vez" se apunta como mucho cada 10 minutos: cada apunte avisa a todos los móviles abiertos.
+
 ### Novedades (punto rojo)
 
-- `visitas` guarda la última entrada en cada herramienta y `novedades_mias()` decide qué es nuevo. Al entrar se marca la visita; dentro, cada cosa nueva lleva "Nuevo".
+- `visitas` guarda la última entrada en cada herramienta y `novedades_de(herramienta)` decide qué es nuevo (`novedades_mias()` las junta todas). Al entrar se marca la visita; dentro, cada cosa nueva lleva "Nuevo".
 - Nunca cuenta lo propio, lo que no puedes ver ni nada que destripe. Azar no tiene, y las pistas no cuentan.
 
 ### Moderación y castigos
@@ -450,10 +476,11 @@ Los cinco nuevos comparten todo menos sus rondas. "¿Quién es más probable que
 - **Sintonía**: fase `escribiendo` con todos a la vez (`juegos_diales` reparte; los diales de cada uno, en `juegos_secretos` ronda 0) y luego una ronda por pista. "Empezar sin X" es la acción `sinpista`.
 - **Lo secreto en pantalla**: `tapado()`/`destapar()` en `mesa.js`; cada juego exporta `secreto(P, que)`. Mientras se mantiene pulsado no se repinta.
 - **Datos de cada partida**: `juegos_partidas` y `juegos_partidas_gente` (90 días). Se ven en el panel de admin, "Partidas de Juegos".
-- **¿Quién soy?**: `lote.js` guarda un lote en el móvil y saca de ahí, también sin red; `juegos_lote` reparte lotes distintos (`juegos_repartos`) y apunta las usadas después.
+- **¿Quién soy?**: `lote.js` guarda un lote en el móvil y saca de ahí, también sin red; `juegos_lote` reparte lotes distintos (`juegos_repartos`; primero, las que no tiene ningún otro móvil) y apunta las usadas al reponer. Al abrir Juegos se quitan del lote las que se han borrado o apartado del bote.
+- **El contenido se prepara al empezar (1.50.0)**: `juegos_mazo` elige las entradas de todas las rondas (100 en "¿Quién es más probable…?", que no tiene fin) y las deja en `juegos_secretos`, ronda 0, que nadie puede leer. `juegos_del_mazo` saca la de cada ronda y entonces cuenta como usada; si la han apartado, busca otra. Sintonía y Ranking ya lo hacían y Telepatía no usa bote. El impostor de cada ronda se sortea al llegar, entre los que están. Prueba: `tests/movil.test.mjs`.
 - **Volver**: quien sale o es apartado conserva su sitio y sus puntos. Si la ronda ya ha avanzado, entra en la siguiente.
 - **Cliente** (`web/js/tools/juegos/`): `partida.js` (entrada, sala y ciclo), `mesa.js` (piezas comunes), un archivo por juego con `ronda`, `pintar`, `pulsar` y `alPintar`, `unmovil.js`, `contenido.js` (botes nuevos), `nuevos.js` (nombres, reglas, colores, iconos) y `mesas.css`.
-- **Botes nuevos**: `diales`, `temas`, `contesta` e `impostor`; lo que no es el texto va en `juegos_entradas.extra`. El contenido inicial se cargó una vez, sin autor (`20270126110000`, y 35 diales más en `20270127110000`). No volver a cargarlo.
+- **Botes nuevos**: `diales`, `temas`, `contesta` e `impostor`; lo que no es el texto va en `juegos_entradas.extra`. El contenido inicial se cargó una vez, sin autor (`20270126110000`, y 35 diales más en `20270127110000`). No volver a cargarlo. El Excel traía 7 diales, 20 temas, 80 palabras de El impostor y 60 preguntas de Contesta por otro, y se cargó entero: Sintonía tenía 7 porque el Excel traía 7.
 - **Reparto de los botes (1.49.0)**: sale siempre lo que lleva más tiempo sin salir (`order by ultima_vez nulls first, random()`), para todo el grupo y aunque se abra otra sala. Nunca se repite dentro de una partida; si el bote no da para una entera, `juegos_alcanza` lo dice antes de empezar. La columna `juegos_salas.usadas` no la puede leer nadie desde la app: delataba la palabra en juego.
 - **"No mola"** (`juegos_no_mola`, `nomola.js`): con dos personas distintas, o con un admin solo, la entrada queda apartada (`apartada_en`) y deja de salir. Pulsar otra vez lo retira. El admin las recupera o las borra en la pantalla de cada bote.
 - **Telepatía** no usa bote. Los récords van por número de personas (`juegos_records`).
@@ -518,6 +545,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 
 | Versión | Qué trajo | Tipo |
 |---|---|---|
+| 1.50.0 | Inicio en una petición, copias en el móvil que solo bajan si cambian, app sin conexión, contenido de las salas preparado al empezar, entrada a las salas más ligera, temporada de las porras por la fecha de cierre y avisos de campo vacío | Caliente |
 | 1.49.0 | Juegos: lo usado al fondo del bote, "No mola" y "Añadir una". Contadores preparados para sumar todos a la vez. Arreglos de la revisión general | Caliente |
 | 1.48.0 | Encuestas, con su tarjeta en el inicio, dos avisos y moderación | Caliente |
 | 1.47.0 | Juegos: directo más ligero, 15 personas, salas a la vista que se cierran solas, pistas de Sintonía al principio, lo secreto tapado, ¿Quién soy? al instante y datos de cada partida | Caliente |
@@ -533,7 +561,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 | 1.41.0 | Novedades (punto rojo) y Moderación con castigos | Caliente |
 | 1.40.0 a 1.40.2 | Notificaciones push y mudanza a putedex.github.io | **APK** (1.40.0) |
 
-Base de datos al día: 58 migraciones, la última `20270201100000_contadores_aviso_al_final`. **No hay código a medio escribir ni cambios sin publicar.**
+Base de datos al día: 62 migraciones, la última `20270202130000_solo_si_cambia`. **No hay código a medio escribir ni cambios sin publicar.**
 
 ### 7.2 A medias: publicado, pero sin comprobar
 
@@ -554,10 +582,19 @@ Base de datos al día: 58 migraciones, la última `20270201100000_contadores_avi
 
 15. **Contadores con todos a la vez (1.49.0).** Contra la base real, 15 BOT-N y 180 +1 en 14 s: ningún fallo y todos acaban viendo lo mismo; cada suma tarda de 0,5 a 3 s en guardarse, aunque en el móvil se ve al momento. Antes del arreglo la misma prueba atascaba la base. En PGlite hay una sola conexión, así que el choque de verdad solo se ve en la base real. Los widgets se probaron por sus funciones, no en un móvil.
 16. **"No mola" (1.49.0).** Visto en capturas y con pruebas; falta una partida real.
+17. **Inicio ligero (1.50.0).** Medido el 25-12-2026 de madrugada con 15 cuentas BOT a la vez contra la base real:
+
+    | | Antes (1.49.0) | Ahora (1.50.0) |
+    |---|---|---|
+    | Abrir por el inicio | 17 peticiones por móvil, 7-10 s hasta estar lista | 1 (2 la primera vez de cada persona), de 4 a 11 s |
+    | Volver al inicio tras una partida | 12 por móvil, 5,4-9 s | 1 por móvil, 57-80 ms cuando la base va bien y 11 s cuando se atasca |
+    | Entrar en la segunda o tercera partida | 3,8-11,6 s | 0,2-0,8 s cuando va bien y 7 s atascada |
+
+    **El arranque de 17 segundos no está demostrado como resuelto.** La carga ha bajado mucho, pero la base gratuita se atasca a ratos aunque se le pida poco: en las dos últimas pasadas `inicio_todo` contestó en 0,9 s y una consulta de 3 ms tardó 9 s en volver. Con cuentas nuevas sale además una petición a `avisos_ajustes` que en la vida real se hace una vez por persona. Falta verlo con móviles de verdad.
 
 ### 7.3 Bugs y límites conocidos
 
-- **Límites del plan gratuito** (medido el 24-12-2026): base de datos, 22 MB de 500; en directo, unos 20 mensajes por segundo de 100 con todos sumando, y 15 conexiones de 200. El límite que se nota es la potencia de la base, no los cupos: antes de añadir algo que pregunten todos a la vez, medirlo con 15 cuentas.
+- **Límites del plan gratuito** (medido el 24-12-2026): base de datos, 22 MB de 500; en directo, unos 20 mensajes por segundo de 100 con todos sumando, y 15 conexiones de 200. El límite que se nota es la potencia de la base, no los cupos: antes de añadir algo que pregunten todos a la vez, medirlo con 15 cuentas. **Dejarla descansar 5 minutos entre medidas**: encadenando pruebas (crear 15 cuentas, 15 inicios de sesión) se atasca sola y los números no valen.
 
 - **Service worker:** en el navegador integrado de la app de Claude salió un error al registrarlo. Sin investigar; no se sabe si pasa en Opera o Safari.
 - Los **widgets** enseñan el tema quieto: Android no deja animarlos.

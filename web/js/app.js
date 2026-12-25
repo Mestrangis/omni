@@ -1,15 +1,16 @@
 // Arranque y enrutador (#/ruta/...). No hay barra de navegacion: se vuelve con el boton de arriba a la izquierda.
 import { pintar } from './core/html.js';
 import { comoMucho, esqueleto, fallo, LIMITE } from './core/espera.js';
-import { sb, miId } from './core/nube.js';
+import { sb, miId, olvidarSesion } from './core/nube.js';
 import * as gente from './core/gente.js';
-import * as cache from './core/cache.js';
+import * as copia from './core/copia.js';
 import { AppNativa, nativa, cerrarUltima, cerrarCapas } from './core/ui.js';
 import * as tema from './core/tema.js';
 import * as actualizar from './core/actualizar.js';
 import * as avisos from './core/avisos.js';
 import * as push from './core/push.js';
 import * as novedades from './core/novedades.js';
+import * as carga from './core/carga.js';
 import { pila, anotar, reemplazar, volver } from './core/rutas.js';
 
 tema.aplicar(null); // antes de pintar nada, para que no destelle en claro
@@ -81,31 +82,38 @@ async function entrar() {
   if (!miId() || pararGente) return;
   pararGente = gente.directo();
   try {
-    const l = await gente.refrescar();
+    // Si se abre por el inicio, todo viene en su peticion.
+    const porInicio = !location.hash.replace(/^#\/?/, '');
+    if (!porInicio) carga.yaAbierta();
+    const l = porInicio ? (await carga.cargar()).gente ?? gente.gente() : await gente.refrescar();
     if (!l.length) { await salir(); return; } // cuenta desactivada o borrada
     tema.sincronizar(gente.yo()?.apariencia); // el tema de la base, el mismo en todos sus dispositivos
     gente.alCambiar(() => tema.sincronizar(gente.yo()?.apariencia));
-    sb.rpc('latido').then(() => {});
-    avisos.arrancar();
+    if (!porInicio) sb.rpc('latido').then(() => {});
+    avisos.arrancar(porInicio);
     import('./tools/contadores/cola.js').then((m) => m.arrancar()).catch(console.warn); // los +1 que se quedaron sin enviar
-    novedades.arrancar();
+    novedades.arrancar(porInicio);
     push.arrancar();
   } catch (e) { console.warn(e); }
 }
+let aposta = false; // si la sesion se acaba sola, lo que aun no se ha mandado espera a que vuelva a entrar
 export async function salir() {
+  aposta = true;
   await push.alSalir();
-  await sb.auth.signOut({ scope: 'local' }).catch(() => {});
+  await comoMucho(3000, sb.auth.signOut({ scope: 'local' }).catch(() => {}));
+  if (miId()) { await olvidarSesion(); await fuera(); }
+}
+async function fuera() {
+  pararGente?.(); pararGente = null;
+  await copia.borrarTodo(aposta);
+  location.replace('#/acceso');
+  location.reload();
 }
 sb.auth.onAuthStateChange((evento) => {
   // Fuera del aviso: supabase-js no permite llamarse a si mismo aqui dentro.
   setTimeout(async () => {
     if (evento === 'SIGNED_IN') { entrar(); if (/^#\/(acceso|registro)/.test(location.hash)) reemplazar('#/'); }
-    if (evento === 'SIGNED_OUT') {
-      pararGente?.(); pararGente = null;
-      await cache.vaciar();
-      location.replace('#/acceso');
-      location.reload();
-    }
+    if (evento === 'SIGNED_OUT') await fuera();
   });
 });
 

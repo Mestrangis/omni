@@ -28,6 +28,7 @@ export function montar(raiz) {
     lista.poner(l ?? []);
     $('section > p').textContent = !l ? 'Cargando…' : l.length ? 'Puedes quitar las tuyas.' : 'No hay ninguna todavía. Se puede jugar igual: cada uno escribe su cartón.';
   }
+  datos.frasesGuardadas().then((g) => { if (!l && g) { l = g; dibujar(); } });
   const cargar = async () => {
     try {
       l = await datos.frases();
@@ -38,7 +39,8 @@ export function montar(raiz) {
   const enviar = async (e) => {
     e.preventDefault();
     const i = e.target.t, t = i.value.trim();
-    if (!t || ocupado) return;
+    if (ocupado) return;
+    if (!t) { aviso('Está vacío: escribe algo antes.'); return i.focus(); }
     ocupado = true;
     try {
       const ha = await meterEnBote('bingo', t);

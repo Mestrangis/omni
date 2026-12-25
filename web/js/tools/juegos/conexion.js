@@ -79,7 +79,7 @@ export function conectar(id, { cambia, falla }) {
       try {
         do {
           otra = false;
-          const t0 = Date.now(), k = hechas, r = await datos.mio(id, base.s?.v ?? -1, informe());
+          const t0 = Date.now(), k = hechas, llega = !entrado && !base.s, r = await (llega ? datos.llegar(id) : datos.mio(id, base.s?.v ?? -1, informe()));
           if (!vivo) return;
           if (!r || (!entrado && !r.sala?.dentro.includes(yo) && !base.s?.dentro.includes(yo))) {
             if (r?.sala) poner(r.sala);
@@ -87,7 +87,7 @@ export function conectar(id, { cambia, falla }) {
             if (base.s && !datos.viva(base.s)) break;
             await datos.entrar({ id }); entrado = true; otra = true; continue;
           }
-          reloj(r.t, t0, Date.now());
+          if (!llega) reloj(r.t, t0, Date.now()); // la llegada pudo pedirse antes
           entrado = true; recibe(r, k); fallo = null; malas = 0;
         } while (otra && vivo);
       } catch (e) { const red = deRed(e); if (red) malas++; if (m && red) m.errores++; if ((!base.s || !entrado) && (!red || malas > 5)) fallo = mensaje(e); }

@@ -1,7 +1,7 @@
 // La publicacion (scripts/sellar.mjs) rellena VERSION y ARCHIVOS. Sin sellar no guarda nada.
 const VERSION = 'desarrollo';
 const ARCHIVOS = [];
-const CASCO = `omni-${VERSION}`, FOTOS = 'omni-fotos', MAX_FOTOS = 800;
+const CASCO = `omni-${VERSION}`, FOTOS = 'omni-fotos';
 
 // ARCHIVOS: [ruta, huella]. Se guardan como ruta?v=huella; lo que ya estaba en la version anterior se copia sin descargar.
 self.addEventListener('install', (e) => {
@@ -38,17 +38,13 @@ self.addEventListener('fetch', (e) => {
     return r ?? fetch(e.request);
   })());
 });
+// Las fotos ya vistas. Se piden siempre con CORS para saber cuanto ocupan y apuntarlo: el tope y el borrado, en js/core/guardadas.js.
 async function foto(pet) {
-  const c = await caches.open(FOTOS);
-  const ya = await c.match(pet, { ignoreVary: true });
-  // Una foto guardada desde un <img> normal (opaca) no sirve para un canvas, que la pide con CORS.
+  const c = await caches.open(FOTOS), ya = await c.match(pet, { ignoreVary: true });
+  // Una foto guardada por una version anterior (opaca) no sirve para un canvas, que la pide con CORS.
   if (ya && !(pet.mode === 'cors' && ya.type === 'opaque')) return ya;
-  const r = await fetch(pet);
-  if (r.ok || r.type === 'opaque') {
-    c.put(pet, r.clone()).then(async () => {
-      const k = await c.keys();
-      for (const viejo of k.slice(0, Math.max(0, k.length - MAX_FOTOS))) c.delete(viejo);
-    }).catch(() => {});
-  }
+  let r;
+  try { r = await fetch(pet.url, { mode: 'cors', credentials: 'omit', headers: { Accept: pet.headers.get('Accept') ?? '*/*' } }); } catch { return fetch(pet); }
+  if (r.ok) r.clone().blob().then((b) => c.put(pet.url, new Response(b, { headers: { 'Content-Type': b.type || 'image/webp', 'x-bytes': String(b.size) } }))).catch(() => {});
   return r;
 }

@@ -7,8 +7,8 @@ export function enlaces() {
   try { return JSON.parse(localStorage.getItem(clave())) ?? []; } catch { return []; }
 }
 // Devuelve si ha cambiado algo.
-export async function refrescar() {
-  const k = clave(), nuevo = JSON.stringify(await pedir(sb.rpc('enlaces_mios')));
+export async function refrescar(dado) {
+  const k = clave(), nuevo = JSON.stringify((await dado) ?? await pedir(sb.rpc('enlaces_mios')));
   if (localStorage.getItem(k) === nuevo) return false;
   try { localStorage.setItem(k, nuevo); } catch { /* sin espacio */ }
   return true;

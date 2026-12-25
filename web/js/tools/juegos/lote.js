@@ -1,12 +1,13 @@
 // Las palabras de ¿Quien soy? de este movil: un lote guardado aqui, del que se saca al momento y sin conexion.
-// El servidor reparte lotes distintos a cada movil. Las que salen se le dicen despues ("al fondo del bote") y se repone solo.
+// El servidor reparte lotes distintos a cada movil. Se repone solo cuando quedan pocas, y entonces se le dice cuales han salido
+// ("al fondo del bote"). Las que se borran o apartan del bote desaparecen tambien de aqui.
 import { miId } from '../../core/nube.js';
 import * as datos from './datos.js';
 
 const clave = () => `juegos-lote-${miId()}`;
 const leer = () => { try { const x = JSON.parse(localStorage.getItem(clave())); if (x?.movil && Array.isArray(x.palabras) && Array.isArray(x.usadas)) return x; } catch { /* se empieza de cero */ } return { movil: crypto.randomUUID(), palabras: [], usadas: [], lote: 0, en: 0 }; };
 const guardar = (x) => { try { localStorage.setItem(clave(), JSON.stringify(x)); } catch (e) { console.warn(e); } };
-const pocas = (x) => x.palabras.length <= Math.max(3, Math.floor(x.lote / 2));
+const pocas = (x) => x.palabras.length <= Math.max(3, Math.floor(x.lote / 4));
 
 let tarea = null;
 // Pone al dia el lote. salidas: las de esta partida, para que no vuelvan a salir.
@@ -20,10 +21,18 @@ export function reponer(salidas = []) {
   })().finally(() => { tarea = null; });
   return tarea;
 }
-// Si hace falta (quedan pocas, hay usadas que decir o el lote es de otro dia).
-export function alDia(salidas = [], sinDecir = 1) {
-  const x = leer();
-  return navigator.onLine && (pocas(x) || x.usadas.length >= sinDecir || Date.now() - x.en > 6 * 3600e3) ? reponer(salidas) : Promise.resolve();
+export async function alDia(salidas = []) {
+  if (navigator.onLine && pocas(leer())) await reponer(salidas);
+}
+// Quita las que ya no estan en el bote (o llevan tanto aqui que han vuelto a el).
+export async function repasar() {
+  const { movil, palabras } = leer();
+  if (!palabras.length) return alDia();
+  const v = await datos.loteVale(movil);
+  if (!v) return;
+  const vale = new Set(v), antes = new Set(palabras.map((p) => p.id)), y = leer();
+  if (y.movil === movil && y.palabras.some((p) => antes.has(p.id) && !vale.has(p.id))) guardar({ ...y, palabras: y.palabras.filter((p) => !antes.has(p.id) || vale.has(p.id)) });
+  return alDia();
 }
 // Saca una al momento, o null si no queda ninguna guardada.
 export function sacar(salidas) {

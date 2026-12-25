@@ -57,6 +57,7 @@ export function montarJuego(raiz, j) {
 const TARDA = 30e3; // desde que empieza la fase, para ofrecer seguir sin quien falta
 export function montarSala(raiz, id) {
   const yo = miId();
+  let cuenta = 0; // cuanto hay en el bote: no corre prisa
   let vivo = true, C = null, s = null, mi = {}, fuera = [], ocupado = false, fallo = null, J = null, juego = null, l = {}, clave = '', hojaAntes = '', entrado = false, desde = 0, reloj = 0, tot = null, listas = null, borradores = {};
 
   const P = {
@@ -124,7 +125,7 @@ export function montarSala(raiz, id) {
       const antes = clave; clave = k; l = {}; borradores = {}; desde = Date.now();
       clearTimeout(reloj); reloj = setTimeout(dibujar, TARDA + 200);
       if (antes && s?.estado === 'jugando') { vibrar(s.datos.fase === 'resultado' ? 40 : 15); scrollTo(0, 0); }
-      if (s?.estado === 'esperando') { listas = null; datos.totales().then((t) => { tot = t; dibujar(); }).catch(() => {}); }
+      if (s?.estado === 'esperando') { listas = null; clearTimeout(cuenta); cuenta = setTimeout(() => datos.totales().then((t) => { tot = t; dibujar(); }).catch(() => {}), tot ? 0 : 1500 + Math.random() * 3000); }
     }
     const h = String(pantalla());
     if (h !== hojaAntes) {

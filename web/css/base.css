@@ -117,6 +117,7 @@ section.bloque { display: flex; flex-direction: column; gap: 12px; }
 .velo.oscura .boton.peligro { color: #FF7A59; }
 .velo.oscura .boton.fantasma { background: none; color: rgba(245,242,234,.72); }
 @media (min-width: 700px) { .velo { align-items: center; } .hoja { border-radius: var(--r-panel); max-width: 440px; } }
+.sin-red { position: fixed; z-index: 70; left: 50%; bottom: calc(var(--abajo) + 6px); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 4px 10px; border-radius: 99px; background: rgba(20, 20, 22, .78); color: #fff; font: 500 11px/1.3 system-ui, sans-serif; pointer-events: none; }
 .aviso { position: fixed; z-index: 80; left: 50%; transform: translateX(-50%); bottom: calc(var(--abajo) + 88px); width: max-content; max-width: calc(100% - 40px); padding: 13px 16px; border-radius: var(--r-ui); background: var(--c-ink); color: var(--c-sobre-ink); font-size: 14px; line-height: 1.35; box-shadow: var(--sh-3); animation: sube .2s ease; }
 .oscuro .aviso { background: #F5F2EA; color: #0A0A0B; border-radius: 0; }
 @keyframes velo { from { opacity: 0; } }

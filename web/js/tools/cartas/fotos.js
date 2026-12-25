@@ -4,21 +4,21 @@
 import { html } from '../../core/html.js';
 import { miniatura } from '../../core/gente.js';
 import * as cache from '../../core/cache.js';
-import { enCalma } from '../../core/lista.js';
+import { FOTOS, conPeso, sinTamano } from '../../core/guardadas.js'; // la misma cache que usa sw.js
+import { alQuitarFotos } from '../../core/copia.js';
 
-const GUARDADAS = 'omni-fotos', MAX = 800; // la misma que usa sw.js
 const nuestra = (u) => u.startsWith('https://res.cloudinary.com/');
 
 // Guardadas ------------------------------------------------------------------
 let almacen;
-const abrir = () => (almacen ??= (async () => ('caches' in window ? caches.open(GUARDADAS) : null))().catch(() => null));
+const abrir = () => (almacen ??= (async () => ('caches' in window ? caches.open(FOTOS) : null))().catch(() => null));
 async function descargar(url, prisa) {
   const r = await fetch(url, { mode: 'cors', credentials: 'omit', priority: prisa ? 'high' : 'low', headers: { Accept: 'image/avif,image/webp,image/*,*/*;q=0.8' } });
   if (!r.ok) throw new Error(`Foto: ${r.status}`);
   return r;
 }
 const guardada = async (url) => { const r = await (await abrir())?.match(url, { ignoreVary: true }); return r && r.type !== 'opaque' ? r : null; };
-const guardar = async (url, r) => { try { await (await abrir())?.put(url, r); } catch { /* sin espacio */ } };
+const guardar = async (url, r) => { try { await (await abrir())?.put(url, await conPeso(r)); } catch { /* sin espacio */ } };
 
 // url -> direccion local (blob:). Las ultimas se quedan en memoria: al volver a pintarlas salen a la primera.
 const listas = new Map(), pidiendo = new Map();
@@ -52,6 +52,11 @@ abrir(); // que la cache ya este abierta cuando haga falta
 const diminuta = (foto) => foto.replace('/upload/', '/upload/f_auto,q_auto,e_blur:200,c_limit,w_24/');
 let borrosas = {}, porGuardar = 0;
 const leidas = cache.leer('cartas-borrosas').then((g) => { borrosas = { ...g, ...borrosas }; });
+// Las de cartas que ya no tengo se van tambien de aqui.
+alQuitarFotos((van) => {
+  borrosas = Object.fromEntries(Object.entries(borrosas).filter(([u]) => !van.has(sinTamano(u))));
+  for (const [u, local] of listas) if (van.has(sinTamano(u))) { listas.delete(u); URL.revokeObjectURL(local); }
+});
 async function borrosa(foto) {
   await leidas;
   if (borrosas[foto]) return borrosas[foto];
@@ -117,32 +122,3 @@ customElements.define('crt-img', class extends HTMLElement {
 // ancho: px reales de la miniatura. previa: ancho de la que se ensena mientras llega una grande.
 export const foto = (url, ancho, previa) =>
   html`<crt-img data-foto="${url}" data-u="${miniatura(url, ancho)}"${previa && html` data-previa="${miniatura(url, previa)}"`}></crt-img>`;
-
-// Descargar sin pintar -------------------------------------------------------
-// Con todo tranquilo, deja guardadas las miniaturas que falten, de dos en dos. Con el ahorro de datos puesto, no.
-let cola = [], trabajando = false;
-export function guardarTodas(fotos, ancho) {
-  if (navigator.connection?.saveData) return;
-  cola = fotos.filter((f) => f && nuestra(f));
-  if (trabajando) return;
-  trabajando = true;
-  enCalma(async () => {
-    try {
-      const c = await abrir();
-      if (!c) return;
-      const tengo = new Set((await c.keys()).map((r) => r.url));
-      const uno = async () => {
-        for (let f; (f = cola.shift());) {
-          const u = miniatura(f, ancho);
-          if (tengo.has(u) || listas.has(u) || pidiendo.has(u)) continue;
-          tengo.add(u);
-          while (pidiendo.size) await Promise.all(pidiendo.values()); // primero, las que se ven
-          await guardar(u, await descargar(u, false));
-        }
-      };
-      await Promise.all([uno(), uno()]);
-      const k = await c.keys();
-      for (const viejo of k.slice(0, Math.max(0, k.length - MAX))) await c.delete(viejo);
-    } catch { cola = []; /* sin conexion: otro dia */ } finally { trabajando = false; }
-  });
-}

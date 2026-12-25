@@ -53,10 +53,10 @@ export function montar(raiz) {
     }
     if (p) { if (siguiente) turno++; salidas.push(p.id); palabra = p; tapada = false; vibrar(20); }
     dibujar();
-    clearTimeout(luego); luego = setTimeout(() => ponerAlDia(5), lote.quedanPocas() ? 200 : 3000);
+    clearTimeout(luego); luego = setTimeout(ponerAlDia, 200);
   }
   let luego = 0;
-  const ponerAlDia = (n) => lote.alDia(salidas, typeof n === 'number' ? n : 1).catch(() => {}); // sin hacer esperar a nadie
+  const ponerAlDia = () => lote.alDia(salidas).catch(() => {}); // sin hacer esperar a nadie
   const pulsar = (e) => {
     if (e.target.closest('[data-volver]')) return eligiendo ? (eligiendo = false, dibujar()) : volver('#/juegos');
     if (e.target.closest('[data-turnos]')) { turnos = !turnos; turno = 0; return dibujar(); }

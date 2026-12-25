@@ -1,7 +1,7 @@
 // Datos de Encuestas: copia local, votos al momento (y pendientes si no hay red) y avisos en directo.
 // El servidor solo manda lo que cada cual puede ver: aqui no llega nunca un resultado tapado ni quien ha votado en una anonima.
-import { sb, pedir, miId, mensaje } from '../../core/nube.js';
-import * as cache from '../../core/cache.js';
+import { sb, pedir, miId, mensaje, relevado } from '../../core/nube.js';
+import * as copia from '../../core/copia.js';
 import { aviso } from '../../core/ui.js';
 import { enPrimerPlano, alCambiarPlano } from '../../core/vida.js';
 
@@ -41,7 +41,8 @@ export const mas = () => hayMas;
 export const verMas = () => { cuantas += 50; return refrescar(); };
 export const sinVotar = (l = todas() ?? []) => l.filter((e) => !cerrada(e) && !mias(e).length);
 
-const guardar = () => cache.guardar('encuestas', { lista, hayMas });
+const guardar = () => copia.guardar('encuestas', { lista, hayMas });
+const aMano = () => { copia.tocada('encuestas'); guardar(); }; // ha cambiado por su cuenta: la proxima vez, entera
 // Pone una encuesta mas nueva que la que hay. Los avisos en directo no dicen que he votado yo.
 function poner(e) {
   const i = lista?.findIndex((x) => x.id === e.id) ?? -1, a = lista?.[i];
@@ -51,23 +52,29 @@ function poner(e) {
     e = { ...e, mias: q ? e.opciones.filter((o) => o.q?.includes(yo)).map((o) => o.id) : mias(a ?? {}).filter((id) => e.opciones.some((o) => o.id === id)) };
   }
   lista = i < 0 ? [e, ...(lista ?? [])] : lista.with ? lista.with(i, e) : lista.map((x, j) => (j === i ? e : x));
-  guardar(); emitir();
+  aMano(); emitir();
 }
-export function quitar(id) { if (!lista?.some((e) => e.id === id)) return; lista = lista.filter((e) => e.id !== id); guardar(); emitir(); }
+export function quitar(id) { if (!lista?.some((e) => e.id === id)) return; lista = lista.filter((e) => e.id !== id); aMano(); emitir(); }
 
 export async function cargarCache() {
   if (lista) return;
-  const g = await cache.leer('encuestas');
+  const g = await copia.leer('encuestas');
   if (g && !lista) { ({ lista, hayMas } = g); emitir(); }
 }
-export function refrescar() {
+export function refrescar(dado) {
   pedida ??= (async () => {
     try {
-      const antes = Date.now(), r = await pedir(sb.rpc('encuestas_lista', { cuantas }));
-      desfase = r.t - (antes + Date.now()) / 2;
+      let antes = Date.now(), r;
+      const reloj = ({ t, pedida: p }) => { desfase = t - ((p ?? antes) + Date.now()) / 2; };
+      if (cuantas === DE_SERIE) {
+        r = await copia.traer('encuestas', dado, reloj);
+        if (r === undefined) { Object.keys(pendientes()).forEach(enviar); return; }
+      } else { copia.tocada('encuestas'); antes = Date.now(); r = await pedir(sb.rpc('encuestas_lista', { cuantas })); reloj(r); }
       // Lo que haya llegado en directo mientras tanto puede ser mas nuevo.
-      const l = r.encuestas.map((e) => { const a = lista?.find((x) => x.id === e.id); return a && a.v > e.v ? a : e; });
-      if (JSON.stringify(l) !== JSON.stringify(lista) || hayMas !== r.mas) { lista = l; hayMas = r.mas; guardar(); emitir(); }
+      const l = r.encuestas.map((e) => { const a = lista?.find((x) => x.id === e.id); if (!(a && a.v > e.v)) return e; copia.tocada('encuestas'); return a; });
+      const cambia = JSON.stringify(l) !== JSON.stringify(lista) || hayMas !== r.mas;
+      lista = l; hayMas = r.mas; guardar();
+      if (cambia) emitir();
       Object.keys(pendientes()).forEach(enviar);
     } finally { pedida = null; }
   })();
@@ -144,7 +151,7 @@ function mirar(abrir, alDia) {
 export function enDirecto() {
   let t = 0;
   const ya = () => refrescar().catch(console.warn), pronto = () => { t ||= setTimeout(() => { t = 0; ya(); }, 600 + Math.random() * 1200); };
-  const fin = mirar(() => { let antes = false; return canal('encuestas', pronto, (si) => { if (si && antes) pronto(); antes = true; }); }, ya);
+  const fin = mirar(() => { let antes = false; return canal('encuestas', pronto, (si) => { if (si && antes) pronto(); antes = true; }); }, () => { if (!relevado()) ya(); });
   return () => { clearTimeout(t); fin(); };
 }
 // Una encuesta abierta en pantalla: los avisos traen los votos. estado(si) dice si esta en directo.

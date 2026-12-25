@@ -1,9 +1,9 @@
 // Datos de Piques: cache local y en directo. El ranking y los cambios de puntos los calcula la base de datos.
 import { sb, pedir, miId, escuchar } from '../../core/nube.js';
-import * as cache from '../../core/cache.js';
+import * as copia from '../../core/copia.js';
 import { porFecha } from './elo.js';
 
-let ultima = '', juegos = null, duelos = [], cargando = null, otra = false;
+let juegos = null, duelos = [], cargando = null, otra = false;
 const oyentes = new Set();
 const emitir = () => oyentes.forEach((f) => f());
 export const alCambiar = (f) => { oyentes.add(f); return () => oyentes.delete(f); };
@@ -16,18 +16,8 @@ export const duelosDe = (j = null) => (j ? duelos.filter((d) => d.juego === j) :
 
 export async function cargarCache() {
   if (juegos) return;
-  const g = await cache.leer('piques');
+  const g = await copia.leer('piques');
   if (g && !juegos) { ({ juegos, duelos } = g); emitir(); }
-}
-// Supabase corta cada respuesta en 1000 filas.
-async function todosLosDuelos() {
-  const l = [];
-  for (let i = 0; ; i += 1000) {
-    const q = sb.from('piques_duelos').select('*').order('creado_en').order('id');
-    const t = await pedir(i ? q.range(i, i + 999) : q);
-    l.push(...t);
-    if (t.length < 1000) return l;
-  }
 }
 // Si llega un cambio mientras se esta pidiendo, se vuelve a pedir: lo que viene de camino puede ser de antes.
 export function refrescar() {
@@ -36,10 +26,10 @@ export function refrescar() {
     try {
       do {
         otra = false;
-        const [j, d] = await Promise.all([pedir(sb.from('piques_juegos').select('*').order('creado_en')), todosLosDuelos()]), s = JSON.stringify([j, d]);
-        if (s === ultima) continue;
-        ultima = s; juegos = j; duelos = d.sort((x, y) => porFecha(y, x));
-        cache.guardar('piques', { juegos, duelos });
+        const r = await copia.traer('piques');
+        if (r === undefined) continue;
+        juegos = r.juegos; duelos = r.duelos.sort((x, y) => porFecha(y, x));
+        copia.guardar('piques', { juegos, duelos });
         emitir();
       } while (otra);
     } finally { cargando = null; }

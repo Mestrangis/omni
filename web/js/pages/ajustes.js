@@ -7,6 +7,7 @@ import * as tema from '../core/tema.js';
 import { subir, fotoEditada } from '../core/imagenes.js';
 import { VERSION } from '../config.js';
 import * as gente from '../core/gente.js';
+import { sinMandar } from '../core/copia.js';
 import { salir, volver } from '../app.js';
 import { cabeceraDentro } from '../core/volver.js';
 
@@ -70,7 +71,9 @@ export function montar(raiz) {
       if (ok) aviso('Código cambiado.');
     },
     async salir() {
-      if (await confirmar('Cerrar sesión', 'Para volver a entrar necesitarás tu nombre y tu código.', 'Cerrar sesión')) salir();
+      // Todo lo de esta persona se borra del movil: lo que aun no ha llegado al servidor, tambien.
+      const { sumas, borradores } = await sinMandar(), pierde = [sumas && `${sumas} +1 sin enviar`, borradores && `${borradores} ${borradores === 1 ? 'borrador' : 'borradores'}`].filter(Boolean).join(' y ');
+      if (await confirmar('Cerrar sesión', `${pierde ? `Vas a perder ${pierde}. ` : ''}Para volver a entrar necesitarás tu nombre y tu código.`, 'Cerrar sesión')) salir();
     },
   };
   const alPulsar = (e) => {

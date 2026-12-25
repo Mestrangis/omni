@@ -1,4 +1,4 @@
-// Cuadro de honor: esta temporada (el ano natural) o siempre. Podio, la mejor racha y la lista con medallas.
+// Cuadro de honor: esta temporada (el ano en que cerro cada porra) o siempre. Podio, la mejor racha y la lista con medallas.
 import { html, pintar } from '../../core/html.js';
 import { miId } from '../../core/nube.js';
 import * as gentes from '../../core/gente.js';
@@ -13,7 +13,7 @@ export function montar(raiz, { ancho = false } = {}) {
   const yo = (u) => (u === miId() ? 'Tú' : nombreDe(u));
   function dibujar() {
     if (!vivo) return;
-    const { lista: l, resueltas } = datos.honor(siempre ? null : new Date().getFullYear());
+    const { lista: l, resueltas } = datos.honor(siempre ? null : datos.temporadaActual());
     const podio = l.filter((g) => g.aciertos > 0).slice(0, 3), resto = l.filter((g) => !podio.includes(g));
     const racha = l.filter((g) => g.racha > 1).sort((a, b) => b.racha - a.racha)[0];
     const puesto = (g, i) => (g ? html`<div class="p${i + 1}"><span class="cara">${cara(g.usuario, i ? 66 : 84, `m${g.puesto}`)}${medalla(g.puesto, i ? 26 : 30)}</span><b>${yo(g.usuario)}</b>
@@ -26,7 +26,7 @@ export function montar(raiz, { ancho = false } = {}) {
         <span><b>${yo(g.usuario)}</b>${g.medallas.some(Boolean) ? html`<small>${g.medallas.map((n, k) => n > 0 && html`<span>${medalla(k + 1, 18)}${n}</span>`)}</small>` : html`<small>${g.jugadas === 1 ? '1 jugada' : `${g.jugadas} jugadas`}</small>`}</span>
         ${g.racha > 0 && html`<em>${icono('racha', 14)}${g.racha}</em>`}<strong>${g.aciertos}</strong></li>`)}</ol>`}
       ${!l.length && html`<p class="po-vacio">${!datos.todas() ? (fallo ? 'No se ha podido cargar. Se intentará otra vez al recuperar la conexión.' : 'Cargando…')
-        : siempre ? html`<b>Todavía no hay nadie</b>Aquí saldrá quien acierte la primera porra.` : html`<b>La temporada ${new Date().getFullYear()} está por estrenar</b>Gana una porra y sales aquí.`}</p>`}
+        : siempre ? html`<b>Todavía no hay nadie</b>Aquí saldrá quien acierte la primera porra.` : html`<b>La temporada ${datos.temporadaActual()} está por estrenar</b>Gana una porra y sales aquí.`}</p>`}
       ${resueltas > 0 && html`<p class="po-suave">${resueltas === 1 ? '1 porra resuelta' : `${resueltas} porras resueltas`}. Si hay empate, ganan todos.</p>`}</div>`);
   }
   const pulsar = (e) => {

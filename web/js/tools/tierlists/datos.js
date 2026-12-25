@@ -1,11 +1,12 @@
 // Datos de Tier lists: cache local, en directo y mi version, que se guarda sola (tambien si se corta la red a medias).
 import { sb, pedir, miId, escuchar } from '../../core/nube.js';
 import * as cache from '../../core/cache.js';
+import * as copia from '../../core/copia.js';
 import { persona } from '../../core/gente.js';
 import { diaCorto, hora } from '../../core/ui.js';
 import { alCambiarPlano } from '../../core/vida.js';
 
-let plantillas = null, ultima = '', cargando = null;
+let plantillas = null, cargando = null;
 const detalles = new Map(), oyentes = new Set();
 const emitir = () => oyentes.forEach((f) => f());
 export const alCambiar = (f) => { oyentes.add(f); return () => oyentes.delete(f); };
@@ -15,15 +16,18 @@ export const detalle = (id) => detalles.get(id) ?? null;
 
 export async function cargarCache(id) {
   await leerBorradores();
-  if (!plantillas) { const l = await cache.leer('tierlists2'); if (l && !plantillas) { plantillas = l; emitir(); } }
-  if (id && !detalles.has(id)) { const d = await cache.leer(`tierlists2-${id}`); if (d && !detalles.has(id)) { detalles.set(id, d); emitir(); } }
+  if (!plantillas) { const l = await copia.leer('tierlists2'); if (l && !plantillas) { plantillas = l; emitir(); } }
+  if (id && !detalles.has(id)) { const d = await copia.leer(`tierlists2-${id}`); if (d && !detalles.has(id)) { detalles.set(id, d); emitir(); } }
 }
 export function refrescar() {
-  cargando ??= pedir(sb.rpc('tier_resumen')).then((l) => {
-    const s = JSON.stringify(l);
-    if (s === ultima) return;
-    ultima = s; plantillas = l;
-    cache.guardar('tierlists2', l);
+  cargando ??= copia.traer('tierlists2').then((l) => {
+    if (l === undefined) return;
+    plantillas = l;
+    copia.guardar('tierlists2', l);
+    // Lo que ya no puedo ver desaparece de aqui.
+    const hay = new Set(l.map((p) => p.id));
+    for (const id of detalles.keys()) if (!hay.has(id)) detalles.delete(id);
+    copia.podar('tierlists2-', [...hay]);
     emitir();
   }).finally(() => { cargando = null; });
   return cargando;
@@ -31,11 +35,11 @@ export function refrescar() {
 // Solo vale la ultima respuesta pedida de cada plantilla: las anteriores esperan a esa.
 const enCurso = new Map();
 export function refrescarDetalle(id) {
-  const p = pedir(sb.rpc('tier_detalle', { p: id })).then((d) => {
+  const p = copia.traer(`tierlists2-${id}`).then((d) => {
     if (enCurso.get(id) !== p) return enCurso.get(id);
-    if (JSON.stringify(d) === JSON.stringify(detalles.get(id) ?? null)) return;
+    if (d === undefined) return;
     if (d) detalles.set(id, d); else detalles.delete(id); // ya no existe o ya no es para mi
-    cache.guardar(`tierlists2-${id}`, d ?? undefined);
+    copia.guardar(`tierlists2-${id}`, d);
     emitir();
   });
   enCurso.set(id, p);
@@ -62,7 +66,7 @@ export const guardar = (d) => llamar('tier_guardar', { d }, d.id);
 export const borrar = async (p) => {
   await pedir(sb.rpc('tier_borrar', { p }));
   detalles.delete(p);
-  cache.guardar(`tierlists2-${p}`, undefined);
+  copia.guardar(`tierlists2-${p}`, null);
   await refrescar().catch(console.warn);
 };
 export const anadir = (p, elementos) => llamar('tier_anadir', { p, elementos }, p);

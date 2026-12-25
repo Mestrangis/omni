@@ -3,7 +3,7 @@ import { html, pintar, crear } from '../../core/html.js';
 import { icono } from '../../core/iconos.js';
 import { vibrar, aviso, hace, fecha, dias, diaCorto, hora, elegir, confirmar, abrirCapa } from '../../core/ui.js';
 import { mensaje, miId } from '../../core/nube.js';
-import * as cache from '../../core/cache.js';
+import * as copia from '../../core/copia.js';
 import * as gente from '../../core/gente.js';
 import * as datos from './datos.js';
 import { LETRAS, TIPOS, fuente, medidas, acento, tiempoDe } from './estilo.js';
@@ -32,6 +32,7 @@ export function montar(raiz, id) {
   raiz.append(el);
   const $hero = el.querySelector('[data-hero]'), $resto = el.querySelector('[data-resto]');
   let d = { entradas: null, rachas: null, est: null }, cuantas = CORTA, reciente = null, confirmando = false;
+  let corto = null, vistas = []; // lo guardado de esta pantalla
   let vivo = true, moldeHero = '', moldeResto = '', vuelta = 0, golpe = -1e9;
   const tema = escenario($hero.parentElement);
 
@@ -152,11 +153,15 @@ export function montar(raiz, id) {
     const mia = ++vuelta, c = datos.uno(id);
     if (!c) return;
     try {
-      const [entradas, est, rachas] = await Promise.all([datos.entradas(id, cuantas + 1),
-        c.tipo === 'contador' ? datos.estadisticas(id) : null, c.tipo === 'tiempo' ? datos.rachas(id) : null]);
-      if (!vivo || mia !== vuelta) return;
-      d = { entradas, est, rachas };
-      if (cuantas === CORTA) cache.guardar(`contador-${id}`, d);
+      const corta = cuantas === CORTA, [nuevo, mas] = await Promise.all([datos.detalle(id), corta ? null : datos.entradas(id, cuantas + 1)]);
+      if (nuevo) {
+        corto = nuevo;
+        // vistas: las fotos de mas atras que ya se han visto, para borrarlas si deja de ser mio.
+        copia.guardar(`contador-${id}`, { ...nuevo, vistas });
+      }
+      if (!vivo || mia !== vuelta || (!nuevo && !corto)) return;
+      if (mas) { vistas = mas.map((e) => e.imagen_url).filter(Boolean); copia.guardar(`contador-${id}`, { ...corto, vistas }); }
+      d = { ...corto, entradas: mas ?? corto.entradas };
       dibujar();
     } catch (e) { console.warn(e); }
   }
@@ -250,8 +255,8 @@ export function montar(raiz, id) {
   const bajas = [datos.alCambiar(dibujar), gente.alCambiar(dibujar), datos.enDirecto(cargar), alPoner(cargar), alAcabar(cargar)];
   (async () => {
     await datos.cargarCache();
-    const g = await cache.leer(`contador-${id}`);
-    if (g && !d.entradas) d = g;
+    const g = await copia.leer(`contador-${id}`);
+    if (g && !corto) { corto = g; vistas = g.vistas ?? []; if (!d.entradas) d = g; }
     dibujar();
     cargar();
     try { await datos.refrescar(); if (!d.entradas) cargar(); } catch (e) { console.warn(e); }

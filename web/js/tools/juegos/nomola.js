@@ -6,7 +6,7 @@ import { mensaje } from '../../core/nube.js';
 import * as datos from './datos.js';
 import { meterEnBote } from './motor.js';
 import { dibujo } from '../../core/iconos.js';
-import { BOTES } from './contenido.js';
+import { BOTES, faltaAlgo } from './contenido.js';
 
 const PULGAR = 'M7 3h9.2a2 2 0 0 1 1.9 1.4l2.5 7.4a2 2 0 0 1-1.9 2.7H14l.9 4.2a2.2 2.2 0 0 1-4 1.7L7 14.2zM2.5 3H5v11.2H2.5z', MAS = 'M10.5 4h3v6.5H20v3h-6.5V20h-3v-6.5H4v-3h6.5z';
 const dicho = new Map(); // lo que he dicho de cada cosa: 'apuntado' o 'apartada'
@@ -47,9 +47,8 @@ async function anadir(bote, juego) {
   });
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (ocupado || faltaAlgo(f)) return;
     const x = B.leer(f);
-    if (ocupado) return;
-    if (!x.t.trim()) return aviso('Falta por rellenar.');
     ocupado = true;
     try { const ha = await meterEnBote(bote, x.t, { extra: x.extra ?? null, tono: x.tono ?? null }); if (ha) { aviso(B.hecho); capa.cerrar(); } } catch (z) { aviso(mensaje(z)); }
     ocupado = false;

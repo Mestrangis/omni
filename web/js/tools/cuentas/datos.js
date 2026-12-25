@@ -1,9 +1,9 @@
 // Datos de Cuentas: cache local y en directo. Solo llegan los grupos en los que estoy (lo filtra el servidor). Importes en centimos.
 import { sb, pedir, miId, escuchar } from '../../core/nube.js';
-import * as cache from '../../core/cache.js';
+import * as copia from '../../core/copia.js';
 import { comoSaldar } from './saldar.js';
 
-let grupos = null, ultima = '', cargando = null;
+let grupos = null, cargando = null;
 const detalles = new Map(), oyentes = new Set();
 const emitir = () => oyentes.forEach((f) => f());
 export const alCambiar = (f) => { oyentes.add(f); return () => oyentes.delete(f); };
@@ -14,24 +14,26 @@ export const detalle = (id) => detalles.get(id) ?? null;
 export const gasto = (id, k) => detalle(id)?.gastos.find((x) => x.id === k) ?? null;
 
 export async function cargarCache(id) {
-  if (!grupos) { const g = await cache.leer('cuentas'); if (g && !grupos) { grupos = g; emitir(); } }
-  if (id && !detalles.has(id)) { const d = await cache.leer(`cuentas-${id}`); if (d && !detalles.has(id)) { detalles.set(id, d); emitir(); } }
+  if (!grupos) { const g = await copia.leer('cuentas'); if (g && !grupos) { grupos = g; emitir(); } }
+  if (id && !detalles.has(id)) { const d = await copia.leer(`cuentas-${id}`); if (d && !detalles.has(id)) { detalles.set(id, d); emitir(); } }
 }
 export function refrescar() {
-  cargando ??= pedir(sb.rpc('cuentas_resumen')).then((l) => {
-    const s = JSON.stringify(l);
-    if (s === ultima) return;
-    ultima = s; grupos = l;
-    cache.guardar('cuentas', l);
+  cargando ??= copia.traer('cuentas').then((l) => {
+    if (l === undefined) return;
+    grupos = l;
+    copia.guardar('cuentas', l);
+    // Si ya no estoy en un grupo, lo suyo desaparece de aqui.
+    for (const id of detalles.keys()) if (!uno(id)) detalles.delete(id);
+    copia.podar('cuentas-', l.map((g) => g.id));
     emitir();
   }).finally(() => { cargando = null; });
   return cargando;
 }
 export async function refrescarDetalle(id) {
-  const d = await pedir(sb.rpc('cuentas_detalle', { g: id }));
-  if (JSON.stringify(d) === JSON.stringify(detalles.get(id) ?? null)) return;
+  const d = await copia.traer(`cuentas-${id}`);
+  if (d === undefined) return;
   if (d) detalles.set(id, d); else detalles.delete(id); // ya no existe o ya no estoy
-  cache.guardar(`cuentas-${id}`, d ?? undefined);
+  copia.guardar(`cuentas-${id}`, d);
   emitir();
 }
 const todo = (id) => Promise.all([refrescar(), id && refrescarDetalle(id)]);

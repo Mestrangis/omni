@@ -1,7 +1,7 @@
 // Lo nuevo para mi. En el inicio, un punto en cada herramienta que tiene algo; dentro, una marca "Nuevo" en cada cosa hasta que
 // la abro o salgo. Que cuenta como nuevo, y desde cuando, lo decide el servidor (novedades() en la base de datos).
 import { html } from './html.js';
-import { sb, pedir, miId } from './nube.js';
+import { sb, pedir, miId, relevado } from './nube.js';
 import { enPrimerPlano, alCambiarPlano } from './vida.js';
 
 const CON = new Set(['contadores', 'cartas', 'porras', 'cuentas', 'tierlists', 'juegos', 'bingo', 'piques', 'capsulas', 'encuestas']);
@@ -22,18 +22,23 @@ export function abrir(...ids) {
 
 // Una cosa detras de otra: si no, al salir de una herramienta el inicio preguntaria antes de apuntar la visita.
 const seguida = (f) => (cola = cola.then(f, f));
-export function refrescar() {
+export const enOrden = () => cola; // cuando la ultima visita ya esta apuntada
+export function refrescar(dado) {
   if (!miId() || !enPrimerPlano()) return Promise.resolve();
   return (pedido ??= seguida(async () => {
     pedido = null;
     try {
-      const l = new Set(await pedir(sb.rpc('novedades')));
+      const l = new Set((await dado) ?? await pedir(sb.rpc('novedades')));
       if (dentro) l.delete(dentro);
       if ([...l].join() !== [...puntos].join()) { puntos = l; emitir(); }
     } catch (e) { console.warn(e); }
   }));
 }
+// Al entrar en una sala lo primero es la sala: esto espera unos segundos (o hasta que cambie de pantalla).
+const enSala = () => /^#\/juegos\/sala\//.test(location.hash);
+const espera = () => new Promise((ok) => { const f = () => { clearTimeout(t); removeEventListener('hashchange', f); ok(); }, t = setTimeout(f, 2000 + Math.random() * 4000); addEventListener('hashchange', f); });
 const visitar = (h) => seguida(async () => {
+  if (enSala()) await espera();
   try {
     const l = (await pedir(sb.rpc('novedades_entrar', { h }))).map((x) => ({ ...x, id: x.id ?? x.que }));
     if (dentro !== h || !l.length) return;
@@ -59,11 +64,11 @@ function mirar() {
   verRuta();
 }
 let puesto = false;
-export function arrancar() {
+export function arrancar(ya = false) {
   if (puesto) return;
   puesto = true;
   addEventListener('hashchange', mirar);
-  alCambiarPlano((v) => { if (v) (dentro ? visitar(dentro) : refrescar()); });
+  alCambiarPlano((v) => { if (v && dentro) visitar(dentro); else if (v && !relevado()) refrescar(); });
   mirar();
-  refrescar();
+  if (!ya) refrescar();
 }

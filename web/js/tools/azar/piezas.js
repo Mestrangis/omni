@@ -2,7 +2,7 @@
 import { botonVolver } from '../../core/volver.js';
 import { html } from '../../core/html.js';
 import { dibujo, icono as comun } from '../../core/iconos.js';
-import { gente, persona, nombreDe, miniatura, colorDe, coloresDe, tintaSobre, iniciales, PALETA_PERSONAS } from '../../core/gente.js';
+import { gente, persona, nombreDe, miniatura, anchoPara, colorDe, coloresDe, tintaSobre, iniciales, PALETA_PERSONAS } from '../../core/gente.js';
 import { aviso } from '../../core/ui.js';
 import { selector } from '../../core/selector.js';
 import * as datos from './datos.js';
@@ -67,7 +67,7 @@ export function sinRepetir(items) {
 
 // Cara de una persona u opcion: foto con anillo de su color; sin foto, iniciales sobre su color.
 export function cara(o, t = 40, { p = t >= 60 ? 3 : 2, fuera = false, foto = true, anillo = null } = {}) {
-  const c = o.color ?? PALETA[0], img = foto && (o.imagen ?? (o.persona ? miniatura(persona(o.persona)?.foto_url, t * 3) : null));
+  const c = o.color ?? PALETA[0], img = foto && (o.imagen ?? (o.persona ? miniatura(persona(o.persona)?.foto_url, anchoPara(t)) : null));
   return html`<span class="az-cara${fuera ? ' fuera' : ''}" aria-hidden="true" style="--t:${t}px;--p:${p}px;--c:${c};--i:${tintaSobre(c)}${anillo ? `;--a:${anillo}` : ''}"><span>${img ? html`<img src="${img}" alt="" loading="lazy">` : iniciales(o.texto ?? '?')}</span></span>`;
 }
 export const caraDe = (id, t, op) => cara({ ...dePersona(id) }, t, op);
@@ -109,7 +109,7 @@ export function jugadores({ conNombre = false } = {}) {
   };
   st.anadir = (form) => {
     const n = form.n.value.trim().replace(/\s+/g, ' ');
-    if (!n) return false;
+    if (!n) { aviso('Está vacío: escribe un nombre antes.'); return false; }
     if (st.fuera.includes(n) || st.lista().some((x) => x.texto.toLocaleLowerCase('es') === n.toLocaleLowerCase('es'))) { aviso('Ya está en la lista.'); return false; }
     st.fuera.push(n);
     return true;

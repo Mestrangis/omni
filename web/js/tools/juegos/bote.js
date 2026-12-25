@@ -6,7 +6,7 @@ import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { icono, cabecera, tono as etiquetaTono, ajustar } from './piezas.js';
 import { meterEnBote } from './motor.js';
-import { limpia } from './contenido.js';
+import { limpia, faltaAlgo } from './contenido.js';
 import { montarApartadas } from './nomola.js';
 
 const NOMBRE = { palabras: 'Palabras', preguntas: 'Preguntas' };
@@ -40,6 +40,7 @@ export function montar(raiz, bote) {
   const cargar = async () => {
     try { [tot, mias] = await Promise.all([datos.totales(), datos.mias(bote)]); dibujar(); } catch (e) { if (vivo) aviso(mensaje(e)); }
   };
+  Promise.all([datos.totalesGuardados(), datos.miasGuardadas(bote)]).then(([t, m]) => { if (!mias && t && m) { tot = t; mias = m; dibujar(); } });
   async function meter(t) {
     const ha = await meterEnBote(bote, t, { tono: pregunta ? tono : null });
     if (ha) aviso(pregunta ? 'Pregunta al bote.' : 'Palabra al bote.');
@@ -47,8 +48,8 @@ export function montar(raiz, bote) {
   }
   const enviar = async (e) => {
     e.preventDefault();
+    if (ocupado || faltaAlgo(e.target)) return;
     const t = e.target.t.value.trim();
-    if (!t || ocupado) return;
     texto = t; ocupado = true; dibujar();
     try { await meter(limpia(t)); }
     catch (x) { aviso(mensaje(x)); }

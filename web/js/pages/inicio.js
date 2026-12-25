@@ -10,9 +10,9 @@ import * as cache from '../core/cache.js';
 import { hueco, enCalma } from '../core/lista.js';
 import { cada } from '../core/vida.js';
 import * as orden from '../core/orden.js';
-import * as enlaces from '../core/enlaces.js';
 import * as avisos from '../core/avisos.js';
 import * as novedades from '../core/novedades.js';
+import * as carga from '../core/carga.js';
 import { presentar } from '../core/push.js';
 import { reordenable } from '../core/arrastrar.js';
 import { mensaje, miId } from '../core/nube.js';
@@ -36,11 +36,10 @@ function queda(cierre) {
   return d ? `${d} d${h % 24 ? ` ${h % 24} h` : ''}` : h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`;
 }
 
-// Los datos de las herramientas se piden a la vez que esta pagina, sin esperar a pintarla.
-const modulos = Promise.all([import('../tools/contadores/datos.js'), import('../tools/porras/datos.js'), import('../tools/cartas/datos.js')]);
-const guardado = Promise.all([cache.leer('inicio-pista'), modulos.then(([c, p, k]) => Promise.all([c.cargarCache(), p.cargarCache(), k.cargarCache()]))]);
+const { modulos } = carga;
+const guardado = Promise.all([cache.leer('inicio-pista'), modulos.then(([c, p, k, e]) => Promise.all([c.cargarCache(), p.cargarCache(), k.cargarCache(), e.cargarCache()]))]);
 const encuestas = import('../tools/encuestas/inicio.js');
-modulos.catch(() => {}); guardado.catch(() => {}); encuestas.catch(() => {});
+guardado.catch(() => {}); encuestas.catch(() => {});
 
 export function montar(raiz) {
   let arrastre = null, vivo = true, todas = false, todoToca = false, pista = null;
@@ -208,9 +207,9 @@ export function montar(raiz) {
   arrastre = reordenable(cajas.herramientas.el, '[data-herramienta]', (desde, hasta) => guardar(orden.ordenar(mover(orden.lista().map((h) => h.id), desde, hasta))));
   dibujar(); // saludo y herramientas, sin esperar a nada
 
-  async function cargarPista() {
+  async function cargarPista(dado) {
     try {
-      const t = await car.tablon();
+      const t = dado ?? await car.tablon();
       pista = { palabras: t.pistas.filter((p) => p.turno === t.turno && !p.descubierta).map((p) => p.palabra), yaTienes: t.todas, tachadas: t.pistas.some((p) => p.turno === t.turno) };
       cache.guardar('inicio-pista', pista);
       dibujar();
@@ -218,32 +217,35 @@ export function montar(raiz) {
   }
 
   (async () => {
-    [cnt, por, car] = await modulos;
+    const [c, p, k, votos] = await modulos;
+    [cnt, por, car] = [c, p, k];
     if (!vivo) return;
     bajas.push(cnt.alCambiar(dibujar), por.alCambiar(dibujar), car.alCambiar(dibujar), cada(30e3, dibujar)); // cada 30 s, la cuenta atras
     dibujar();
-    // En directo mientras el inicio esta delante; los avisos de cambios se agrupan en un solo refresco.
-    const refrescar = () => Promise.allSettled([cnt.refrescar(), por.refrescar(), novedades.refrescar()]);
-    let t = 0;
-    const pronto = () => { clearTimeout(t); t = setTimeout(() => { if (vivo) refrescar(); }, 400); };
-    bajas.push(() => clearTimeout(t), cnt.enDirecto(pronto), por.enDirecto(pronto));
-    // Lo nuevo se pide ya; lo guardado se pinta en cuanto se lee. Cartas va despues, y se deja la coleccion lista para abrirla al instante.
-    const llega = refrescar();
-    orden.sincronizar().then((cambia) => { if (cambia) dibujar(); }, () => {});
-    enlaces.refrescar().then((cambia) => { if (cambia) dibujar(); }, () => {});
-    // Encuestas va por su cuenta: su tarjeta es la ultima y no retrasa a las demas.
-    encuestas.then(async (m) => { enc = m; await m.datos.cargarCache(); if (!vivo) return; dibujar(); bajas.push(m.datos.alCambiar(dibujar), m.datos.enDirecto()); }).catch(console.warn);
-    guardado.then(([gp]) => { pista ??= gp ?? null; dibujar(); }, () => {});
-    llega.finally(() => enCalma(() => {
-      if (!vivo) return;
-      cargarPista();
-      car.refrescar().catch(() => {});
-      bajas.push(car.enDirecto(() => { cargarPista(); novedades.refrescar(); })); // y en directo: si alguien crea, borra o regala una, la cuenta cambia sola
-      Promise.all([import('../tools/cartas/coleccion.js'), car.cargarCache(), import('../tools/cartas/index.js')]).then(([m]) => m.preparar()).catch(() => {});
+    // Todo en una peticion (core/carga.js): al entrar, al volver a la app o al recuperar la red.
+    let primera = true;
+    bajas.push(carga.mirar((r) => {
+      if (r?.tablon) cargarPista(r.tablon);
+      dibujar();
+      if (!primera) return;
+      primera = false;
+      const hola = setTimeout(presentar, 800);
+      bajas.push(() => clearTimeout(hola));
+      // La coleccion se deja lista para abrirla al instante.
+      enCalma(() => { if (vivo) Promise.all([import('../tools/cartas/coleccion.js'), car.cargarCache(), import('../tools/cartas/index.js')]).then(([m]) => m.preparar()).catch(() => {}); });
     }));
+    // En directo mientras el inicio esta delante: cada herramienta trae lo suyo y aqui solo se miran los puntos.
+    let t = 0;
+    const puntos = () => { clearTimeout(t); t = setTimeout(novedades.refrescar, 400 + Math.random() * 1600); };
+    const oir = setTimeout(() => bajas.push(cnt.enDirecto(puntos), por.enDirecto(puntos), car.enDirecto(() => { cargarPista(); puntos(); }), votos.enDirecto()), carga.respiro());
+    bajas.push(() => { clearTimeout(t); clearTimeout(oir); });
+    guardado.then(([gp]) => { pista ??= gp ?? null; dibujar(); }, () => {});
+    const m = await encuestas;
+    if (!vivo) return;
+    enc = m; bajas.push(votos.alCambiar(dibujar)); dibujar();
   })().catch((e) => { console.warn(e); aviso('No se ha podido cargar el inicio.'); });
-  bajas.push(gente.alCambiar(dibujar), novedades.alCambiar(dibujar), avisos.alCambiar(novedades.refrescar), cada(60e3, novedades.refrescar));
-  const hola = setTimeout(presentar, 1200);
-  bajas.push(() => clearTimeout(hola));
+  bajas.push(gente.alCambiar(dibujar), novedades.alCambiar(dibujar), avisos.alCambiar(() => { if (!carga.enMarcha()) novedades.refrescar(); }));
+  let vuelta = Date.now(); // cada minuto, los puntos; al volver a la app ya vienen con lo demas
+  bajas.push(cada(60e3, () => { if (Date.now() - vuelta > 50e3 && !carga.enMarcha()) novedades.refrescar(); vuelta = Date.now(); }));
   return () => { vivo = false; raiz.removeEventListener('click', alPulsar); arrastre.fin(); medir.disconnect(); removeEventListener('resize', repartir); pc.removeEventListener('change', dibujar); bajas.forEach((f) => f()); };
 }

@@ -1,9 +1,9 @@
 // Datos de Capsulas. De las selladas solo llega que existen: la base de datos no suelta lo de dentro hasta que es la fecha y
-// esta persona la ha abierto. Lo de dentro tampoco se guarda en la cache del movil.
+// esta persona la ha abierto. Lo de dentro tampoco se guarda en la copia del movil (solo que fotos tiene, para borrarlas con ella).
 import { sb, pedir, miId, escuchar } from '../../core/nube.js';
-import * as cache from '../../core/cache.js';
+import * as copia from '../../core/copia.js';
 
-let g = null, dentro = new Map(), ultima = '', cargando = null, otra = false;
+let g = null, dentro = new Map(), cargando = null, otra = false;
 const oyentes = new Set();
 const emitir = () => oyentes.forEach((f) => f());
 export const alCambiar = (f) => { oyentes.add(f); return () => oyentes.delete(f); };
@@ -22,7 +22,7 @@ export const vota = (c) => !c.para || c.para.includes(miId());
 
 export async function cargarCache() {
   if (g) return;
-  const x = await cache.leer('capsulas');
+  const x = await copia.leer('capsulas');
   if (x && !g) { g = x; emitir(); }
 }
 // Si llega un cambio mientras se esta pidiendo, se vuelve a pedir.
@@ -32,15 +32,11 @@ export function refrescar() {
     try {
       do {
         otra = false;
-        const [capsulas, ap, mudas, aj, cont] = await Promise.all([
-          pedir(sb.from('capsulas').select('id, autor, para, creado_en, abre, abierta_en, abierta_por').order('abre')),
-          pedir(sb.from('capsulas_aperturas').select('capsula, abierta_en')), pedir(sb.from('capsulas_sin_aviso').select('capsula')),
-          pedir(sb.from('capsulas_ajustes').select('max_anos').eq('id', 1).single()), pedir(sb.from('capsulas_contenido').select('*'))]);
-        const nuevo = { capsulas, abiertas: Object.fromEntries(ap.map((x) => [x.capsula, x.abierta_en])), mudas: mudas.map((x) => x.capsula), max: aj.max_anos };
-        const s = JSON.stringify([nuevo, cont]);
-        if (s === ultima) continue;
-        ultima = s; g = nuevo; dentro = new Map(cont.map((x) => [x.capsula, x]));
-        cache.guardar('capsulas', g);
+        const [nuevo, cont] = await Promise.all([copia.traer('capsulas'), copia.traer('capsulas-dentro')]);
+        if (nuevo === undefined && cont === undefined) continue;
+        if (cont) dentro = new Map(cont.map((x) => [x.capsula, x]));
+        g = { ...g, ...nuevo, fotos: [...dentro.values()].flatMap((x) => JSON.stringify(x).match(/https:\/\/res\.cloudinary\.com\/[^"\\]+/g) ?? []) };
+        copia.guardar('capsulas', g);
         emitir();
       } while (otra);
     } finally { cargando = null; }

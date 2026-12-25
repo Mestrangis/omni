@@ -1,6 +1,6 @@
 // Datos de Cartas. Todo llega por funciones del servidor; las claves ajenas nunca salen de alli.
 import { sb, pedir, escuchar } from '../../core/nube.js';
-import * as cache from '../../core/cache.js';
+import * as copia from '../../core/copia.js';
 import { refrescarWidgets } from '../../core/widgets.js';
 
 let estado = null, cargando = null;
@@ -20,7 +20,7 @@ export const una = (id) => indice.get(id) ?? null;
 function poner(e) { estado = e; indice = new Map(e.cartas.map((c) => [c.id, c])); emitir(); }
 export async function cargarCache() {
   if (estado) return;
-  const g = await cache.leer('cartas');
+  const g = await copia.leer('cartas');
   if (g?.cuenta && !estado) poner(g); // lo guardado por versiones sin cuenta no vale
 }
 // Une las novedades a lo que ya habia. Las cartas que no han cambiado siguen siendo el mismo objeto, y asi
@@ -39,16 +39,18 @@ function juntar(n, entero = !estado?.marca) {
   return { cambia, estado: { ...n, cartas: cambia || !estado ? [...m.values()].sort(porFecha) : estado.cartas } };
 }
 const resumen = ({ cartas, marca, ...resto }) => JSON.stringify(resto);
-async function pedirNovedades() {
+export const marca = () => estado?.marca ?? null;
+async function pedirNovedades(dado, desde) {
   await cargarCache();
-  const n = await llamar('cartas_novedades', { desde: estado?.marca ?? null });
+  // Lo dado solo sirve si se pidio desde lo que hay ahora.
+  const d = await dado, n = d && desde === marca() ? d : await llamar('cartas_novedades', { desde: estado?.marca ?? null });
   // Si sobran cartas, se ha borrado alguna: se pide todo.
   const e = juntar(n) ?? juntar(await llamar('cartas_novedades', { desde: null }), true);
   const igual = estado && !e.cambia && resumen(e.estado) === resumen(estado);
-  if (igual) estado.marca = e.estado.marca; else { cache.guardar('cartas', e.estado); poner(e.estado); }
+  if (igual) estado.marca = e.estado.marca; else { copia.guardar('cartas', e.estado); poner(e.estado); }
 }
-export function refrescar() {
-  cargando ??= pedirNovedades().finally(() => { cargando = null; });
+export function refrescar(dado, desde) {
+  cargando ??= pedirNovedades(dado, desde).finally(() => { cargando = null; });
   return cargando;
 }
 // Tras un cambio: lo que ya se estuviera pidiendo puede ser de antes, asi que se espera y se vuelve a pedir.

@@ -9,6 +9,15 @@ import { meterEnBote } from './motor.js';
 import { JUEGOS } from './nuevos.js';
 
 export const limpia = (t) => t.replace(/^¿?\s*qui[eé]n es m[aá]s probable que\s*/i, '').replace(/^[.…]+\s*/, '').replace(/\?$/, '');
+// El primer campo vacio de un formulario: se avisa y se pone el cursor en el. Devuelve si faltaba algo.
+export function faltaAlgo(f) {
+  const c = [...f.querySelectorAll('input, textarea')].find((x) => !x.value.trim());
+  if (!c) return false;
+  const nombre = c.closest('.jg-dato')?.querySelector('span')?.firstChild?.textContent.trim();
+  aviso(nombre && f.querySelectorAll('input, textarea').length > 1 ? `Falta por rellenar: ${nombre.toLowerCase()}.` : 'Está vacío: escribe algo antes.');
+  c.focus();
+  return true;
+}
 const campo = (n, t, ejemplo, max) => html`<label class="jg-dato"><span>${t}</span><input class="az-campo" name="${n}" maxlength="${max}" autocomplete="off" placeholder="${ejemplo}"></label>`;
 // De cada bote: como se llama, que se rellena, como se lee y como se escribe en la lista.
 export const BOTES = {
@@ -48,13 +57,14 @@ export function montar(raiz, bote) {
     ajustar(raiz);
   }
   const cargar = async () => { try { [tot, mias] = await Promise.all([datos.totales(), datos.mias(bote)]); dibujar(); } catch (e) { if (vivo) aviso(mensaje(e)); } };
+  Promise.all([datos.totalesGuardados(), datos.miasGuardadas(bote)]).then(([t, m]) => { if (!mias && t && m) { tot = t; mias = m; dibujar(); } });
   const limpiar = () => { editando = null; form.reset(); contar(); };
   const contar = () => { const c = $('[data-cuenta]'); if (c) { const n = B.leer(form).extra.cosas.length; c.textContent = n ? `· ${n}` : ''; } };
   const enviar = async (e) => {
     e.preventDefault();
     if (ocupado) return;
+    if (faltaAlgo(form)) return;
     const x = B.leer(form);
-    if (!x.t.trim()) return aviso('Falta por rellenar.');
     ocupado = true;
     try {
       if (editando) {

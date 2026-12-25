@@ -1,7 +1,7 @@
 // Datos de Contadores: cache local, sumas optimistas y cambios en directo.
 import { Widgets } from '../../core/widgets.js';
 import { sb, pedir, miId, escuchar, mensaje } from '../../core/nube.js';
-import * as cache from '../../core/cache.js';
+import * as copia from '../../core/copia.js';
 import { yo, nombreDe, persona, refrescar as refrescarGente } from '../../core/gente.js';
 import { aviso } from '../../core/ui.js';
 import { temaDe } from './temas.js';
@@ -37,7 +37,8 @@ export async function ordenar(ids) {
   const van = new Set(ids), nuevos = [...ids];
   orden = lista.map((c) => (van.has(c.id) ? nuevos.shift() : c.id));
   colocar();
-  cache.guardar('contadores', { lista, miembros, participantes, sigo, estados, orden });
+  copia.tocada('contadores');
+  copia.guardar('contadores', { lista, miembros, participantes, sigo, estados, orden });
   emitir(); avisarWidgets();
   ordenando++; vez++;
   let mal = null;
@@ -133,7 +134,8 @@ export const sigue = (c) => sigo.find((s) => s.contador_id === c.id)?.sigue ?? e
 export async function seguir(c, si) {
   await pedir(sb.rpc('contador_seguir', { c: c.id, si }));
   sigo = [...sigo.filter((s) => s.contador_id !== c.id), { contador_id: c.id, sigue: si }];
-  cache.guardar('contadores', { lista, miembros, participantes, sigo, estados, orden });
+  copia.tocada('contadores');
+  copia.guardar('contadores', { lista, miembros, participantes, sigo, estados, orden });
   emitir();
 }
 export const gestiona = (c) => esMio(c);
@@ -161,17 +163,19 @@ export const sujeto = (c) => persona(c.sujeto_usuario)?.nombre ?? c.sujeto_texto
 export async function cargarCache() {
   await cola.cargar();
   if (lista) return;
-  const g = await cache.leer('contadores');
+  const g = await copia.leer('contadores');
   if (g && !lista) { ({ lista, miembros, participantes = [], sigo = [], estados = {}, orden = [] } = g); emitir(); }
 }
-export function refrescar() {
+export function refrescar(dado) {
   cargando ??= (async () => {
     try {
-      const antes = vez, r = await pedir(sb.rpc('contadores_todo'));
+      const antes = vez, r = await copia.traer('contadores', dado);
+      if (r === undefined) return;
       ({ lista, miembros, participantes, sigo } = r); estados = r.estados ?? {};
-      if (!ordenando && antes === vez) orden = r.orden ?? [];
+      if (!ordenando && antes === vez) orden = r.orden ?? []; else copia.tocada('contadores');
       colocar();
-      cache.guardar('contadores', { lista, miembros, participantes, sigo, estados, orden });
+      copia.guardar('contadores', { lista, miembros, participantes, sigo, estados, orden });
+      copia.podar('contador-', lista.map((c) => c.id));
       emitir();
       avisarWidgets();
     } finally { cargando = null; }
@@ -195,6 +199,7 @@ export function enDirecto(f) {
 const enFila = (f) => { const r = fila.then(() => cola.mandar()).then(f); fila = r.catch(() => {}); return r; };
 // Lo que ha quedado apuntado en el servidor pasa a la cuenta de aqui.
 function asentar(e, delta, tipo) {
+  copia.tocada('contadores');
   const k = uno(e.contador_id);
   if (k && esCompeticion(k)) { k.valor += delta; ajustarEstado(k, e.para, e.periodo, delta); }
   else if (k) {
@@ -236,6 +241,7 @@ export async function deshacer(c, { id, delta, para = null, periodo, promesa }) 
       if (promesa) await promesa.catch(() => {});
       const quitadas = await pedir(sb.from('contador_entradas').delete().eq('id', id).select('id, para, periodo'));
       const k = uno(c.id);
+      copia.tocada('contadores');
       if (quitadas.length && k) { k.valor -= delta; if (esCompeticion(k)) ajustarEstado(k, quitadas[0].para, quitadas[0].periodo, -delta); }
       avisarWidgets();
     } catch (e) { aviso(mensaje(e)); throw e; }
@@ -269,11 +275,14 @@ export async function archivar(id, archivado) {
 }
 export async function eliminar(id) {
   await pedir(sb.from('contadores').delete().eq('id', id));
+  copia.tocada('contadores');
   lista = lista?.filter((c) => c.id !== id) ?? null;
   emitir();
   refrescar().catch(console.warn);
 }
 
+// Lo de su pantalla, junto: las ultimas entradas (seis) y sus estadisticas o rachas. undefined si no ha cambiado.
+export const detalle = (id) => copia.traer(`contador-${id}`);
 export const entradas = (id, cuantas) =>
   pedir(sb.from('contador_entradas').select('*').eq('contador_id', id).order('creado_en', { ascending: false }).limit(cuantas));
 export const rachas = (id) =>

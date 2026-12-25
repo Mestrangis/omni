@@ -195,7 +195,8 @@ export function montar(raiz, id, { ancho = false } = {}) {
     form.addEventListener('submit', async (x) => {
       x.preventDefault();
       const t = form.t.value.trim();
-      if (!t || ocupado) return form.t.focus();
+      if (ocupado) return;
+      if (!t) { mal.textContent = 'Está vacía: escribe la opción.'; mal.hidden = false; return form.t.focus(); }
       ocupado = true; form.lastElementChild.disabled = true; mal.hidden = true;
       try { await datos.anadir(id, { t, c }); capa.cerrar(); vibrar(12); } catch (q) { mal.textContent = mensaje(q); mal.hidden = false; } finally { ocupado = false; form.lastElementChild.disabled = false; }
     });

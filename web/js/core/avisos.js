@@ -41,8 +41,8 @@ export const deHerramienta = (id) => lista.filter((a) => a.tipo?.startsWith(`${i
 export const sinVer = (origen) => (origen ? lista.filter((a) => a.origen === origen).length : lista.length);
 
 const clave = () => `avisos-${miId()}`;
-async function refrescar() {
-  const l = await pedir(sb.from('avisos').select('id, tipo, titulo, texto, ruta, origen').eq('visto', false).order('id', { ascending: false }).limit(50));
+export async function refrescar(dado) {
+  const l = (await dado) ?? await pedir(sb.from('avisos').select('id, tipo, titulo, texto, ruta, origen').eq('visto', false).order('id', { ascending: false }).limit(50));
   const cambia = JSON.stringify(l) !== JSON.stringify(lista), ensenado = Number(localStorage.getItem(clave()) ?? 0);
   lista = l;
   const nuevos = l.filter((a) => a.id > ensenado && !location.hash.startsWith(a.ruta));
@@ -53,10 +53,19 @@ async function refrescar() {
   if (cambia) oyentes.forEach((f) => f());
   verPantalla();
 }
-export function arrancar() {
+// El aviso nuevo ya viene entero en el cambio, y de los que he visto aqui no hay nada que preguntar. Lo demas se pide.
+function directo({ eventType: que, new: a }) {
+  if (que === 'INSERT' && a?.id && a.usuario === miId() && 'ruta' in a) {
+    if (!a.visto && !lista.some((x) => x.id === a.id)) refrescar([{ id: a.id, tipo: a.tipo, titulo: a.titulo, texto: a.texto, ruta: a.ruta, origen: a.origen }, ...lista].slice(0, 50)).catch(console.warn);
+    return false;
+  }
+  return !(que === 'UPDATE' && a?.visto && !lista.some((x) => x.id === a.id));
+}
+// ya: acaban de llegar con el inicio.
+export function arrancar(ya = false) {
   if (parar) return;
-  parar = escuchar('avisos', ['avisos'], () => refrescar().catch(console.warn));
-  refrescar().catch(console.warn);
+  parar = escuchar('avisos', ['avisos'], () => refrescar().catch(console.warn), { importa: directo });
+  if (!ya) refrescar().catch(console.warn);
 }
 // Al abrir aquello de lo que van, se dan por vistos.
 export function ver(origen) {
@@ -64,7 +73,7 @@ export function ver(origen) {
   push.quitar(origen);
   lista = lista.filter((a) => a.origen !== origen);
   oyentes.forEach((f) => f());
-  sb.rpc('avisos_ver', { origen }).then(() => {}, () => {});
+  setTimeout(() => sb.rpc('avisos_ver', { origen }).then(() => {}, () => {}), location.hash.startsWith('#/juegos/sala/') ? 1000 + Math.random() * 2500 : 0);
 }
 // Los que no tienen pantalla propia que los de por vistos: al entrar en Cartas, en Juegos o en la lista de avisos.
 function verPantalla() {

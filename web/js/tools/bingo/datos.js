@@ -1,9 +1,24 @@
 // Datos de Bingo. Todo se hace por funciones de la base de datos; la partida entera viene en su fila.
 import { sb, pedir, miId, escuchar } from '../../core/nube.js';
+import * as copia from '../../core/copia.js';
 
-const LIGERA = 'id, nombre, creador, lado, jugadores, marcas, premios, estado, creada_en, terminada_en';
-export const partidas = () => pedir(sb.from('bingo_partidas').select(LIGERA).order('creada_en', { ascending: false }).limit(60));
-export const frases = () => pedir(sb.rpc('bingo_frases'));
+// Las noches acabadas y las ideas tienen copia en el movil. Las partidas en juego, no: siempre del servidor.
+let viejas = null, abiertas = null, ideas = null;
+export const completas = () => !!abiertas; // ya se sabe si hay alguna en juego
+export const guardadas = () => viejas && [...abiertas ?? [], ...viejas];
+export async function cargarCache() { if (!viejas) { const v = await copia.leer('bingo'); viejas ??= v; } }
+export async function partidas() {
+  const [a, v] = await Promise.all([copia.traer('bingo-abiertas'), copia.traer('bingo')]);
+  if (a) abiertas = a;
+  if (v) { viejas = v; copia.guardar('bingo', v); }
+  return guardadas();
+}
+export async function frasesGuardadas() { if (!ideas) { const v = await copia.leer('bingo-ideas'); ideas ??= v; } return ideas; }
+export async function frases() {
+  const v = await copia.traer('bingo-ideas');
+  if (v) { ideas = v; copia.guardar('bingo-ideas', v); }
+  return ideas ?? [];
+}
 export const crear = (d) => pedir(sb.rpc('bingo_crear', d));
 // casillas: [{ i, texto, id }] de mi carton (id: la idea del bote, si es tal cual). Sin texto, se vacia.
 export const escribir = (p, casillas) => pedir(sb.rpc('bingo_escribir', { p, casillas }));

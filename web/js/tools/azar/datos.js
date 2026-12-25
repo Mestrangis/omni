@@ -1,6 +1,6 @@
 // Datos de Azar: listas (cache local y en directo), y presentes de hoy.
 import { sb, pedir, miId, escuchar } from '../../core/nube.js';
-import * as cache from '../../core/cache.js';
+import * as copia from '../../core/copia.js';
 import { gente } from '../../core/gente.js';
 
 let listas = null, cargando = null;
@@ -13,14 +13,16 @@ export const puedeEditar = (l) => l.creador === miId();
 
 export async function cargarCache() {
   if (listas) return;
-  const g = await cache.leer('azar-listas');
+  const g = await copia.leer('azar-listas');
   if (g && !listas) { listas = g; emitir(); }
 }
 export function refrescar() {
   cargando ??= (async () => {
     try {
-      listas = (await pedir(sb.from('azar_listas').select('*, miembros:azar_listas_miembros(usuario_id)').order('nombre'))).map((l) => ({ ...l, miembros: l.miembros.map((m) => m.usuario_id) }));
-      cache.guardar('azar-listas', listas);
+      const l = await copia.traer('azar-listas');
+      if (l === undefined) return;
+      listas = l;
+      copia.guardar('azar-listas', listas);
       emitir();
     } finally { cargando = null; }
   })();
@@ -45,6 +47,7 @@ export async function borrar(id) {
   await pedir(sb.from('azar_listas').delete().eq('id', id));
   listas = listas?.filter((l) => l.id !== id) ?? null;
   emitir();
+  refrescar().catch(console.warn);
 }
 
 // Quien esta hoy: se guarda en este movil y vale solo para el dia de hoy.

@@ -44,28 +44,25 @@ export function bloques() {
   return { orden: [...new Set([...orden, ...BLOQUES])], ocultos: (g?.ocultos ?? []).filter((b) => BLOQUES.includes(b) && b !== 'herramientas') };
 }
 
-let cambios = 0, enCurso = null;
+let cambios = 0;
 const foto = () => JSON.stringify([lista().map((h) => h.id), aMano(), bloques()]);
-// Manda los usos pendientes y trae lo de la cuenta. Devuelve si cambia algo.
-export function sincronizar() {
-  enCurso ??= (async () => {
-    const antes = foto(), v = cambios, { pend } = leer();
-    if (Object.keys(pend).length) {
-      await pedir(sb.rpc('herramientas_usar', { nuevos: pend }));
-      const g = leer();
-      for (const [k, n] of Object.entries(pend)) { g.usos[k] = (g.usos[k] ?? 0) + n; g.pend[k] -= n; if (!(g.pend[k] > 0)) delete g.pend[k]; }
-      escribir(g);
-    }
-    const f = (await pedir(sb.from('herramientas_orden').select('usos, orden, inicio').eq('usuario', miId())))[0];
+// Los usos por mandar (o null): van con la peticion del inicio.
+export const sinMandar = () => { const { pend } = leer(); return Object.keys(pend).length ? pend : null; };
+// Lo que ha contestado el servidor: pend son los usos que se le han mandado y f, lo de la cuenta. Devuelve si cambia algo.
+export async function sincronizar(pend, apuntados, dado) {
+  const v = cambios, van = await apuntados, f = await dado, antes = foto();
+  if (pend && van) {
     const g = leer();
-    // Si se ha reordenado mientras tanto, manda lo de aqui.
-    if (f) escribir({ ...g, usos: f.usos, ...(v === cambios && { orden: f.orden, inicio: f.inicio }) });
-    // Lo nuevo se queda con su sitio, al final.
-    const { orden } = leer(), faltan = orden ? lista().map((h) => h.id).filter((id) => !orden.includes(id)) : [];
-    if (faltan.length) ordenar([...orden, ...faltan]).catch(() => {});
-    return foto() !== antes;
-  })().finally(() => { enCurso = null; });
-  return enCurso;
+    for (const [k, n] of Object.entries(pend)) { g.usos[k] = (g.usos[k] ?? 0) + n; g.pend[k] -= n; if (!(g.pend[k] > 0)) delete g.pend[k]; }
+    escribir(g);
+  }
+  const g = leer();
+  // Si se ha reordenado mientras tanto, manda lo de aqui.
+  if (f?.usos) escribir({ ...g, usos: f.usos, ...(v === cambios && { orden: f.orden, inicio: f.inicio }) });
+  // Lo nuevo se queda con su sitio, al final.
+  const { orden } = leer(), faltan = orden ? lista().map((h) => h.id).filter((id) => !orden.includes(id)) : [];
+  if (faltan.length) ordenar([...orden, ...faltan]).catch(() => {});
+  return foto() !== antes;
 }
 // ids en el orden elegido, o null para volver al orden por uso.
 export async function ordenar(ids) {

@@ -24,5 +24,7 @@ async function hacer(modo, f) {
   } catch (e) { console.warn('cache', e); return undefined; }
 }
 export const leer = (k) => op('readonly', (a) => a.get(k));
-export const guardar = (k, v) => op('readwrite', (a) => a.put(v, k));
+export const guardar = (k, v) => op('readwrite', (a) => (v == null ? a.delete(k) : a.put(v, k)));
+export const borrar = (k) => op('readwrite', (a) => a.delete(k));
+export const claves = async () => (await op('readonly', (a) => a.getAllKeys())) ?? [];
 export const vaciar = () => op('readwrite', (a) => a.clear());

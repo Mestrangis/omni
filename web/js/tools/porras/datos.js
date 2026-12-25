@@ -1,10 +1,10 @@
 // Datos de Porras: cache local y en directo. Las apuestas de los demas solo llegan cuando la porra ya ha cerrado (RLS).
 import { sb, pedir, miId, escuchar } from '../../core/nube.js';
-import * as cache from '../../core/cache.js';
+import * as copia from '../../core/copia.js';
 import { persona } from '../../core/gente.js';
 import { alCambiarPlano } from '../../core/vida.js';
 
-let ultima = '', porras = null, apuestas = [], miembros = [], cargando = null;
+let porras = null, apuestas = [], miembros = [], cargando = null;
 const oyentes = new Set();
 const emitir = () => oyentes.forEach((f) => f());
 export const alCambiar = (f) => { oyentes.add(f); return () => oyentes.delete(f); };
@@ -21,31 +21,16 @@ export const estado = (p) => (p.estado === 'abierta' && new Date(p.cierre) <= Da
 
 export async function cargarCache() {
   if (porras) return;
-  const g = await cache.leer('porras');
+  const g = await copia.leer('porras');
   if (g && !porras) { ({ porras, apuestas, miembros } = g); emitir(); }
 }
-// Supabase corta cada respuesta en 1000 filas: las apuestas se piden por tandas.
-async function todasLasApuestas() {
-  const l = [];
-  for (let i = 0; ; i += 1000) {
-    const q = sb.from('porra_apuestas').select('*').order('porra_id').order('usuario_id');
-    const t = await pedir(i ? q.range(i, i + 999) : q);
-    l.push(...t);
-    if (t.length < 1000) return l;
-  }
-}
-export function refrescar() {
+export function refrescar(dado) {
   cargando ??= (async () => {
     try {
-      const [p, a, m] = await Promise.all([
-        pedir(sb.from('porras').select('*').order('creado_en', { ascending: false })),
-        todasLasApuestas(),
-        pedir(sb.from('porra_miembros').select('*')),
-      ]);
-      const s = JSON.stringify([p, a, m]);
-      if (s === ultima) return;
-      ultima = s; porras = p; apuestas = a; miembros = m;
-      cache.guardar('porras', { porras, apuestas, miembros });
+      const r = await copia.traer('porras', dado);
+      if (r === undefined) return;
+      ({ porras, apuestas, miembros } = r);
+      copia.guardar('porras', { porras, apuestas, miembros });
       emitir();
     } finally { cargando = null; }
   })();
@@ -131,10 +116,15 @@ export function ranking(p) {
   return l;
 }
 
-// Cuadro de honor: aciertos, medallas y racha (victorias seguidas en las ultimas que jugo). Con temporada, solo las resueltas ese ano.
+// Cuadro de honor: aciertos, medallas y racha (victorias seguidas en las ultimas que jugo). Con temporada, solo las que cerraron ese ano.
+// La temporada de una porra es el ano, en Espana, en que se cerraron las apuestas, aunque se resuelva despues. La que cierra justo a las
+// doce de Nochevieja es del ano que acaba: se aposto entero en el.
+const ANO = new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Europe/Madrid' });
+export const temporadaDe = (p) => Number(ANO.format(new Date(p.cierre) - 1));
+export const temporadaActual = () => Number(ANO.format(Date.now()));
 export function honor(temporada = null) {
   const cuando = (p) => new Date(p.resuelta_en ?? p.cierre), gente = new Map();
-  const ps = (porras ?? []).filter((p) => p.estado === 'resuelta' && (!temporada || cuando(p).getFullYear() === temporada)).sort((a, b) => cuando(a) - cuando(b));
+  const ps = (porras ?? []).filter((p) => p.estado === 'resuelta' && (!temporada || temporadaDe(p) === temporada)).sort((a, b) => cuando(a) - cuando(b));
   for (const p of ps) for (const a of ranking(p)) {
     const g = gente.get(a.usuario_id) ?? { usuario: a.usuario_id, aciertos: 0, jugadas: 0, racha: 0, medallas: [0, 0, 0] };
     gente.set(a.usuario_id, g);

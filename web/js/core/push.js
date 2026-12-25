@@ -16,8 +16,10 @@ const RUTA = /^#\/[a-z0-9/-]*$/;
 // Id de este dispositivo, si lo he activado yo aqui.
 const clave = () => `push-${miId()}`;
 const puesto = () => localStorage.getItem(clave());
-let app = null;
-const pedirApp = async () => (app ??= await pedir(sb.rpc('push_app')));
+// El id de la app de OneSignal viene con el inicio (core/carga.js) y se guarda, para no pedirlo en cada arranque.
+let app = localStorage.getItem('push-app'), sabida = !!app, pidiendo = null;
+export const saberApp = (a) => { app = a ?? null; sabida = true; if (app) localStorage.setItem('push-app', app); else localStorage.removeItem('push-app'); };
+const pedirApp = async () => { if (!sabida) saberApp(await (pidiendo ??= pedir(sb.rpc('push_app')).finally(() => { pidiendo = null; }))); return app; };
 
 // 'si', 'no' (se pueden activar), 'bloqueadas' (en el sistema o en el navegador), 'instalar' (iPhone sin la app en la
 // pantalla de inicio), 'sin' (este navegador no puede) o 'cerrado' (el admin aun no lo ha configurado).
@@ -128,7 +130,10 @@ export async function presentar() {
   try {
     const e = await estado();
     if ((e !== 'no' && e !== 'instalar') || (e === 'instalar' && localStorage.getItem('push-instalar'))) return;
+    const hecho = `push-presentado-${miId()}`;
+    if (localStorage.getItem(hecho)) return;
     const [a] = await pedir(sb.from('avisos_ajustes').select('presentado'));
+    if (a?.presentado) localStorage.setItem(hecho, '1');
     if (a?.presentado || preguntado || !/^(#\/?)?$/.test(location.hash) || document.querySelector('.velo, .tut')) return;
     preguntado = true;
     hoja(e);

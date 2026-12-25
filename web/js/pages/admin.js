@@ -65,6 +65,7 @@ export function montar(raiz, [sub, id, otro] = []) {
   if (sub === 'moderacion') return diferido(raiz, () => import('./moderacion.js'), (m) => m.montar(raiz, [id, otro]));
   if (sub === 'tutoriales' && id) return montarTutorial(raiz, id);
   let aj = null, vivo = true, tutos = null;
+  gente.refrescarTodo().catch(() => {}); // la ultima vez de cada cual no llega en directo
   const bajas = [];
   // Cada herramienta pinta aqui su parte; sobrevive a los repintados de esta pagina.
   const extras = document.createElement('div');
@@ -135,7 +136,7 @@ export function montar(raiz, [sub, id, otro] = []) {
         if (!(await confirmar(`Eliminar a ${p.nombre}`, 'Se borra su cuenta y sus marcadores privados. Los del grupo se quedan. No se puede deshacer.', 'Eliminar para siempre'))) return;
         await acceso('eliminar', { usuario: id });
       }
-      if (que) await gente.refrescar();
+      if (que) await gente.refrescarTodo();
     } catch (e) { aviso(mensaje(e)); }
   }
   const alPulsar = (e) => {

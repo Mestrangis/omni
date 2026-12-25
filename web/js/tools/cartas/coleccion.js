@@ -6,7 +6,7 @@ import * as gente from '../../core/gente.js';
 import * as novedades from '../../core/novedades.js';
 import * as datos from './datos.js';
 import { icono, anverso, velada, gema, anchoFoto, anchoRejilla, RAREZAS, ORIGENES } from './carta.js';
-import { adelantar, guardarTodas } from './fotos.js';
+import { adelantar } from './fotos.js';
 import { cabecera, sub, casiPulsables, palabrasCasi } from './piezas.js';
 import { atras, irAPestana } from '../../core/rutas.js';
 import { brillar } from './brillo.js';
@@ -99,7 +99,7 @@ export function montar(raiz) {
   const prog = hueco($('.crt-prog')), boton = hueco($('.crt-filtros')), titulo = hueco($('.crt-tit h2'));
   const controles = raiz.querySelectorAll('.crt-prog, .crt-filtros, .crt-tit');
   const rejilla = porLotes($rejilla, { plantilla: enRejilla, ...(ancho ? { lote: 24, paso: 14 } : { lote: 6 }) });
-  let primera = true, bajadas = null;
+  let primera = true;
   // El boton dice que hay puesto; el punto, si algo no esta como de entrada.
   function mandos() {
     const orden = ORDENES.find(([id]) => id === pref.orden);
@@ -122,7 +122,6 @@ export function montar(raiz) {
     $vacio.textContent = plano(busca) ? 'No tienes ninguna carta así con estos filtros.' : filtrada ? 'No hay ninguna con estos filtros.' : 'Todavía no tienes cartas. Prueba palabras en Descubrir o crea la primera con el botón de arriba.';
     rejilla.poner(l, otra);
     if (primera) { primera = false; controles.forEach((x) => { x.hidden = false; }); }
-    if (e.cartas !== bajadas) { bajadas = e.cartas; guardarTodas(e.cartas.map((c) => c.foto_url), anchoRejilla()); }
   });
   const cambiar = (cambios) => { Object.assign(pref, cambios); guardar(); mandos(); otra = true; vista.ver(); otra = false; };
   if (ancho) enlazarFiltros(raiz.querySelector('.crt-panel-filtros'), cambiar);

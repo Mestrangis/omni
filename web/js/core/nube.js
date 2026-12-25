@@ -1,6 +1,7 @@
 // Cliente de Supabase, funcion de acceso y avisos en directo.
 import { SUPABASE_URL, SUPABASE_CLAVE } from '../config.js';
 import { enPrimerPlano, alCambiarPlano } from './vida.js';
+import { anotar } from './red.js';
 
 const GUARDA = 'omni-sesion';
 // En la app de Android la sesion vive tambien en el almacen cifrado nativo, compartido con el widget de
@@ -22,11 +23,18 @@ const almacen = Sesion && {
 };
 if (Sesion && SUPABASE_URL) Sesion.configurar({ url: SUPABASE_URL, anon: SUPABASE_CLAVE }).catch(() => {});
 // Una peticion que no contesta no puede dejar una pantalla esperando para siempre.
-const conLimite = (url, o = {}) => fetch(url, o.signal || !AbortSignal.timeout ? o : { ...o, signal: AbortSignal.timeout(25000) });
+// De paso se sabe si hay red: una respuesta, aunque sea un error, dice que si.
+const conLimite = async (url, o = {}) => {
+  try { const r = await fetch(url, o.signal || !AbortSignal.timeout ? o : { ...o, signal: AbortSignal.timeout(25000) }); anotar(true); return r; }
+  catch (e) { if (e?.name === 'TypeError') anotar(false); throw e; }
+};
 export const sb = window.supabase.createClient(SUPABASE_URL || 'http://localhost', SUPABASE_CLAVE || 'sin-configurar', {
   global: { fetch: conLimite },
   auth: { storageKey: GUARDA, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, ...(almacen ? { storage: almacen } : {}) },
 });
+
+// Sin red y con la sesion caducada, signOut no termina: se quita a mano.
+export async function olvidarSesion() { if (almacen) await almacen.removeItem(GUARDA); else localStorage.removeItem(GUARDA); }
 
 // Sincrono, para pintar al instante aunque no haya red.
 export function miId() {
@@ -83,30 +91,65 @@ export function mensaje(e) {
 // Llama a f (agrupando rafagas) cuando cambia alguna tabla, al volver a la app o al recuperar la red.
 // En segundo plano el canal se cierra; al volver se abre otra vez y se refresca.
 // Con difusion, en vez de mirar tablas oye los avisos privados que manda el servidor ("algo ha cambiado"), que ya vienen contados.
-// filtro: solo esas filas (p. ej. `id=eq.${id}`). espera: ms que se agrupan los cambios.
-export function escuchar(nombre, tablas, f, { filtro, espera = 250, difusion = false } = {}) {
-  let t = null, canal = null, primera = true;
+// filtro: solo esas filas (p. ej. `id=eq.${id}`). espera: ms que se agrupan los cambios. importa(cambio): si es que no, no se avisa.
+// Con el inicio delante, al volver a la app no pregunta cada canal: lo trae todo junto core/carga.js (relevar).
+let relevo = null;
+export const relevar = (f) => { relevo = f; };
+export const relevado = () => !!relevo?.();
+// Con todos abriendo la app o saliendo de una partida a la vez, seis canales por movil encima de las consultas atascan la base.
+// Por eso: con el inicio delante se conectan de uno en uno y tras una espera al azar, y al
+// irse de una pantalla su canal sigue conectado unos segundos por si se vuelve.
+let siguiente = 0;
+export function repartir(ms) { siguiente = Math.max(siguiente, Date.now() + ms * (0.3 + Math.random())); }
+const enTurno = () => { const ahora = Date.now(), ms = Math.max(0, siguiente - ahora); siguiente = Math.max(siguiente, ahora) + (relevado() ? 300 + Math.random() * 300 : 0); return relevado() ? ms : 0; };
+const dormidos = new Map(); // canales sin nadie mirando, a punto de cerrarse
+const quitar = (c) => { clearTimeout(c.fin); if (dormidos.get(c.nombre) === c) dormidos.delete(c.nombre); sb.removeChannel(c.canal).catch(() => {}); };
+export function escuchar(nombre, tablas, f, { filtro, espera = 250, difusion = false, importa } = {}) {
+  let t = null, c = null, turno = 0;
   const aviso = () => { if (difusion && t) return; clearTimeout(t); t = setTimeout(() => { t = null; f(); }, espera * (1 + Math.random())); }; // con algo de azar, para que no pregunten todos los moviles a la vez
+  const oye = (x) => { if (!importa || !x || importa(x)) aviso(); };
   const abrir = () => {
-    if (canal) return;
-    primera = true;
-    canal = difusion ? sb.channel(nombre, { config: { private: true } }).on('broadcast', { event: 'cambio' }, aviso) : sb.channel(nombre);
-    for (const table of tablas) canal.on('postgres_changes', { event: '*', schema: 'public', table, ...(filtro && { filter: filtro }) }, aviso);
-    canal.subscribe((estado) => {
+    if (c || turno) return;
+    const d = dormidos.get(nombre);
+    if (d) { // aun estaba conectado
+      clearTimeout(d.fin); dormidos.delete(nombre); c = d; c.oye = oye;
+      if (c.algo) aviso();
+      return;
+    }
+    const ms = enTurno();
+    if (ms) turno = setTimeout(() => { turno = 0; conectar(); }, ms); else conectar();
+  };
+  const conectar = () => {
+    let primera = true;
+    const yo = c = { nombre, oye, algo: false };
+    const llega = (x) => { if (yo.oye) yo.oye(x); else yo.algo = true; };
+    yo.canal = difusion ? sb.channel(nombre, { config: { private: true } }).on('broadcast', { event: 'cambio' }, () => llega()) : sb.channel(nombre);
+    for (const table of tablas) yo.canal.on('postgres_changes', { event: '*', schema: 'public', table, ...(filtro && { filter: filtro }) }, llega);
+    yo.canal.subscribe((estado) => {
       if (estado !== 'SUBSCRIBED') return;
-      if (!primera) aviso(); // reconexion: puede haberse perdido algo
+      if (!primera) llega(); // reconexion: puede haberse perdido algo
       primera = false;
     });
   };
-  const cerrar = () => { if (canal) { sb.removeChannel(canal).catch(() => {}); canal = null; } };
-  const plano = (v) => { if (v) { abrir(); aviso(); } else { clearTimeout(t); t = null; cerrar(); } };
-  const red = () => { if (enPrimerPlano()) aviso(); };
+  const cerrar = (ya) => {
+    clearTimeout(turno); turno = 0;
+    const d = c;
+    c = null;
+    if (!d) return;
+    d.oye = null; d.algo = false;
+    if (ya) return quitar(d);
+    dormidos.set(nombre, d);
+    d.fin = setTimeout(quitar, 5000 + Math.random() * 10e3, d);
+  };
+  const plano = (v) => { if (v) { abrir(); if (!relevado()) aviso(); } else { clearTimeout(t); t = null; cerrar(true); } };
+  const red = () => { if (enPrimerPlano() && !relevado()) aviso(); };
   if (enPrimerPlano()) abrir();
   const baja = alCambiarPlano(plano);
   window.addEventListener('online', red);
   return () => { clearTimeout(t); baja(); window.removeEventListener('online', red); cerrar(); };
 }
 
+alCambiarPlano((v) => { if (!v) [...dormidos.values()].forEach(quitar); });
 // Al irse: se corta el socket de Realtime y la renovacion de la sesion. Al volver se reanuda.
 alCambiarPlano((v) => {
   if (v) sb.auth.startAutoRefresh().catch(() => {});

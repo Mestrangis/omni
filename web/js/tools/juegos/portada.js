@@ -10,7 +10,8 @@ import { botonVolver } from '../../core/volver.js';
 import * as datos from './datos.js';
 import { JUEGOS } from './nuevos.js';
 import { ic, caraDe, datosSala } from './mesa.js';
-import { alDia } from './lote.js';
+import { repasar } from './lote.js';
+import { respiro } from '../../core/carga.js';
 
 // Los dos de siempre, con la gente con la que se puede jugar de verdad.
 const TODOS = [
@@ -20,8 +21,9 @@ const TODOS = [
 ];
 const BOTES = [['palabras', 'Palabras', '¿Quién soy?'], ['preguntas', 'Preguntas', '¿Quién es más probable que…?'], ...Object.values(JUEGOS).filter((j) => j.bote).map((j) => [j.bote, { diales: 'Diales', temas: 'Temas', contesta: 'Preguntas sobre alguien', impostor: 'Palabras del impostor' }[j.bote], j.nombre])];
 
+let ultimos = null; // los totales de la ultima visita
 export function montar(raiz) {
-  let vivo = true, salas = [], tot = null, ocupado = false, codigo = '';
+  let vivo = true, salas = [], tot = ultimos, ocupado = false, codigo = '';
   const pinta = (j, t, g) => html`<span class="jx-ico" style="--c:${j.color};--t:${j.tinta};width:${t}px;height:${t}px">${ic(j.id, g)}</span>`;
   function dibujar() {
     if (!vivo) return;
@@ -54,9 +56,13 @@ export function montar(raiz) {
   };
   raiz.addEventListener('click', pulsar); raiz.addEventListener('submit', enviar); raiz.addEventListener('input', escribir);
   dibujar();
+  if (!tot) datos.totalesGuardados().then((t) => { if (t && !tot) { tot = t; dibujar(); } });
   cargar();
-  datos.totales().then((t) => { tot = t; dibujar(); }).catch(() => {});
-  alDia().catch(() => {}); // las palabras de ¿Quien soy?, para que salgan al momento
+  // Los totales y las palabras de ¿Quien soy? (para que salgan al momento). Tras una partida, cada movil a su aire.
+  const luego = setTimeout(() => {
+    datos.totales().then((t) => { tot = ultimos = t; dibujar(); }).catch(() => {});
+    repasar().catch(() => {});
+  }, respiro());
   const bajas = [datos.enDirecto(cargar), alCambiar(dibujar), novedades.alCambiar(dibujar)];
-  return () => { vivo = false; bajas.forEach((f) => f()); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('submit', enviar); raiz.removeEventListener('input', escribir); };
+  return () => { vivo = false; clearTimeout(luego); bajas.forEach((f) => f()); raiz.removeEventListener('click', pulsar); raiz.removeEventListener('submit', enviar); raiz.removeEventListener('input', escribir); };
 }
