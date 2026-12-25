@@ -5,6 +5,7 @@ import { icono } from '../core/iconos.js';
 import { baldosa } from '../tools/baldosas.js';
 import { vibrar, aviso, elegir, abrirCapa } from '../core/ui.js';
 import { HERRAMIENTAS } from '../tools/manifiesto.js';
+import { enlaces } from '../core/enlaces.js';
 import * as gente from '../core/gente.js';
 import * as cache from '../core/cache.js';
 import { hueco, enCalma } from '../core/lista.js';
@@ -18,11 +19,11 @@ import { reordenable } from '../core/arrastrar.js';
 import { mensaje, miId } from '../core/nube.js';
 import { pc } from '../core/pc.js';
 
-const POR_FILA = 4, VISIBLES = 12, FILAS = 5, HUECO = 20;
+const POR_FILA = 4, FILAS = 5, HUECO = 20;
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const NOMBRES = {
-  herramientas: ['Herramientas', 'Siempre visibles'], toca: ['Te toca', 'Porras y competiciones pendientes'], contadores: ['Contadores fijados', 'Se fijan desde las opciones de cada contador'],
+  herramientas: ['Herramientas', 'Siempre a la vista'], toca: ['Te toca', 'Porras y competiciones pendientes'], contadores: ['Contadores fijados', 'Se fijan desde las opciones de cada contador'],
   pista: ['Pista de hoy', 'La del tablón de Cartas'], cartas: ['Tus cartas', 'Las que tienes y las casi encontradas'],
   encuestas: ['Encuestas', 'La que te falta por votar o cómo van'],
 };
@@ -42,7 +43,7 @@ const encuestas = import('../tools/encuestas/inicio.js');
 guardado.catch(() => {}); encuestas.catch(() => {});
 
 export function montar(raiz) {
-  let arrastre = null, vivo = true, todas = false, todoToca = false, pista = null;
+  let arrastre = null, vivo = true, todoToca = false, pista = null;
   let cnt = null, por = null, car = null, enc = null; // modulos de datos de Contadores, Porras y Cartas, y la tarjeta de Encuestas
   const bajas = [];
 
@@ -91,9 +92,7 @@ export function montar(raiz) {
 
   const DIBUJAR = {
     herramientas() {
-      const l = orden.lista(), sobran = l.length > VISIBLES && !todas && !pc.matches;
-      return html`<nav class="ini-lanzador" aria-label="Herramientas" style="--cols:${POR_FILA}">${(sobran ? l.slice(0, VISIBLES - 1) : l).map((h) => html`<a ${h.url ? html`href="${h.url}" target="_blank" rel="noopener noreferrer" data-enlace="${h.id}"` : html`href="#/${h.ruta}"`} data-herramienta>${baldosa(h, 62)}${novedades.hay(h.id) && html`<i class="ini-punto" role="img" aria-label="Hay algo nuevo"></i>`}<span>${h.nombre}</span></a>`)}
-        ${sobran && html`<button type="button" data-todas><span class="ini-todas">${icono('mas', 22)}</span><span>Todas</span></button>`}</nav>`;
+      return html`<nav class="ini-lanzador" aria-label="Herramientas" style="--cols:${POR_FILA}">${orden.lista().map((h) => html`<a ${h.url ? html`href="${h.url}" target="_blank" rel="noopener noreferrer" data-enlace="${h.id}"` : html`href="#/${h.ruta}"`} data-herramienta>${baldosa(h, 62)}${novedades.hay(h.id) && html`<i class="ini-punto" role="img" aria-label="Hay algo nuevo"></i>`}<span>${h.nombre}</span></a>`)}</nav>`;
     },
     toca() {
       if (!por?.todas() || !cnt?.todos()) return ''; // aun no se sabe
@@ -163,10 +162,12 @@ export function montar(raiz) {
     const $filas = el.querySelector('[data-filas]'), filas = hueco($filas);
     let coger = null;
     const ver = () => {
-      const { orden: sitio, ocultos } = orden.bloques();
+      const { orden: sitio, ocultos } = orden.bloques(), accesos = enlaces();
       filas(html`<div class="ini-orden">${sitio.map((k) => html`<div data-fila="${k}" class="${ocultos.includes(k) ? 'oculto' : ''}"><span class="asa" role="img" aria-label="Arrastra para mover ${NOMBRES[k][0]}">${ASA}</span>
         <span class="crece"><b>${NOMBRES[k][0]}</b><small>${NOMBRES[k][1]}</small></span>
-        ${k !== 'herramientas' && html`<button type="button" class="interruptor" role="switch" aria-checked="${String(!ocultos.includes(k))}" aria-label="Mostrar ${NOMBRES[k][0]}" data-ver="${k}"></button>`}</div>`)}</div>`);
+        ${k !== 'herramientas' && html`<button type="button" class="interruptor" role="switch" aria-checked="${String(!ocultos.includes(k))}" aria-label="Mostrar ${NOMBRES[k][0]}" data-ver="${k}"></button>`}</div>`)}</div>
+        ${accesos.length > 0 && html`<h3 class="etiqueta">Accesos directos</h3><div class="ini-orden">${accesos.map((h) => html`<div class="${ocultos.includes(h.id) ? 'oculto' : ''}">${baldosa(h, 28)}<span class="crece"><b>${h.nombre}</b></span>
+        <button type="button" class="interruptor" role="switch" aria-checked="${String(!ocultos.includes(h.id))}" aria-label="Mostrar ${h.nombre}" data-ver="${h.id}"></button></div>`)}</div>`}`);
       el.querySelector('[data-por-uso]').hidden = !orden.aMano();
     };
     const poner = (nuevo) => { const p = orden.guardarBloques(nuevo); ver(); guardar(p); p.catch(ver); };
@@ -193,7 +194,6 @@ export function montar(raiz) {
   function alPulsar(e) {
     const t = (q) => e.target.closest(q);
     if (t('[data-enlace]')) return orden.contar(t('[data-enlace]').dataset.enlace); // se abre solo: en Android, con el navegador o la app que tenga esa web
-    if (t('[data-todas]')) { todas = true; return dibujar(); }
     if (t('[data-mas]')) { todoToca = true; return dibujar(); }
     if (t('[data-editar]')) return editar();
     if (t('[data-elegir]')) return elegirContador();

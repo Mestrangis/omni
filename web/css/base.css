@@ -194,7 +194,7 @@ html.editando body { position: relative; }
 .ini-hueco { display: contents; }
 .ini-lanzador { grid-column: span 2; margin: 0 0 12px; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 16px 8px; justify-items: center; }
 .ini-hueco:not(:first-child) > .ini-lanzador { margin-top: 12px; }
-.ini-lanzador > a, .ini-lanzador > button { display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: var(--c-ink); font-size: 11.5px; line-height: 1.1; background: none; border: 0; padding: 0; min-width: 0; max-width: 100%; }
+.ini-lanzador > a { display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: var(--c-ink); font-size: 11.5px; line-height: 1.1; background: none; border: 0; padding: 0; min-width: 0; max-width: 100%; }
 .ini-lanzador > * > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ini-lanzador > a { position: relative; }
 .ini-punto { position: absolute; top: -3px; left: calc(50% + 22px); width: 13px; height: 13px; box-sizing: border-box; border-radius: 50%; background: #E0382B; border: 2px solid var(--c-bg); }
@@ -208,7 +208,6 @@ html.editando body { position: relative; }
 .ordenando > * { transition: transform .18s ease; }
 .ordenando > .cogido { transition: none; position: relative; z-index: 2; }
 .ini-lanzador .cogido .baldosa { box-shadow: 0 10px 24px rgba(0,0,0,.28); }
-.ini-todas { width: 62px; height: 62px; border-radius: 17px; background: var(--c-bg-2); display: flex; align-items: center; justify-content: center; }
 .ini-tarjeta { position: relative; min-width: 0; padding: 14px; border: 1px solid var(--c-line-2); border-radius: 20px; background: var(--c-surface); box-shadow: var(--sh-1); color: var(--c-ink); text-decoration: none; overflow: hidden; }
 .ini-tarjeta.ancha { grid-column: span 2; }
 .ini-tarjeta.cuadra { aspect-ratio: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
@@ -301,6 +300,7 @@ html.editando body { position: relative; }
 .ini-orden b { font-weight: 500; font-size: 15px; line-height: 1.25; }
 .ini-orden small { font-size: 12.5px; line-height: 1.3; color: var(--c-ink-3); }
 .ini-orden .oculto .crece { opacity: .5; }
+.ini-orden + .etiqueta { margin: 18px 0 6px; }
 .enl-lista > div { padding: 0 16px; }
 .enl-fila, .enl-icono { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 0; border: 0; background: none; color: inherit; text-align: left; }
 .enl-fila > svg { flex: none; color: var(--c-ink-3); }

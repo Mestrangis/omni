@@ -1,6 +1,6 @@
 # Putedex: estado del proyecto y traspaso
 
-Actualizado el 25-12-2026, con la versión **1.50.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
+Actualizado el 25-12-2026, con la versión **1.50.1** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
 
 > El repositorio es **público**. Aquí no van contraseñas, claves, correos, la clave del grupo, nombres de personas, ni nombres o claves de cartas. Mantenlo así.
 
@@ -33,7 +33,7 @@ El inicio enseña las herramientas (ordenadas por uso hasta que se coloca una a 
 | **Piques** | Duelos 1 contra 1 o por parejas en cualquier juego, con ranking ELO, "rey" de cada juego y cara a cara. |
 | **Cápsulas** | Mensajes, fotos y predicciones sellados hasta una fecha. |
 | **Encuestas** | Votar pegando tu cara, en directo; con nombre o anónimas, y resultados siempre, al votar o al cerrar. |
-| **Accesos directos** | "Herramientas enlace" que abren otra web: **CVJ** (todo el grupo) y **Shits League** (solo personas elegidas). Los gestiona el admin. |
+| **Accesos directos** | "Herramientas enlace" que abren otra web: **CVJ** (todo el grupo) y **Shits League** (solo personas elegidas). Los gestiona el admin. Cada uno puede ocultarlos en "Editar inicio" (`inicio.ocultos` de `herramientas_orden`). |
 
 Fuera de las herramientas: perfil, ajustes, temas de la base, icono de la app (Android), notificaciones, últimos avisos, tutoriales, instalar en otro móvil.
 
@@ -429,6 +429,10 @@ En Moderación el admin lo ve todo, a propósito (menos el interior de las cáps
 - Una herramienta nueva con tarjeta en el inicio va en `inicio_todo` y en `carga.js`, no con su propia petición.
 - "Última vez" se apunta como mucho cada 10 minutos: cada apunte avisa a todos los móviles abiertos.
 
+### Lanzador del inicio
+
+**Todas las herramientas y los accesos directos se ven siempre, en móvil y PC.** No hay botón "Todas" ni "Más": si no caben, se baja. Decisión del grupo (25-12-2026): no volver a agruparlas ni a esconderlas, aunque se añadan más. Solo se pueden ocultar los accesos directos; las herramientas propias, no. Un acceso oculto conserva su sitio en el orden.
+
 ### Novedades (punto rojo)
 
 - `visitas` guarda la última entrada en cada herramienta y `novedades_de(herramienta)` decide qué es nuevo (`novedades_mias()` las junta todas). Al entrar se marca la visita; dentro, cada cosa nueva lleva "Nuevo".
@@ -545,6 +549,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 
 | Versión | Qué trajo | Tipo |
 |---|---|---|
+| 1.50.1 | Inicio: fuera el botón "Todas", todo a la vista, y los accesos directos se pueden ocultar | Caliente |
 | 1.50.0 | Inicio en una petición, copias en el móvil que solo bajan si cambian, app sin conexión, contenido de las salas preparado al empezar, entrada a las salas más ligera, temporada de las porras por la fecha de cierre y avisos de campo vacío | Caliente |
 | 1.49.0 | Juegos: lo usado al fondo del bote, "No mola" y "Añadir una". Contadores preparados para sumar todos a la vez. Arreglos de la revisión general | Caliente |
 | 1.48.0 | Encuestas, con su tarjeta en el inicio, dos avisos y moderación | Caliente |

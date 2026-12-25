@@ -46,7 +46,6 @@ html.base:not([data-tema=clasico]) .hoja { background: var(--c-hoja); }
 html.base:not([data-tema=clasico]) :is(.ini-fija, .boton.secundario, .boton.peligro, .ini-fila > span:last-child:not(.oscuro), .ini-fija button, .mod-tabs a, .mod-chips button, .mod-filtros input, .mod-filtros select, .campo input, .campo select, .campo textarea) { background: var(--c-hoja); }
 html.base:not([data-tema=clasico]) .ini-fija { border-color: var(--c-line); }
 html.base:not([data-tema=clasico]) .aviso { background: var(--c-ink); color: var(--c-hoja); }
-html.base:not([data-tema=clasico]) .ini-todas { background: var(--c-hoja); }
 html.base:not([data-tema=clasico]) .ini-nada > span { background: color-mix(in srgb, var(--c-acento) 18%, transparent); color: var(--c-ink); }
 html.base:not([data-tema=clasico]) .ini-fila small.rojo { color: var(--c-ink); font-weight: 600; }
 html.sin-cristal.base:not([data-tema=clasico]) :is(.panel, .ini-tarjeta:not(.ini-cnt), .ini-pista, .ini-lanzador) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--c-hoja); }
