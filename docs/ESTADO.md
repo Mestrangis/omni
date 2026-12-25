@@ -621,7 +621,17 @@ Base de datos al día: 64 migraciones, la última `20270204100000_apertura`. **N
 
     **El arranque de 17 segundos no está demostrado como resuelto.** La carga ha bajado mucho, pero la base gratuita se atasca a ratos aunque se le pida poco: en las dos últimas pasadas `inicio_todo` contestó en 0,9 s y una consulta de 3 ms tardó 9 s en volver. Con cuentas nuevas sale además una petición a `avisos_ajustes` que en la vida real se hace una vez por persona. Falta verlo con móviles de verdad.
 
-    **1.51.1, medido de día con una sola cuenta:** `inicio_todo` pasa de 35 a 16,5 ms en la base, con el mismo resultado en las 12 cuentas. Más de la mitad se iba en buscar la última noche de una competición fuera de su horario, de 5 en 5 minutos. Con la sesión ya iniciada, una persona tiene lo guardado en 0,04 s y lo nuevo en 0,16 s; con la base sin contestar, lo guardado sale igual en 0,08-0,14 s. Tras unos minutos de reposo la primera petición tarda 0,5-0,6 s en vez de 0,1-0,2. **Falta la medida con 5, 10 y 15 personas y la sesión ya iniciada**, que se hace de madrugada; hasta entonces no está demostrada la causa de los 4-11 s.
+    **1.51.1, medido de día con una sola cuenta:** `inicio_todo` pasa de 35 a 16,5 ms en la base, con el mismo resultado en las 12 cuentas. Más de la mitad se iba en buscar la última noche de una competición fuera de su horario, de 5 en 5 minutos. Con la sesión ya iniciada, una persona tiene lo guardado en 0,04 s y lo nuevo en 0,16 s; con la base sin contestar, lo guardado sale igual en 0,08-0,14 s. Tras unos minutos de reposo la primera petición tarda 0,5-0,6 s en vez de 0,1-0,2. 
+
+    **Con la sesión iniciada y lo guardado en el móvil** (25-12-2026 a las 13:40, base real, 1.51.1, todos a la vez tras 2,5 min de reposo, una pasada, el peor de cada grupo):
+
+    | Personas | Lo guardado se ve | Datos nuevos | Fallos |
+    |---|---|---|---|
+    | 5 | 0,12 s | 1,1 s | 0 |
+    | 10 | 0,22 s | 1,4 s | 0 |
+    | 15 | 0,31 s | 1,8 s | 0 |
+
+    No se repitió la versión anterior en las mismas condiciones, así que no se sabe cuánto de la mejora es del código y cuánto de medir con la sesión iniciada. Tampoco se midió volver de una partida.
 
 18. **La caza (1.51.0).** Contra la base real, con BOT-N y posiciones falsas por Gijón: encontrado, escapado, fuera del círculo, una lectura mala, cierres sin confirmar, sin conexión y salida del escondido. En 104 consultas de cazadores no llegó la posición ni una vez cuando no tocaba. El cierre se vio a 10 ms de su hora y la salida del círculo en 0,4 s. **Nunca se ha jugado en la calle**: faltan el GPS de verdad entre edificios, la batería, el aviso con el móvil bloqueado, la cámara al tocar el aviso y el permiso en iPhone.
 
