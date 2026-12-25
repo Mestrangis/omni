@@ -1,6 +1,6 @@
 // La parte de Tier lists del panel de admin: a partir de que desviacion un elemento es polemico y los nombres automaticos (tambien los del modo rapido de Cartas).
-import { html, pintar } from '../../core/html.js';
-import { aviso, confirmar, elegir, pedirDatos } from '../../core/ui.js';
+import { html, pintar, crear } from '../../core/html.js';
+import { abrirCapa, aviso, confirmar, elegir, enviar, pedirDatos } from '../../core/ui.js';
 import { icono } from '../../core/iconos.js';
 import { sb, pedir, mensaje, funcion } from '../../core/nube.js';
 import { decimal } from './datos.js';
@@ -10,6 +10,7 @@ export function montarAdmin(el) {
   let n = null, ia = null, vivo = true;
   const dibujar = () => vivo && pintar(el, html`<section class="bloque"><h2 class="etiqueta">Tier lists</h2><div class="panel"><button type="button" class="fila" data-pol ${n === null ? 'disabled' : ''}>${icono('barra', 20)}
     <span class="crece">Elementos polémicos<small>${n === null ? ruedita() : `Cuando los votos se separan más de ${decimal(n, 2)} puntos de la media`}</small></span>${icono('editar', 16)}</button>
+    <button type="button" class="fila" data-frases>${icono('comentarios', 20)}<span class="crece">Frases de Coincidencias<small>Lo que sale bajo las caras, según el porcentaje</small></span>${icono('editar', 16)}</button>
     <button type="button" class="fila" data-ia ${ia ? '' : 'disabled'}>${icono('llave', 20)}<span class="crece">Clave de Gemini<small>${!ia ? ruedita() : ia.error ?? (ia.hay ? `Puesta \u00b7 ${ia.modelo} \u00b7 ${ia.minuto} por minuto y ${ia.dia} al día` : 'Sin poner: no se pueden sugerir nombres con IA')}</small></span>${icono('editar', 16)}</button>
     <div class="fila">${icono('persona', 20)}<span class="crece" id="tl-famosos">Reconocer famosos al pegar<small>${!ia?.famosos ? ruedita() : !ia.famosos.hay ? 'Apagado: faltan las claves de Amazon' : ia.famosos.activo ? 'Solo si el texto copiado no da nombre. Envía la foto a Amazon' : 'Apagado'}</small></span>
       <button type="button" class="interruptor" role="switch" aria-labelledby="tl-famosos" aria-checked="${String(!!ia?.famosos?.activo)}" data-famosos ${ia?.famosos?.hay ? '' : 'disabled'}></button></div>
@@ -41,7 +42,30 @@ export function montarAdmin(el) {
     if (q !== 'quitar' || !(await confirmar('¿Quitar la clave?', 'El botón de sugerir nombres desaparecerá para todos.', 'Quitar'))) return;
     try { ia = await funcion('nombres', 'quitar'); dibujar(); } catch (x) { aviso(mensaje(x)); }
   }
+  // Una frase por linea en cada tramo. Solo se guardan los tramos que se hayan tocado.
+  async function editarFrases() {
+    let l;
+    try { l = await pedir(sb.rpc('tier_frases_lista')); } catch (x) { return aviso(mensaje(x)); }
+    if (!vivo) return;
+    const hasta = (i) => (l[i].tramo === 100 ? 'Idénticos: 100 %' : `De ${l[i].tramo} a ${l[i + 1].tramo - 1} %`), limpia = (t) => t.split('\n').map((x) => x.trim()).filter(Boolean);
+    const caja = crear(html`<div class="velo"><form class="hoja" role="dialog" aria-modal="true" aria-label="Frases de Coincidencias"><h2>Frases de Coincidencias</h2>
+      <p>Una por línea, de 90 letras como mucho. Donde pongas {nombre} sale el de la otra persona. A cada pareja le toca siempre la misma en cada tier list; 50 % es como con cualquiera.</p>
+      ${l.map((x, i) => html`<label class="campo"><span>${hasta(i)}</span><textarea name="t${x.tramo}" rows="6" maxlength="2800" required>${x.frases.join('\n')}</textarea></label>`)}
+      <p class="error" role="alert" hidden></p><button class="boton principal">Guardar</button><button type="button" class="boton fantasma" data-cerrar>Cancelar</button></form></div>`), capa = abrirCapa(caja);
+    caja.addEventListener('click', (e) => { if (e.target.closest('[data-cerrar]')) capa.cerrar(); });
+    enviar(caja.querySelector('form'), async (d) => {
+      const van = l.map((x, i) => ({ ...x, i, textos: limpia(d[`t${x.tramo}`]) })).filter((x) => x.textos.join('\n') !== x.frases.join('\n'));
+      for (const x of van) {
+        const larga = x.textos.find((t) => [...t].length > 90);
+        if (larga || !x.textos.length) throw new Error(`${hasta(x.i)}: ${larga ? `«${larga.slice(0, 30)}…» pasa de 90 letras.` : 'deja al menos una frase.'}`);
+      }
+      for (const x of van) await pedir(sb.rpc('tier_frases_guardar', { cual: x.tramo, textos: x.textos }));
+      capa.cerrar();
+      if (van.length) aviso('Frases guardadas');
+    });
+  }
   const pulsar = (e) => {
+    if (e.target.closest('[data-frases]')) return editarFrases();
     if (e.target.closest('[data-ia]') && ia && !ia.error) return tocarIa();
     if (e.target.closest('[data-aws]') && ia?.famosos) return tocarAws();
     if (e.target.closest('[data-famosos]') && ia?.famosos?.hay) return cambiarFamosos(e.target.closest('[data-famosos]'));

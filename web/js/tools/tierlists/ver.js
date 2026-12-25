@@ -14,12 +14,14 @@ import { arrastrable } from './arrastre.js';
 import { abrirVisor } from './visor.js';
 import { abrir as abrirAnadir } from './anadir.js';
 import { esperar } from '../../core/espera.js';
+import { apuntar } from '../../core/rutas.js';
+import * as coincidir from './coincidir.js';
 
 const ANADIR = html`<button type="button" class="tl-btn claro tl-mas" data-anadir>${icono('mas', 16)}Añadir elemento</button>`;
 let pareja = false; // en el PC, la mia y la otra lado a lado
 // ancho: en el PC, con la bandeja, el detalle del elemento elegido o los comentarios en una columna a la derecha.
-export function montar(raiz, id, { ancho = false, charla = false } = {}) {
-  let vivo = true, vista = null, quien = null, comparar = false, t = 54, cargada = false, fallo = false, enviando = false, reloj = 0;
+export function montar(raiz, id, { ancho = false, charla = false, coincide = false, con = '' } = {}) {
+  let vivo = true, vista = coincide ? 'coincide' : null, pedidas = false, falloCon = false, listo = 0, quien = null, comparar = false, t = 54, cargada = false, fallo = false, enviando = false, reloj = 0;
   let elegido = null, panel = charla ? 'charla' : 'cosa', finCharla = null, globo = null, visor = null;
   pintar(raiz, html`<div class="pagina tl${ancho ? ' tl-pc-centro' : ''}"><div data-p="cab" class="tl-parte"></div><div data-p="caras" class="tl-parte"></div><div data-p="tabla" class="tl-parte tl-mesa"></div></div>${ancho && html`<aside class="tl tl-pc-lado"><div data-p="pestanas" class="tl-parte"></div><div data-p="bandeja" class="tl-parte tl-mesa"></div><div data-p="cosa" class="tl-parte tl-pc-cosa"></div><div class="tl-pc-charla" hidden></div></aside>`}`);
   const parte = (n) => raiz.querySelector(`[data-p="${n}"]`), puestas = {};
@@ -53,10 +55,10 @@ export function montar(raiz, id, { ancho = false, charla = false } = {}) {
     const boton = (v, n) => html`<button type="button" data-vista="${v}" aria-pressed="${String(v === vista)}">${n}</button>`;
     poner('cab', html`${cabecera(d.titulo, html`${gestiona && html`<a class="tl-redondo" href="#/tierlists/${id}/editar" aria-label="Editar la plantilla">${icono('lapiz')}</a>`}
         <a class="tl-redondo" href="#/tierlists/${id}/comentarios" aria-label="Comentarios: ${d.comentarios_n}">${icono('comentarios')}${d.comentarios_n > 0 && html`<b class="${d.comentarios?.some((c) => novedades.es(c.id)) ? 'con-nuevo' : ''}">${d.comentarios_n}</b>`}</a>`)}
-      <div class="tl-chips" role="group" aria-label="Qué versión ver">${boton('mia', 'Mi versión')}${boton('grupo', 'Del grupo')}${boton('otros', 'De otros')}</div>
+      <div class="tl-chips tl-vistas" role="group" aria-label="Qué versión ver">${boton('mia', 'Mi versión')}${boton('grupo', 'Del grupo')}${boton('otros', 'De otros')}${boton('coincide', 'Coincidencias')}</div>
       <p class="tl-dato">${d.descripcion && html`<span>${d.descripcion}</span>`}${d.creador ? `De ${d.creador === miId() ? 'ti' : gentes.nombreDe(d.creador)} \u00b7 ` : ''}${datos.cierre(d)}${d.visibilidad === 'personas' ? ' \u00b7 la ven solo algunos' : ''}</p>
       ${!ancho && vista === 'mia' && datos.puedeAnadir(d) && ANADIR}
-      ${(vista === 'mia' || d.ve_resto) && tamanos()}`);
+      ${(vista === 'mia' || d.ve_resto && vista !== 'coincide') && tamanos()}`);
     clearTimeout(reloj);
     const queda = d.cierra_en ? new Date(d.cierra_en) - Date.now() : 0;
     if (queda > 0 && queda < 864e5) reloj = setTimeout(() => { datos.refrescarDetalle(id).catch(console.warn); dibujar(); }, queda + 1500); // al cerrarse se abre lo de los demas
@@ -66,7 +68,7 @@ export function montar(raiz, id, { ancho = false, charla = false } = {}) {
     const porId = new Map(d.elementos.map((e) => [e.id, e]));
     if (ancho) columna(d, porId, fin);
     if (vista !== 'otros') poner('caras', '');
-    if (vista === 'mia') mia(d, porId, fin); else if (!d.ve_resto) { poner('caras', ''); poner('tabla', cerrado(d)); } else if (vista === 'grupo') grupo(d, porId); else otros(d, porId);
+    if (vista === 'mia') mia(d, porId, fin); else if (vista === 'coincide') coinciden(d, fin); else if (!d.ve_resto) { poner('caras', ''); poner('tabla', cerrado(d)); } else if (vista === 'grupo') grupo(d, porId); else otros(d, porId);
   }
   function mia(d, porId, fin) {
     const v = datos.mia(d), ya = datos.colocados(v), sueltos = d.elementos.filter((e) => !ya.has(e.id)), enviada = datos.enviada(d);
@@ -82,6 +84,19 @@ export function montar(raiz, id, { ancho = false, charla = false } = {}) {
       <div class="tl-zona" data-zona="">${sueltos.map((e) => ficha(e, { t: ancho ? Math.round(t * 0.85) : t + 4 }))}${!sueltos.length && html`<small>${enviada ? 'Puedes seguir cambiándola: se guarda sola.' : 'Repásala y envíala. Podrás cambiarla después.'}</small>`}</div>
       ${(!enviada || sueltos.length > 0) && html`<div class="tl-botones">${sueltos.length > 0 && html`<button type="button" class="tl-btn claro" data-azar>Al azar</button>`}
         ${!enviada && html`<button type="button" class="tl-btn" data-enviar ${sueltos.length || enviando ? 'disabled' : ''}>${sueltos.length ? 'Enviar cuando estén todos' : enviando ? 'Enviando\u2026' : 'Enviar'}</button>`}</div>`}</div>`;
+  }
+  // Con quien coincido. En el PC, la comparacion al lado; en el movil se abre en su pantalla.
+  function coinciden(d, fin) {
+    if (!datos.enviada(d)) return poner('tabla', fin ? html`<p class="tl-vacio">Se cerró sin que enviaras la tuya, así que no hay con qué comparar.</p>`
+      : html`<div class="tl-cerrojo">${icono('candado', 30)}<b>Primero, la tuya</b><span>Envía tu versión y verás con quién coincides más.</span><button type="button" class="tl-btn" data-vista="mia">Ir a mi versión</button></div>`);
+    if (!d.ve_resto) return poner('tabla', cerrado(d));
+    const l = datos.coincidencias(id);
+    if (!pedidas) { pedidas = true; datos.refrescarCoinciden(id).catch((x) => { console.warn(x); falloCon = true; dibujar(); }); }
+    if (!l) return poner('tabla', falloCon ? html`<p class="tl-vacio">No se ha podido cargar. Comprueba la conexión.</p>` : esperar());
+    if (!ancho) return poner('tabla', html`<div class="tc">${coincidir.gente(d, l)}</div>`);
+    const x = l.find((k) => k.u === con && !k.faltan) ?? l.find((k) => !k.faltan);
+    poner('tabla', html`<div class="tc tc-pc"><div class="tc-lista">${coincidir.gente(d, l, { ancho, elegida: x?.u })}</div>${x && html`<div class="tc-dentro">${coincidir.comparacion(d, x, { ancho })}</div>`}</div>`);
+    if (x) { clearTimeout(listo); listo = coincidir.preparar(d, x); }
   }
   const donde = (d, x, e) => d.niveles.findIndex((n) => x[n.id]?.includes(e));
   // Cuantas tiers mas arriba o mas abajo que en la mia esta un elemento que en la otra va en la tier "ahi".
@@ -227,7 +242,13 @@ export function montar(raiz, id, { ancho = false, charla = false } = {}) {
     if (en('[data-pareja]')) { pareja = !pareja; return dibujar(); }
     if (en('.tl-pc-lado [data-a]')) return mandar(en('[data-a]').dataset.a);
     if (en('[data-quitar-el]')) return quitarEl(d, d.elementos.find((k) => k.id === elegido));
-    if (en('[data-vista]')) { vista = en('[data-vista]').dataset.vista; return dibujar(); }
+    if (en('[data-vista]')) {
+      vista = en('[data-vista]').dataset.vista;
+      apuntar(vista === 'coincide' ? coincidir.ruta(id) : `#/tierlists/${id}`); // para volver aqui desde una comparacion
+      return dibujar();
+    }
+    if (en('[data-con]')) { con = en('[data-con]').dataset.con; return dibujar(); }
+    if (en('[data-compartir]')) { const x = datos.coincidencias(id)?.find((k) => k.u === en('[data-compartir]').dataset.compartir); return x && coincidir.compartir(d, x); }
     if (en('[data-tam-a]')) { ponerTamano(en('[data-tam-a]').dataset.tamA); return dibujar(); }
     if (en('[data-quien]')) { quien = en('[data-quien]').dataset.quien; return dibujar(); }
     if (en('[data-comparar]')) { comparar = !comparar; return dibujar(); }
@@ -263,6 +284,6 @@ export function montar(raiz, id, { ancho = false, charla = false } = {}) {
   avisos.ver(id);
   datos.cargarCache(id).then(() => datos.refrescarDetalle(id)).then(() => { cargada = true; dibujar(); }, () => { fallo = true; dibujar(); });
   const q = [datos.alCambiar(dibujar), gentes.alCambiar(dibujar), datos.enDirecto(id), avisos.alCambiar(() => { if (avisos.sinVer(id)) avisos.ver(id); })];
-  return () => { vivo = false; visor?.cerrar(); clearTimeout(reloj); q.forEach((f) => f()); arrastre.fin(); raiz.removeEventListener('click', pulsar); finCharla?.(); quitarGlobo(); removeEventListener('keydown', tecla); removeEventListener('resize', dibujar);
+  return () => { vivo = false; visor?.cerrar(); clearTimeout(reloj); clearTimeout(listo); q.forEach((f) => f()); arrastre.fin(); raiz.removeEventListener('click', pulsar); finCharla?.(); quitarGlobo(); removeEventListener('keydown', tecla); removeEventListener('resize', dibujar);
     for (const [n, f] of [['pointerover', encima], ['pointerleave', quitarGlobo], ['pointerdown', quitarGlobo]]) raiz.removeEventListener(n, f); };
 }

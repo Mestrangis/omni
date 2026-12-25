@@ -8,17 +8,20 @@ import { alCambiarPlano } from '../../core/vida.js';
 import { falta, retraso } from '../../core/calma.js';
 
 let plantillas = null, cargando = null;
-const detalles = new Map(), oyentes = new Set();
+const detalles = new Map(), coinciden = new Map(), oyentes = new Set();
 const emitir = () => oyentes.forEach((f) => f());
 export const alCambiar = (f) => { oyentes.add(f); return () => oyentes.delete(f); };
 
 export const todas = () => plantillas;
 export const detalle = (id) => detalles.get(id) ?? null;
+// Con quien coincido: undefined si aun no se sabe, null si todavia no puedo verlo.
+export const coincidencias = (id) => coinciden.get(id);
 
 export async function cargarCache(id) {
   await leerBorradores();
   if (!plantillas) { const l = await copia.leer('tierlists2'); if (l && !plantillas) { plantillas = l; emitir(); } }
   if (id && !detalles.has(id)) { const d = await copia.leer(`tierlists2-${id}`); if (d && !detalles.has(id)) { detalles.set(id, d); emitir(); } }
+  if (id && !coinciden.has(id)) { const l = await copia.leer(`coinciden-${id}`); if (l && !coinciden.has(id)) { coinciden.set(id, l); emitir(); } }
 }
 export function refrescar() {
   cargando ??= copia.traer('tierlists2').then((l) => {
@@ -27,8 +30,9 @@ export function refrescar() {
     copia.guardar('tierlists2', l);
     // Lo que ya no puedo ver desaparece de aqui.
     const hay = new Set(l.map((p) => p.id));
-    for (const id of detalles.keys()) if (!hay.has(id)) detalles.delete(id);
+    for (const m of [detalles, coinciden]) for (const id of m.keys()) if (!hay.has(id)) m.delete(id);
     copia.podar('tierlists2-', [...hay]);
+    copia.podar('coinciden-', [...hay]);
     emitir();
   }).finally(() => { cargando = null; });
   return cargando;
@@ -41,9 +45,22 @@ export function refrescarDetalle(id) {
     if (d === undefined) return;
     if (d) detalles.set(id, d); else detalles.delete(id); // ya no existe o ya no es para mi
     copia.guardar(`tierlists2-${id}`, d);
+    if (coinciden.has(id)) refrescarCoinciden(id).catch(console.warn); // han cambiado los votos
     emitir();
   });
   enCurso.set(id, p);
+  return p;
+}
+const pidiendo = new Map();
+export function refrescarCoinciden(id) {
+  const p = copia.traer(`coinciden-${id}`).then((l) => {
+    if (pidiendo.get(id) !== p) return pidiendo.get(id);
+    if (l === undefined) return;
+    coinciden.set(id, l);
+    copia.guardar(`coinciden-${id}`, l);
+    emitir();
+  });
+  pidiendo.set(id, p);
   return p;
 }
 const alDia = (id) => Promise.all([refrescar(), id && refrescarDetalle(id)]);
@@ -68,6 +85,8 @@ export const borrar = async (p) => {
   await pedir(sb.rpc('tier_borrar', { p }));
   detalles.delete(p);
   copia.guardar(`tierlists2-${p}`, null);
+  coinciden.delete(p);
+  copia.guardar(`coinciden-${p}`, null);
   await refrescar().catch(console.warn);
 };
 export const anadir = (p, elementos) => llamar('tier_anadir', { p, elementos }, p);

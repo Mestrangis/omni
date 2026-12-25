@@ -443,3 +443,81 @@ html:has(.tl), html body:has(.tl) { background: var(--tl-fondo); }
 @media (min-width: 1800px) { .tl-pc { --tl-izq: 340px; --tl-der: 430px; } .tl-pc .tl-pc-centro { padding: 28px 44px 48px; } }
 @media (prefers-reduced-motion: reduce) { .tl-pc [data-el] { transition: none; } }
 .tl-redondo b.con-nuevo { background: #E0382B; color: #fff; }
+
+/* Coincidencias (design/putedex-afinidad.html), con los colores de la herramienta en claro y en oscuro. */
+.tl-vistas { gap: 6px; } .tl-vistas button { padding: 0 11px; }
+@media (max-width: 420px) { .tl-vistas { gap: 5px; } .tl-vistas button { padding: 0 9px; font-size: 12.5px; } }
+.tc { gap: 0; } .tc:not(.pagina) { display: flex; flex-direction: column; }
+.tc.pagina > .tl-cab { margin-bottom: 20px; }
+.tc img { display: block; object-fit: cover; object-position: 50% 25%; }
+.tl .tc-titulo { margin: 4px 0 20px; font: 800 33px/1.02 var(--tl-letra); letter-spacing: -.03em; }
+.tc-persona { display: flex; width: 100%; align-items: center; gap: 14px; margin: 0 0 20px; padding: 0; border: 0; background: none; color: inherit; text-align: left; text-decoration: none; }
+.tc-persona:active { opacity: .7; }
+.tc-persona.poca { opacity: .6; }
+.tc-quien { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.tc-quien > b { font: 700 17px/1.2 var(--tl-letra); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tc-mini { display: flex; gap: 5px; } .tc-mini > * { flex: 0 1 34px; min-width: 0; width: 34px; height: 25px; border-radius: 5px; }
+.tc-persona > strong { flex: none; font: 800 27px/1 var(--tl-letra); letter-spacing: -.02em; } .tl .tc-persona > strong small { font-size: .6em; line-height: 1; color: inherit; }
+/* El nivel de un elemento, y el elemento que no tiene foto. */
+.tc-n { flex: none; width: var(--n); height: var(--n); border-radius: 22%; display: grid; place-items: center; overflow: hidden; background: color-mix(in srgb, var(--c) var(--tl-fuerza), var(--tl-apagado)); color: #141414; font: 800 calc(var(--n) * .56)/1 var(--tl-letra); }
+/* Un nivel con nombre en vez de letra: mas ancho, para que no se parta. */
+.tc-n.larga { width: auto; min-width: var(--n); max-width: calc(var(--n) * .7 + 48px); padding: 0 6px; border-radius: calc(var(--n) * .22); font-size: clamp(10px, calc(var(--n) * .28), 14px); line-height: 1.05; letter-spacing: 0; text-align: center; } .tc-n.larga span { max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.tc-fila .tc-n.larga { width: 66px; }
+.tc-sin { display: grid; place-items: center; overflow: hidden; padding: 4px 6px; background: color-mix(in srgb, var(--c) var(--tl-fuerza), var(--tl-apagado)); color: #141414; text-align: center; }
+.tc-sin b { max-width: 100%; font: 800 var(--g, 15px)/1.05 var(--tl-letra); letter-spacing: -.02em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.tc-sin.poco { padding: 0; --g: 16px; }
+
+.tc-duo { display: flex; justify-content: space-between; align-items: center; }
+.tc-duo > div { flex: none; width: 92px; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.tc-duo > div > span:last-child { max-width: 100%; font: 700 15px/1.2 var(--tl-letra); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl .tc-duo h2 { margin-top: -22px; font: 800 min(62px, 15.5vw)/1 var(--tl-letra); letter-spacing: -.05em; white-space: nowrap; } .tl .tc-duo h2 small { font-size: .5em; line-height: 1; color: inherit; }
+.tl .tc-frase { margin-top: 14px; text-align: center; text-wrap: balance; font: 800 21px/1.15 var(--tl-letra); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.tc-bloque { margin-top: 26px; }
+.tc h3 { margin: 0 0 10px; font: 800 18px/1.2 var(--tl-letra); letter-spacing: -.01em; }
+.tl .tc h3 small, .tl.tc h3 small { display: block; margin-top: 2px; font: 500 13px/1.35 var(--font-ui); letter-spacing: 0; }
+.tc-hero { position: relative; height: 190px; border-radius: 16px; overflow: hidden; }
+.tc-hero > img, .tc-hero > .tc-sin { width: 100%; height: 100%; --g: 40px; }
+.tc-hero > .tc-sin { padding: 12px 14px 74px; }
+.tc-sobre { position: absolute; inset: auto 0 0; padding: 44px 14px 14px; display: flex; align-items: center; gap: 12px; color: #fff; }
+.tc-hero > img + .tc-sobre { background: linear-gradient(transparent, rgba(0,0,0,.8) 55%); }
+.tc-sobre > div { min-width: 0; } .tc h4 { margin: 0; font: 800 25px/1.1 var(--tl-letra); letter-spacing: -.02em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.tl .tc-sobre p { margin-top: 2px; font-size: 14px; line-height: 1.3; color: #E6E3DC; }
+.tc-hero > .tc-sin + .tc-sobre { color: #141414; } .tl .tc-hero > .tc-sin + .tc-sobre p { color: #141414; } .tc-hero > .tc-sin + .tc-sobre .tc-n { background: rgba(255,255,255,.55); }
+.tc-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+.tc-media { border-radius: 14px; overflow: hidden; background: var(--tl-caja); box-shadow: inset 0 0 0 1px var(--tl-raya); }
+.tc-media > img, .tc-media > .tc-sin { width: 100%; height: 96px; --g: 20px; }
+.tc-media > div { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; min-height: 52px; padding: 10px; }
+.tc-media > div > span { flex: 1 1 88px; min-width: 88px; font: 700 14px/1.2 var(--tl-letra); overflow-wrap: break-word; }
+.tc-media em { display: block; font: 500 12px/1.3 var(--font-ui); color: var(--tl-tinta2); } .tc-media em.solo { font-weight: 600; color: var(--tl-tinta); }
+.tc-clavadas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; }
+.tc-clavadas > div { position: relative; min-width: 0; }
+.tc-clavadas img, .tc-clavadas .tc-sin { width: 100%; height: 56px; border-radius: 9px 9px 0 0; --g: 13px; }
+.tc-clavadas i { display: block; height: 6px; border-radius: 0 0 9px 9px; background: color-mix(in srgb, var(--c) var(--tl-fuerza), var(--tl-apagado)); }
+.tc-clavadas > div > span:last-child { display: block; margin-top: 5px; font: 600 12px/1.2 var(--font-ui); text-align: center; color: var(--tl-tinta2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tc-pegan { display: flex; flex-direction: column; gap: 8px; }
+.tc-pegan > div { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 14px; background: var(--tl-caja); box-shadow: inset 0 0 0 1px var(--tl-raya); }
+.tc-pegan > div > img, .tc-pegan > div > .tc-sin { flex: none; width: 64px; height: 48px; border-radius: 8px; }
+.tc-pegan > div { flex-wrap: wrap; } .tc-que { flex: 1 1 92px; min-width: 92px; font: 700 15px/1.2 var(--tl-letra); overflow-wrap: break-word; }
+.tc-ellos { flex: none; margin-left: auto; display: flex; gap: 12px; } .tc-ellos > span { display: flex; align-items: center; gap: 4px; }
+.tc-compartir { width: 100%; min-height: 54px; margin-top: 26px; padding: 0 18px; border: 0; border-radius: 14px; background: #FF7F7F; color: #141414; font: 800 17px/1.15 var(--tl-letra); }
+.tc-todo { padding: 18px 0 4px; text-align: center; font: 700 15px/1.2 var(--tl-letra); color: inherit; text-decoration: none; }
+.tc-cabeza { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--tl-tinta2); } .tc-cabeza > span:first-child { flex: 1; }
+.tc-completa section { margin-top: 26px; } .tc-completa h3 { display: flex; align-items: center; gap: 8px; } .tc-completa h3 i { font: 700 15px/1 var(--tl-letra); color: var(--tl-tinta2); }
+.tc-fila { display: flex; align-items: center; gap: 14px; margin-bottom: 9px; font: 600 15px/1.2 var(--font-ui); }
+.tc-fila > img, .tc-fila > .tc-sin { flex: none; width: 50px; height: 38px; border-radius: 7px; } .tc-fila > span:not(.tc-sin) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 1024px) {
+  .tl-pc-resto:has(.tc-pc) { grid-template-columns: minmax(0, 1fr); } .tl-pc-resto:has(.tc-pc) > .tl-pc-lado { display: none; }
+  .tc-pc { display: grid !important; grid-template-columns: clamp(230px, 24vw, 340px) minmax(0, 860px); justify-content: center; gap: 0 clamp(20px, 3vw, 48px); align-items: start; }
+  .tc-lista { position: sticky; top: 24px; max-height: calc(100dvh - 48px); overflow-y: auto; scrollbar-width: none; }
+  .tl .tc-lista .tc-titulo { padding: 0 12px; } .tc-lista .tl-dato { padding: 0 12px; }
+  .tc-lista .tc-persona { margin: 0 0 6px; padding: 10px 12px; border-radius: 16px; } button.tc-persona:hover { background: var(--tl-gris); }
+  .tc-persona[aria-pressed=true] { background: var(--tl-caja); box-shadow: inset 0 0 0 1.5px var(--tl-tinta); }
+  .tc-dentro .tc-duo { justify-content: center; gap: 44px; } .tc-dentro .tc-duo > div { width: 130px; } .tl .tc-dentro .tc-duo h2 { font-size: 84px; } .tl .tc-dentro .tc-frase { font-size: 25px; }
+  .tc-dentro .tc-raras { display: grid; gap: 12px; } .tc-dentro .tc-raras:not(.n1) { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
+  .tc-dentro .tc-hero { height: auto; min-height: 340px; } .tc-dentro .n1 .tc-hero { min-height: 400px; } .tc-dentro .tc-hero > img, .tc-dentro .tc-hero > .tc-sin { position: absolute; inset: 0; --g: 60px; }
+  .tc-dentro .tc-dos { margin: 0; grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); gap: 12px; } .tc-dentro .tc-media { display: flex; flex-direction: column; } .tc-dentro .tc-media > img, .tc-dentro .tc-media > .tc-sin { flex: none; height: 124px; } .tc-dentro .tc-media > div { flex: 1; }
+  .tc-dentro .tc-clavadas { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 10px; } .tc-dentro .tc-clavadas img, .tc-dentro .tc-clavadas .tc-sin { height: 78px; }
+  .tc-dentro .tc-pegan { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+  .tc-dentro .tc-compartir { max-width: 380px; align-self: center; margin-inline: auto; display: block; transition: filter .12s; } .tc-compartir:hover { filter: brightness(1.05); }
+  .tc-dentro .tc-completa { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 32px; } .tc-dentro .tc-completa section { margin-top: 20px; }
+}

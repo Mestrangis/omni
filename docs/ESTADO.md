@@ -1,6 +1,6 @@
 # Putedex: estado del proyecto y traspaso
 
-Actualizado el 25-12-2026, con la versión **1.51.4** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
+Actualizado el 25-12-2026, con la versión **1.52.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
 
 > El repositorio es **público**. Aquí no van contraseñas, claves, correos, la clave del grupo, nombres de personas, ni nombres o claves de cartas. Mantenlo así.
 
@@ -27,7 +27,7 @@ El inicio enseña las herramientas (ordenadas por uso hasta que se coloca una a 
 | **Azar** | Dados 3D con física (d4 a d20), moneda, ruleta, equipos, sorteos por eliminación y listas de opciones propias. |
 | **Porras** | Apuestas sin dinero de tres tipos: opciones, número o fecha (con "Nunca"). Las apuestas se destapan al cerrar. Cuadro de honor de la temporada actual, de cualquiera pasada (el año en que se cierran las apuestas, aunque se resuelva después) y de siempre. |
 | **Cuentas** | Gastos compartidos por grupos, reparto, foto del ticket y "cómo saldar" con el mínimo de transferencias. |
-| **Tier lists** | Plantillas con elementos e imágenes; cada persona ordena la suya y sale la del grupo, con polémicos y comentarios. **Modo rápido** para muchas imágenes e **importación de TierMaker** (ver 7.2). |
+| **Tier lists** | Plantillas con elementos e imágenes; cada persona ordena la suya y sale la del grupo, con polémicos y comentarios. **Modo rápido** para muchas imágenes, **Coincidencias** (con quién coincido más) e **importación de TierMaker** (ver 7.2). |
 | **Juegos** | "¿Quién soy?", "¿Quién es más probable que…?", Sintonía, Ranking a ciegas, Telepatía, Contesta por otro y El impostor. Salas en directo, con botes que llena el grupo. |
 | **Bingo** | Cada uno escribe su cartón (4×4 o 5×5) con lo que cree que va a pasar esa noche y lo va marcando; se cantan línea y bingo. Un bote de ideas ayuda a rellenarlo. |
 | **Piques** | Duelos 1 contra 1 o por parejas en cualquier juego, con ranking ELO, "rey" de cada juego y cara a cara. |
@@ -54,7 +54,7 @@ HTML, CSS y JavaScript con módulos ES, **sin framework ni compilación**. Rutas
 | `web/js/tools/manifiesto.js` | Registro de herramientas |
 | `web/js/config.js` | URL y clave **publicable** de Supabase (públicas), repo y dirección web |
 | `web/sw.js`, `web/push/` | Service worker de la app y el de OneSignal |
-| `supabase/migrations/` | 65 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
+| `supabase/migrations/` | 66 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
 | `supabase/functions/` | Edge Functions: `acceso`, `nombres`, `push`, `tiermaker` |
 | `android/` | Proyecto de Capacitor con código propio en `app/omni/grupo/` |
 | `scripts/` | `sellar.mjs` (prepara `_site/` con versión y huellas), `actualizacion.mjs` (decide caliente o APK), `servir.mjs`, `vendor.mjs`, `tres.mjs`, `iconos.mjs`/`.py`, `equidad.mjs` (comprueba que dados y moneda son justos) |
@@ -125,7 +125,7 @@ Proyecto `omni` (referencia `sbuipejpvhjqrigezhtc`), plan gratuito.
 | Azar | `azar_listas`, `azar_listas_miembros` (y `ajustes.dados`) |
 | Porras | `porras`, `porra_apuestas`, `porra_miembros` |
 | Cuentas | `cuentas_grupos`, `cuentas_miembros`, `cuentas_gastos`, `cuentas_reparto`, `cuentas_pagos` |
-| Tier lists | `tier_plantillas`, `tier_niveles`, `tier_elementos`, `tier_votos`, `tier_envios`, `tier_miembros`, `tier_comentarios`, `tier_gustos`, `ia_llamadas` |
+| Tier lists | `tier_plantillas`, `tier_niveles`, `tier_elementos`, `tier_votos`, `tier_envios`, `tier_miembros`, `tier_comentarios`, `tier_gustos`, `tier_frases`, `ia_llamadas` |
 | Juegos y Bingo (ver "Juegos con sala") | `juegos_entradas` (los botes de los dos), `juegos_salas`, `juegos_votos`, `juegos_secretos` (lo que no se enseña aún), `juegos_presencia`, `juegos_records`, `juegos_vistos`, `juegos_partidas(_gente)`, `juegos_avisadas`, `juegos_repartos`, `juegos_no_molan`, `bingo_partidas` |
 | Piques | `piques_juegos`, `piques_duelos` |
 | Cápsulas | `capsulas`, `capsulas_contenido`, `capsulas_aperturas`, `capsulas_ajustes`, `capsulas_sin_aviso` |
@@ -284,7 +284,7 @@ Un cambio solo de documentación no necesita release.
 
 ### Versionado
 
-Etiqueta `vX.Y.Z`; `versionName` es `X.Y.Z` y **`versionCode` = X·10000 + Y·100 + Z** (1.42.2 → 14202). Y y Z no pueden pasar de 99. `apkMin` actual: **15100** (1.51.0, permiso de ubicación).
+Etiqueta `vX.Y.Z`; `versionName` es `X.Y.Z` y **`versionCode` = X·10000 + Y·100 + Z** (1.42.2 → 14202). Y y Z no pueden pasar de 99. `apkMin` actual: **15200** (1.52.0, compartir imágenes).
 
 ### Firma (keystore)
 
@@ -525,6 +525,17 @@ Diseño: `design/putedex-la-caza.html`. Usa las salas de Juegos, pero con pantal
 - **Pruebas.** `tests/caza.test.mjs`. En `nube-falsa.mjs`, `/pasan?s=<sala>&seg=<segundos>` adelanta el reloj de una partida.
 - **Distinto del diseño**: los puntos por encontrarlo bajan en vez de subir; el mapa tiene mucho más contraste; en iPhone y web la cámara necesita un toque (el sistema no deja abrirla sola); la salida y la zona se colocan en una pantalla propia; "Salir" y "Parar" están siempre arriba.
 
+### Coincidencias de Tier lists (1.52.0)
+
+- **Dónde:** pestaña de cada tier list (`ver.js`) y, en el móvil, `#/tierlists/<id>/coincidencias/<persona>[/todo]`. En el PC, la lista y la comparación van juntas. Diseño: `design/putedex-afinidad.html`. Usa los colores claros u oscuros de la herramienta; solo la imagen para compartir es siempre oscura.
+- **Quién lo ve:** quien ha enviado su versión y ya puede ver las de los demás (`tier_ve_resto` y `tier_enviada`). Si no, el servidor devuelve null.
+- **Cálculo:** `tier_coincidencias(p)`, en una sola consulta para toda la gente. Lleva la fórmula en su cabecera. Va con `enable_nestloop = off`: sin eso, 15 personas y 200 elementos tardaban 12 s; así, 0,2 s. Redondea a entero, y si no son idénticos nunca pasa de 99.
+- **«Contra todo el grupo»** pide tres cosas: el mismo nivel los dos, nivel y medio o más de distancia a la media de los demás, y que el nivel mediano de los demás no sea justo el suyo. Con menos de 3 personas más que hayan puesto ese elemento, no se habla del grupo.
+- **Frases:** tabla `tier_frases`, por tramos (0, 15, 35, 50, 65, 80 y 100). Se editan en Admin > Tier lists > Frases de Coincidencias. A cada pareja le toca una por huella (`tier_frase`), la misma para los dos; añadir o quitar otras casi nunca se la cambia.
+- **Copia en el móvil:** `coinciden-<plantilla>`. Se vuelve a pedir cuando cambia el detalle de la plantilla.
+- **Compartir** (`core/compartir.js`, sirve para cualquier imagen): en Android, `CompartirPlugin.java`, porque el WebView no tiene `navigator.share`; en el iPhone, `navigator.share`; en el PC, descarga. La imagen se dibuja en un lienzo (`coincidir-imagen.js`) al abrir la comparación, porque el iPhone solo deja compartir justo después de tocar.
+- Pruebas: `tests/coincidencias.test.mjs` (compara con la misma cuenta hecha aparte).
+
 ### Otras
 
 - **Cuentas**: céntimos enteros. El céntimo que sobra se reparte de forma fija, para que siempre salga igual. Solo lo ven los miembros.
@@ -588,6 +599,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 | 1.51.2 | La misma rueda de carga en toda la app, botones que no se repiten y aviso a los 8 segundos | Caliente |
 | 1.51.3 | Apagar una tarjeta del inicio ya no quita el icono de su herramienta | Caliente |
 | 1.51.4 | 51 diales más en Sintonía y 60 preguntas en «¿Quién es más probable que…?» | Caliente |
+| 1.52.0 | Coincidencias en Tier lists, con imagen para compartir | **APK** |
 | 1.51.0 | La caza: escondite por la ciudad con mapa real y ubicación. Encuestas en el widget de Accesos | **APK** |
 | 1.50.1 | Inicio: fuera el botón "Todas", todo a la vista, y los accesos directos se pueden ocultar | Caliente |
 | 1.50.0 | Inicio en una petición, copias en el móvil que solo bajan si cambian, app sin conexión, contenido de las salas preparado al empezar, entrada a las salas más ligera, temporada de las porras por la fecha de cierre y avisos de campo vacío | Caliente |
@@ -606,7 +618,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 | 1.41.0 | Novedades (punto rojo) y Moderación con castigos | Caliente |
 | 1.40.0 a 1.40.2 | Notificaciones push y mudanza a putedex.github.io | **APK** (1.40.0) |
 
-Base de datos al día: 65 migraciones, la última `20270205100000_juegos_mas_contenido`. **No hay código a medio escribir ni cambios sin publicar.**
+Base de datos al día: 66 migraciones, la última `20270206100000_tier_coincidencias`. **No hay código a medio escribir ni cambios sin publicar.**
 
 ### 7.2 A medias: publicado, pero sin comprobar
 
@@ -650,6 +662,8 @@ Base de datos al día: 65 migraciones, la última `20270205100000_juegos_mas_con
     No se repitió la versión anterior en las mismas condiciones, así que no se sabe cuánto de la mejora es del código y cuánto de medir con la sesión iniciada. Tampoco se midió volver de una partida.
 
 18. **La caza (1.51.0).** Contra la base real, con BOT-N y posiciones falsas por Gijón: encontrado, escapado, fuera del círculo, una lectura mala, cierres sin confirmar, sin conexión y salida del escondido. En 104 consultas de cazadores no llegó la posición ni una vez cuando no tocaba. El cierre se vio a 10 ms de su hora y la salida del círculo en 0,4 s. **Nunca se ha jugado en la calle**: faltan el GPS de verdad entre edificios, la batería, el aviso con el móvil bloqueado, la cámara al tocar el aviso y el permiso en iPhone.
+
+19. **Coincidencias (1.52.0).** Probada con datos inventados, en capturas y contra la base real sin guardar nada. Sin probar en móviles de verdad: el menú de compartir de Android (plugin nuevo, solo compilado) y el del iPhone.
 
 ### 7.3 Bugs y límites conocidos
 

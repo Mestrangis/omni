@@ -24,6 +24,13 @@ export function reemplazar(hash) {
   location.replace(hash);
 }
 
+// La direccion de lo que ya se esta viendo (una pestana de la misma pantalla): sin apilar ni volver a montar nada.
+export function apuntar(hash) {
+  if ((location.hash || '#/') === hash) return;
+  history.replaceState(history.state, '', hash);
+  pila[Math.max(0, pila.length - 1)] = hash;
+}
+
 export function volver(destino) {
   if (pila.length > 1 && pila.at(-2) === destino) history.back();
   else reemplazar(destino);
