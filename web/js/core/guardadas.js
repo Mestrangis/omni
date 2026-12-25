@@ -3,7 +3,7 @@
 import { alCambiarPlano } from './vida.js';
 import { comoMucho } from './espera.js';
 
-export const FOTOS = 'omni-fotos', TOPE = 60 * 1024 * 1024;
+export const FOTOS = 'omni-fotos', MAPA = 'omni-mapa', TOPE = 60 * 1024 * 1024;
 // La misma foto en cualquier tamano.
 export const sinTamano = (u) => u.replace(/\/upload\/(?:[a-z]+_[^/]*\/)+/, '/upload/');
 const abrir = async () => { try { return 'caches' in window ? await caches.open(FOTOS) : null; } catch { return null; } };
@@ -28,4 +28,4 @@ alCambiarPlano((si) => { if (!si) recortar(); });
 export async function borrarFotos(van) {
   try { const c = await abrir(); for (const k of await c?.keys() ?? []) if (van.has(sinTamano(k.url))) await c.delete(k, { ignoreVary: true }); } catch (e) { console.warn('fotos', e); }
 }
-export const vaciarFotos = () => comoMucho(3000, (async () => { try { await caches.delete(FOTOS); } catch { /* no hay */ } })());
+export const vaciarFotos = () => comoMucho(3000, (async () => { try { await caches.delete(FOTOS); await caches.delete(MAPA); } catch { /* no hay */ } })());

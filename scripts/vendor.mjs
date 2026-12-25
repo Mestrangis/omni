@@ -1,5 +1,6 @@
 // Copia a web/ las librerias y fuentes de node_modules. Solo hace falta al actualizarlas.
 import fs from 'node:fs';
+import esbuild from 'esbuild';
 
 const nm = 'node_modules/';
 const copiar = (de, a) => fs.copyFileSync(nm + de, 'web/' + a);
@@ -10,6 +11,13 @@ sinMapa('@supabase/supabase-js/dist/umd/supabase.js', 'vendor/supabase.js');
 sinMapa('cropperjs/dist/cropper.min.js', 'vendor/cropper.js');
 copiar('cropperjs/dist/cropper.min.css', 'vendor/cropper.css');
 sinMapa('@capacitor/core/dist/capacitor.js', 'vendor/capacitor.js');
+
+// El mapa de La caza. Se rebaja a lo que entienden los iPhone y Android con unos anos.
+for (const f of ['maplibre-gl', 'maplibre-gl-worker']) {
+  const { code } = esbuild.transformSync(fs.readFileSync(`${nm}maplibre-gl/dist/${f}.mjs`, 'utf8'), { target: ['chrome87', 'safari15'], format: 'esm', minify: true, legalComments: 'none' });
+  fs.writeFileSync(`web/vendor/${f}.js`, `/* MapLibre GL JS ${JSON.parse(fs.readFileSync(nm + 'maplibre-gl/package.json', 'utf8')).version}. BSD-3-Clause, ver maplibre-LICENCIA.txt */\n${code}`);
+}
+copiar('maplibre-gl/LICENSE.txt', 'vendor/maplibre-LICENCIA.txt');
 
 const V = '@fontsource-variable/', F = '@fontsource/';
 const fuentes = [

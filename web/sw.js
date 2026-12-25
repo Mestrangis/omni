@@ -1,7 +1,7 @@
 // La publicacion (scripts/sellar.mjs) rellena VERSION y ARCHIVOS. Sin sellar no guarda nada.
 const VERSION = 'desarrollo';
 const ARCHIVOS = [];
-const CASCO = `omni-${VERSION}`, FOTOS = 'omni-fotos';
+const CASCO = `omni-${VERSION}`, FOTOS = 'omni-fotos', MAPA = 'omni-mapa'; // el mapa de La caza (js/tools/juegos/caza-mapa.js)
 
 // ARCHIVOS: [ruta, huella]. Se guardan como ruta?v=huella; lo que ya estaba en la version anterior se copia sin descargar.
 self.addEventListener('install', (e) => {
@@ -19,7 +19,7 @@ self.addEventListener('install', (e) => {
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== CASCO && k !== FOTOS) await caches.delete(k);
+    for (const k of await caches.keys()) if (k !== CASCO && k !== FOTOS && k !== MAPA) await caches.delete(k);
     await self.clients.claim();
   })());
 });

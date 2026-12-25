@@ -36,7 +36,7 @@ export function montar(raiz) {
         <div class="abajo"><span class="jp-pila">${s.gente.slice(0, 7).map((u) => caraDe(u, 32))}${s.gente.length > 7 && html`<i>+${s.gente.length - 7}</i>`}</span><em>${s.dentro ? 'Volver' : s.llena ? 'Llena' : 'Entrar'}</em></div></a>`; })}
       <h2 class="jx-etq">Todos los juegos</h2>
       <div class="jx-lista">${TODOS.map((j) => html`<a class="jx-juego" href="#/juegos/${j.ruta}">${pinta(j, 56, 31)}<span class="crece"><span class="jx-nombre"><b>${j.nombre}</b>${j.nuevo && tot && !tot.vistos.includes(j.id) && html`<i>Nuevo</i>`}</span><small>${j.linea}</small>
-        <span class="jx-pildoras"><span>${ic('gente', 14)}${j.gente}</span><span class="suave">Mejor con ${j.mejor}</span>${j.unMovil && html`<span class="suave">${ic('movil', 14)}${j.unMovil}</span>`}</span></span></a>`)}</div>
+        <span class="jx-pildoras"><span>${ic('gente', 14)}${j.gente}</span><span class="suave">Mejor con ${j.mejor}</span>${j.unMovil && html`<span class="suave">${ic('movil', 14)}${j.unMovil}</span>`}${j.fuera && html`<span class="suave">${ic('corre', 14)}${j.fuera}</span>`}</span></span></a>`)}</div>
       <h2 class="jx-etq">Unirse a una sala</h2>
       <form class="jx-codigo" data-codigo><input name="c" maxlength="4" value="${codigo}" placeholder="Código" autocomplete="off" autocapitalize="characters" aria-label="Código de sala"><button ${ocupado ? 'disabled' : ''}>Unirse</button></form>
       <h2 class="jx-etq">Los botes</h2>

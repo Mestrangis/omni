@@ -48,5 +48,10 @@
 "id": "capsulas",
 "nombre": "Cápsulas",
 "ruta": "capsulas"
+},
+{
+"id": "encuestas",
+"nombre": "Encuestas",
+"ruta": "encuestas"
 }
 ]

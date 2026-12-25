@@ -26,6 +26,8 @@ export const DIBUJOS = {
   pasar: '<rect x="3" y="3" width="10" height="18" rx="2.6"/><path d="M14.5 9.6h4V6.8L23 11.2l-4.5 4.4v-2.8h-4z"/>',
   corro: '<path d="M12 3a9 9 0 0 1 8.6 6.3l1.9-.8-.8 5-4.1-2.9 1.6-.6A6.7 6.7 0 0 0 5.3 12H3a9 9 0 0 1 9-9zM3.4 14.7l.8-5 4.1 2.9-1.6.6A6.7 6.7 0 0 0 18.7 12H21a9 9 0 0 1-17.6 2.7z"/>',
   sigue: '<path d="M9.4 4.2 7.4 6.2l5.8 5.8-5.8 5.8 2 2 7.8-7.8z"/>',
+  caza: '<path fill-rule="evenodd" d="M12 1.6a10.4 10.4 0 1 1 0 20.8 10.4 10.4 0 0 1 0-20.8zm0 2.6a7.8 7.8 0 1 0 0 15.6 7.8 7.8 0 0 0 0-15.6z"/><circle cx="14.6" cy="9.4" r="3.4"/>',
+  corre: '<circle cx="13.5" cy="4" r="2.2"/><path d="M11 7.4h3.2l2.6 4.2 3 1-.7 2.2-3.8-1.2-1.4-2.2-1 3.6 2.6 3V22h-2.4v-3.2l-2.6-2.8-1.4 3.4L6 22l-1-2 3-1.4z"/>',
   corta: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zM6 10.6v2.8h12v-2.8z"/>',
 };
 export const JUEGOS = {
@@ -37,6 +39,8 @@ export const JUEGOS = {
     reglas: ['Cada cual escribe una palabra a la vez y se enseñan todas juntas.', 'En la ronda siguiente buscáis la palabra que une las que han salido, sin hablar y sin repetir ninguna.', 'Ganáis cuando todos escribís la misma. Cuantas menos rondas, mejor.'] },
   contesta: { nombre: 'Contesta por otro', linea: 'Imita a tu amigo y engaña al resto', frase: 'Una pregunta sobre alguien. Esa persona dice la verdad; el resto, lo que diría.', min: 3, max: 15, mejor: '4-7', color: '#FF6A3D', tinta: '#FFFFFF', fondo: '#F2E5D1', bote: 'contesta', enBote: 'Preguntas en el bote',
     reglas: ['Sale una pregunta sobre alguien: esa persona escribe la verdad y el resto lo que cree que diría.', 'Se mezclan todas y se vota cuál es la de verdad. No puedes votar la tuya, y quien protagoniza la ronda no vota.', '+3 por acertar, +2 por cada persona a la que engañas y +1 para quien protagoniza por cada una que falla.'] },
+  caza: { nombre: 'La caza', linea: 'Escondite por la ciudad con círculo que se cierra', frase: 'Alguien se esconde. El resto, a buscar.', min: 2, max: 15, mejor: '4 o más', color: '#FFD23A', tinta: '#151000', fondo: '#05070C', fuera: 'Fuera de casa',
+    reglas: ['Alguien se esconde por la zona y el resto espera en la salida. Después, a buscar a pie con el mapa. A pie, por sitios públicos y mirando al cruzar.', 'Cada pocos minutos el círculo se cierra. Quien se esconde confirma dónde está y, si toca, manda una foto pista. Si se sale del círculo o no confirma, se ve su punto exacto.', 'Al encontrarle, te enseña un código de cuatro caracteres. Encontrarle pronto vale 250 y al final, 60. Quien se esconde suma 5 por minuto, o 300 si escapa.'] },
   impostor: { nombre: 'El impostor', linea: 'Todos saben la palabra menos uno', frase: 'Todos tienen la misma palabra. Menos uno.', min: 3, max: 15, mejor: '5-9', color: '#E5243B', tinta: '#FFFFFF', fondo: '#120B0E', bote: 'impostor', enBote: 'Palabras en el bote', unMovil: true,
     reglas: ['Todos reciben la misma palabra menos el impostor. Por turnos, cada cual dice una pista en voz alta.', 'Después se habla y se vota a la vez. Si el más votado, sin empate, es el impostor, está pillado y quien le votó suma 1.', 'Si se escapa, suma 3. Si le pillan sin saber la palabra, puede intentar adivinarla y sumar 1.'] },
 };

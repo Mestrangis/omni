@@ -34,7 +34,9 @@ async function mandar(a: any, m: Mensaje) {
         app_id: a.onesignal_app, target_channel: 'push', include_subscription_ids: m.dispositivos, idempotency_key: m.ids[0],
         headings: { en: m.titulo, es: m.titulo }, contents: { en: m.texto, es: m.texto }, data: { ruta: m.ruta, origen: m.origen },
         web_url: a.push_web + m.ruta, chrome_web_icon: `${a.push_web}icons/putedex-192.png`, chrome_web_badge: `${a.push_web}icons/aviso-96.png`,
-        existing_android_channel_id: 'avisos', small_icon: 'ic_stat_onesignal_default', android_accent_color: 'FFC2362B', priority: 10, ttl: 172800,
+        existing_android_channel_id: 'avisos', small_icon: 'ic_stat_onesignal_default', android_accent_color: 'FFC2362B', priority: 10,
+        // Los de La caza caducan enseguida: uno que llega tarde ya no sirve.
+        ttl: m.tipo === 'juegos-caza' ? 60 : 172800,
       }),
     });
     const d = await r.json().catch(() => ({}));

@@ -28,12 +28,12 @@ function adelanta(b, { ac, d, ronda, fase }) {
 }
 const AL_MOMENTO = new Set(['aguja', 'palabra', 'respuesta', 'voto', 'lista', 'pista', 'puesto', 'dicha', 'opciones']);
 // Fases en las que hay algo mio que pedir. En las demas basta con el aviso.
-const pide = (s) => { const d = s.datos, f = d.fase; return s.estado === 'jugando' && ((s.juego === 'sintonia' && (f === 'escribiendo' || (f === 'agujas' && d.da === miId()))) || (s.juego === 'impostor' && f === 'papel') || (s.juego === 'contesta' && f === 'votando')); };
+const pide = (s) => { const d = s.datos, f = d.fase; return s.juego === 'caza' || s.estado === 'jugando' && ((s.juego === 'sintonia' && (f === 'escribiendo' || (f === 'agujas' && d.da === miId()))) || (s.juego === 'impostor' && f === 'papel') || (s.juego === 'contesta' && f === 'votando')); };
 
 // cambia() se llama con cada novedad; falla(texto) cuando algo mio no ha podido ser.
 export function conectar(id, { cambia, falla }) {
   let vivo = true, base = { s: null, mi: {}, fuera: [] }, visto = base, pendientes = [], fila = Promise.resolve(), ocupado = 0;
-  let fallo = null, entrado = false, cortar = null, directo = false, hubo = false, tarea = null, otra = false, pulso = 0, cola = 0, desfase = 0, mejorViaje = Infinity;
+  let fallo = null, entrado = false, cortar = null, directo = false, hubo = false, tarea = null, otra = false, pulso = 0, cola = 0, aire = 0, desfase = 0, mejorViaje = Infinity;
   let m = null; // como va la partida en este movil
   const cero = () => ({ jugadas: 0, total: 0, peor: 0, llegan: 0, suma: 0, reconexiones: 0, errores: 0 });
   const yo = miId();
@@ -64,7 +64,8 @@ export function conectar(id, { cambia, falla }) {
         if (!sala) return void refrescar();
         if (m && t) { m.llegan++; m.suma += Math.max(0, Date.now() + desfase - t); }
         const nueva = poner(sala);
-        if (nueva && pide(base.s)) refrescar();
+        // En La caza el circulo cambia sin cambiar de fase. Con mucha gente, cada movil un poco a su aire.
+        if (base.s.juego === 'caza') { clearTimeout(aire); aire = setTimeout(refrescar, Math.random() * 700); } else if (nueva && pide(base.s)) refrescar();
         pinta(); oir();
       }, (si) => {
         if (si && !directo) { if (hubo && m) m.reconexiones++; hubo = true; refrescar(); }
@@ -132,14 +133,21 @@ export function conectar(id, { cambia, falla }) {
     fila = p.catch(() => {});
     return p;
   }
+  // Como jugar(), pero sin cartel ni espera: para lo que se manda solo (La caza). Devuelve null o el error.
+  async function callado(ac, d, r) {
+    try { recibe(await datos.jugar(id, ac, d, r), ++hechas); malas = 0; pinta(); return null; }
+    catch (e) { if (deRed(e)) malas++; pinta(); return { red: deRed(e), texto: mensaje(e) }; }
+  }
   const volver = () => refrescar();
   const baja = alCambiarPlano((si) => { if (si) refrescar(); else { clearTimeout(pulso); oir(); } });
   addEventListener('online', volver);
   refrescar();
   return {
     get s() { return visto.s; }, get mi() { return visto.mi; }, get fuera() { return visto.fuera; }, get fallo() { return fallo; }, get entrado() { return entrado; }, get ocupado() { return ocupado > 0; },
-    jugar, refrescar,
+    jugar, refrescar, callado,
+    // La hora del servidor, y si ahora mismo no se llega a el.
+    ahora: () => Date.now() + desfase, get cortado() { return !navigator.onLine || malas > 1; },
     async entrar() { ocupado++; pinta(); try { await datos.entrar({ id }); } catch (e) { falla(mensaje(e)); } ocupado--; await refrescar(); },
-    fin() { vivo = false; clearTimeout(pulso); clearTimeout(cola); baja(); removeEventListener('online', volver); cortar?.(); cortar = null; },
+    fin() { vivo = false; clearTimeout(pulso); clearTimeout(cola); clearTimeout(aire); baja(); removeEventListener('online', volver); cortar?.(); cortar = null; },
   };
 }

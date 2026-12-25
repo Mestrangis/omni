@@ -234,6 +234,16 @@ http.createServer(async (req, res) => {
     }
     if (url.pathname === '/subidas') return json(subidas);
     if (url.pathname === '/peticiones') return json(peticiones);
+    // La caza: adelanta el reloj de una partida, para no esperar los minutos de verdad.
+    if (url.pathname === '/pasan') {
+      const s = url.searchParams.get('s'), i = `${+url.searchParams.get('seg')} seconds`;
+      await db.query(`update caza.partidas set creada = creada - $2::interval, hasta = hasta - $2::interval, empieza = empieza - $2::interval, fin = fin - $2::interval, en = en - $2::interval, toca = toca - $2::interval where sala = $1`, [s, i]);
+      await db.query('update caza.puntos set en = en - $2::interval where sala = $1', [s, i]);
+      await db.query('update caza.intentos set hasta = hasta - $2::interval where sala = $1', [s, i]);
+      const ms = +url.searchParams.get('seg') * 1000;
+      await db.query(`update juegos_salas set v = v + 1, datos = datos || (select coalesce(jsonb_object_agg(k, (datos->>k)::numeric - $2::numeric), '{}') from unnest(array['hasta', 'empieza', 'fin', 'foto_en']) k where datos ? k and jsonb_typeof(datos->k) = 'number') where id = $1`, [s, ms]);
+      return json({});
+    }
     if (process.env.FOTOS && url.pathname === '/ia') { await db.query('update secretos set gemini_clave = $1', [url.searchParams.get('gemini') ? 'prueba' : null]); return json({}); }
     if (process.env.FOTOS && url.pathname.startsWith('/fotos/')) { res.writeHead(200, { 'Content-Type': 'image/jpeg' }); return res.end(fs.readFileSync(path.join(process.env.FOTOS, path.basename(url.pathname)))); }
     let crudo = '';

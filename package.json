@@ -49,6 +49,7 @@
     "cannon-es": "^0.20.0",
     "cropperjs": "^1.7.0",
     "esbuild": "^0.28.2",
+    "maplibre-gl": "^6.23.1",
     "supabase": "^3.6.0",
     "three": "^0.187.0"
   }

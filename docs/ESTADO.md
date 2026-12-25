@@ -1,6 +1,6 @@
 # Putedex: estado del proyecto y traspaso
 
-Actualizado el 25-12-2026, con la versión **1.50.1** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
+Actualizado el 25-12-2026, con la versión **1.51.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
 
 > El repositorio es **público**. Aquí no van contraseñas, claves, correos, la clave del grupo, nombres de personas, ni nombres o claves de cartas. Mantenlo así.
 
@@ -54,7 +54,7 @@ HTML, CSS y JavaScript con módulos ES, **sin framework ni compilación**. Rutas
 | `web/js/tools/manifiesto.js` | Registro de herramientas |
 | `web/js/config.js` | URL y clave **publicable** de Supabase (públicas), repo y dirección web |
 | `web/sw.js`, `web/push/` | Service worker de la app y el de OneSignal |
-| `supabase/migrations/` | 62 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
+| `supabase/migrations/` | 63 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
 | `supabase/functions/` | Edge Functions: `acceso`, `nombres`, `push`, `tiermaker` |
 | `android/` | Proyecto de Capacitor con código propio en `app/omni/grupo/` |
 | `scripts/` | `sellar.mjs` (prepara `_site/` con versión y huellas), `actualizacion.mjs` (decide caliente o APK), `servir.mjs`, `vendor.mjs`, `tres.mjs`, `iconos.mjs`/`.py`, `equidad.mjs` (comprueba que dados y moneda son justos) |
@@ -205,7 +205,7 @@ Las órdenes para ejecutar los `.sql` son las de "Supabase", más arriba. Probad
 ### Caché y tiempo real
 
 - **IndexedDB**: `omni` (copias de cada herramienta), `omni-cola` (los +1 sin enviar) y los borradores de los modos rápidos. Las cartas se refrescan por diferencias (`cartas_novedades`); el resto, ver "Qué se guarda en el móvil".
-- **Cache API**: la app (service worker) y las fotos (`omni-fotos`).
+- **Cache API**: la app (service worker), las fotos (`omni-fotos`) y el mapa de La caza (`omni-mapa`, unas 400 piezas como mucho). Las dos últimas se borran al cerrar sesión.
 - **Realtime** solo de la herramienta visible; se suelta en segundo plano. Juegos y Encuestas usan avisos privados (Broadcast, `realtime.send`) con lo que ha cambiado dentro; Contadores, un aviso vacío (`escuchar` con `difusion`); el resto, los cambios de sus tablas.
 
 ### Qué se guarda en el móvil (1.50.0)
@@ -284,7 +284,7 @@ Un cambio solo de documentación no necesita release.
 
 ### Versionado
 
-Etiqueta `vX.Y.Z`; `versionName` es `X.Y.Z` y **`versionCode` = X·10000 + Y·100 + Z** (1.42.2 → 14202). Y y Z no pueden pasar de 99. `apkMin` actual: **14500** (1.45.0, los widgets nuevos).
+Etiqueta `vX.Y.Z`; `versionName` es `X.Y.Z` y **`versionCode` = X·10000 + Y·100 + Z** (1.42.2 → 14202). Y y Z no pueden pasar de 99. `apkMin` actual: **15100** (1.51.0, permiso de ubicación).
 
 ### Firma (keystore)
 
@@ -490,6 +490,20 @@ Los cinco nuevos comparten todo menos sus rondas. "¿Quién es más probable que
 - **Telepatía** no usa bote. Los récords van por número de personas (`juegos_records`).
 - **Un solo móvil**: todo pasa en el teléfono. Como no se sabe quién señaló a quién, si pillan al impostor suma +1 el resto.
 
+### La caza (1.51.0)
+
+Diseño: `design/putedex-la-caza.html`. Usa las salas de Juegos, pero con pantalla propia: `caza.js` (pantallas y partida), `caza-mapa.js` (mapa), `caza-geo.js` (GPS) y `caza.css`. Servidor: `20270203100000_la_caza.sql`, casi todo en el esquema `caza`, que nadie puede leer.
+
+- **Qué recibe cada uno.** La fila de la sala (la que va por Realtime) no lleva coordenadas ni código. El círculo, el punto a la vista y el código llegan por `juegos_sala_mio`, a cada uno lo suyo. La posición de los cazadores no sale de su móvil.
+- **Círculo.** `caza.radios` reparte lo que encoge para acabar en 40 m; `caza.sortea` da un salto de longitud fija en una dirección al azar, con el peso justo para que no se deduzca nada de cómo se mueve. Medido con miles de partidas: saber hacia dónde va el círculo acierta la dirección del escondido entre el 41 y el 73 % de las veces (50 % es no saber nada). Con solo dos cierres "a medida" sube al 68-90 %: el círculo tiene que encoger tanto que no hay más remedio.
+- **Reloj.** `caza_tic` en `pg_cron` cada 5 s, solo mientras hay partidas (se programa y se quita sola); además, cualquier petición pone la partida al día. Un minuto antes avisa al escondido (`juegos-caza`, caduca al minuto en OneSignal), 10 s antes sale el círculo nuevo y cada móvil lo cierra con la hora del servidor.
+- **GPS.** Fuera del círculo hacen falta varias lecturas seguidas y se descuenta el error de cada una. El escondido manda cada 5 s cerca del borde y cada 10 s si no. En segundo plano no se lee nada: ni Android ni iPhone tienen ese permiso, a propósito.
+- **Puntos.** Encontrarlo, `250 - 190·k/n` según los cierres pasados; el escondido, 5 por minuto o 300 si escapa.
+- **Borrado.** Al cerrar la sala o a las dos horas (`caza.caduca`). El esquema `caza` no entra en las copias y el servidor no registra los datos de las consultas.
+- **Mapa.** MapLibre 6 (en `web/vendor/`, se rebaja con esbuild en `vendor.mjs`) con teselas de OpenFreeMap: gratis, sin cuenta ni clave. Condiciones: atribución a la vista (se recoge en una "i" a los 5 s), 4 descargas a la vez y pocas teselas. Pedir el mapa le dice a OpenFreeMap qué zona se mira, no quién se esconde. Los círculos y puntos van en una capa propia encima, así que se ven aunque no carguen las calles.
+- **Pruebas.** `tests/caza.test.mjs`. En `nube-falsa.mjs`, `/pasan?s=<sala>&seg=<segundos>` adelanta el reloj de una partida.
+- **Distinto del diseño**: los puntos por encontrarlo bajan en vez de subir; el mapa tiene mucho más contraste; en iPhone y web la cámara necesita un toque (el sistema no deja abrirla sola); la salida y la zona se colocan en una pantalla propia; "Salir" y "Parar" están siempre arriba.
+
 ### Otras
 
 - **Cuentas**: céntimos enteros. El céntimo que sobra se reparte de forma fija, para que siempre salga igual. Solo lo ven los miembros.
@@ -549,6 +563,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 
 | Versión | Qué trajo | Tipo |
 |---|---|---|
+| 1.51.0 | La caza: escondite por la ciudad con mapa real y ubicación. Encuestas en el widget de Accesos | **APK** |
 | 1.50.1 | Inicio: fuera el botón "Todas", todo a la vista, y los accesos directos se pueden ocultar | Caliente |
 | 1.50.0 | Inicio en una petición, copias en el móvil que solo bajan si cambian, app sin conexión, contenido de las salas preparado al empezar, entrada a las salas más ligera, temporada de las porras por la fecha de cierre y avisos de campo vacío | Caliente |
 | 1.49.0 | Juegos: lo usado al fondo del bote, "No mola" y "Añadir una". Contadores preparados para sumar todos a la vez. Arreglos de la revisión general | Caliente |
@@ -566,7 +581,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 | 1.41.0 | Novedades (punto rojo) y Moderación con castigos | Caliente |
 | 1.40.0 a 1.40.2 | Notificaciones push y mudanza a putedex.github.io | **APK** (1.40.0) |
 
-Base de datos al día: 62 migraciones, la última `20270202130000_solo_si_cambia`. **No hay código a medio escribir ni cambios sin publicar.**
+Base de datos al día: 63 migraciones, la última `20270203100000_la_caza`. **No hay código a medio escribir ni cambios sin publicar.**
 
 ### 7.2 A medias: publicado, pero sin comprobar
 
@@ -583,7 +598,7 @@ Base de datos al día: 62 migraciones, la última `20270202130000_solo_si_cambia
 11. **+1 sin cobertura (1.44.0).** Probado en navegador cortando la red, y el servidor contra la base real. Falta un móvil de verdad en modo avión, sobre todo la foto y cerrar la app del todo.
 12. **Widgets (1.45.0).** Aspecto revisado en capturas; +1, deshacer y sin conexión, en el emulador con BOT-1 contra la base en memoria; las funciones nuevas, contra la base real con `rollback`. Nunca se han visto en una pantalla de inicio de verdad: falta colocarlos, estirarlos, volver a su configuración, el carrusel en Android 11 o anterior, el aviso silencioso y que los colocados antes sigan con su contador.
 13. **Juegos (1.47.0).** Jugadas de verdad el 24-12 con 11 personas: la base se atascó unos 3 minutos al cambiar de juego (diagnóstico en `design/diagnostico-2026-12-24/`, solo en local). La versión nueva se probó contra la base real con 15 BOT-N a la vez, cuatro con mala red: 0,07 s de respuesta típica y ningún fallo, aunque una de las cuatro partidas tardó 17 s en arrancar y no se pudo repetir. Falta verla en móviles de verdad: mirar el panel de admin tras la próxima partida.
-14. **Encuestas (1.48.0).** Probada contra la base real con 15 BOT-N (70 votos cruzados, mala red, tapadas, anónima, quitar a alguien, desempate) y en capturas. Falta verla en móviles de verdad: fluidez al pegar la cara, y la cámara al poner fotos. El widget de Accesos no tiene su baldosa hasta el próximo APK (`scripts/recursos-widgets.py`).
+14. **Encuestas (1.48.0).** Probada contra la base real con 15 BOT-N (70 votos cruzados, mala red, tapadas, anónima, quitar a alguien, desempate) y en capturas. Falta verla en móviles de verdad: fluidez al pegar la cara, y la cámara al poner fotos. Su baldosa del widget de Accesos va en el APK de la 1.51.0.
 
 15. **Contadores con todos a la vez (1.49.0).** Contra la base real, 15 BOT-N y 180 +1 en 14 s: ningún fallo y todos acaban viendo lo mismo; cada suma tarda de 0,5 a 3 s en guardarse, aunque en el móvil se ve al momento. Antes del arreglo la misma prueba atascaba la base. En PGlite hay una sola conexión, así que el choque de verdad solo se ve en la base real. Los widgets se probaron por sus funciones, no en un móvil.
 16. **"No mola" (1.49.0).** Visto en capturas y con pruebas; falta una partida real.
@@ -596,6 +611,8 @@ Base de datos al día: 62 migraciones, la última `20270202130000_solo_si_cambia
     | Entrar en la segunda o tercera partida | 3,8-11,6 s | 0,2-0,8 s cuando va bien y 7 s atascada |
 
     **El arranque de 17 segundos no está demostrado como resuelto.** La carga ha bajado mucho, pero la base gratuita se atasca a ratos aunque se le pida poco: en las dos últimas pasadas `inicio_todo` contestó en 0,9 s y una consulta de 3 ms tardó 9 s en volver. Con cuentas nuevas sale además una petición a `avisos_ajustes` que en la vida real se hace una vez por persona. Falta verlo con móviles de verdad.
+
+18. **La caza (1.51.0).** Contra la base real, con BOT-N y posiciones falsas por Gijón: encontrado, escapado, fuera del círculo, una lectura mala, cierres sin confirmar, sin conexión y salida del escondido. En 104 consultas de cazadores no llegó la posición ni una vez cuando no tocaba. El cierre se vio a 10 ms de su hora y la salida del círculo en 0,4 s. **Nunca se ha jugado en la calle**: faltan el GPS de verdad entre edificios, la batería, el aviso con el móvil bloqueado, la cámara al tocar el aviso y el permiso en iPhone.
 
 ### 7.3 Bugs y límites conocidos
 

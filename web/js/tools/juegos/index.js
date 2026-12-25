@@ -22,7 +22,7 @@ export function montar(raiz, [a = '', b]) {
   if (a === 'bote') return abrir(() => import('./bote.js'), (m) => m.montar(raiz, b === 'preguntas' ? 'preguntas' : 'palabras'));
   if (a === 'quien-soy') return abrir(() => import('./quiensoy.js'), (m) => m.montar(raiz));
   if (a === 'sala' && !b) return abrir(() => import('./sala.js'), (m) => m.montarNueva(raiz));
-  if (a === 'sala') return abrir(async () => { const j = await juegoDe(b).catch(() => null); return j && j !== 'probable' ? import('./partida.js') : import('./sala.js'); }, (m) => m.montarSala(raiz, b));
+  if (a === 'sala') return abrir(async () => { const j = await juegoDe(b).catch(() => null); if (j === 'caza') return import('./caza.js'); return j && j !== 'probable' ? import('./partida.js') : import('./sala.js'); }, (m) => m.montarSala(raiz, b));
   reemplazar('#/juegos');
   return () => {};
 }

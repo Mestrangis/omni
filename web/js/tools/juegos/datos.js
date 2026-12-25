@@ -50,6 +50,7 @@ export const visto = (j) => pedir(sb.rpc('juegos_visto', { j }));
 export const abrir = async (j, jugadores) => { const id = await pedir(sb.rpc('juegos_sala_abrir', { j, jugadores })); deQue.set(id, j); return id; };
 export const jugar = (s, accion, d = {}, r = null) => corta(sb.rpc('juegos_sala_jugar', { s, accion, d, r }));
 export const mio = (s, va = -1, m = null) => corta(sb.rpc('juegos_sala_mio', { s, va, m }));
+export const fotoPista = (s, n) => corta(sb.rpc('caza_foto', { s, n }));
 export const avisar = (s) => pedir(sb.rpc('juegos_sala_avisar', { s }));
 export const sacarImpostor = (excluir, categoria) => pedir(sb.rpc('juegos_sacar_impostor', { excluir, categoria }));
 // "No mola": 'apuntado', 'quitado' o 'apartada'. Lo apartado solo lo ve el admin (null para el resto).

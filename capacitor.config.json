@@ -3,5 +3,6 @@
   "appName": "Putedex",
   "webDir": "_site",
   "backgroundColor": "#0A0A0B",
+  "appendUserAgent": "Putedex",
   "android": { "allowMixedContent": false }
 }
