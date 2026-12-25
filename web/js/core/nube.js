@@ -2,6 +2,7 @@
 import { SUPABASE_URL, SUPABASE_CLAVE } from '../config.js';
 import { enPrimerPlano, alCambiarPlano } from './vida.js';
 import { anotar } from './red.js';
+import * as calma from './calma.js';
 
 const GUARDA = 'omni-sesion';
 // En la app de Android la sesion vive tambien en el almacen cifrado nativo, compartido con el widget de
@@ -25,11 +26,15 @@ if (Sesion && SUPABASE_URL) Sesion.configurar({ url: SUPABASE_URL, anon: SUPABAS
 // Una peticion que no contesta no puede dejar una pantalla esperando para siempre.
 // De paso se sabe si hay red: una respuesta, aunque sea un error, dice que si.
 const conLimite = async (url, o = {}) => {
-  try { const r = await fetch(url, o.signal || !AbortSignal.timeout ? o : { ...o, signal: AbortSignal.timeout(25000) }); anotar(true); return r; }
-  catch (e) { if (e?.name === 'TypeError') anotar(false); throw e; }
+  // La libreria insiste con la sesion cada pocas decimas: si la base esta atascada, que espere.
+  if (calma.falta() && String(url).includes('grant_type=refresh_token')) await calma.duerme(Math.min(calma.falta(), 10e3));
+  try { const r = await fetch(url, o.signal || !AbortSignal.timeout ? o : { ...o, signal: AbortSignal.timeout(25000) }); anotar(true); calma.anotar(r.status < 500 && r.status !== 429); return r; }
+  catch (e) { if (e?.name === 'TypeError') anotar(false); if (e?.name !== 'AbortError') calma.anotar(false); throw e; }
 };
 export const sb = window.supabase.createClient(SUPABASE_URL || 'http://localhost', SUPABASE_CLAVE || 'sin-configurar', {
   global: { fetch: conLimite },
+  db: { retry: false }, // de serie repite cada lectura fallida a los 1, 2 y 4 s, todos los moviles igual
+  realtime: { reconnectAfterMs: (n) => calma.retraso(n, 1000, 30e3) },
   auth: { storageKey: GUARDA, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, ...(almacen ? { storage: almacen } : {}) },
 });
 
@@ -106,7 +111,7 @@ const dormidos = new Map(); // canales sin nadie mirando, a punto de cerrarse
 const quitar = (c) => { clearTimeout(c.fin); if (dormidos.get(c.nombre) === c) dormidos.delete(c.nombre); sb.removeChannel(c.canal).catch(() => {}); };
 export function escuchar(nombre, tablas, f, { filtro, espera = 250, difusion = false, importa } = {}) {
   let t = null, c = null, turno = 0;
-  const aviso = () => { if (difusion && t) return; clearTimeout(t); t = setTimeout(() => { t = null; f(); }, espera * (1 + Math.random())); }; // con algo de azar, para que no pregunten todos los moviles a la vez
+  const aviso = () => { if (difusion && t) return; clearTimeout(t); t = setTimeout(() => { t = null; f(); }, calma.falta() + espera * (1 + Math.random())); }; // con algo de azar, para que no pregunten todos los moviles a la vez
   const oye = (x) => { if (!importa || !x || importa(x)) aviso(); };
   const abrir = () => {
     if (c || turno) return;

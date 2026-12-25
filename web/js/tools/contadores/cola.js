@@ -11,6 +11,7 @@
 import { sb, pedir, miId, mensaje } from '../../core/nube.js';
 import { comoMucho } from '../../core/espera.js';
 import { alCambiarPlano, enPrimerPlano } from '../../core/vida.js';
+import { falta, retraso } from '../../core/calma.js';
 import { aviso, elegir, fecha } from '../../core/ui.js';
 import { Widgets } from '../../core/widgets.js';
 
@@ -114,7 +115,7 @@ export const fotoDe = (x) => x.foto && new Blob([x.foto.datos], { type: x.foto.t
 // Mandar ------------------------------------------------------------------------------------------------------------
 // Solo se da por perdido lo que el servidor rechaza con uno de estos codigos; todo lo demas es de la red o pasajero.
 const RECHAZO = /^(P0001|2[23]\w{3})$/, PLAZO = 'PU048';
-let corriendo = null, otra = false, reloj = 0, espera = 0;
+let corriendo = null, otra = false, reloj = 0, malas = 0;
 export function mandar() {
   if (corriendo) { otra = true; return corriendo; }
   clearTimeout(reloj);
@@ -124,8 +125,8 @@ export function mandar() {
       await cargar();
       do { otra = false; if (mios().some((x) => x.estado !== 'caducada')) bien = await enExclusiva(pasada); } while (otra && bien);
     } catch (e) { bien = false; console.warn('cola', e); } finally { corriendo = null; }
-    if (bien) espera = 0;
-    else if (enPrimerPlano() && mios().length) { espera = Math.min(60000, (espera || 5000) * 2); reloj = setTimeout(mandar, espera); }
+    if (bien) malas = 0;
+    else if (enPrimerPlano() && mios().length) reloj = setTimeout(mandar, Math.max(falta(), retraso(++malas, 5000)));
   })();
   return corriendo;
 }
@@ -234,9 +235,9 @@ let arrancada = false;
 export async function arrancar() {
   if (arrancada) return mandar();
   arrancada = true;
-  addEventListener('online', () => { espera = 0; mandar(); });
+  addEventListener('online', () => { malas = 0; mandar(); });
   addEventListener('offline', emitir);
-  alCambiarPlano((v) => { if (v) { espera = 0; mandar(); recoger().then(() => { if (mios().some((x) => x.estado === 'caducada')) avisarCaducadas(); }); } else { clearTimeout(reloj); pasar(true); } });
+  alCambiarPlano((v) => { if (v) { malas = 0; mandar(); recoger().then(() => { if (mios().some((x) => x.estado === 'caducada')) avisarCaducadas(); }); } else { clearTimeout(reloj); pasar(true); } });
   await mandar();
   await recoger();
   if (mios().some((x) => x.estado === 'caducada')) avisarCaducadas();

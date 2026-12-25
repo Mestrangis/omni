@@ -14,6 +14,7 @@ import * as orden from '../core/orden.js';
 import * as avisos from '../core/avisos.js';
 import * as novedades from '../core/novedades.js';
 import * as carga from '../core/carga.js';
+import * as calma from '../core/calma.js';
 import { presentar } from '../core/push.js';
 import { reordenable } from '../core/arrastrar.js';
 import { mensaje, miId } from '../core/nube.js';
@@ -236,7 +237,7 @@ export function montar(raiz) {
     }));
     // En directo mientras el inicio esta delante: cada herramienta trae lo suyo y aqui solo se miran los puntos.
     let t = 0;
-    const puntos = () => { clearTimeout(t); t = setTimeout(novedades.refrescar, 400 + Math.random() * 1600); };
+    const puntos = () => { clearTimeout(t); t = setTimeout(novedades.refrescar, calma.falta() + 400 + Math.random() * 1600); };
     const oir = setTimeout(() => bajas.push(cnt.enDirecto(puntos), por.enDirecto(puntos), car.enDirecto(() => { cargarPista(); puntos(); }), votos.enDirecto()), carga.respiro());
     bajas.push(() => { clearTimeout(t); clearTimeout(oir); });
     guardado.then(([gp]) => { pista ??= gp ?? null; dibujar(); }, () => {});
@@ -246,6 +247,6 @@ export function montar(raiz) {
   })().catch((e) => { console.warn(e); aviso('No se ha podido cargar el inicio.'); });
   bajas.push(gente.alCambiar(dibujar), novedades.alCambiar(dibujar), avisos.alCambiar(() => { if (!carga.enMarcha()) novedades.refrescar(); }));
   let vuelta = Date.now(); // cada minuto, los puntos; al volver a la app ya vienen con lo demas
-  bajas.push(cada(60e3, () => { if (Date.now() - vuelta > 50e3 && !carga.enMarcha()) novedades.refrescar(); vuelta = Date.now(); }));
+  bajas.push(cada(60e3, () => { if (Date.now() - vuelta > 50e3 && !carga.enMarcha() && !calma.falta()) novedades.refrescar(); vuelta = Date.now(); }));
   return () => { vivo = false; raiz.removeEventListener('click', alPulsar); arrastre.fin(); medir.disconnect(); removeEventListener('resize', repartir); pc.removeEventListener('change', dibujar); bajas.forEach((f) => f()); };
 }

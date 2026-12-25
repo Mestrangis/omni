@@ -1,6 +1,6 @@
 # Putedex: estado del proyecto y traspaso
 
-Actualizado el 25-12-2026, con la versión **1.51.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
+Actualizado el 25-12-2026, con la versión **1.51.1** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
 
 > El repositorio es **público**. Aquí no van contraseñas, claves, correos, la clave del grupo, nombres de personas, ni nombres o claves de cartas. Mantenlo así.
 
@@ -25,7 +25,7 @@ El inicio enseña las herramientas (ordenadas por uso hasta que se coloca una a 
 | **Contadores** | Marcadores del grupo o privados, en franjas a todo el ancho. Deslizar a la derecha suma; mantener pulsado y soltar resta o anota; mantener y arrastrar reordena. Cada suma puede llevar frase y foto. Detalle con estadísticas, cronología y rachas. Deslizar más lejos suma y abre la cámara. **Temas** animados por contador, con intensidad y, en tres de ellos, dibujos. **Competiciones**: cada uno suma solo lo suyo, con ranking de esta noche e histórico, noches anteriores y un margen para anotar lo olvidado. Widget de Android y campana "Avisarme cuando sumen". |
 | **Cartas** | Cartas coleccionables que crea el grupo y que los demás descubren escribiendo palabras. **Claves** con **variantes**, mínimo de claves, 5 rarezas (común, rara, épica, legendaria, mítica) y cartas comunitarias. Colección, "a medias", regalos, "Quién la tiene" y tablón de **pistas** por persona. **Modo rápido** en el PC (borradores, teclado, recorte) e importación **CSV/JSON** con fotos. |
 | **Azar** | Dados 3D con física (d4 a d20), moneda, ruleta, equipos, sorteos por eliminación y listas de opciones propias. |
-| **Porras** | Apuestas sin dinero de tres tipos: opciones, número o fecha (con "Nunca"). Las apuestas se destapan al cerrar. Cuadro de honor por temporada (el año en que se cierran las apuestas, aunque se resuelva después) y de siempre. |
+| **Porras** | Apuestas sin dinero de tres tipos: opciones, número o fecha (con "Nunca"). Las apuestas se destapan al cerrar. Cuadro de honor de la temporada actual, de cualquiera pasada (el año en que se cierran las apuestas, aunque se resuelva después) y de siempre. |
 | **Cuentas** | Gastos compartidos por grupos, reparto, foto del ticket y "cómo saldar" con el mínimo de transferencias. |
 | **Tier lists** | Plantillas con elementos e imágenes; cada persona ordena la suya y sale la del grupo, con polémicos y comentarios. **Modo rápido** para muchas imágenes e **importación de TierMaker** (ver 7.2). |
 | **Juegos** | "¿Quién soy?", "¿Quién es más probable que…?", Sintonía, Ranking a ciegas, Telepatía, Contesta por otro y El impostor. Salas en directo, con botes que llena el grupo. |
@@ -54,7 +54,7 @@ HTML, CSS y JavaScript con módulos ES, **sin framework ni compilación**. Rutas
 | `web/js/tools/manifiesto.js` | Registro de herramientas |
 | `web/js/config.js` | URL y clave **publicable** de Supabase (públicas), repo y dirección web |
 | `web/sw.js`, `web/push/` | Service worker de la app y el de OneSignal |
-| `supabase/migrations/` | 63 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
+| `supabase/migrations/` | 64 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
 | `supabase/functions/` | Edge Functions: `acceso`, `nombres`, `push`, `tiermaker` |
 | `android/` | Proyecto de Capacitor con código propio en `app/omni/grupo/` |
 | `scripts/` | `sellar.mjs` (prepara `_site/` con versión y huellas), `actualizacion.mjs` (decide caliente o APK), `servir.mjs`, `vendor.mjs`, `tres.mjs`, `iconos.mjs`/`.py`, `equidad.mjs` (comprueba que dados y moneda son justos) |
@@ -141,8 +141,8 @@ Proyecto `omni` (referencia `sbuipejpvhjqrigezhtc`), plan gratuito.
 |---|---|---|
 | `avisos-reloj` | 1 min | `avisos_reloj()`: porras que cierran o esperan resultado, aviso diario de cartas, cola de push, "no molestar", y `encuestas_reloj()` (cierra las que tocan y avisa a quien no ha votado) |
 | `capsulas-avisar` | 5 min | `capsulas_avisar()` |
-| `cartas-pistas` | 5 min | `cartas_publicar_pistas()` |
-| `juegos-salas` | 2 min | Cierra las salas vacías o paradas |
+| `cartas-pistas` | 5 min (minutos 2, 7, 12…) | `cartas_publicar_pistas()` |
+| `juegos-salas` | 2 min (los impares) | Cierra las salas vacías o paradas |
 
 **Edge Functions** (todas con `verify_jwt = false`; cada una hace su comprobación):
 
@@ -429,6 +429,14 @@ En Moderación el admin lo ve todo, a propósito (menos el interior de las cáps
 - Una herramienta nueva con tarjeta en el inicio va en `inicio_todo` y en `carga.js`, no con su propia petición.
 - "Última vez" se apunta como mucho cada 10 minutos: cada apunte avisa a todos los móviles abiertos.
 
+### Si la base se atasca (1.51.1)
+
+- **`core/calma.js`**: cada racha de fallos (sin respuesta, 5xx o 429) alarga la espera, el doble cada vez hasta 1 minuto, y siempre con una parte al azar para que no vuelvan todos a la vez. Solo frena lo que la app pide por su cuenta (canales, repasos, puntos, salas, cola de +1, renovación de la sesión); lo que alguien toca se manda siempre.
+- La librería de Supabase repetía por su cuenta cada lectura fallida a los 1, 2 y 4 s: apagado (`db.retry` en `nube.js`).
+- Si falla la petición del inicio, no la pide nadie más: lo demás arranca con lo guardado y se repite sola (`carga.js`, `entrar()` en `app.js`). Antes no se repetía, y los avisos y los +1 pendientes no arrancaban hasta reabrir.
+- En desarrollo, `/atasco?ms=60000` o `/atasco?estado=503` en `nube-falsa.mjs` atascan la base; `/atasco` la arregla y devuelve lo pedido. Prueba: `tests/calma.test.mjs`.
+- **Consultas**: las funciones de permisos (`contadores_mios`, `porras_mias`) se miran una vez por consulta, con `(select …)`. Las funciones largas que se llaman mucho, en `plpgsql`: en `sql` se planean enteras cada vez.
+
 ### Lanzador del inicio
 
 **Todas las herramientas y los accesos directos se ven siempre, en móvil y PC.** No hay botón "Todas" ni "Más": si no caben, se baja. Decisión del grupo (25-12-2026): no volver a agruparlas ni a esconderlas, aunque se añadan más. Solo se pueden ocultar los accesos directos; las herramientas propias, no. Un acceso oculto conserva su sitio en el orden.
@@ -495,7 +503,7 @@ Los cinco nuevos comparten todo menos sus rondas. "¿Quién es más probable que
 Diseño: `design/putedex-la-caza.html`. Usa las salas de Juegos, pero con pantalla propia: `caza.js` (pantallas y partida), `caza-mapa.js` (mapa), `caza-geo.js` (GPS) y `caza.css`. Servidor: `20270203100000_la_caza.sql`, casi todo en el esquema `caza`, que nadie puede leer.
 
 - **Qué recibe cada uno.** La fila de la sala (la que va por Realtime) no lleva coordenadas ni código. El círculo, el punto a la vista y el código llegan por `juegos_sala_mio`, a cada uno lo suyo. La posición de los cazadores no sale de su móvil.
-- **Círculo.** `caza.radios` reparte lo que encoge para acabar en 40 m; `caza.sortea` da un salto de longitud fija en una dirección al azar, con el peso justo para que no se deduzca nada de cómo se mueve. Medido con miles de partidas: saber hacia dónde va el círculo acierta la dirección del escondido entre el 41 y el 73 % de las veces (50 % es no saber nada). Con solo dos cierres "a medida" sube al 68-90 %: el círculo tiene que encoger tanto que no hay más remedio.
+- **Círculo.** `caza.radios` reparte lo que encoge para acabar en 40 m; `caza.sortea` da un salto de longitud fija en una dirección al azar, con el peso justo para que no se deduzca nada de cómo se mueve. Medido con miles de partidas: saber hacia dónde va el círculo acierta la dirección del escondido entre el 41 y el 73 % de las veces (50 % es no saber nada). Con solo dos cierres subía al 68-90 %: por eso "a medida" pide cuatro como mínimo (1.51.1, en el servidor y en la app).
 - **Reloj.** `caza_tic` en `pg_cron` cada 5 s, solo mientras hay partidas (se programa y se quita sola); además, cualquier petición pone la partida al día. Un minuto antes avisa al escondido (`juegos-caza`, caduca al minuto en OneSignal), 10 s antes sale el círculo nuevo y cada móvil lo cierra con la hora del servidor.
 - **GPS.** Fuera del círculo hacen falta varias lecturas seguidas y se descuenta el error de cada una. El escondido manda cada 5 s cerca del borde y cada 10 s si no. En segundo plano no se lee nada: ni Android ni iPhone tienen ese permiso, a propósito.
 - **Puntos.** Encontrarlo, `250 - 190·k/n` según los cierres pasados; el escondido, 5 por minuto o 300 si escapa.
@@ -563,6 +571,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 
 | Versión | Qué trajo | Tipo |
 |---|---|---|
+| 1.51.1 | Inicio más ligero en la base, esperas crecientes si se atasca, temporadas pasadas en Porras y mínimo de cuatro cierres en La caza | Caliente |
 | 1.51.0 | La caza: escondite por la ciudad con mapa real y ubicación. Encuestas en el widget de Accesos | **APK** |
 | 1.50.1 | Inicio: fuera el botón "Todas", todo a la vista, y los accesos directos se pueden ocultar | Caliente |
 | 1.50.0 | Inicio en una petición, copias en el móvil que solo bajan si cambian, app sin conexión, contenido de las salas preparado al empezar, entrada a las salas más ligera, temporada de las porras por la fecha de cierre y avisos de campo vacío | Caliente |
@@ -581,7 +590,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 | 1.41.0 | Novedades (punto rojo) y Moderación con castigos | Caliente |
 | 1.40.0 a 1.40.2 | Notificaciones push y mudanza a putedex.github.io | **APK** (1.40.0) |
 
-Base de datos al día: 63 migraciones, la última `20270203100000_la_caza`. **No hay código a medio escribir ni cambios sin publicar.**
+Base de datos al día: 64 migraciones, la última `20270204100000_apertura`. **No hay código a medio escribir ni cambios sin publicar.**
 
 ### 7.2 A medias: publicado, pero sin comprobar
 
@@ -611,6 +620,8 @@ Base de datos al día: 63 migraciones, la última `20270203100000_la_caza`. **No
     | Entrar en la segunda o tercera partida | 3,8-11,6 s | 0,2-0,8 s cuando va bien y 7 s atascada |
 
     **El arranque de 17 segundos no está demostrado como resuelto.** La carga ha bajado mucho, pero la base gratuita se atasca a ratos aunque se le pida poco: en las dos últimas pasadas `inicio_todo` contestó en 0,9 s y una consulta de 3 ms tardó 9 s en volver. Con cuentas nuevas sale además una petición a `avisos_ajustes` que en la vida real se hace una vez por persona. Falta verlo con móviles de verdad.
+
+    **1.51.1, medido de día con una sola cuenta:** `inicio_todo` pasa de 35 a 16,5 ms en la base, con el mismo resultado en las 12 cuentas. Más de la mitad se iba en buscar la última noche de una competición fuera de su horario, de 5 en 5 minutos. Con la sesión ya iniciada, una persona tiene lo guardado en 0,04 s y lo nuevo en 0,16 s; con la base sin contestar, lo guardado sale igual en 0,08-0,14 s. Tras unos minutos de reposo la primera petición tarda 0,5-0,6 s en vez de 0,1-0,2. **Falta la medida con 5, 10 y 15 personas y la sesión ya iniciada**, que se hace de madrugada; hasta entonces no está demostrada la causa de los 4-11 s.
 
 18. **La caza (1.51.0).** Contra la base real, con BOT-N y posiciones falsas por Gijón: encontrado, escapado, fuera del círculo, una lectura mala, cierres sin confirmar, sin conexión y salida del escondido. En 104 consultas de cazadores no llegó la posición ni una vez cuando no tocaba. El cierre se vio a 10 ms de su hora y la salida del círculo en 0,4 s. **Nunca se ha jugado en la calle**: faltan el GPS de verdad entre edificios, la batería, el aviso con el móvil bloqueado, la cámara al tocar el aviso y el permiso en iPhone.
 

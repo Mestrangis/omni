@@ -19,6 +19,7 @@ await db.exec(`create schema auth; create schema extensions;
   create publication supabase_realtime;`);
 for (const f of fs.readdirSync('supabase/migrations').sort()) await db.exec(fs.readFileSync('supabase/migrations/' + f, 'utf8'));
 
+let atasco = { ms: 0, estado: 0, van: [], t0: Date.now() };
 const codigos = new Map();
 let turno = Promise.resolve();
 // Una peticion cada vez: el rol y el usuario son de la conexion.
@@ -249,6 +250,13 @@ http.createServer(async (req, res) => {
     let crudo = '';
     for await (const x of req) crudo += x;
     const cuerpo = crudo ? JSON.parse(crudo) : null;
+    // La base atascada: /atasco?estado=503 (falla), /atasco?ms=60000 (no contesta) o /atasco (se arregla). Devuelve lo que se ha pedido desde la ultima vez.
+    if (url.pathname === '/atasco') { const van = JSON.stringify(atasco.van); atasco = { ms: +(url.searchParams.get('ms') ?? 0), estado: +(url.searchParams.get('estado') ?? 0), van: [], t0: Date.now() }; res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(van); }
+    if (/^\/(rest|functions|auth)\//.test(url.pathname) && req.method !== 'OPTIONS') {
+      atasco.van.push([Date.now() - atasco.t0, url.pathname.split('/').slice(3).join('/')]);
+      if (atasco.ms) await new Promise((ok) => setTimeout(ok, atasco.ms));
+      if (atasco.estado) { res.writeHead(atasco.estado, { 'Content-Type': 'application/json' }); return res.end('{"message":"Service Unavailable"}'); }
+    }
     if (ESPERA && /^\/(rest|functions|auth)\//.test(url.pathname)) await new Promise((ok) => setTimeout(ok, ESPERA));
     if (MUCHAS && url.pathname === '/medir/tocar') { await db.query(`update cartas set descripcion = 'Cambiada ' || $2 where id = $1`, [url.searchParams.get('id'), url.searchParams.get('n')]); return json({}); }
     if (url.pathname === '/functions/v1/acceso') {

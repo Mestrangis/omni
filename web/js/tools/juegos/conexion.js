@@ -2,6 +2,7 @@
 // y, si se pierde algo (sin cobertura, pantalla bloqueada), al volver se pone al dia. No envia nada continuo.
 import { miId, mensaje } from '../../core/nube.js';
 import { enPrimerPlano, alCambiarPlano } from '../../core/vida.js';
+import { retraso } from '../../core/calma.js';
 import * as datos from './datos.js';
 
 const LATE = 12e3, SIN_DIRECTO = 4e3, INTENTOS = 5;
@@ -95,7 +96,7 @@ export function conectar(id, { cambia, falla }) {
     })().finally(() => { tarea = null; if (vivo) { pinta(); oir(); latir(); } });
     return tarea;
   }
-  function latir() { clearTimeout(pulso); if (vivo && enPrimerPlano() && (!base.s || datos.viva(base.s))) pulso = setTimeout(refrescar, malas ? Math.min(400 * 2 ** malas, SIN_DIRECTO) : directo ? LATE : SIN_DIRECTO); }
+  function latir() { clearTimeout(pulso); if (vivo && enPrimerPlano() && (!base.s || datos.viva(base.s))) pulso = setTimeout(refrescar, malas ? retraso(malas, 800, 15e3) : (directo ? LATE : SIN_DIRECTO) * (0.85 + Math.random() * 0.3)); }
   // Mi jugada aun no se ha avisado al resto (van como mucho dos avisos por segundo): se intenta en un momento.
   function avisaLuego(ms, n = 0) { clearTimeout(cola); cola = setTimeout(() => datos.avisar(id).then((falta) => { if (falta && n < 8) avisaLuego(300 + Math.random() * 400, n + 1); }).catch(() => {}), ms); }
   // Espera antes de otro intento; si vuelve la red, sigue enseguida.
@@ -113,7 +114,7 @@ export function conectar(id, { cambia, falla }) {
       } catch (e) {
         const red = deRed(e);
         if (red && m) m.errores++;
-        if (red && n < INTENTOS && vivo) { await aguarda(Math.min(500 * 2 ** (n - 1), 4000)); continue; }
+        if (red && n < INTENTOS && vivo) { await aguarda(retraso(n, 500, 8000)); continue; }
         await refrescar();
         // Si no era el primer intento, lo mas probable es que el anterior si llegara.
         if (!red && n > 1) return true;

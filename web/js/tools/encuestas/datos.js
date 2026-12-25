@@ -4,6 +4,7 @@ import { sb, pedir, miId, mensaje, relevado } from '../../core/nube.js';
 import * as copia from '../../core/copia.js';
 import { aviso } from '../../core/ui.js';
 import { enPrimerPlano, alCambiarPlano } from '../../core/vida.js';
+import { falta } from '../../core/calma.js';
 
 const DE_SERIE = 30;
 let lista = null, hayMas = false, cuantas = DE_SERIE, desfase = 0, pedida = null;
@@ -172,6 +173,6 @@ export function seguir(id, estado) {
     }, (si) => { va = si; estado(si); if (si && antes) pronto(); antes ||= si; });
   };
   const baja = alCambiar(abrir);
-  const fin = mirar(() => { encendido = true; abrir(); r = setInterval(() => { if (!va) ya(); }, 8000); return () => { encendido = false; clearInterval(r); cortar?.(); cortar = null; tema = ''; va = false; estado(false); }; }, ya);
+  const fin = mirar(() => { encendido = true; abrir(); r = setInterval(() => { if (!va && !falta()) ya(); }, 8000); return () => { encendido = false; clearInterval(r); cortar?.(); cortar = null; tema = ''; va = false; estado(false); }; }, ya);
   return () => { vivo = false; clearTimeout(t); baja(); fin(); };
 }

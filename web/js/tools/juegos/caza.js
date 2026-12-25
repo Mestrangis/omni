@@ -487,7 +487,7 @@ export function montarSala(raiz, id) {
     zona: () => { l.tras2 = l.vista === 'ajustes'; abrirZona(); }, 'zona-mano': () => ponZona({ lat: 43.5414, lng: -5.6622 }),
     async elegir() { const u = await personas('Quién se esconde'); if (u) C.jugar('opciones', { oculto: u }); },
     async min() { const n = await cuantos('Cuánto dura', [10, 15, 20, 25, 30, 40, 45, 60, 75, 90]); if (n) C.jugar('opciones', { modo: 'medida', min: +n }); },
-    async cada() { const n = await cuantos('Cada cuánto se cierra', [2, 3, 4, 5, 6, 7, 8, 10, 12, 15].filter((x) => x <= s.opciones.min / 2)); if (n) C.jugar('opciones', { modo: 'medida', cada: +n }); },
+    async cada() { const n = await cuantos('Cada cuánto se cierra', [2, 3, 4, 5, 6, 7, 8, 10, 12, 15].filter((x) => x < s.opciones.min / 4)); if (n) C.jugar('opciones', { modo: 'medida', cada: +n }); },
     async nombre() { await pedirDatos({ titulo: 'Nombre de la salida', campos: [{ id: 'n', nombre: 'Cómo se llama', valor: l.z.nombre, max: 60 }], alEnviar: (f) => { l.z.nombre = String(f.n ?? '').trim(); l.z.puesto = true; dibujar(); } }); },
     async usar() { const z = l.z; if (await C.jugar('zona', { lat: z.sal.lat, lng: z.sal.lng, nombre: z.nombre, zlat: z.lat, zlng: z.lng, zr: Math.round(z.r) })) { l.vista = l.tras2 ? 'ajustes' : undefined; l.z = null; medido = ''; dibujar(); } },
     empezar: () => C.jugar('empezar'), entrar: () => C.entrar(),

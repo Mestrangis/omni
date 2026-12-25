@@ -5,6 +5,7 @@ import * as copia from '../../core/copia.js';
 import { persona } from '../../core/gente.js';
 import { diaCorto, hora } from '../../core/ui.js';
 import { alCambiarPlano } from '../../core/vida.js';
+import { falta, retraso } from '../../core/calma.js';
 
 let plantillas = null, cargando = null;
 const detalles = new Map(), oyentes = new Set();
@@ -107,7 +108,7 @@ export function mover(v, e, nivel, k = Infinity) {
   return r;
 }
 
-let borradores = {}, leidos = null, curso = null, reloj = 0, fallo = false;
+let borradores = {}, leidos = null, curso = null, reloj = 0, fallo = false, malas = 0;
 const vez = {};
 const leerBorradores = () => (leidos ??= cache.leer('tierlists-borradores').then((b) => {
   borradores = { ...b, ...borradores };
@@ -136,7 +137,7 @@ async function mandarTodo() {
     for (let id; (id = Object.keys(borradores)[0]);) {
       const n = vez[id];
       await pedir(sb.rpc('tier_version_guardar', { p: id, v: borradores[id] }));
-      fallo = false;
+      fallo = false; malas = 0;
       await refrescarDetalle(id); // si se ha cerrado o ya no es para mi, manda lo del servidor
       if (vez[id] !== n) continue; // se ha movido algo mientras tanto
       quitarBorrador(id);
@@ -145,7 +146,7 @@ async function mandarTodo() {
   } catch (e) {
     console.warn(e);
     fallo = true;
-    reloj = setTimeout(mandar, 15000);
+    reloj = setTimeout(mandar, Math.max(falta(), retraso(++malas, 10e3, 120e3)));
     emitir();
   }
 }

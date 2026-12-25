@@ -122,6 +122,8 @@ export function ranking(p) {
 const ANO = new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Europe/Madrid' });
 export const temporadaDe = (p) => Number(ANO.format(new Date(p.cierre) - 1));
 export const temporadaActual = () => Number(ANO.format(Date.now()));
+// Las que ya acabaron y tienen algo que ensenar, la ultima primero.
+export const temporadasPasadas = () => [...new Set((porras ?? []).filter((p) => p.estado === 'resuelta').map(temporadaDe))].filter((t) => t < temporadaActual()).sort((a, b) => b - a);
 export function honor(temporada = null) {
   const cuando = (p) => new Date(p.resuelta_en ?? p.cierre), gente = new Map();
   const ps = (porras ?? []).filter((p) => p.estado === 'resuelta' && (!temporada || temporadaDe(p) === temporada)).sort((a, b) => cuando(a) - cuando(b));

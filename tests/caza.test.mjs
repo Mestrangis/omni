@@ -62,6 +62,7 @@ const coords = (x) => [...JSON.stringify(x).matchAll(/43\.5\d+|-5\.6\d+/g)].map(
   await mal(jugar(2, s, 'zona', { ...G }), /quien lleva la sala/);
   for (const [m, min, cada] of [['rapida', 20, 2], ['normal', 30, 5], ['larga', 45, 7]]) { const r = await jugar(1, s, 'opciones', { modo: m }); assert.deepEqual([r.sala.opciones.min, r.sala.opciones.cada, r.sala.opciones.esconder], [min, cada, 10]); }
   let r = await jugar(1, s, 'opciones', { modo: 'medida', min: 25, cada: 4, esconder: 15 }); assert.deepEqual([r.sala.opciones.min, r.sala.opciones.cada, r.sala.opciones.esconder], [25, 4, 15]);
+  for (const [min, pide, da] of [[10, 5, 2], [20, 10, 4], [25, 15, 6], [30, 7, 7], [90, 15, 15]]) { r = await jugar(1, s, 'opciones', { modo: 'medida', min, cada: pide }); assert.equal(r.sala.opciones.cada, da, 'siempre cuatro cierres o mas'); assert.ok(Math.ceil(min / da) - 1 >= 4); }
   r = await jugar(2, s, 'soy', { iphone: true }); assert.deepEqual(r.sala.datos.iphone, [U(2)]);
   r = await jugar(1, s, 'zona', { ...G, nombre: 'Plaza', zlat: G.lat, zlng: G.lng, zr: 700 });
   assert.equal(r.mi.zona.r, 700); assert.equal(coords(r.sala).length, 0, 'la sala no lleva coordenadas'); assert.ok(coords((await mio(2, s)).mi).length);

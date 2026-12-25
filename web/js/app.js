@@ -5,12 +5,14 @@ import { sb, miId, olvidarSesion } from './core/nube.js';
 import * as gente from './core/gente.js';
 import * as copia from './core/copia.js';
 import { AppNativa, nativa, cerrarUltima, cerrarCapas } from './core/ui.js';
+import { enPrimerPlano } from './core/vida.js';
 import * as tema from './core/tema.js';
 import * as actualizar from './core/actualizar.js';
 import * as avisos from './core/avisos.js';
 import * as push from './core/push.js';
 import * as novedades from './core/novedades.js';
 import * as carga from './core/carga.js';
+import * as calma from './core/calma.js';
 import { pila, anotar, reemplazar, volver } from './core/rutas.js';
 
 tema.aplicar(null); // antes de pintar nada, para que no destelle en claro
@@ -81,20 +83,33 @@ let pararGente = null;
 async function entrar() {
   if (!miId() || pararGente) return;
   pararGente = gente.directo();
+  // Si se abre por el inicio, todo viene en su peticion.
+  const porInicio = !location.hash.replace(/^#\/?/, '');
+  if (!porInicio) carga.yaAbierta();
   try {
-    // Si se abre por el inicio, todo viene en su peticion.
-    const porInicio = !location.hash.replace(/^#\/?/, '');
-    if (!porInicio) carga.yaAbierta();
-    const l = porInicio ? (await carga.cargar()).gente ?? gente.gente() : await gente.refrescar();
+    let l;
+    try { l = porInicio ? (await carga.cargar()).gente ?? gente.gente() : await gente.refrescar(); } catch (e) {
+      // La base no contesta: lo demas arranca con lo guardado, sin pedir nada, y esto se repite cada vez mas tarde.
+      console.warn(e);
+      acompanar(true);
+      if (porInicio) l = (await carga.primera).gente ?? gente.gente(); // la repite el inicio
+      else for (let n = 1; !l; n++) { await calma.duerme(Math.max(calma.falta(), calma.retraso(n, 2500, 120e3))); if (enPrimerPlano()) l = await gente.refrescar().catch(() => null); }
+    }
     if (!l.length) { await salir(); return; } // cuenta desactivada o borrada
     tema.sincronizar(gente.yo()?.apariencia); // el tema de la base, el mismo en todos sus dispositivos
     gente.alCambiar(() => tema.sincronizar(gente.yo()?.apariencia));
     if (!porInicio) sb.rpc('latido').then(() => {});
-    avisos.arrancar(porInicio);
-    import('./tools/contadores/cola.js').then((m) => m.arrancar()).catch(console.warn); // los +1 que se quedaron sin enviar
-    novedades.arrancar(porInicio);
-    push.arrancar();
+    acompanar(porInicio);
   } catch (e) { console.warn(e); }
+}
+let acompanada = false;
+function acompanar(ya) {
+  if (acompanada) return;
+  acompanada = true;
+  avisos.arrancar(ya);
+  import('./tools/contadores/cola.js').then((m) => m.arrancar()).catch(console.warn); // los +1 que se quedaron sin enviar
+  novedades.arrancar(ya);
+  push.arrancar();
 }
 let aposta = false; // si la sesion se acaba sola, lo que aun no se ha mandado espera a que vuelva a entrar
 export async function salir() {

@@ -2,6 +2,7 @@
 import { sb, pedir, miId } from '../../core/nube.js';
 import * as copia from '../../core/copia.js';
 import { enPrimerPlano, alCambiarPlano } from '../../core/vida.js';
+import { falta } from '../../core/calma.js';
 
 export const TONOS = { suave: 'Suave', picante: 'Picante', negro: 'Negro', verde: 'Verde' };
 // Con copia en el movil: cuantas hay en cada bote y lo que he metido yo. Las salas y las partidas, siempre del servidor.
@@ -70,7 +71,7 @@ export function enDirecto(f) {
   let cortar = null, t = 0, r = 0;
   const pronto = () => { clearTimeout(t); t = setTimeout(f, 200 + Math.random() * 300); };
   const plano = (si) => {
-    if (si && !cortar) { cortar = difusion('salas', pronto, (va) => va && pronto()); r = setInterval(f, 20e3); }
+    if (si && !cortar) { cortar = difusion('salas', pronto, (va) => va && pronto()); r = setInterval(() => { if (!falta()) f(); }, 20e3); }
     if (!si) { cortar?.(); cortar = null; clearInterval(r); clearTimeout(t); }
   };
   plano(enPrimerPlano());
