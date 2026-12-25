@@ -37,7 +37,7 @@ const visible = async (n, s) => JSON.stringify(await como(n, `select ${VISTAS} f
 
 // ---------- Botes
 let t = await uno(2, 'select juegos_totales()');
-assert.deepEqual([t.diales, t.temas, t.impostor, t.contesta], [42, 20, 80, 60]);
+assert.deepEqual([t.diales, t.temas, t.impostor, t.contesta], [93, 20, 80, 60]);
 const meter = (n, b, x, e = null, f = false) => uno(n, 'select juegos_anadir($1, $2, null, $4, $3)', [b, x, e && JSON.stringify(e), f]);
 assert.equal((await meter(2, 'diales', 'elegante', { der: 'CUTRE' })).estado, 'repetida', 'al reves es el mismo dial');
 assert.equal((await meter(2, 'diales', 'Áspero', { der: 'Suave al tacto' })).estado, 'anadida');
@@ -62,7 +62,7 @@ assert.equal((await db.query('select extra from juegos_entradas where id = $1', 
 await uno(1, 'select mod_editar($1, $2, $3)', ['bote', mesa.id, JSON.stringify({ parecida: 'Pupitre' })]);
 assert.deepEqual((await db.query('select texto, extra from juegos_entradas where id = $1', [mesa.id])).rows[0], { texto: 'Mesa baja', extra: { categoria: 'Objetos', parecida: 'Pupitre' } });
 await mal(uno(1, 'select mod_editar($1, $2, $3)', ['bote', tema, JSON.stringify({ cosas: 'solo\ndos' })]), /al menos 10/);
-assert.equal((await uno(1, 'select mod_bote($1)', ['diales'])).length, 43);
+assert.equal((await uno(1, 'select mod_bote($1)', ['diales'])).length, 94);
 const frase = (await db.query("select id from juegos_entradas where bote = 'bingo' limit 1")).rows[0].id;
 await uno(1, 'select mod_editar($1, $2, $3)', ['bote', frase, JSON.stringify({ texto: 'Otra frase' })]);
 
@@ -381,6 +381,8 @@ console.log('juegos: quince, salas, lotes y avisos, bien');
 // ---------- Al fondo del bote, sin repetir, y "No mola"
 const enBote = async (b) => (await db.query('select id, veces, ultima_vez, apartada_en from juegos_entradas where bote = $1', [b])).rows, veces = async (b) => Object.fromEntries((await enBote(b)).map((e) => [e.id, e.veces]));
 const vuelta = async (gente, pp) => { const z = await abrir(1, 'sintonia', gente); await jugar(1, z, 'opciones', { porPersona: pp }); await jugar(1, z, 'empezar'); const l = []; for (const n of [1, ...gente]) l.push(...(await secreto(z, 0, `d:${U(n)}`)).map((d) => d.id)); return [l, z]; };
+// Con 43 diales: cinco salas gastan 40 y la sexta ya tiene que repetir.
+await db.exec("delete from juegos_entradas where bote = 'diales' and id not in (select id from juegos_entradas where bote = 'diales' order by id limit 43)");
 await db.exec("update juegos_entradas set ultima_vez = null, veces = 0 where bote = 'diales'");
 const total = (await enBote('diales')).length, sal = []; let z1;
 for (let i = 0; i < 5; i++) { const [l, z] = await vuelta([2, 3, 4], 2); assert.equal(new Set(l).size, 8, 'en una partida no se repite'); sal.push(...l); z1 ??= z; }

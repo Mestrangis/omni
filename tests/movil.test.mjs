@@ -116,6 +116,8 @@ assert.equal(saben, 2);
 const s2 = await rpc(2, 'juegos_sala_abrir($1, $2)', ['impostor', []]); await llega(s2); await jugar(2, s2, 'opciones', { rondas: 5 }); await jugar(2, s2, 'empezar');
 assert.ok(!(await mazo(s2)).some((x) => m.includes(x)), 'dos salas a la vez no comparten palabras si hay de sobra');
 
+// Solo las doce de esta prueba, sin las que trae el bote de serie (sin autor).
+await db.query("delete from juegos_entradas where bote = 'preguntas' and autor is null");
 s = await rpc(1, 'juegos_sala_crear($1, $2, false)', [['suave'], [U(2)]]); await rpc(2, 'juegos_sala_entrar(s => $1)', [s]); await rpc(1, 'juegos_sala_siguiente($1)', [s]);
 m = await mazo(s); assert.equal(m.length, 12); assert.equal(await usadas('preguntas'), 1);
 const ver = JSON.stringify(await como(2, 'select id, datos, pregunta from juegos_salas where id = $1', [s])); for (const x of await textos(m.slice(1))) assert.ok(!ver.includes(x.id) && !new RegExp(`"${x.texto}"`).test(ver));

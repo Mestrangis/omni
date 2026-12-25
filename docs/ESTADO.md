@@ -1,6 +1,6 @@
 # Putedex: estado del proyecto y traspaso
 
-Actualizado el 25-12-2026, con la versión **1.51.3** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
+Actualizado el 25-12-2026, con la versión **1.51.4** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
 
 > El repositorio es **público**. Aquí no van contraseñas, claves, correos, la clave del grupo, nombres de personas, ni nombres o claves de cartas. Mantenlo así.
 
@@ -54,7 +54,7 @@ HTML, CSS y JavaScript con módulos ES, **sin framework ni compilación**. Rutas
 | `web/js/tools/manifiesto.js` | Registro de herramientas |
 | `web/js/config.js` | URL y clave **publicable** de Supabase (públicas), repo y dirección web |
 | `web/sw.js`, `web/push/` | Service worker de la app y el de OneSignal |
-| `supabase/migrations/` | 64 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
+| `supabase/migrations/` | 65 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
 | `supabase/functions/` | Edge Functions: `acceso`, `nombres`, `push`, `tiermaker` |
 | `android/` | Proyecto de Capacitor con código propio en `app/omni/grupo/` |
 | `scripts/` | `sellar.mjs` (prepara `_site/` con versión y huellas), `actualizacion.mjs` (decide caliente o APK), `servir.mjs`, `vendor.mjs`, `tres.mjs`, `iconos.mjs`/`.py`, `equidad.mjs` (comprueba que dados y moneda son justos) |
@@ -505,7 +505,7 @@ Los cinco nuevos comparten todo menos sus rondas. "¿Quién es más probable que
 - **El contenido se prepara al empezar (1.50.0)**: `juegos_mazo` elige las entradas de todas las rondas (100 en "¿Quién es más probable…?", que no tiene fin) y las deja en `juegos_secretos`, ronda 0, que nadie puede leer. `juegos_del_mazo` saca la de cada ronda y entonces cuenta como usada; si la han apartado, busca otra. Sintonía y Ranking ya lo hacían y Telepatía no usa bote. El impostor de cada ronda se sortea al llegar, entre los que están. Prueba: `tests/movil.test.mjs`.
 - **Volver**: quien sale o es apartado conserva su sitio y sus puntos. Si la ronda ya ha avanzado, entra en la siguiente.
 - **Cliente** (`web/js/tools/juegos/`): `partida.js` (entrada, sala y ciclo), `mesa.js` (piezas comunes), un archivo por juego con `ronda`, `pintar`, `pulsar` y `alPintar`, `unmovil.js`, `contenido.js` (botes nuevos), `nuevos.js` (nombres, reglas, colores, iconos) y `mesas.css`.
-- **Botes nuevos**: `diales`, `temas`, `contesta` e `impostor`; lo que no es el texto va en `juegos_entradas.extra`. El contenido inicial se cargó una vez, sin autor (`20270126110000`, y 35 diales más en `20270127110000`). No volver a cargarlo. El Excel traía 7 diales, 20 temas, 80 palabras de El impostor y 60 preguntas de Contesta por otro, y se cargó entero: Sintonía tenía 7 porque el Excel traía 7.
+- **Botes nuevos**: `diales`, `temas`, `contesta` e `impostor`; lo que no es el texto va en `juegos_entradas.extra`. El contenido inicial se cargó una vez, sin autor (`20270126110000`, y 35 diales más en `20270127110000`). No volver a cargarlo. El Excel traía 7 diales, 20 temas, 80 palabras de El impostor y 60 preguntas de Contesta por otro, y se cargó entero: Sintonía tenía 7 porque el Excel traía 7. El segundo Excel (25-12-2026, `20270205100000`) traía 65 diales y 60 preguntas de «¿Quién es más probable que…?»: entraron los 51 diales que no estaban y las 60 preguntas (4 en tono picante y el resto en suave; sin «que» delante ni interrogación, porque la frase la pone el juego).
 - **Reparto de los botes (1.49.0)**: sale siempre lo que lleva más tiempo sin salir (`order by ultima_vez nulls first, random()`), para todo el grupo y aunque se abra otra sala. Nunca se repite dentro de una partida; si el bote no da para una entera, `juegos_alcanza` lo dice antes de empezar. La columna `juegos_salas.usadas` no la puede leer nadie desde la app: delataba la palabra en juego.
 - **"No mola"** (`juegos_no_mola`, `nomola.js`): con dos personas distintas, o con un admin solo, la entrada queda apartada (`apartada_en`) y deja de salir. Pulsar otra vez lo retira. El admin las recupera o las borra en la pantalla de cada bote.
 - **Telepatía** no usa bote. Los récords van por número de personas (`juegos_records`).
@@ -587,6 +587,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 | 1.51.1 | Inicio más ligero en la base, esperas crecientes si se atasca, temporadas pasadas en Porras y mínimo de cuatro cierres en La caza | Caliente |
 | 1.51.2 | La misma rueda de carga en toda la app, botones que no se repiten y aviso a los 8 segundos | Caliente |
 | 1.51.3 | Apagar una tarjeta del inicio ya no quita el icono de su herramienta | Caliente |
+| 1.51.4 | 51 diales más en Sintonía y 60 preguntas en «¿Quién es más probable que…?» | Caliente |
 | 1.51.0 | La caza: escondite por la ciudad con mapa real y ubicación. Encuestas en el widget de Accesos | **APK** |
 | 1.50.1 | Inicio: fuera el botón "Todas", todo a la vista, y los accesos directos se pueden ocultar | Caliente |
 | 1.50.0 | Inicio en una petición, copias en el móvil que solo bajan si cambian, app sin conexión, contenido de las salas preparado al empezar, entrada a las salas más ligera, temporada de las porras por la fecha de cierre y avisos de campo vacío | Caliente |
@@ -605,7 +606,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 | 1.41.0 | Novedades (punto rojo) y Moderación con castigos | Caliente |
 | 1.40.0 a 1.40.2 | Notificaciones push y mudanza a putedex.github.io | **APK** (1.40.0) |
 
-Base de datos al día: 64 migraciones, la última `20270204100000_apertura`. **No hay código a medio escribir ni cambios sin publicar.**
+Base de datos al día: 65 migraciones, la última `20270205100000_juegos_mas_contenido`. **No hay código a medio escribir ni cambios sin publicar.**
 
 ### 7.2 A medias: publicado, pero sin comprobar
 
