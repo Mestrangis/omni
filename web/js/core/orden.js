@@ -38,7 +38,9 @@ function todas() {
   }).map((x) => x.h);
 }
 // Las que se ven en el inicio. Siempre enteras: ni se agrupan ni se esconden tras un boton, sean las que sean.
-export function lista() { const { ocultos } = bloques(); return todas().filter((h) => !ocultos.includes(h.id)); }
+// Solo se pueden quitar los accesos directos (los que tienen url). Las herramientas de Putedex salen siempre: "contadores", "cartas" y
+// "encuestas" son tambien nombres de tarjetas, y apagar la tarjeta no quita el icono.
+export function lista() { const { ocultos } = bloques(); return todas().filter((h) => !h.url || !ocultos.includes(h.id)); }
 
 // Tarjetas del inicio. Las herramientas se mueven pero no se ocultan: son la unica forma de llegar a ellas.
 export const BLOQUES = ['herramientas', 'toca', 'contadores', 'pista', 'cartas', 'encuestas'];

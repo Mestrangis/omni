@@ -1,6 +1,6 @@
 # Putedex: estado del proyecto y traspaso
 
-Actualizado el 25-12-2026, con la versión **1.51.2** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
+Actualizado el 25-12-2026, con la versión **1.51.3** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
 
 > El repositorio es **público**. Aquí no van contraseñas, claves, correos, la clave del grupo, nombres de personas, ni nombres o claves de cartas. Mantenlo así.
 
@@ -452,6 +452,8 @@ En Moderación el admin lo ve todo, a propósito (menos el interior de las cáps
 
 **Todas las herramientas y los accesos directos se ven siempre, en móvil y PC.** No hay botón "Todas" ni "Más": si no caben, se baja. Decisión del grupo (25-12-2026): no volver a agruparlas ni a esconderlas, aunque se añadan más. Solo se pueden ocultar los accesos directos; las herramientas propias, no. Un acceso oculto conserva su sitio en el orden.
 
+«contadores», «cartas» y «encuestas» son a la vez nombre de herramienta y de tarjeta del inicio. De 1.50.1 a 1.51.2, apagar la tarjeta quitaba también el icono; desde 1.51.3, `lista()` solo mira `ocultos` en lo que tiene `url`. Lo vigila `tests/inicio.test.mjs`.
+
 ### Novedades (punto rojo)
 
 - `visitas` guarda la última entrada en cada herramienta y `novedades_de(herramienta)` decide qué es nuevo (`novedades_mias()` las junta todas). Al entrar se marca la visita; dentro, cada cosa nueva lleva "Nuevo".
@@ -584,6 +586,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 |---|---|---|
 | 1.51.1 | Inicio más ligero en la base, esperas crecientes si se atasca, temporadas pasadas en Porras y mínimo de cuatro cierres en La caza | Caliente |
 | 1.51.2 | La misma rueda de carga en toda la app, botones que no se repiten y aviso a los 8 segundos | Caliente |
+| 1.51.3 | Apagar una tarjeta del inicio ya no quita el icono de su herramienta | Caliente |
 | 1.51.0 | La caza: escondite por la ciudad con mapa real y ubicación. Encuestas en el widget de Accesos | **APK** |
 | 1.50.1 | Inicio: fuera el botón "Todas", todo a la vista, y los accesos directos se pueden ocultar | Caliente |
 | 1.50.0 | Inicio en una petición, copias en el móvil que solo bajan si cambian, app sin conexión, contenido de las salas preparado al empezar, entrada a las salas más ligera, temporada de las porras por la fecha de cierre y avisos de campo vacío | Caliente |
