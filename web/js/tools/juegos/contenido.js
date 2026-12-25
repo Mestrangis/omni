@@ -7,6 +7,7 @@ import * as datos from './datos.js';
 import { icono, cabecera, tono as etiquetaTono, ajustar } from './piezas.js';
 import { meterEnBote } from './motor.js';
 import { JUEGOS } from './nuevos.js';
+import { esperar } from '../../core/espera.js';
 
 export const limpia = (t) => t.replace(/^¿?\s*qui[eé]n es m[aá]s probable que\s*/i, '').replace(/^[.…]+\s*/, '').replace(/\?$/, '');
 // El primer campo vacio de un formulario: se avisa y se pone el cursor en el. Devuelve si faltaba algo.
@@ -52,7 +53,7 @@ export function montar(raiz, bote) {
     $('[data-dejar]').hidden = !editando;
     const c = Object.keys(tot?.categorias ?? {}).sort((a, b) => a.localeCompare(b, 'es'));
     if (!form.t || c.join() !== cats) { const antes = form.t ? B.leer(form) : null; cats = c.join(); pintar($('[data-campos]'), B.campos(c)); if (antes) B.poner(form, { texto: antes.t, extra: antes.extra }); }
-    pintar($('[data-mias]'), html`<h2 class="az-etq">Lo que has metido tú${mias ? ` · ${mias.length}` : ''}</h2>${!mias ? html`<p class="az-texto">Cargando…</p>` : !mias.length ? html`<p class="az-texto">Nada todavía. Cada cual solo ve lo suyo y el total.</p>`
+    pintar($('[data-mias]'), html`<h2 class="az-etq">Lo que has metido tú${mias ? ` · ${mias.length}` : ''}</h2>${!mias ? html`<p class="az-texto">${esperar('poco')}</p>` : !mias.length ? html`<p class="az-texto">Nada todavía. Cada cual solo ve lo suyo y el total.</p>`
       : html`<div class="jg-lista">${mias.map((e) => html`<div><span class="crece jg-linea">${B.linea(e)}${e.apartada_en && html`<small>Apartada: no sale</small>`}</span><button type="button" class="az-cuadro" data-editar="${e.id}" aria-label="Corregir ${e.texto}">${icono('lapiz', 16)}</button><button type="button" class="az-cuadro" data-quitar="${e.id}" aria-label="Quitar ${e.texto}">${icono('papelera', 16)}</button></div>`)}</div>`}`);
     ajustar(raiz);
   }

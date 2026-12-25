@@ -12,6 +12,7 @@ import { atras, irAPestana } from '../../core/rutas.js';
 import { brillar } from './brillo.js';
 import { hueco, porLotes } from '../../core/lista.js';
 import { pc } from '../../core/pc.js';
+import { esperar } from '../../core/espera.js';
 
 const ANCHO_CREADA = 72; // .crt-creada .crt-caja
 const FILTROS = [['todas', 'Todas'], ['creada', 'Creadas', 'editar'], ['descubierta', 'Descubiertas', 'buscar'], ['regalada', 'Regaladas', 'regalo'], ['comunitaria', 'Comunitarias', 'grupo'], ['favoritas', 'Favoritas', 'estrella']];
@@ -79,7 +80,7 @@ function pantallaLista(raiz, cabeza, clase, opciones) {
     arriba: $arriba, fin: lista.fin,
   };
 }
-export const cargando = (fallo) => html`<p class="vacio">${fallo ?? 'Cargando…'}</p>`;
+export const cargando = (fallo) => html`<p class="vacio">${fallo ?? esperar()}</p>`;
 
 const enRejilla = (c) => html`<a href="#/cartas/${c.id}">${anverso(c)}<span>${c.nombre}${novedades.marca(c.id)}</span>
   <small>${icono(ORIGENES[c.origen][1], 12)}${c.origen === 'regalada' ? `Regalo de ${gente.nombreDe(c.de)}` : ORIGENES[c.origen][0]}</small></a>`;
@@ -110,7 +111,7 @@ export function montar(raiz) {
   mandos();
   let hoja = null, otra = false; // filtro u orden recien cambiados
   const vista = conEstado(raiz, (e, fallo) => {
-    if (!e) { $vacio.textContent = fallo ?? 'Cargando…'; return; }
+    if (!e) { pintar($vacio, fallo ?? esperar()); return; }
     const l = elegidas(e.cartas);
     if (primera) adelantar(l.slice(0, 4).map((c) => c.foto_url), anchoRejilla());
     const filtrada = plano(busca) || pref.origen !== 'todas' || pref.rareza !== 'todas', { tengo, total, faltan, casi } = datos.cuenta();

@@ -2,7 +2,6 @@
 import { crear, html } from './html.js';
 
 let sin = false, el = null;
-const cambios = new Set();
 export const sinRed = () => sin;
 function pintar() {
   const toca = sin && !/^#\/(acceso|registro|instalar|juegos\/sala\/.)/.test(location.hash);

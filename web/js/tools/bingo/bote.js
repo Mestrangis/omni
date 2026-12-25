@@ -10,6 +10,7 @@ import { quitar } from '../juegos/datos.js';
 import { meterEnBote } from '../juegos/motor.js';
 import * as datos from './datos.js';
 import { icono, cabecera } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 const MAX = 40, AYUDA = `Algo que pueda pasar una noche. Máximo ${MAX} letras.`;
 export function montar(raiz) {
@@ -26,7 +27,7 @@ export function montar(raiz) {
     if (!vivo) return;
     $('section h2').textContent = `En el bote${l ? ` · ${l.length}` : ''}`;
     lista.poner(l ?? []);
-    $('section > p').textContent = !l ? 'Cargando…' : l.length ? 'Puedes quitar las tuyas.' : 'No hay ninguna todavía. Se puede jugar igual: cada uno escribe su cartón.';
+    pintar($('section > p'), !l ? esperar('poco') : l.length ? 'Puedes quitar las tuyas.' : 'No hay ninguna todavía. Se puede jugar igual: cada uno escribe su cartón.');
   }
   datos.frasesGuardadas().then((g) => { if (!l && g) { l = g; dibujar(); } });
   const cargar = async () => {

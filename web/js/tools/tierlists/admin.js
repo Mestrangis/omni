@@ -4,15 +4,16 @@ import { aviso, confirmar, elegir, pedirDatos } from '../../core/ui.js';
 import { icono } from '../../core/iconos.js';
 import { sb, pedir, mensaje, funcion } from '../../core/nube.js';
 import { decimal } from './datos.js';
+import { ruedita } from '../../core/espera.js';
 
 export function montarAdmin(el) {
   let n = null, ia = null, vivo = true;
   const dibujar = () => vivo && pintar(el, html`<section class="bloque"><h2 class="etiqueta">Tier lists</h2><div class="panel"><button type="button" class="fila" data-pol ${n === null ? 'disabled' : ''}>${icono('barra', 20)}
-    <span class="crece">Elementos polémicos<small>${n === null ? 'Cargando\u2026' : `Cuando los votos se separan más de ${decimal(n, 2)} puntos de la media`}</small></span>${icono('editar', 16)}</button>
-    <button type="button" class="fila" data-ia ${ia ? '' : 'disabled'}>${icono('llave', 20)}<span class="crece">Clave de Gemini<small>${!ia ? 'Cargando\u2026' : ia.error ?? (ia.hay ? `Puesta \u00b7 ${ia.modelo} \u00b7 ${ia.minuto} por minuto y ${ia.dia} al día` : 'Sin poner: no se pueden sugerir nombres con IA')}</small></span>${icono('editar', 16)}</button>
-    <div class="fila">${icono('persona', 20)}<span class="crece" id="tl-famosos">Reconocer famosos al pegar<small>${!ia?.famosos ? 'Cargando\u2026' : !ia.famosos.hay ? 'Apagado: faltan las claves de Amazon' : ia.famosos.activo ? 'Solo si el texto copiado no da nombre. Envía la foto a Amazon' : 'Apagado'}</small></span>
+    <span class="crece">Elementos polémicos<small>${n === null ? ruedita() : `Cuando los votos se separan más de ${decimal(n, 2)} puntos de la media`}</small></span>${icono('editar', 16)}</button>
+    <button type="button" class="fila" data-ia ${ia ? '' : 'disabled'}>${icono('llave', 20)}<span class="crece">Clave de Gemini<small>${!ia ? ruedita() : ia.error ?? (ia.hay ? `Puesta \u00b7 ${ia.modelo} \u00b7 ${ia.minuto} por minuto y ${ia.dia} al día` : 'Sin poner: no se pueden sugerir nombres con IA')}</small></span>${icono('editar', 16)}</button>
+    <div class="fila">${icono('persona', 20)}<span class="crece" id="tl-famosos">Reconocer famosos al pegar<small>${!ia?.famosos ? ruedita() : !ia.famosos.hay ? 'Apagado: faltan las claves de Amazon' : ia.famosos.activo ? 'Solo si el texto copiado no da nombre. Envía la foto a Amazon' : 'Apagado'}</small></span>
       <button type="button" class="interruptor" role="switch" aria-labelledby="tl-famosos" aria-checked="${String(!!ia?.famosos?.activo)}" data-famosos ${ia?.famosos?.hay ? '' : 'disabled'}></button></div>
-    <button type="button" class="fila" data-aws ${ia?.famosos ? '' : 'disabled'}>${icono('llave', 20)}<span class="crece">Claves de Amazon<small>${!ia?.famosos ? 'Cargando\u2026' : ia.famosos.hay ? `Puestas \u00b7 ${ia.famosos.region} \u00b7 confianza ${ia.famosos.confianza} % \u00b7 ${ia.famosos.dia} al día` : 'Sin poner'}</small></span>${icono('editar', 16)}</button></div></section>`);
+    <button type="button" class="fila" data-aws ${ia?.famosos ? '' : 'disabled'}>${icono('llave', 20)}<span class="crece">Claves de Amazon<small>${!ia?.famosos ? ruedita() : ia.famosos.hay ? `Puestas \u00b7 ${ia.famosos.region} \u00b7 confianza ${ia.famosos.confianza} % \u00b7 ${ia.famosos.dia} al día` : 'Sin poner'}</small></span>${icono('editar', 16)}</button></div></section>`);
   const ponerAws = () => { const a = ia.famosos; return pedirDatos({ titulo: 'Claves de Amazon', texto: 'De un usuario de AWS que solo tenga el permiso rekognition:RecognizeCelebrities. Se comprueban y se guardan en el servidor; nadie puede volver a leerlas.',
     campos: [{ id: 'id', nombre: 'Clave de acceso', max: 128, opcional: a.hay, ejemplo: a.hay ? 'La de ahora' : 'AKIA\u2026' }, { id: 'secreta', nombre: 'Clave secreta', tipo: 'password', max: 128, opcional: a.hay, ayuda: a.hay ? 'Déjalas vacías para seguir con las de ahora.' : '' },
       { id: 'region', nombre: 'Región', valor: a.region, max: 30 }, { id: 'confianza', nombre: 'Confianza mínima (%)', valor: a.confianza, max: 3, ayuda: 'De 80 a 100. Cuanto más alta, menos fallos.' }, { id: 'dia', nombre: 'Fotos al día', valor: a.dia, max: 5 }],

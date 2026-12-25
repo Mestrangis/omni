@@ -13,6 +13,7 @@ import { cabecera, icono, ficha, fichita, tablero, tierDeTecla, enBoton, conText
 import { arrastrable } from './arrastre.js';
 import { abrirVisor } from './visor.js';
 import { abrir as abrirAnadir } from './anadir.js';
+import { esperar } from '../../core/espera.js';
 
 const ANADIR = html`<button type="button" class="tl-btn claro tl-mas" data-anadir>${icono('mas', 16)}Añadir elemento</button>`;
 let pareja = false; // en el PC, la mia y la otra lado a lado
@@ -44,7 +45,7 @@ export function montar(raiz, id, { ancho = false, charla = false } = {}) {
     const d = datos.detalle(id);
     if (!d) {
       poner('cab', cabecera('Tier list')); poner('caras', '');
-      return poner('tabla', html`<p class="tl-vacio">${cargada ? 'Esta tier list no existe o no es para ti.' : fallo ? 'No se ha podido cargar. Comprueba la conexión.' : 'Cargando\u2026'}</p>`);
+      return poner('tabla', html`<p class="tl-vacio">${cargada ? 'Esta tier list no existe o no es para ti.' : fallo ? 'No se ha podido cargar. Comprueba la conexión.' : esperar()}</p>`);
     }
     const fin = datos.cerrada(d), gestiona = datos.gestiona(d);
     if (elegido && !d.elementos.some((e) => e.id === elegido)) elegido = null;

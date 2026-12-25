@@ -9,6 +9,7 @@ import * as datos from './datos.js';
 import { totales, totalesGuardados } from '../juegos/datos.js';
 import { claro, cambiarTema } from './apariencia.js';
 import { icono, cabecera, caras, primeros, nombres, duracion } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 export function montar(raiz) {
   let vivo = true, l = datos.guardadas(), tot = null;
@@ -21,7 +22,7 @@ export function montar(raiz) {
     const abiertas = l?.filter((p) => p.estado === 'abierta') ?? [], viejas = l?.filter((p) => p.estado !== 'abierta') ?? [];
     pintar(raiz, html`<div class="pagina bg">
       ${cabecera('Putebingo', { volver: 'Volver al inicio', extra: html`<button type="button" class="bg-cuadro" data-tema aria-label="${claro() ? 'Poner el tema oscuro' : 'Poner el tema claro'}">${icono(claro() ? 'luna' : 'luz', 18)}</button>` })}
-      ${!l && html`<p class="bg-texto">Cargando…</p>`}
+      ${(!l || (!l.length && !datos.completas())) && html`<p class="bg-texto">${esperar()}</p>`}
       ${abiertas.map((p) => html`<a class="bg-partida" href="#/bingo/${p.id}"><span class="crece"><b>${p.nombre}${novedades.marca(p.id)}</b><small>${gana(p, 'Nadie ha cantado línea')} · empezó ${hace(p.creada_en)}</small>${caras(p.jugadores, 6, 24)}</span><i>Entrar</i></a>`)}
       ${l && !l.length && datos.completas() && html`<div class="bg-vacio"><b>Aún no hay partidas</b><p>Cada uno escribe en su cartón lo que cree que va a pasar esa noche y lo va marcando. Gana quien antes lo complete.</p></div>`}
       <a class="bg-boton" href="#/bingo/nueva">${icono('mas', 20)}Nueva partida</a>

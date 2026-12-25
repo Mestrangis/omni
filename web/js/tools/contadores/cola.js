@@ -179,7 +179,7 @@ async function sumar(x) {
 async function rematar(x) {
   const { texto, foto } = x;
   try {
-    if (foto && !x.foto_url) { x.foto_url = await (await import('../../core/imagenes.js')).subir(fotoDe(x)); await guardar(x); }
+    if (foto && !x.foto_url) { x.foto_url = await (await import('../../core/imagenes.js')).subir(fotoDe(x), () => {}); await guardar(x); }
     const cambios = { ...(texto && { texto }), ...(x.foto_url && { imagen_url: x.foto_url }) };
     if (todos.has(x.id) && Object.keys(cambios).length) await pedir(sb.from('contador_entradas').update(cambios).eq('id', x.id).select('id'));
   } catch (e) {

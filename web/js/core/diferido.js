@@ -3,7 +3,7 @@ import { pintar } from './html.js';
 import { esqueleto, fallo, LIMITE } from './espera.js';
 
 // abrir(m) monta la pantalla con el modulo ya cargado y devuelve su limpieza. Devuelve la limpieza al momento.
-// Hasta que la pantalla pinta algo (descarga o datos) se ve un esqueleto.
+// Hasta que la pantalla pinta algo (descarga o datos) se ve la rueda.
 export function diferido(raiz, cargar, abrir) {
   let fin = null, vivo = true, fallado = false;
   const esq = esqueleto(), ojo = new MutationObserver(() => { if (raiz.childElementCount > 1 || !esq.isConnected) { esq.remove(); ojo.disconnect(); } });

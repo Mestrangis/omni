@@ -5,6 +5,7 @@ import { miId } from '../../core/nube.js';
 import { nombreDe } from '../../core/gente.js';
 import { caraDe } from './piezas.js';
 import { DIBUJOS } from './nuevos.js';
+import { esperar } from '../../core/espera.js';
 
 export { caraDe };
 export const ic = (n, t = 20) => crudo(`<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${DIBUJOS[n]}</svg>`);
@@ -58,7 +59,7 @@ export const destapar = (raiz, secreto) => { for (const el of raiz.querySelector
 // Esperando a los demas. quienes: los que tienen que hacer algo en esta fase.
 export function espera(P, { etiqueta, quienes, texto, extra = '', cambiar = '', sin = {} }) {
   const faltan = quienes.filter((u) => !P.listos.includes(u));
-  return html`${cuerpo(html`<div class="jp-centro">${etq(etiqueta)}<h2 class="jp-t2">${faltan.length ? `${faltan.length === 1 ? 'Falta' : 'Faltan'} ${faltan.length > 4 ? `${faltan.length} personas` : nombres(faltan)}` : 'Un momento…'}</h2>${texto && html`<p>${texto}</p>`}</div>
+  return html`${cuerpo(html`<div class="jp-centro">${etq(etiqueta)}<h2 class="jp-t2">${faltan.length ? `${faltan.length === 1 ? 'Falta' : 'Faltan'} ${faltan.length > 4 ? `${faltan.length} personas` : nombres(faltan)}` : esperar('poco')}</h2>${texto && html`<p>${texto}</p>`}</div>
     ${caras(quienes, P.listos, P)}${extra}${seguirSin(P, faltan, sin)}`, 'medio')}${cambiar && pie(boton(cambiar, { dato: 'data-cambiar', suave: true }))}`;
 }
 export const puesto = (puntos, u) => 1 + Object.values(puntos).filter((v) => v > (puntos[u] ?? 0)).length;

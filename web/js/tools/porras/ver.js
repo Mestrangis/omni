@@ -15,6 +15,7 @@ import { NUNCA } from './datos.js';
 import { cabecera, icono, tono, portada, cara, caras, caraOpcion, cuenta, sello, boleto, medalla, recta, cerro, TIPOS, enumerar, hanApostado, apuestasTexto, unaCifra, compartir } from './piezas.js';
 import { crearEntrada, fechaCorta } from './entradas.js';
 import { abrir as abrirGanador, quienGana, comoFue } from './ganador.js';
+import { esperar } from '../../core/espera.js';
 
 // El momento del ganador sale solo una vez por porra y dispositivo, si se ha resuelto hace poco.
 const VISTOS = 'porras-ganador';
@@ -91,7 +92,7 @@ export function montar(raiz, id, { ancho = false } = {}) {
     if (!p) {
       soltar(); dentro = '';
       zonas.cab(ancho ? '' : cabecera('Porras')); zonas.linea(''); zonas.pie('');
-      return void pintar($cuerpo, html`<p class="po-vacio">${datos.todas() ? 'Esta porra no existe o no es para ti.' : 'Cargando…'}</p>`);
+      return void pintar($cuerpo, html`<p class="po-vacio">${datos.todas() ? 'Esta porra no existe o no es para ti.' : esperar()}</p>`);
     }
     const e = datos.estado(p), mia = datos.miApuesta(id), ap = datos.apuestasDe(id), apostando = e === 'abierta' && !resolviendo;
     $pag.style.cssText = String(tono(p.color));

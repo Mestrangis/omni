@@ -12,6 +12,7 @@ import { reemplazar } from '../core/rutas.js';
 import { montarEnlaces } from './admin-enlaces.js';
 import { montarAvisos } from './admin-avisos.js';
 import { diferido } from '../core/diferido.js';
+import { esperar, ruedita } from '../core/espera.js';
 
 // Editor de los textos de un tutorial (#/admin/tutoriales/<id>). Las ilustraciones van con la app; los textos, aqui.
 function montarTutorial(raiz, id) {
@@ -19,7 +20,7 @@ function montarTutorial(raiz, id) {
   function dibujar() {
     if (!vivo) return;
     pintar(raiz, html`<div class="pagina">${cabeceraDentro('Panel de admin', t?.nombre ?? 'Tutorial', '', html`data-a="volver"`)}
-      ${!t ? html`<p class="vacio">Cargando…</p>` : html`<form class="tut-editor" novalidate>
+      ${!t ? html`<p class="vacio">${esperar('poco')}</p>` : html`<form class="tut-editor" novalidate>
         ${t.pantallas.map((p, k) => html`<section class="panel"><h2 class="etiqueta">Pantalla ${k + 1}${p.solo === 'rapido' ? ' · solo en el modo rápido' : ''}</h2>
           <label class="campo"><span>Título</span><input name="titulo-${p.id}" value="${p.titulo}" maxlength="60" required autocomplete="off"></label>
           <label class="campo"><span>Texto</span><textarea name="texto-${p.id}" maxlength="400" rows="4" required>${p.texto}</textarea></label></section>`)}
@@ -80,15 +81,15 @@ export function montar(raiz, [sub, id, otro] = []) {
       <section class="bloque"><h2 class="etiqueta">Moderación</h2><div class="panel"><a class="fila" href="#/admin/moderacion">${icono('escudo', 20)}<span class="crece">Contenido, castigos y registro<small>Ver, corregir o borrar lo de cualquiera</small></span>${icono('adelante', 16)}</a></div></section>
       <div data-extras style="display:contents"></div>
       <section class="bloque"><h2 class="etiqueta">Entrada al grupo</h2><div class="panel">
-        <button class="fila" data-a="clave">${icono('llave', 20)}<span class="crece">Clave del grupo<small>${aj?.clave_grupo ?? 'Cargando…'}</small></span>${icono('editar', 16)}</button>
+        <button class="fila" data-a="clave">${icono('llave', 20)}<span class="crece">Clave del grupo<small>${aj?.clave_grupo ?? ruedita()}</small></span>${icono('editar', 16)}</button>
         <div class="fila">${icono('grupo', 20)}<span class="crece" id="reg">Permitir registros nuevos<small>Apágalo cuando estéis todos dentro</small></span>
           <button class="interruptor" role="switch" aria-labelledby="reg" aria-checked="${aj?.registros_abiertos ? 'true' : 'false'}" data-a="registros"></button></div>
       </div></section>
       <section class="bloque"><h2 class="etiqueta">Imágenes</h2><div class="panel">
-        <button class="fila" data-a="imagenes">${icono('galeria', 20)}<span class="crece">Cuenta de Cloudinary<small>${!aj ? 'Cargando…' : aj.imagenes_nube ? `${aj.imagenes_nube} · ${aj.imagenes_preset ?? 'sin preset'}` : 'Sin configurar: no se pueden subir fotos'}</small></span>${icono('editar', 16)}</button>
+        <button class="fila" data-a="imagenes">${icono('galeria', 20)}<span class="crece">Cuenta de Cloudinary<small>${!aj ? ruedita() : aj.imagenes_nube ? `${aj.imagenes_nube} · ${aj.imagenes_preset ?? 'sin preset'}` : 'Sin configurar: no se pueden subir fotos'}</small></span>${icono('editar', 16)}</button>
       </div></section>
       <section class="bloque"><h2 class="etiqueta">Tutoriales</h2><div class="panel">
-        ${!tutos ? html`<p class="vacio">Cargando…</p>` : tutos.map((t) => html`<a class="fila" href="#/admin/tutoriales/${t.id}">${icono('editar', 20)}<span class="crece">${t.nombre}<small>${t.pantallas.length} pantallas · textos que ve todo el grupo</small></span>${icono('adelante', 16)}</a>`)}
+        ${!tutos ? html`<p class="vacio">${esperar('poco')}</p>` : tutos.map((t) => html`<a class="fila" href="#/admin/tutoriales/${t.id}">${icono('editar', 20)}<span class="crece">${t.nombre}<small>${t.pantallas.length} pantallas · textos que ve todo el grupo</small></span>${icono('adelante', 16)}</a>`)}
       </div></section>
       <section class="bloque"><h2 class="etiqueta">Usuarios · ${l.length}</h2><div class="panel">
         ${l.map((p) => html`<button class="fila" data-u="${p.id}" ${p.id === yo?.id ? 'disabled' : ''}>${gente.avatar(p.id, 40)}<span class="crece"><b>${p.nombre}</b><small>${!p.activo ? 'Desactivado' : p.ultima_vez ? hace(p.ultima_vez) : 'Nunca ha entrado'}</small></span>${p.id === yo?.id ? html`<small>Tú</small>` : icono('opciones', 20)}</button>`)}

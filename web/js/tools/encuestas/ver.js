@@ -11,6 +11,7 @@ import { atras } from '../../core/rutas.js';
 import * as datos from './datos.js';
 import { icono, redondo, cabecera, ficha, cara, dentro, monton, claves, cierre, cabeza, ganadora, texto, juntar, votos, hoja, COLORES } from './piezas.js';
 import { girar } from './ruleta.js';
+import { esperar } from '../../core/espera.js';
 
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 const MUCHAS = 6;
@@ -84,7 +85,7 @@ export function montar(raiz, id, { ancho = false } = {}) {
     if (!e) {
       forma = null;
       h.cab(cabecera()); for (const k of ['anon', 'de', 'fichas', 'pie', 'dicho']) h[k](''); h.lado?.(''); pintar($ops, '');
-      h.oculto(''); return void h.titulo(html`<p class="en-suave">${cargada ? 'Esta encuesta ya no existe o no es para ti.' : 'Cargando…'}</p>`);
+      h.oculto(''); return void h.titulo(html`<p class="en-suave">${cargada ? 'Esta encuesta ya no existe o no es para ti.' : esperar()}</p>`);
     }
     const cerr = datos.cerrada(e), mias = datos.mias(e), gestiona = datos.gestiona(e), c = cabeza(e), empate = cerr && !e.desempate && c?.ids.length > 1;
     h.cab(cabecera('', gestiona && !ancho ? redondo('menu', 'puntos', 'Opciones') : ''));

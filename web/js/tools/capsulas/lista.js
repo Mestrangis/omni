@@ -7,6 +7,7 @@ import { nombreDe } from '../../core/gente.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { icono, lacre, cielo, volverA, manchas, cara, deQuien, titulo, paraQuien, dia, diaOHoy, esHoy, cuenta, COMO, pantalla } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 let vista = 'cerradas';
 const RECIENTE = 45 * 864e5;
@@ -24,7 +25,7 @@ export function montar(raiz, { ancho = false, elegida = '' } = {}) {
     return html`<a class="cp-abierta" href="#/capsulas/${c.id}" ${actual(c)}>${cara(c.autor, 38)}<span><b>${frase ? `«${frase}»` : titulo(c)}</b><small>${datos.mia(c) ? 'Tuya' : nombreDe(c.autor)} · abierta ${esHoy(datos.abiertaPorMi(c.id)) ? 'hoy' : `el ${dia(datos.abiertaPorMi(c.id))}`}${r && ` · ${COMO[r].replace('Se cumplió: sí', 'se cumplió').replace('Se cumplió: no', 'no se cumplió').replace('Empate', 'empate')}`}</small></span></a>`;
   }
   function dibujar() {
-    if (!datos.listo()) return h.lista(html`<p class="cp-texto">Cargando…</p>`);
+    if (!datos.listo()) return h.lista(html`<p class="cp-texto">${esperar()}</p>`);
     firma = estados();
     const por = { sellada: [], lista: [], abierta: [] };
     for (const c of datos.todas()) por[datos.estado(c)].push(c);

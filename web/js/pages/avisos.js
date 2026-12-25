@@ -9,6 +9,7 @@ import { HERRAMIENTAS } from '../tools/manifiesto.js';
 import { baldosa } from '../tools/baldosas.js';
 import { volver } from '../app.js';
 import { cabeceraDentro } from '../core/volver.js';
+import { esperar } from '../core/espera.js';
 
 export function montar(raiz) {
   let vivo = true, l = null, mal = false;
@@ -17,7 +18,7 @@ export function montar(raiz) {
   function dibujar() {
     if (!vivo) return;
     pintar(raiz, html`<div class="pagina">${cabeceraDentro('Notificaciones', 'Últimos avisos')}
-      ${!l ? html`<p class="vacio">${mal ? 'No se han podido cargar.' : 'Cargando…'}</p>` : !l.length ? html`<p class="vacio">Todavía no tienes ninguno.</p>`
+      ${!l ? html`<p class="vacio">${mal ? 'No se han podido cargar.' : esperar()}</p>` : !l.length ? html`<p class="vacio">Todavía no tienes ninguno.</p>`
         : html`<div class="panel">${l.map((a) => (de(a) ? html`<a class="fila" href="${a.ruta}">${dentro(a)}${icono('adelante', 16)}</a>` : html`<div class="fila">${dentro(a)}</div>`))}</div>`}</div>`);
   }
   const cargar = () => avisos.ultimos().then((x) => { l = x; copia.guardar('avisos', l); dibujar(); }, (x) => { mal = true; dibujar(); aviso(mensaje(x)); });

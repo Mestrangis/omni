@@ -2,6 +2,7 @@
 import { html, crear } from './html.js';
 import { icono } from './iconos.js';
 import { sb, pedir, mensaje } from './nube.js';
+import { seguir } from './actividad.js';
 import { nativa, abrirCapa, aviso, elegir } from './ui.js';
 import * as cache from './cache.js';
 
@@ -61,7 +62,9 @@ export async function ajustes() {
 
 // que: un archivo ya reducido o la direccion (https) de una imagen de internet, que Cloudinary copia por su cuenta.
 // nombre: el que tendra en Cloudinary (si no, pone uno al azar).
-export async function subir(que, alAvanzar, nombre) {
+// alAvanzar(parte): quien lo pasa ya ensena por donde va, o sube por detras.
+export const subir = (que, alAvanzar, nombre) => seguir(sube(que, alAvanzar, nombre), 'subir', alAvanzar ? 'callada' : 'hace');
+async function sube(que, alAvanzar, nombre) {
   const a = await ajustes();
   if (!a.imagenes_nube || !a.imagenes_preset) throw new Error('El admin aún no ha configurado las imágenes.');
   const f = new FormData(), remota = typeof que === 'string';

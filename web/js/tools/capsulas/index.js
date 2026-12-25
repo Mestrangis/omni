@@ -1,7 +1,7 @@
 // Entrada de la herramienta Capsulas (ver tools/manifiesto.js). Claro u oscuro segun la app; en el PC, lista y capsula a la vez.
 import { html, pintar, crear } from '../../core/html.js';
 import { diferido } from '../../core/diferido.js';
-import { hojas } from '../../core/espera.js';
+import { hojas, ruedita } from '../../core/espera.js';
 import { reemplazar } from '../../core/rutas.js';
 import { segunAncho } from '../../core/pc.js';
 import { pedirDatos, aviso } from '../../core/ui.js';
@@ -32,7 +32,7 @@ export function montarAdmin(el) {
   let n = null, vivo = true;
   const anos = (x) => (x === 1 ? '1 año' : `${x} años`);
   const dibujar = () => vivo && pintar(el, html`<section class="bloque"><h2 class="etiqueta">Cápsulas</h2><div class="panel"><button type="button" class="fila" data-max ${n === null ? 'disabled' : ''}>${icono('editar', 20)}
-    <span class="crece">Tiempo máximo cerrada<small>${n === null ? 'Cargando…' : anos(n)}</small></span>${icono('editar', 16)}</button></div></section>`);
+    <span class="crece">Tiempo máximo cerrada<small>${n === null ? ruedita() : anos(n)}</small></span>${icono('editar', 16)}</button></div></section>`);
   const pulsar = (e) => e.target.closest('[data-max]') && pedirDatos({ titulo: 'Tiempo máximo', texto: 'Cuántos años puede tardar como mucho en abrirse una cápsula nueva. Las que ya hay no cambian.',
     campos: [{ id: 'anos', nombre: 'Años', valor: n, max: 2, ayuda: 'De 1 a 50.' }],
     alEnviar: async (d) => { const v = Number(d.anos); if (!Number.isInteger(v) || v < 1 || v > 50) throw new Error('Pon de 1 a 50 años.'); await pedir(sb.rpc('capsulas_admin_maximo', { anos: v })); n = v; dibujar(); } });

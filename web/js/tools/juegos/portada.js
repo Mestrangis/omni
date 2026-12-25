@@ -28,7 +28,7 @@ export function montar(raiz) {
   function dibujar() {
     if (!vivo) return;
     const noche = tema.nocheGeneral(), foco = document.activeElement?.name === 'c';
-    tema.aplicar(noche ? { id: 'juegos', oscura: '#121316' } : { id: 'juegos', propio: '#F4F4F2' });
+    tema.aplicar(noche ? { id: 'juegos', rueda: '#E9B824', oscura: '#121316' } : { id: 'juegos', rueda: '#B98E0E', propio: '#F4F4F2' });
     pintar(raiz, html`<div class="pagina jx${noche ? ' noche' : ''}"><header class="jp-cab">${botonVolver()}</header>
       <div><h1>Juegos</h1><p class="jx-suave">En persona, cada uno con su móvil</p></div>
       ${salas.length > 0 && html`<h2 class="jx-etq">${salas.length === 1 ? 'Sala abierta' : 'Salas abiertas'}</h2>`}

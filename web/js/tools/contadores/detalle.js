@@ -17,6 +17,7 @@ import { fotoDe, hayCamara } from './foto.js';
 import { campana, tocarCampana } from './campana.js';
 import { botonVolver } from '../../core/volver.js';
 import { volver } from '../../app.js';
+import { esperar } from '../../core/espera.js';
 
 const CORTA = 5, TANDA = 50;
 const diasDe = (s) => Math.floor((s ?? 0) / 86400);
@@ -43,7 +44,7 @@ export function montar(raiz, id) {
       $hero.innerHTML = moldeHero = '';
       tema.poner(null, null);
       pintar($resto, html`<header class="cnt-cab"><div>${botonVolver('Contadores', html`data-a="volver"`)}</div></header>
-        <div class="cnt-vacio"><span>${datos.todos() ? 'Este marcador ya no existe o no está compartido contigo.' : 'Cargando…'}</span></div>`);
+        <div class="cnt-vacio"><span>${datos.todos() ? 'Este marcador ya no existe o no está compartido contigo.' : esperar()}</span></div>`);
       moldeResto = '';
       return;
     }
@@ -138,7 +139,7 @@ export function montar(raiz, id) {
   }
 
   function cronologia(c) {
-    if (!d.entradas) return '';
+    if (!d.entradas) return esperar('poco');
     // En "tiempo desde" los reinicios ya salen en Rachas.
     const l = d.entradas.filter((e) => c.tipo !== 'tiempo' || e.tipo === 'nota');
     if (!l.length) return c.tipo === 'contador' ? html`<section class="cnt-sec"><h2 class="cnt-lab">Cronología</h2><p class="cnt-ayuda">Cada +1 quedará apuntado aquí, con lo que se haya dicho.</p></section>` : '';

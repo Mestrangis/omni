@@ -5,6 +5,7 @@ import { atras } from '../../core/rutas.js';
 import * as datos from './datos.js';
 import { INICIO } from './elo.js';
 import { volverA, cara, caras, cambio, deJuego, forma, ultimos, quien, equipo, contra, cuando, pantalla } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 // La linea de puntos, de su primer duelo al ultimo, con el maximo marcado.
 function grafica(l, u) {
@@ -29,7 +30,7 @@ export function montar(raiz, id, u) {
   let todo = false;
   function dibujar() {
     const j = datos.juego(id), i = j?.ranking.findIndex((x) => x.u === u) ?? -1;
-    if (i < 0) return pintar(raiz, html`<div class="pagina pq"><header class="pq-cab">${volverA()}</header><p class="pq-texto">${datos.todos() ? 'No ha jugado ningún duelo de este juego.' : 'Cargando…'}</p></div>`);
+    if (i < 0) return pintar(raiz, html`<div class="pagina pq"><header class="pq-cab">${volverA()}</header><p class="pq-texto">${datos.todos() ? 'No ha jugado ningún duelo de este juego.' : esperar()}</p></div>`);
     const l = datos.suyos(id, u), c = datos.cuenta(l, u), [bueno, malo] = rivales(l, u);
     const rival = (x, t, clase) => x && html`<a href="#/piques/cara/${u}/${x.r}" class="${clase}">${cara(x.r, 42)}<span><em>${t}</em><b>${quien(x.r)} ${x.V}–${x.D}</b></span></a>`;
     pintar(raiz, html`<div class="pagina pq pq-perfil" style="--c:${j.color}"><header class="pq-cab">${volverA()}<span class="crece"></span><a class="pq-chapa" href="#/piques/${id}">${deJuego(j.icono, 18)}${j.nombre}</a></header>

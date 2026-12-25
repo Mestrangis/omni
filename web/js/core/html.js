@@ -9,7 +9,9 @@ const valor = (v) =>
 export function html(t, ...v) {
   return new Crudo(t.reduce((s, p, i) => s + valor(v[i - 1]) + p));
 }
-export function pintar(el, plantilla) { el.innerHTML = String(plantilla); return el; }
+let despues = null;
+export const alPintar = (f) => { despues = f; }; // lo usa core/rueda.js
+export function pintar(el, plantilla) { el.innerHTML = String(plantilla); despues?.(el); return el; }
 export function crear(plantilla) {
   const t = document.createElement('template');
   t.innerHTML = String(plantilla).trim();

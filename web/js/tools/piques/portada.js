@@ -5,6 +5,7 @@ import * as novedades from '../../core/novedades.js';
 import { baldosa } from '../baldosas.js';
 import * as datos from './datos.js';
 import { icono, volverA, corona, cara, deJuego, quien, cuando, pantalla } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 export function montar(raiz) {
   function dibujar() {
@@ -14,7 +15,7 @@ export function montar(raiz) {
     pintar(raiz, html`<div class="pagina pq pq-portada">
       <header class="pq-cab">${volverA('Volver al inicio')}<span class="crece"></span>${datos.duelosDe().length > 0 && html`<a class="pq-cuadro con" href="#/piques/cara">Cara a cara</a>`}<a class="pq-cuadro con" href="#/piques/nuevo">${icono('mas', 16)}Juego</a></header>
       <div class="pq-titulo">${baldosa({ id: 'piques' }, 64)}<div><h1>Piques</h1><small>Quién manda en cada juego</small></div></div>
-      ${!l && html`<p class="pq-texto">Cargando…</p>`}
+      ${!l && html`<p class="pq-texto">${esperar()}</p>`}
       ${l && !l.length && html`<div class="pq-vacio"><b>Aún no hay juegos</b><p>Crea el primero: FIFA, mus, ping-pong… Lo que os pique.</p></div>`}
       <div class="pq-juegos">${orden.map((j) => { const rey = j.ranking[0];
         return html`<a href="#/piques/${j.id}" style="--c:${j.color}"><span class="corte">${deJuego(j.icono)}</span>

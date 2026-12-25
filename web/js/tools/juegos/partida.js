@@ -16,9 +16,11 @@ import { conectar } from './conexion.js';
 import { ajustar } from './piezas.js';
 import { JUEGOS } from './nuevos.js';
 import { ic, etq, boton, pie, cuerpo, caraDe, nombre, nombres, caras, seguirSin, destapar, datosSala, CIFRAS } from './mesa.js';
+import { esperar } from '../../core/espera.js';
 
 const cargar = { sintonia: () => import('./sintonia.js'), ranking: () => import('./ranking.js'), telepatia: () => import('./telepatia.js'), contesta: () => import('./contesta.js'), impostor: () => import('./impostor.js') };
-export const vestir = (j) => tema.aplicar(j === 'contesta' ? { id: 'juegos', propio: JUEGOS[j].fondo } : { id: 'juegos', oscura: JUEGOS[j].fondo });
+const RUEDA = { sintonia: '#FF6B4A', ranking: '#D4FF3A', telepatia: '#FF8AD4', contesta: '#FF6A3D', caza: '#FFD23A', impostor: '#FF2E43' }; // el --ac de cada uno
+export const vestir = (j) => tema.aplicar({ id: 'juegos', rueda: RUEDA[j], [j === 'contesta' ? 'propio' : 'oscura']: JUEGOS[j].fondo });
 export const marco = (j, cab, dentro) => html`<div class="pagina jp jp-${j}"><header class="jp-cab">${botonVolver('', html`data-volver aria-label="Salir"`)}${cab}</header>${dentro}</div>`;
 export const contenido = (j) => JUEGOS[j].bote && html`<a class="jp-pildora" href="#/juegos/bote/${JUEGOS[j].bote}">${ic('lista', 18)}Contenido</a>`;
 export const reglas = (j) => html`<ol class="jp-reglas">${JUEGOS[j].reglas.map((r) => html`<li>${r}</li>`)}</ol>`;
@@ -95,7 +97,7 @@ export function montarSala(raiz, id) {
   // Ranking a ciegas: el tema del bote o una tier list.
   function elegirLista() {
     const op = (x, f) => html`<button type="button" class="jp-op" data-pon="${JSON.stringify(f)}"><span class="fuerte">${x.texto}</span><b>${x.n ? `${x.n} cosas` : ''}</b>${x.fotos && ic('imagen', 18)}</button>`;
-    return marco(s.juego, html`<b class="jp-donde">Qué se ordena</b>`, cuerpo(html`${op({ texto: 'Un tema al azar' }, { fuente: 'azar', lista: null })}${!listas ? html`<p class="jp-suave">Cargando…</p>` : html`<section>${etq('Temas')}${listas.temas.map((x) => op(x, { fuente: 'tema', lista: x.id }))}</section>
+    return marco(s.juego, html`<b class="jp-donde">Qué se ordena</b>`, cuerpo(html`${op({ texto: 'Un tema al azar' }, { fuente: 'azar', lista: null })}${!listas ? html`<p class="jp-suave">${esperar('poco')}</p>` : html`<section>${etq('Temas')}${listas.temas.map((x) => op(x, { fuente: 'tema', lista: x.id }))}</section>
       <section>${etq('Tier lists')}${listas.tiers.length ? listas.tiers.map((x) => op(x, { fuente: 'tier', lista: x.id })) : ''}<p class="jp-suave">Salen las que tienen 10 cosas o más. Toda la sala tiene que poder verla.</p></section>`}`));
   }
   const suelta = (t, texto, b = '') => html`<div class="pagina jp jp-${s?.juego ?? 'vacia'}"><header class="jp-cab">${botonVolver('', html`data-volver aria-label="Volver a Juegos"`)}</header>${cuerpo(html`<div class="jp-centro"><h2 class="jp-t2">${t}</h2>${texto && html`<p>${texto}</p>`}</div>`, 'medio')}${b}</div>`;
@@ -104,10 +106,10 @@ export function montarSala(raiz, id) {
   function pantalla() {
     if (fallo) return suelta('No se puede entrar', fallo, aJuegos);
     if (s && !datos.viva(s)) return suelta('Se acabó', 'La sala se ha cerrado.', aJuegos);
-    if (!s || !J) return suelta('Entrando…');
-    if (!s.dentro.includes(yo)) return entrado ? suelta('Han seguido sin ti', s.estado === 'jugando' ? 'Tu sitio sigue guardado.' : 'Puedes volver a entrar.', pie(boton('Volver a mi sitio', { dato: 'data-entrar', no: ocupado }))) : suelta('Entrando…');
+    if (!s || !J) return suelta(esperar('', 'Entrando en la sala'));
+    if (!s.dentro.includes(yo)) return entrado ? suelta('Han seguido sin ti', s.estado === 'jugando' ? 'Tu sitio sigue guardado.' : 'Puedes volver a entrar.', pie(boton('Volver a mi sitio', { dato: 'data-entrar', no: ocupado }))) : suelta(esperar('', 'Entrando en la sala'));
     if (s.estado === 'esperando') return sala();
-    if (!juego) return suelta('Un momento…');
+    if (!juego) return suelta(esperar('', 'Preparando la partida'));
     const d = s.datos, pildora = html`<span class="jp-ronda">${d.fase === 'final' ? 'Final' : juego.ronda(P)}</span>`;
     // Quien ha entrado a mitad mira hasta la ronda siguiente.
     if (!d.juegan.includes(yo) && !['resultado', 'final'].includes(d.fase)) {

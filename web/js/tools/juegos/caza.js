@@ -17,6 +17,7 @@ import { ic, caraDe, nombre, nombres, enumera, seguirSin, mantenerPulsado } from
 import { vestir, verReglas } from './partida.js';
 import * as geo from './caza-geo.js';
 import { crearMapa, bajarZona, credito, nombreDe } from './caza-mapa.js';
+import { esperar } from '../../core/espera.js';
 
 await hojas(import.meta.url, './caza.css');
 
@@ -202,15 +203,15 @@ export function montarSala(raiz, id) {
   function pantalla() {
     if (fallo) return suelta('No se puede entrar', fallo, aJuegos);
     if (s && !datos.viva(s)) return suelta('Se acabó', 'La sala se ha cerrado.', aJuegos);
-    if (!s) return suelta('Entrando…');
-    if (!s.dentro.includes(yo)) return entrado ? suelta('Has salido', s.estado === 'jugando' ? 'Puedes volver mientras dure la partida.' : 'Puedes volver a entrar.', grande('Volver a la sala', { a: 'entrar', no: ocupado })) : suelta('Entrando…');
+    if (!s) return suelta(esperar('', 'Entrando en la sala'));
+    if (!s.dentro.includes(yo)) return entrado ? suelta('Has salido', s.estado === 'jugando' ? 'Puedes volver mientras dure la partida.' : 'Puedes volver a entrar.', grande('Volver a la sala', { a: 'entrar', no: ocupado })) : suelta(esperar('', 'Entrando en la sala'));
     if (l.vista === 'permiso') return pedirPermiso();
     if (s.estado === 'esperando') return l.vista === 'zona' && jefe() ? zona() : l.vista === 'ajustes' ? ajustes() : sala();
     if (d().fase === 'resultado') return l.celebra ? cazador() : resultado();
     if (!d().juegan?.includes(yo)) return suelta('Entras en la ronda siguiente', 'Hay una caza en marcha.');
     if (mi.perdida) return suelta('La ronda se ha perdido', 'El servidor se ha reiniciado.', jefe() ? grande('Parar y empezar otra', { a: 'parar-ya', no: ocupado }) : html`<p class="cz-espera">Quien lleva la sala puede empezar otra.</p>`);
     if (permiso === false) return pedirPermiso();
-    if (!mi.circulo) return suelta('Un momento…');
+    if (!mi.circulo) return suelta(esperar('', 'Preparando la partida'));
     if (d().fase === 'escondiendo') return escondiendo();
     if (cierre?.viva && !(soyEl() && d().visible)) return cerrando();
     return soyEl() ? escondido() : cazador();

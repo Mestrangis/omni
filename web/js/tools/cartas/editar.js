@@ -10,6 +10,7 @@ import { pasos, sub } from './piezas.js';
 import { volver } from '../../app.js';
 import { boton } from '../../core/tutorial.js';
 import { reemplazar } from '../../core/rutas.js';
+import { esperar } from '../../core/espera.js';
 
 const aCampo = (f) => { const d = new Date(f); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 const simple = (t) => datos.palabrasDe(t).join(' ');
@@ -20,7 +21,7 @@ export function montar(raiz, id) {
   const alVolver = (e) => { if (e.target.closest('[data-volver]')) volver(destino); };
   const mensajeSuelto = (t) => vivo && pintar(raiz, html`<div class="pagina crt-pag">${sub(id ? 'Editar carta' : 'Nueva carta')}<p class="vacio">${t}</p></div>`);
   raiz.addEventListener('click', alVolver);
-  mensajeSuelto('Cargando…');
+  mensajeSuelto(esperar());
   (async () => {
     try {
       if (id) { const c = await datos.paraEditar(id); if (vivo) formulario(c); return; }

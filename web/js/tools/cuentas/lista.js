@@ -7,6 +7,7 @@ import { botonVolver } from '../../core/volver.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { icono, caras, dinero, tono, frase, ajustarSiempre, ajustar } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 const liso = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -42,7 +43,7 @@ export function montar(raiz) {
         ${abierto && html`<div class="cu-lista">${viejos.map(grupo)}</div>`}</section>`}
       ${l && q && !vivos.length && !viejos.length && html`<p class="cu-vacio">Ningún grupo se llama así.</p>`}
       ${l && !l.length && html`<p class="cu-vacio"><b>Aún no tienes grupos</b>Crea uno para un viaje, una cena o un regalo. Solo lo verán quienes participen.</p>`}
-      ${!l && html`<p class="cu-vacio">${fallo ? 'No se ha podido cargar. Se intentará otra vez al recuperar la conexión.' : 'Cargando\u2026'}</p>`}`);
+      ${!l && html`<p class="cu-vacio">${fallo ? 'No se ha podido cargar. Se intentará otra vez al recuperar la conexión.' : esperar()}</p>`}`);
     ajustar(raiz);
   }
   const pulsar = (e) => {

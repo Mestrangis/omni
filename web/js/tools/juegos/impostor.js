@@ -3,12 +3,13 @@ import { html, crudo } from '../../core/html.js';
 import { nombreDe } from '../../core/gente.js';
 import { noMola } from './nomola.js';
 import { ic, etq, boton, pie, sigue, espera, final, cuerpo, caraDe, nombre, mas, tapado, mantenerPulsado } from './mesa.js';
+import { ruedita } from '../../core/espera.js';
 
 export const ronda = (P) => `Ronda ${P.s.ronda} de ${P.d.rondas}`;
 // El circulo que se mantiene pulsado. Lo secreto solo entra en la pantalla mientras se pulsa.
 export const tapa = (chica = false) => (chica ? html`<button type="button" class="jp-ver" data-ver>${ic('dedo', 20)}<span>Mantén pulsado aquí para ver tu palabra</span></button>`
   : html`<div class="jp-centro"><button type="button" class="jp-hold" data-ver><span>${ic('dedo', 56)}<b>Mantén pulsado<br>para ver tu palabra</b></span></button></div>`);
-export const papel = (m) => (m.impostor ? html`${ic('impostor', 52)}<strong>Eres el<br>impostor</strong><small>Categoría: ${m.categoria}. Disimula.</small>` : m.palabra ? html`<small>Tu palabra</small><strong class="${m.palabra.length > 9 ? 'larga' : ''}">${m.palabra}</strong><small>${m.categoria && `Categoría: ${m.categoria}`}</small>` : html`<small>Un momento…</small>`);
+export const papel = (m) => (m.impostor ? html`${ic('impostor', 52)}<strong>Eres el<br>impostor</strong><small>Categoría: ${m.categoria}. Disimula.</small>` : m.palabra ? html`<small>Tu palabra</small><strong class="${m.palabra.length > 9 ? 'larga' : ''}">${m.palabra}</strong><small>${m.categoria && `Categoría: ${m.categoria}`}</small>` : html`<small>${ruedita()}</small>`);
 export function alMantener(raiz, que, visto) {
   for (const el of raiz.querySelectorAll('[data-ver]')) {
     let m = {};

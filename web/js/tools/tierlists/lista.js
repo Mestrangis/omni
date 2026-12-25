@@ -7,6 +7,7 @@ import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { icono, miniaturaTiers } from './piezas.js';
 import { abrir as abrirAnadir } from './anadir.js';
+import { esperar } from '../../core/espera.js';
 
 // En el PC la lista sigue a la vista al cambiar de plantilla: se recuerda el filtro y por donde iba.
 let recuerdo = { vista: null, alto: 0 };
@@ -29,7 +30,7 @@ export function montar(raiz, { ancho = false, actual } = {}) {
     const chip = (id, n, c) => html`<button type="button" data-vista="${id}" aria-pressed="${String(id === v)}">${n}${c > 0 && html`<b>${c}</b>`}</button>`;
     pintar(raiz, html`<div class="pagina tl"><header class="tl-cab">${botonVolver()}<h1></h1><a class="tl-redondo negro" href="#/tierlists/nueva" aria-label="Nueva plantilla">${icono('mas')}</a></header>
       <div class="tl-portada"><h1>Tier lists</h1><p>Ordena cosas del S al D. Luego, la del grupo.</p></div>
-      ${!l ? html`<p class="tl-vacio">${fallo ? 'No se ha podido cargar. Se intentará otra vez al recuperar la conexión.' : 'Cargando\u2026'}</p>`
+      ${!l ? html`<p class="tl-vacio">${fallo ? 'No se ha podido cargar. Se intentará otra vez al recuperar la conexión.' : esperar()}</p>`
         : !l.length ? html`<div class="tl-vacio"><b>Aún no hay ninguna</b>Crea la primera: pones los elementos y cada uno hace su versión.</div><a class="tl-btn" href="#/tierlists/nueva">Crear una plantilla</a>`
         : html`<div class="tl-chips" role="group" aria-label="Qué plantillas ver">${chip('tocan', 'Te tocan', tocan.length)}${chip('todas', 'Todas')}${chip('cerradas', 'Cerradas')}</div>
           ${ven.length ? html`<div class="tl-cartas">${ven.map(carta)}</div>` : html`<p class="tl-vacio">${v === 'tocan' ? 'No te queda ninguna por votar.' : 'Todavía no se ha cerrado ninguna.'}</p>`}`}</div>`);

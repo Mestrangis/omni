@@ -14,6 +14,7 @@ import { noMola } from './nomola.js';
 import { tapado, destapar } from './mesa.js';
 import { icono, cabecera, caraDe, tono as etiquetaTono, ajustar } from './piezas.js';
 import { reemplazar } from '../../core/rutas.js';
+import { esperar } from '../../core/espera.js';
 
 const interruptor = (dato, si, texto) => html`<button type="button" class="az-agitar jg-interr" role="switch" aria-checked="${String(si)}" ${dato}><span class="az-interr"></span>${texto}</button>`;
 
@@ -58,10 +59,11 @@ export function montarSala(raiz, id) {
   const nom = (u) => (u === yo ? 'Tú' : gente.nombreDe(u));
   function dibujar() {
     if (!vivo) return;
+    if (!s && !fallo) return void pintar(raiz, html`<div class="pagina az jg">${cabecera('Sala')}${esperar('', 'Entrando en la sala')}</div>`);
     if (!s || !datos.viva(s)) {
-      pintar(raiz, html`<div class="pagina az jg">${cabecera('Sala')}<div class="jg-vacio"><b class="az-dsp">${fallo ? 'No se puede entrar' : s ? 'Se acabó' : 'Entrando…'}</b>
-        <p class="az-texto">${fallo ?? (s ? 'La sala se ha cerrado.' : '')}</p></div>
-        ${(fallo || s) && html`<div class="az-pie"><a class="az-btn linea" data-atras href="#/juegos"><span>Volver a Juegos</span></a></div>`}</div>`);
+      pintar(raiz, html`<div class="pagina az jg">${cabecera('Sala')}<div class="jg-vacio"><b class="az-dsp">${fallo ? 'No se puede entrar' : 'Se acabó'}</b>
+        <p class="az-texto">${fallo ?? 'La sala se ha cerrado.'}</p></div>
+        <div class="az-pie"><a class="az-btn linea" data-atras href="#/juegos"><span>Volver a Juegos</span></a></div></div>`);
       return;
     }
     if (!s.dentro.includes(yo)) {

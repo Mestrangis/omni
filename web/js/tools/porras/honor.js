@@ -7,6 +7,7 @@ import { elegir } from '../../core/ui.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { cabecera, icono, cara, medalla } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 let siempre = false, pasada = null; // pasada: el ano elegido
 export function montar(raiz, { ancho = false } = {}) {
@@ -28,7 +29,7 @@ export function montar(raiz, { ancho = false } = {}) {
       ${resto.length > 0 && html`<ol class="po-ranking">${resto.map((g) => html`<li class="${g.usuario === miId() ? 'yo' : ''}"><i>${g.puesto}</i>${cara(g.usuario, 40)}
         <span><b>${yo(g.usuario)}</b>${g.medallas.some(Boolean) ? html`<small>${g.medallas.map((n, k) => n > 0 && html`<span>${medalla(k + 1, 18)}${n}</span>`)}</small>` : html`<small>${g.jugadas === 1 ? '1 jugada' : `${g.jugadas} jugadas`}</small>`}</span>
         ${g.racha > 0 && html`<em>${icono('racha', 14)}${g.racha}</em>`}<strong>${g.aciertos}</strong></li>`)}</ol>`}
-      ${!l.length && html`<p class="po-vacio">${!datos.todas() ? (fallo ? 'No se ha podido cargar. Se intentará otra vez al recuperar la conexión.' : 'Cargando…')
+      ${!l.length && html`<p class="po-vacio">${!datos.todas() ? (fallo ? 'No se ha podido cargar. Se intentará otra vez al recuperar la conexión.' : esperar())
         : siempre ? html`<b>Todavía no hay nadie</b>Aquí saldrá quien acierte la primera porra.` : html`<b>La temporada ${datos.temporadaActual()} está por estrenar</b>Gana una porra y sales aquí.`}</p>`}
       ${resueltas > 0 && html`<p class="po-suave">${resueltas === 1 ? '1 porra resuelta' : `${resueltas} porras resueltas`}. Si hay empate, ganan todos.</p>`}</div>`);
   }

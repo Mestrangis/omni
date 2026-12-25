@@ -9,6 +9,7 @@ import { volver } from '../../app.js';
 import { reemplazar } from '../../core/rutas.js';
 import * as datos from './datos.js';
 import { icono, volverA, corona, cara, deJuego, degradado, quien, cambio, forma, ultimos, llama, filaDuelo, pantalla } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 export function montar(raiz, id, vista) {
   const PESTANAS = [['ranking', 'Ranking'], ['duelos', 'Duelos'], ['reglas', 'Reglas']];
@@ -22,6 +23,7 @@ export function montar(raiz, id, vista) {
     const j = datos.juego(id);
     if (!j) {
       if (datos.todos()) { h.cab(html`<header class="pq-cab">${volverA()}</header><p class="pq-texto">Este juego ya no existe.</p>`); raiz.querySelector('.pq-juego').classList.add('nada'); }
+      else { h.cab(html`<header class="pq-cab">${volverA()}</header>`); h.cuerpo(esperar()); }
       return;
     }
     const l = datos.duelosDe(id), rey = j.ranking[0], suyos = (u) => l.filter((d) => datos.lado(d, u));

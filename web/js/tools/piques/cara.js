@@ -5,6 +5,7 @@ import { gente } from '../../core/gente.js';
 import { atras, reemplazar } from '../../core/rutas.js';
 import * as datos from './datos.js';
 import { volverA, cara, cambio, deJuego, quien, equipo, cuando, elegirPersona, pantalla } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 export function montar(raiz, x, y) {
   x ??= miId();
@@ -16,7 +17,7 @@ export function montar(raiz, x, y) {
   }
   let todo = false;
   function dibujar() {
-    if (!datos.todos()) return pintar(raiz, html`<div class="pagina pq"><header class="pq-cab">${volverA()}</header><p class="pq-texto">Cargando…</p></div>`);
+    if (!datos.todos()) return pintar(raiz, html`<div class="pagina pq"><header class="pq-cab">${volverA()}</header><p class="pq-texto">${esperar()}</p></div>`);
     const r = y ?? rival();
     if (!r) return pintar(raiz, html`<div class="pagina pq"><header class="pq-cab">${volverA()}</header><p class="pq-texto">No hay nadie más con quien comparar.</p></div>`);
     const l = datos.suyos(null, x).filter((d) => datos.mio(d, x).rivales.includes(r)), c = datos.cuenta(l, x), hay = c.V + c.D;

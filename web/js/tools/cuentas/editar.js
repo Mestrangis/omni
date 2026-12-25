@@ -10,6 +10,7 @@ import { reemplazar, irAPestana } from '../../core/rutas.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { cabecera, cargando, icono } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 export function montar(raiz, id = null) {
   const f = { nombre: '', gente: new Set([miId()]) };
@@ -31,7 +32,7 @@ export function montar(raiz, id = null) {
   function dibujar() {
     if (!vivo) return;
     const g = id && datos.uno(id);
-    if (!listo) return pintar(raiz, cargando('Cargando\u2026'));
+    if (!listo) return pintar(raiz, cargando(esperar()));
     pintar(raiz, html`<div class="pagina cu">${cabecera(id ? 'Ajustes del grupo' : 'Nuevo grupo')}
       <label class="cu-campo"><span>Nombre</span><input data-k="nombre" maxlength="60" autocomplete="off" placeholder="Viaje a Gijón" value="${f.nombre}"></label>
       <div class="cu-campo"><span>Imagen, si quieres</span><button type="button" class="cu-imagen" data-foto>${foto ? html`<img src="${foto.url}" alt="Imagen del grupo (toca para cambiarla)">` : html`${icono('galeria', 18)}Añadir una imagen`}</button></div>

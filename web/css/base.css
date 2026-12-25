@@ -33,15 +33,29 @@ svg { flex: none; display: block; }
 
 .pagina { max-width: 560px; margin: 0 auto; padding: calc(var(--arriba) + 24px) 20px calc(var(--abajo) + 32px); display: flex; flex-direction: column; gap: 24px; }
 .pagina.centrada { min-height: 100dvh; justify-content: center; max-width: 420px; padding-bottom: calc(var(--abajo) + 24px); }
-/* Mientras llega una pantalla (core/espera.js). Sale un poco despues, para que no parpadee cuando es rapida. */
-.esq { width: 100%; max-width: 560px; margin: 0 auto; padding: calc(var(--arriba) + 24px) 20px 32px; display: flex; flex-direction: column; gap: 16px; animation: esq-entra .2s .2s both; }
-.esq i { height: 96px; border-radius: var(--r-panel); background: currentColor; opacity: .08; animation: esq-late 1.4s ease-in-out infinite alternate; }
-.esq i:first-child { width: 45%; height: 36px; border-radius: var(--r-ui); }
-.esq i:nth-child(3) { animation-delay: .2s; } .esq i:nth-child(4) { animation-delay: .4s; }
-.oscuro .esq { color: #F5F2EA; }
-@keyframes esq-entra { from { opacity: 0; } }
-@keyframes esq-late { to { opacity: .16; } }
-@media (prefers-reduced-motion: reduce) { .esq, .esq i { animation: none; } }
+/* Que siempre se note que esta cargando (core/espera.js y core/rueda.js). --gira: el color de cada herramienta (manifiesto.js). */
+gira-rueda { flex: none; display: block; box-sizing: border-box; width: 18px; height: 18px; margin: 0; padding: 0; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: gira .8s linear infinite; pointer-events: none; }
+@keyframes gira { to { transform: rotate(1turn); } }
+/* Sale un poco despues, para que no parpadee cuando es rapido. */
+.cargando { width: 100%; min-height: 45dvh; padding: 24px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; animation: asoma .2s .15s both; }
+.cargando.entera { min-height: 100dvh; } .cargando.poco { min-height: 96px; }
+.oscuro #pantalla > .cargando { color: #F5F2EA; }
+.cargando > gira-rueda { width: 32px; height: 32px; border-width: 3px; color: var(--gira, currentColor); }
+.cargando > b { font-weight: 500; font-size: 16px; }
+.cargando-dice { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 14px; }
+.cargando-dice button { min-height: 44px; padding: 0 18px; border: 1px solid currentColor; border-radius: 99px; background: none; font-weight: 500; }
+.gira-dato { display: inline-block; vertical-align: -2px; } .gira-dato gira-rueda { width: 13px; height: 13px; color: var(--gira, currentColor); }
+.gira-arriba { position: fixed; z-index: 65; top: calc(var(--arriba) + 5px); left: 50%; margin-left: -7px; color: var(--gira, currentColor); pointer-events: none; animation: asoma .2s both; }
+.gira-arriba gira-rueda { width: 14px; height: 14px; }
+@keyframes asoma { from { opacity: 0; } }
+/* El boton que esta trabajando: la rueda en su sitio y lo demas escondido, o atenuado si es grande. */
+.girando { -webkit-text-fill-color: transparent; cursor: default; }
+.girando > :not(gira-rueda) { opacity: 0 !important; }
+.girando > gira-rueda { position: absolute; inset: 0; margin: auto; }
+.girando.ancho { -webkit-text-fill-color: currentColor; } .girando.ancho > :not(gira-rueda) { opacity: .35 !important; }
+.interruptor.girando > gira-rueda { width: 14px; height: 14px; margin: auto auto auto 7px; color: var(--c-ink); } .interruptor.girando[aria-checked=true] > gira-rueda { margin-left: 27px; }
+:where(.pulsado) { opacity: .7; }
+@media (prefers-reduced-motion: reduce) { .cargando, .gira-arriba { animation: none; } html gira-rueda { animation: gira 2s linear infinite !important; } }
 .cabecera { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .cabecera h1 { flex: 1; min-width: 0; font-size: 24px; }
 .cabecera .cuadrado { width: 40px; height: 40px; }
@@ -118,6 +132,7 @@ section.bloque { display: flex; flex-direction: column; gap: 12px; }
 .velo.oscura .boton.fantasma { background: none; color: rgba(245,242,234,.72); }
 @media (min-width: 700px) { .velo { align-items: center; } .hoja { border-radius: var(--r-panel); max-width: 440px; } }
 .sin-red { position: fixed; z-index: 70; left: 50%; bottom: calc(var(--abajo) + 6px); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 4px 10px; border-radius: 99px; background: rgba(20, 20, 22, .78); color: #fff; font: 500 11px/1.3 system-ui, sans-serif; pointer-events: none; }
+.sin-red.tarda { display: flex; align-items: center; gap: 10px; } .sin-red.tarda button { margin: -4px -10px -4px 0; padding: 8px 12px; border: 0; background: none; font-weight: 700; text-decoration: underline; pointer-events: auto; }
 .aviso { position: fixed; z-index: 80; left: 50%; transform: translateX(-50%); bottom: calc(var(--abajo) + 88px); width: max-content; max-width: calc(100% - 40px); padding: 13px 16px; border-radius: var(--r-ui); background: var(--c-ink); color: var(--c-sobre-ink); font-size: 14px; line-height: 1.35; box-shadow: var(--sh-3); animation: sube .2s ease; }
 .oscuro .aviso { background: #F5F2EA; color: #0A0A0B; border-radius: 0; }
 @keyframes velo { from { opacity: 0; } }

@@ -21,6 +21,7 @@ import { cada, alCambiarPlano, enPrimerPlano } from '../../core/vida.js';
 import { volver } from '../../app.js';
 import { reemplazar } from '../../core/rutas.js';
 import { botonVolver } from '../../core/volver.js';
+import { esperar } from '../../core/espera.js';
 
 const FILTROS = [['todos', 'Todos'], ['mio', 'Míos'], ['compartido', 'Compartidos'], ['grupo', 'Del grupo']];
 const MANTENER = 400, BARRA = 5000, BARRA_FOTO = 12000, BORDE = 110;
@@ -55,7 +56,7 @@ export function montar(raiz, archivados, { ancho = false, actual = null } = {}) 
     pintar($cab, html`<div class="${archivados ? 'dentro' : ''}">${botonVolver(archivados ? 'Contadores' : '')}
       <h1>${archivados ? 'Archivados' : 'Contadores'}</h1>
       ${!archivados && html`${tutorial.boton('contadores')}<a class="cnt-b44 cnt-nuevo" href="#/contadores/nuevo" aria-label="Nuevo marcador">${icono('mas', 20)}</a>`}</div>
-      <nav class="cnt-tabs" aria-label="Filtro">${FILTROS.map(([id, n]) => html`<button data-filtro="${id}" aria-pressed="${String(filtro === id)}">${n}<span>${cuantos(id)}</span></button>`)}</nav>`);
+      <nav class="cnt-tabs" aria-label="Filtro">${FILTROS.map(([id, n]) => html`<button data-filtro="${id}" aria-pressed="${String(filtro === id)}">${n}${lista && html`<span>${cuantos(id)}</span>`}</button>`)}</nav>`);
 
     const ver = lista?.filter((c) => filtro === 'todos' || datos.origen(c) === filtro) ?? [];
     let antes = null;
@@ -86,7 +87,7 @@ export function montar(raiz, archivados, { ancho = false, actual = null } = {}) 
     if (!colocada && lista) { rueda.scrollTop = altura; colocada = true; }
     if (barra) barra.querySelector('b').textContent = `Va por ${datos.valorDe(datos.uno(barra.dataset.id) ?? { valor: 0 })}`;
   }
-  const vacio = (lista) => !lista ? html`<div class="cnt-vacio"><span>${fallo ? 'No se ha podido cargar. Se intentará otra vez al recuperar la conexión.' : 'Cargando…'}</span></div>`
+  const vacio = (lista) => !lista ? html`<div class="cnt-vacio"><span>${fallo ? 'No se ha podido cargar. Se intentará otra vez al recuperar la conexión.' : esperar()}</span></div>`
     : archivados || lista.length ? html`<div class="cnt-vacio"><span>No hay ninguno aquí.</span></div>`
       : html`<div class="cnt-vacio"><b class="cnt-ancho">Aún no hay marcadores</b><span>Crea el primero con el botón de arriba: un contador, el tiempo desde algo, una cuenta atrás o una competición.</span></div>`;
 

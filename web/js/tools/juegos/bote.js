@@ -8,6 +8,7 @@ import { icono, cabecera, tono as etiquetaTono, ajustar } from './piezas.js';
 import { meterEnBote } from './motor.js';
 import { limpia, faltaAlgo } from './contenido.js';
 import { montarApartadas } from './nomola.js';
+import { esperar } from '../../core/espera.js';
 
 const NOMBRE = { palabras: 'Palabras', preguntas: 'Preguntas' };
 const seg = (bote) => html`<div class="az-seg" role="tablist">${['palabras', 'preguntas'].map((b) => html`<a href="#/juegos/bote/${b}" data-pestana="#/juegos/bote" ${b === bote ? html`aria-current="page"` : ''}>${NOMBRE[b]}</a>`)}</div>`;
@@ -32,7 +33,7 @@ export function montar(raiz, bote) {
         ${pregunta && html`<div class="az-seg" role="radiogroup" aria-label="Tono">${Object.entries(datos.TONOS).map(([k, v]) => html`<button type="button" data-tono="${k}" aria-pressed="${String(k === tono)}">${v}</button>`)}</div>`}
         <button class="az-btn oro" ${ocupado ? 'disabled' : ''}>${icono('mas', 20)}<span>Al bote</span></button></form>
       <section class="az-sec" style="gap:8px"><h2 class="az-etq">Lo que has metido tú${mias ? ` · ${mias.length}` : ''}</h2>
-        ${!mias ? html`<p class="az-texto">Cargando…</p>` : !mias.length ? html`<p class="az-texto">Nada todavía. Los demás tampoco verán lo tuyo: solo el total.</p>`
+        ${!mias ? html`<p class="az-texto">${esperar('poco')}</p>` : !mias.length ? html`<p class="az-texto">Nada todavía. Los demás tampoco verán lo tuyo: solo el total.</p>`
           : html`<div class="jg-lista">${mias.map((e) => html`<div><span class="crece">${pregunta ? `…${e.texto}` : e.texto}${e.tono && html` ${etiquetaTono(e.tono)}`}${e.apartada_en && html`<small>Apartada: no sale</small>`}</span>
             <button type="button" class="az-cuadro" data-quitar="${e.id}" aria-label="Quitar ${e.texto}">${icono('papelera', 16)}</button></div>`)}</div>`}</section>`);
     ajustar(raiz);

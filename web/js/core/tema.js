@@ -38,6 +38,8 @@ export function aplicar(h = herramienta) {
   const enBase = T.poner(base);
   const noche = base ? enBase : !oscura && !h?.propio && nocheGeneral();
   const tono = typeof h?.oscura === 'string' ? h.oscura : '#0A0A0B';
+  const c = h?.rueda && [h.rueda].flat(); // el color de la rueda (core/rueda.js): uno, o el de claro y el de noche
+  if (c) raiz.style.setProperty('--gira', c[noche ? 1 : 0] ?? c[0]); else raiz.style.removeProperty('--gira');
   raiz.classList.toggle('oscuro', oscura);
   raiz.classList.toggle('noche', noche);
   raiz.classList.toggle('propio', !!h?.propio);

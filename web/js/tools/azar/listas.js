@@ -8,6 +8,7 @@ import { subir, fotoEditada } from '../../core/imagenes.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { cabecera, PALETA, colores, icono, ajustar } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 export function montar(raiz, id) {
   const nueva = id === 'nueva';
@@ -25,7 +26,7 @@ export function montar(raiz, id) {
   }
   function dibujar() {
     cargar();
-    if (!l) return pintar(raiz, html`<div class="pagina az">${cabecera('Lista')}<p class="vacio">${datos.todas() ? 'Esta lista ya no existe.' : 'Cargando…'}</p></div>`);
+    if (!l) return pintar(raiz, html`<div class="pagina az">${cabecera('Lista')}<p class="vacio">${datos.todas() ? 'Esta lista ya no existe.' : esperar()}</p></div>`);
     const c = colores(l.opciones);
     if (!puede) {
       pintar(raiz, html`<div class="pagina az">${cabecera(l.nombre, html`<a class="az-cuadro" href="#/azar/ruleta/${l.id}" aria-label="Girar con esta lista">${icono('otra', 18)}</a>`)}

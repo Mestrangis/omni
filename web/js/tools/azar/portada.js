@@ -7,6 +7,7 @@ import { volver } from '../../app.js';
 import { selector } from '../../core/selector.js';
 import * as datos from './datos.js';
 import { icono, cabecera, cara, caraDe, dePersona, sinRepetir, colores, PALETA, MONOGRAMA, ajustarSiempre, ajustar } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 // Ruleta de adorno (solo colores) para la tarjeta principal.
 function ruedaSvg(c) {
@@ -28,7 +29,7 @@ export function montar(raiz) {
       <header class="az-cab">${botonVolver()}<h1>Azar</h1><button type="button" class="az-listas" data-listas>${icono('lista', 16)}Listas</button></header>
       <i class="az-raya" aria-hidden="true"></i>
       <div class="az-arriba"><p class="az-texto">Que decida la suerte, y que no se queje nadie.</p>
-        <a class="az-hoy" href="#/azar/hoy" aria-label="Quién está hoy: ${hoy.length}"><span class="az-pila">${hoy.slice(0, 5).map((o) => cara(o, 26))}</span><span>Hoy · ${hoy.length}</span></a></div>
+        <a class="az-hoy" href="#/azar/hoy" aria-label="Quién está hoy: ${hoy.length}"><span class="az-pila">${hoy.slice(0, 5).map((o) => cara(o, 26))}</span><span>Hoy${todos > 0 && ` · ${hoy.length}`}</span></a></div>
       <a class="az-tarjeta az-estrella" href="#/azar/ruleta">${ruedaSvg(colHoy)}
         <div><span class="az-etq">La estrella</span><span><b>Ruleta</b><small>Gira entre los que estáis hoy o con cualquier lista.</small></span></div></a>
       <div class="az-rejilla">
@@ -43,9 +44,9 @@ export function montar(raiz) {
       </div>
       <section class="az-sec" id="az-listas" style="margin-top:4px;gap:10px"><div class="az-tit"><h2 class="az-etq">Listas guardadas</h2><a href="#/azar/listas/nueva">${icono('mas', 14)}Nueva</a></div>
         <div class="az-filas">
-          <a href="#/azar/hoy">${barras(colHoy)}<span class="crece"><b>El grupo<span class="az-insignia">Auto</span></b><small>Los que estáis hoy · ${hoy.length === 1 ? '1 persona' : `${hoy.length} personas`} de ${todos}</small></span>${icono('sigue', 14)}</a>
+          <a href="#/azar/hoy">${barras(colHoy)}<span class="crece"><b>El grupo<span class="az-insignia">Auto</span></b><small>Los que estáis hoy${todos > 0 && ` · ${hoy.length === 1 ? '1 persona' : `${hoy.length} personas`} de ${todos}`}</small></span>${icono('sigue', 14)}</a>
           ${(l ?? []).map((x) => html`<a href="#/azar/listas/${x.id}">${barras(colores(x.opciones))}<span class="crece"><b>${x.nombre}</b><small>${x.opciones.length === 1 ? '1 opción' : `${x.opciones.length} opciones`} · ${x.visibilidad === 'grupo' ? 'del grupo' : x.visibilidad === 'privado' ? 'privada' : datos.puedeEditar(x) ? `compartida con ${x.miembros?.length ?? 0}` : `de ${gentes.nombreDe(x.creador)}`}</small></span>${icono('sigue', 14)}</a>`)}
-          ${!l && html`<p class="az-texto" style="padding:14px 2px;border-top:1px solid var(--az-line)">Cargando…</p>`}
+          ${!l && html`<p class="az-texto" style="padding:14px 2px;border-top:1px solid var(--az-line)">${esperar('poco')}</p>`}
         </div></section></div>`);
   }
   const pulsar = (e) => {

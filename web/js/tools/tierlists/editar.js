@@ -13,6 +13,7 @@ import * as datos from './datos.js';
 import { importar, direccionBuena } from './tiermaker.js';
 import { claves, quitar as quitarBorrador } from './rapido-datos.js';
 import { cabecera, icono, ficha, fichita, letra, hoja, color } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 const DE_SERIE = [['S', '#FF7F7F', 'Lo mejor de lo mejor'], ['A', '#FFBF7F', 'Muy bueno'], ['B', '#FFDF7F', 'Está bien'], ['C', '#FFFF7F', 'Regular'], ['D', '#BFFF7F', 'Lo peor de lo peor']];
 const COLORES = ['#FF7F7F', '#FFBF7F', '#FFDF7F', '#FFFF7F', '#BFFF7F', '#FF7FBF', '#D8B98A', '#7FBFFF', '#7FFFFF', '#7FFF7F', '#D9D6CE'];
@@ -49,7 +50,7 @@ export function montar(raiz, id = null, soloAnadir = false) {
     ${f.niveles.length > 2 && html`<button type="button" class="tl-x" data-quitar-tier="${i}" aria-label="Quitar la tier ${n.nombre || i + 1}">${icono('equis', 12)}</button>`}</div>`;
   function dibujar() {
     if (!vivo) return;
-    if (!listo) return pintar(raiz, html`<div class="pagina tl">${cabecera('Plantilla')}<p class="tl-vacio">Cargando\u2026</p></div>`);
+    if (!listo) return pintar(raiz, html`<div class="pagina tl">${cabecera('Plantilla')}<p class="tl-vacio">${esperar()}</p></div>`);
     if (!tocada) { vis = orig?.visibilidad ?? 'grupo'; f.gente = new Set(vis === 'personas' ? [...orig.miembros, creador()] : [creador()]); }
     pintar(raiz, html`<div class="pagina tl">${cabecera(soloAnadir ? 'Añadir elementos' : id ? 'Editar plantilla' : 'Nueva plantilla')}
       ${soloAnadir ? html`<p class="tl-dato">Se añadirán a «${orig.titulo}» y cada uno los tendrá sin colocar en su versión.</p>` : html`

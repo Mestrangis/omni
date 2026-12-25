@@ -19,6 +19,7 @@ import { presentar } from '../core/push.js';
 import { reordenable } from '../core/arrastrar.js';
 import { mensaje, miId } from '../core/nube.js';
 import { pc } from '../core/pc.js';
+import { esperar } from '../core/espera.js';
 
 const POR_FILA = 4, FILAS = 5, HUECO = 20;
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -96,7 +97,7 @@ export function montar(raiz) {
       return html`<nav class="ini-lanzador" aria-label="Herramientas" style="--cols:${POR_FILA}">${orden.lista().map((h) => html`<a ${h.url ? html`href="${h.url}" target="_blank" rel="noopener noreferrer" data-enlace="${h.id}"` : html`href="#/${h.ruta}"`} data-herramienta>${baldosa(h, 62)}${novedades.hay(h.id) && html`<i class="ini-punto" role="img" aria-label="Hay algo nuevo"></i>`}<span>${h.nombre}</span></a>`)}</nav>`;
     },
     toca() {
-      if (!por?.todas() || !cnt?.todos()) return ''; // aun no se sabe
+      if (!por?.todas() || !cnt?.todos()) return html`<section style="grid-column:1/-1">${esperar('poco')}</section>`; // aun no se sabe
       const l = pendientes(), ver = todoToca ? l : l.slice(0, FILAS);
       if (!l.length) return html`<section class="ini-tarjeta ancha ini-nada"><span>${icono('hecho', 18)}</span><div><b>Nada pendiente</b><small>Tus porras y competiciones saldrán aquí.</small></div></section>`;
       return html`<section class="ini-tarjeta ancha ini-toca"><header><h2>Te toca</h2><span>${l.length}</span></header>${ver}

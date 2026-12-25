@@ -10,6 +10,7 @@ import { irAPestana } from '../../core/rutas.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { icono, lacre, cielo, cabecera, volverA, manchas, cara, deQuien, titulo, paraQuien, dia, diaOHoy, partes, llevaba, COMO, pantalla } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 const MANTENER = 1500, frase = (t) => t[0].toUpperCase() + t.slice(1);
 const GRIETAS = ['M177 215 L120 150 L96 90 M120 150 L60 140', 'M177 215 L250 170 L290 110 M250 170 L320 190', 'M177 215 L150 300 L110 360 M150 300 L80 310', 'M177 215 L240 290 L270 380 M240 290 L310 300'];
@@ -79,7 +80,7 @@ export function montar(raiz, id, { ancho = false } = {}) {
       return html`<div class="cp-pred">${icono('prediccion')}<span><b>${p.t}</b>${r.gana && html`<small class="${r.gana}">${COMO[r.gana]} · ${r.si} a ${r.no}</small>`}${!vota && !r.gana && html`<small>Sin votos todavía</small>`}</span>
         ${vota && html`<span class="votos" role="group" aria-label="¿Se cumplió?">${[[true, 'Sí'], [false, 'No']].map(([v, n]) => html`<button type="button" data-voto="${i}" data-si="${String(v)}" aria-pressed="${String(m === v)}">${n}</button>`)}</span>`}</div>`; };
     poner(pagina('abierta', html`${!ancho && cabecera()}<div class="cp-de grande">${cara(c.autor, 50, 'oro')}<span><b>${deQuien(c)}</b><time>sellada ${dia(c.creado_en)} · ${primera}</time></span></div>
-      ${!k ? html`<p class="cp-texto">Cargando…</p>` : html`<div class="cp-cosas">${k.mensaje && html`<blockquote class="cp-mensaje">${k.mensaje}</blockquote>`}
+      ${!k ? html`<p class="cp-texto">${esperar('poco')}</p>` : html`<div class="cp-cosas">${k.mensaje && html`<blockquote class="cp-mensaje">${k.mensaje}</blockquote>`}
       ${k.fotos.length > 0 && html`<div class="cp-fotos n${Math.min(3, k.fotos.length)}">${k.fotos.map((f, i) => html`<button type="button" data-foto="${i}" aria-label="Ver la foto ${i + 1}"><img src="${miniatura(f, 800)}" alt="" loading="lazy" decoding="async"></button>`)}</div>`}</div>
       ${k.predicciones.length > 0 && html`<section class="cp-sec"><h2>Predicciones</h2>${vota && html`<p class="cp-texto">¿Se cumplió? Vota en cada una.</p>`}${k.predicciones.map(pred)}</section>`}
       <p class="cp-texto pie">${frase(paraQuien(c))}${c.abierta_por && `. ${c.abierta_por === yo ? 'Tú la abriste' : `${nombreDe(c.abierta_por)} la abrió`} antes que nadie`}.</p>${datos.mia(c) && html`<button type="button" class="cp-nada" data-para>Cambiar para quién es</button>`}`}`));
@@ -122,7 +123,7 @@ export function montar(raiz, id, { ancho = false } = {}) {
       return u ? abierta(u) : poner(html`<div class="cp-hoja"><div class="cp-nadie">${lacre(64)}<p class="cp-texto">${datos.todas().length ? 'Elige una cápsula de la lista.' : 'Sella la primera con el botón de más.'}</p></div></div>`);
     }
     const c = datos.capsula(id);
-    if (!c) return poner(pagina('', html`${cabecera()}<p class="cp-texto">${datos.listo() ? 'Esta cápsula ya no existe o no es para ti.' : 'Cargando…'}</p>`));
+    if (!c) return poner(pagina('', html`${cabecera()}<p class="cp-texto">${datos.listo() ? 'Esta cápsula ya no existe o no es para ti.' : esperar('poco')}</p>`));
     ({ sellada, lista: momento, abierta })[datos.estado(c)](c);
   }
   const pulsar = async (e) => {

@@ -10,6 +10,7 @@ import { HERRAMIENTAS } from '../tools/manifiesto.js';
 import { cabeceraDentro } from '../core/volver.js';
 import { volver } from '../app.js';
 import { atras, reemplazar } from '../core/rutas.js';
+import { esperar } from '../core/espera.js';
 
 const BASE = '#/admin/moderacion', TABS = ['contadores', 'porras', 'cartas', 'tierlists', 'juegos', 'bingo', 'piques', 'cuentas', 'capsulas', 'encuestas', 'azar'];
 const nombreH = (id) => (id === 'todas' ? 'Todas las herramientas' : HERRAMIENTAS.find((h) => h.id === id)?.nombre ?? id);
@@ -69,7 +70,7 @@ function abrir(t, id, alCambiar) {
     persona() { h.cerrar(); location.hash = `${BASE}/persona/${d.cosa.autor}`; },
   };
   const h = hoja('Detalle', (x) => acciones[x.x]?.(x));
-  h.pon(html`<p class="vacio">Cargando…</p><button type="button" class="boton fantasma" data-cerrar>Cerrar</button>`);
+  h.pon(html`<p class="vacio">${esperar('poco')}</p><button type="button" class="boton fantasma" data-cerrar>Cerrar</button>`);
   function dibujar() {
     const x = d.cosa, largos = d.campos.filter((c) => c.tipo === 'largo' && c.valor), p = d.porra, abierta = p && p.estado === 'abierta' && new Date(p.cierre) > Date.now();
     h.pon(html`<div class="mod-cab">${gente.avatar(x.autor, 36)}<span><b>${quien(x.autor)}</b><small>${[...new Set([nombreH(x.h), x.grupo, fecha(x.en)])].join(' · ')}</small></span></div>
@@ -186,7 +187,7 @@ function general(raiz) {
     if (!vivo) return;
     const izq = raiz.querySelector('.mod-tabs')?.scrollLeft ?? 0;
     pintar(raiz, html`<div class="pagina mod">${cabeceraDentro('Panel de admin', 'Moderación')}${pestanas('')}
-      <section class="bloque"><h2 class="etiqueta">Castigos activos${r?.castigos.length > 0 && ` · ${r.castigos.length}`}</h2><div class="panel">${!r ? html`<p class="vacio">Cargando…</p>` : r.castigos.length ? r.castigos.map((c) => castigo(c)) : html`<p class="vacio">Nadie está castigado.</p>`}</div></section>
+      <section class="bloque"><h2 class="etiqueta">Castigos activos${r?.castigos.length > 0 && ` · ${r.castigos.length}`}</h2><div class="panel">${!r ? html`<p class="vacio">${esperar('poco')}</p>` : r.castigos.length ? r.castigos.map((c) => castigo(c)) : html`<p class="vacio">Nadie está castigado.</p>`}</div></section>
       <section class="bloque"><h2 class="etiqueta">Personas</h2><div class="panel">${gente.gente().map((p) => html`<a class="fila" href="${BASE}/persona/${p.id}">${gente.avatar(p.id, 36)}<span class="crece"><b>${p.nombre}</b><small>${r ? cuantos(r.por_persona[p.id] ?? 0, 'cosa creada', 'cosas creadas') : '…'}</small></span>${icono('adelante', 14)}</a>`)}</div></section>
       <section class="bloque"><h2 class="etiqueta">Registro</h2><div class="panel"><a class="fila" href="${BASE}/registro">${icono('escudo', 20)}<span class="crece">Lo que se ha hecho desde el panel<small>Qué, sobre qué y cuándo</small></span>${icono('adelante', 14)}</a></div></section></div>`);
     raiz.querySelector('.mod-tabs').scrollLeft = izq;
@@ -223,7 +224,7 @@ function contenido(raiz, { h = null, persona = null }) {
     z.cuantas(ven.length ? cuantos(ven.length, 'cosa', 'cosas') : '');
     lista.poner(ven, otra);
     $('.mod-lista').hidden = !ven.length;
-    z.nada(!l ? 'Cargando…' : ven.length ? '' : l.length ? 'Nada con esos filtros.' : 'No hay nada.');
+    z.nada(!l ? esperar('poco') : ven.length ? '' : l.length ? 'Nada con esos filtros.' : 'No hay nada.');
     if (persona) {
       const suyos = r?.castigos.filter((c) => c.usuario === persona) ?? [], soyYo = persona === miId();
       z.persona(html`<div class="mod-persona">${gente.avatar(persona, 56)}<span>${!dePersona ? 'Ya no está en el grupo' : dePersona.es_admin ? 'Admin' : dePersona.activo ? 'En el grupo' : 'Desactivado'}</span></div>
@@ -266,7 +267,7 @@ function contenido(raiz, { h = null, persona = null }) {
 function repetidas(raiz, bote) {
   let pares = null, vivo = true, ocupado = false;
   const dibujar = () => vivo && pintar(raiz, html`<div class="pagina mod">${cabeceraDentro('Moderación', 'Posibles repetidas')}
-    ${!pares ? html`<p class="vacio">Cargando…</p>` : !pares.length ? html`<p class="vacio">No hay ninguna que se parezca a otra.</p>` : html`<p class="suave">Toca la que se queda. La otra se quita y las veces que ha salido se suman.</p>
+    ${!pares ? html`<p class="vacio">${esperar('poco')}</p>` : !pares.length ? html`<p class="vacio">No hay ninguna que se parezca a otra.</p>` : html`<p class="suave">Toca la que se queda. La otra se quita y las veces que ha salido se suman.</p>
       ${pares.map(([a, b], i) => html`<div class="panel">${[a, b].map((x, j) => html`<button type="button" class="fila" data-queda="${i}/${j}">${gente.avatar(x.autor, 32)}<span class="crece"><b>${x.texto}</b><small>${quien(x.autor)} · ${x.veces === 1 ? 'ha salido 1 vez' : `ha salido ${x.veces} veces`}</small></span></button>`)}</div>`)}`}</div>`);
   const cargar = async () => {
     try { const [{ normal, parejas }, l] = await Promise.all([import('../tools/juegos/motor.js'), llamar('mod_bote', { b: bote })]); pares = parejas(l.map((e) => { const texto = e.extra?.der ? `${e.texto} – ${e.extra.der}` : e.texto; return { ...e, texto, n: normal(texto) }; })); dibujar(); } catch (e) { if (vivo) aviso(mensaje(e)); }
@@ -290,7 +291,7 @@ const HECHO = { editar: 'Editar', borrar: 'Borrar', ver: 'Ver entera', reabrir: 
 function registro(raiz) {
   let l = null, mas = false, vivo = true;
   const dibujar = () => vivo && pintar(raiz, html`<div class="pagina mod">${cabeceraDentro('Moderación', 'Registro')}<p class="suave">Todo lo que se hace desde el panel. Solo lo ves tú.</p>
-    ${!l ? html`<p class="vacio">Cargando…</p>` : !l.length ? html`<p class="vacio">Todavía no hay nada.</p>` : html`<div class="panel">${l.map((x) => html`<div class="fila mod-reg"><span class="crece"><b>${HECHO[x.accion] ?? x.accion}${x.tipo && ` · ${TIPOS[x.tipo] ?? x.tipo}`}</b>
+    ${!l ? html`<p class="vacio">${esperar('poco')}</p>` : !l.length ? html`<p class="vacio">Todavía no hay nada.</p>` : html`<div class="panel">${l.map((x) => html`<div class="fila mod-reg"><span class="crece"><b>${HECHO[x.accion] ?? x.accion}${x.tipo && ` · ${TIPOS[x.tipo] ?? x.tipo}`}</b>
       ${x.titulo && html`<span>${x.accion === 'castigar' || x.accion === 'levantar' ? nombreH(x.titulo) : x.titulo}</span>`}${x.detalle && html`<small>${x.detalle}</small>`}<small>${[x.persona_nombre && `De ${x.persona_nombre}`, cuando(x.en)].filter(Boolean).join(' · ')}</small></span></div>`)}</div>
       ${mas && html`<button type="button" class="boton secundario" data-mas>Ver más</button>`}`}</div>`);
   const cargar = async () => { try { const x = await llamar('mod_registro_leer', { antes: l?.at(-1)?.id ?? null }); l = [...(l ?? []), ...x]; mas = x.length === 60; dibujar(); } catch (e) { if (vivo) aviso(mensaje(e)); } };

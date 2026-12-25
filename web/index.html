@@ -73,7 +73,7 @@ window.putedexTema = (() => {
 </head>
 <body>
 <div id="fondo-tema" aria-hidden="true"><i></i><i></i><i></i></div>
-<main id="pantalla"><div class="esq" role="status" aria-label="Cargando"><i></i><i></i><i></i><i></i></div></main>
+<main id="pantalla"><gira-espera class="cargando entera" role="status" aria-label="Cargando"><gira-rueda aria-hidden="true"></gira-rueda><gira-dice class="cargando-dice" hidden><span>Está tardando más de lo normal</span><button type="button" onclick="putedex.otraVez()">Reintentar</button></gira-dice></gira-espera></main>
 <script>
 // Vigila el arranque. Va aqui y no en un modulo para que funcione aunque no llegue a cargar ninguno.
 window.putedex = (() => {
@@ -98,11 +98,13 @@ window.putedex = (() => {
     await Promise.race([limpiar().catch(() => {}), new Promise((ok) => setTimeout(ok, 2000))]);
     location.reload();
   };
+  // A los 8 segundos se dice, aunque no haya llegado core/rueda.js.
+  setTimeout(() => { const d = document.querySelector('#pantalla > .cargando.entera > .cargando-dice'); if (d) d.hidden = false; }, 8000);
   const t = setTimeout(() => {
     if (rescatar()) return;
     document.getElementById('pantalla').innerHTML = '<div class="pagina centrada"><h1>No se ha podido abrir</h1><p class="suave">Comprueba la conexión y vuelve a intentarlo.</p><button type="button" class="boton principal" onclick="putedex.reintentar()">Reintentar</button></div>';
   }, 15000);
-  return { rescatar, reintentar, listo: () => clearTimeout(t) };
+  return { rescatar, reintentar, otraVez: reintentar, listo: () => clearTimeout(t) };
 })();
 </script>
 <noscript>Esta app necesita JavaScript.</noscript>

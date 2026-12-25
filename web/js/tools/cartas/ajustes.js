@@ -8,6 +8,7 @@ import { icono } from './carta.js';
 import { sub, pasos } from './piezas.js';
 import { volver } from '../../app.js';
 import { reemplazar } from '../../core/rutas.js';
+import { esperar, ruedita } from '../../core/espera.js';
 
 const REGLAS = [['palabras', 'Palabras por búsqueda', 'Máximo que se puede escribir en el buscador.', 1, 20],
   ['pistas', 'Palabras por tanda', 'Cuántas pistas le salen a cada persona en cada tanda. Una por carta como mucho.', 0, 20],
@@ -20,7 +21,7 @@ export function montar(raiz) {
   function dibujar() {
     if (!vivo) return;
     if (gente.yo() && !gente.yo().es_admin) return void reemplazar('#/cartas');
-    pintar(raiz, html`<div class="pagina crt-pag">${sub('Ajustes del juego', 'Panel de admin')}<p class="suave">Reglas de las cartas para todo el grupo.</p>${!a ? html`<p class="vacio">Cargando…</p>` : html`
+    pintar(raiz, html`<div class="pagina crt-pag">${sub('Ajustes del juego', 'Panel de admin')}<p class="suave">Reglas de las cartas para todo el grupo.</p>${!a ? html`<p class="vacio">${esperar()}</p>` : html`
       ${REGLAS.map(([k, n, t, min, max, su]) => html`<div class="panel crt-paso-fila"><div><b>${n}</b><small>${t}</small></div>${pasos(k, r[k], min, max, su, n)}</div>`)}
       <button class="boton principal" data-guardar ${hayCambios() && !ocupado ? '' : 'disabled'}>Guardar cambios</button>`}</div>`);
   }
@@ -55,7 +56,7 @@ export function montar(raiz) {
 export function montarAdmin(el) {
   let a = null, vivo = true;
   const dibujar = () => vivo && pintar(el, html`<section class="bloque"><h2 class="etiqueta">Cartas</h2><div class="panel">
-    <a class="fila" href="#/cartas/ajustes">${icono('cartas', 20)}<span class="crece">Ajustes del juego<small>${a ? `${a.reglas.palabras} palabras · ${a.reglas.pistas} pistas cada ${a.reglas.rotacion} h · ${a.reglas.antiguedad} días` : 'Cargando…'}</small></span>${icono('adelante', 16)}</a></div></section>`);
+    <a class="fila" href="#/cartas/ajustes">${icono('cartas', 20)}<span class="crece">Ajustes del juego<small>${a ? `${a.reglas.palabras} palabras · ${a.reglas.pistas} pistas cada ${a.reglas.rotacion} h · ${a.reglas.antiguedad} días` : ruedita()}</small></span>${icono('adelante', 16)}</a></div></section>`);
   const cargar = () => datos.admin.estado().then((x) => { a = x; dibujar(); }).catch((x) => vivo && aviso(mensaje(x)));
   dibujar(); cargar();
   const baja = datos.enDirecto(cargar);

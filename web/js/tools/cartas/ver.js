@@ -13,6 +13,7 @@ import { vecina as vecinaColeccion, vecinaCreada } from './coleccion.js';
 import { botonTienen, abrirTienen } from './tienen.js';
 import { teclaLibre } from '../../core/pc.js';
 import { reemplazar } from '../../core/rutas.js';
+import { esperar } from '../../core/espera.js';
 
 let llega = 0; // -1 o 1: la carta entra por ese lado
 
@@ -60,7 +61,7 @@ export function montar(raiz, id, enVisor = null) {
     const e = datos.todo(), c = datos.una(id);
     if (!c) {
       antes = '';
-      pintar(raiz, html`<div class="crt-ver"><header>${enVisor ? cerrarX : botonVolver(donde, html`data-a="volver"`)}</header><p class="vacio">${cargada ? 'Esta carta no está en tu colección.' : 'Cargando…'}</p></div>`);
+      pintar(raiz, html`<div class="crt-ver"><header>${enVisor ? cerrarX : botonVolver(donde, html`data-a="volver"`)}</header><p class="vacio">${cargada ? 'Esta carta no está en tu colección.' : esperar()}</p></div>`);
       return;
     }
     const mia = c.creador === miId(), tengo = !!c.origen, fav = datos.esFavorita(id), s = String(html`<div class="crt-ver r-${c.rareza}">

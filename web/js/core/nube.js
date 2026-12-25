@@ -3,6 +3,7 @@ import { SUPABASE_URL, SUPABASE_CLAVE } from '../config.js';
 import { enPrimerPlano, alCambiarPlano } from './vida.js';
 import { anotar } from './red.js';
 import * as calma from './calma.js';
+import * as actividad from './actividad.js';
 
 const GUARDA = 'omni-sesion';
 // En la app de Android la sesion vive tambien en el almacen cifrado nativo, compartido con el widget de
@@ -28,8 +29,11 @@ if (Sesion && SUPABASE_URL) Sesion.configurar({ url: SUPABASE_URL, anon: SUPABAS
 const conLimite = async (url, o = {}) => {
   // La libreria insiste con la sesion cada pocas decimas: si la base esta atascada, que espere.
   if (calma.falta() && String(url).includes('grant_type=refresh_token')) await calma.duerme(Math.min(calma.falta(), 10e3));
-  try { const r = await fetch(url, o.signal || !AbortSignal.timeout ? o : { ...o, signal: AbortSignal.timeout(25000) }); anotar(true); calma.anotar(r.status < 500 && r.status !== 429); return r; }
-  catch (e) { if (e?.name === 'TypeError') anotar(false); if (e?.name !== 'AbortError') calma.anotar(false); throw e; }
+  const corte = o.signal ? null : new AbortController(), t = corte && setTimeout(() => corte.abort(new DOMException('timed out', 'TimeoutError')), 25000);
+  const fin = actividad.apuntar({ ...actividad.clase(url, o.method), cortar: corte && (() => corte.abort()) });
+  try { const r = await fetch(url, corte ? { ...o, signal: corte.signal } : o); anotar(true); calma.anotar(r.status < 500 && r.status !== 429); return r; }
+  catch (e) { clearTimeout(t); if (e?.name === 'TypeError') anotar(false); if (e?.name !== 'AbortError') calma.anotar(false); throw e; }
+  finally { fin(); }
 };
 export const sb = window.supabase.createClient(SUPABASE_URL || 'http://localhost', SUPABASE_CLAVE || 'sin-configurar', {
   global: { fetch: conLimite },
@@ -47,7 +51,8 @@ export function miId() {
 }
 
 // Llama a una funcion del servidor. Los errores llegan ya escritos para ensenarlos.
-export async function funcion(nombre, accion, datos = {}) {
+export const funcion = (nombre, accion, datos) => actividad.seguir(llamar(nombre, accion, datos), nombre, accion === 'estado' ? 'lee' : /^(sugerir|famoso|limpiar)$/.test(accion) ? 'callada' : 'hace'); // la IA ya cuenta por donde va
+async function llamar(nombre, accion, datos = {}) {
   let r;
   const { data } = await sb.auth.getSession();
   try {

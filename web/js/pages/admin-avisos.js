@@ -5,6 +5,7 @@ import { sb, pedir, funcion, mensaje } from '../core/nube.js';
 import { abrirCapa, aviso, campo, confirmar, elegir, enviar, pedirDatos } from '../core/ui.js';
 import { selector } from '../core/selector.js';
 import * as gente from '../core/gente.js';
+import { ruedita } from '../core/espera.js';
 import { WEB } from '../config.js'; // a donde llevan los avisos de la web
 
 const alas = (h) => `${String(h).padStart(2, '0')}:00`;
@@ -15,8 +16,8 @@ export function montarAvisos(raiz) {
     if (!vivo) return;
     pintar(raiz, html`<section class="bloque"><h2 class="etiqueta">Notificaciones</h2><div class="panel">
       <button type="button" class="fila" data-mandar>${icono('campana', 20)}<span class="crece">Enviar un aviso<small>A todo el grupo o a quien elijas</small></span>${icono('adelante', 16)}</button>
-      <button type="button" class="fila" data-hora>${icono('cartas', 20)}<span class="crece">Aviso de cartas nuevas<small>${hora === null ? 'Cargando…' : `Una vez al día, desde las ${alas(hora)}`}</small></span>${icono('editar', 16)}</button>
-      <button type="button" class="fila" data-cuenta>${icono('llave', 20)}<span class="crece">Cuenta de OneSignal<small>${!e ? 'Cargando…' : !e.hay ? 'Sin configurar: no llegan notificaciones' : e.dispositivos === 1 ? 'Conectada · 1 dispositivo' : `Conectada · ${e.dispositivos} dispositivos`}</small></span>${icono('editar', 16)}</button>
+      <button type="button" class="fila" data-hora>${icono('cartas', 20)}<span class="crece">Aviso de cartas nuevas<small>${hora === null ? ruedita() : `Una vez al día, desde las ${alas(hora)}`}</small></span>${icono('editar', 16)}</button>
+      <button type="button" class="fila" data-cuenta>${icono('llave', 20)}<span class="crece">Cuenta de OneSignal<small>${!e ? ruedita() : !e.hay ? 'Sin configurar: no llegan notificaciones' : e.dispositivos === 1 ? 'Conectada · 1 dispositivo' : `Conectada · ${e.dispositivos} dispositivos`}</small></span>${icono('editar', 16)}</button>
     </div></section>`);
   }
   function mandar() {

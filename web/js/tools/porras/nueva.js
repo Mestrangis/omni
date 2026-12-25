@@ -9,6 +9,7 @@ import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { icono, cara, caraOpcion, portada, tono, COLORES, TIPOS } from './piezas.js';
 import { reemplazar } from '../../core/rutas.js';
+import { esperar } from '../../core/espera.js';
 
 const AYUDA = { opcion: 'Gana quien acierte', numero: 'Gana el más cercano', fecha: 'Gana el día más cercano' };
 const MAX_OPCIONES = 60;
@@ -71,7 +72,7 @@ export function montar(raiz, id = null) {
 
   function dibujar() {
     if (!vivo) return;
-    if (!cargada) return pintar(raiz, html`<div class="pagina po po-nuevo">${cabeza}<p class="po-vacio">${datos.todas() ? 'Esta porra no existe o no es para ti.' : 'Cargando…'}</p></div>`);
+    if (!cargada) return pintar(raiz, html`<div class="pagina po po-nuevo">${cabeza}<p class="po-vacio">${datos.todas() ? 'Esta porra no existe o no es para ti.' : esperar()}</p></div>`);
     if (!tocada) { vis = orig?.visibilidad ?? 'grupo'; f.gente = new Set(vis === 'personas' ? [...datos.miembrosDe(id), creador()] : [creador()]); }
     const ab = abierta(), gx = raiz.querySelector('.po-gente')?.scrollLeft;
     pintar(raiz, html`<div class="pagina po po-nuevo" style="${tono(f.color)}">${cabeza}

@@ -1,6 +1,6 @@
 # Putedex: estado del proyecto y traspaso
 
-Actualizado el 25-12-2026, con la versión **1.51.1** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
+Actualizado el 25-12-2026, con la versión **1.51.2** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
 
 > El repositorio es **público**. Aquí no van contraseñas, claves, correos, la clave del grupo, nombres de personas, ni nombres o claves de cartas. Mantenlo así.
 
@@ -429,6 +429,17 @@ En Moderación el admin lo ve todo, a propósito (menos el interior de las cáps
 - Una herramienta nueva con tarjeta en el inicio va en `inicio_todo` y en `carga.js`, no con su propia petición.
 - "Última vez" se apunta como mucho cada 10 minutos: cada apunte avisa a todos los móviles abiertos.
 
+### Que se note cuándo está cargando (1.51.2)
+
+- **Quién sabe qué hay en marcha:** `core/actividad.js`. Todas las peticiones pasan por `nube.js` (y las subidas por `imagenes.js`) y se apuntan ahí con un tipo: `lee`, `hace`, `refresca` o `callada`. Una función SQL nueva cuenta como `hace` si no acaba en `_ver`, `_lista`, `_mias`…; **si su efecto se ve al momento o se manda sola, hay que añadirla a `CALLADAS`** (ahí están los +1, los votos y las salas).
+- **Quién lo enseña:** `core/rueda.js`, sin tocar nada en cada herramienta.
+  - Lo pulsado lleva la clase `pulsado` al instante. La petición que sale de un toque es de ese botón: hasta que acaba no se puede volver a pulsar y, a las 3 décimas, sale la rueda dentro. Sobrevive a un repintado (reconoce el botón por sus `data-*`) y, si hubo que confirmar en una hoja, va al botón que la abrió.
+  - Lo que se pone al día por detrás: rueda pequeña arriba.
+  - A los 8 s, aviso con Reintentar, que corta lo que se estaba leyendo y lo pide otra vez. **Lo que cambia algo no se corta ni se reintenta**, porque podría hacerse dos veces: solo se dice que tarda y, si falla, el botón vuelve.
+- **Si aún no hay nada que enseñar:** `esperar()` de `core/espera.js` (rueda en el centro) o `ruedita()` (un dato dentro de una frase). Nunca un texto «Cargando…» ni un «no hay nada» sin saberlo.
+- **Color:** `rueda` en `manifiesto.js` (o en `tema.aplicar`), que acaba en `--gira`.
+- **Salas:** lo mío que aún no ha llegado gira (en el botón o arriba); el texto «Esperando a…» no lleva rueda.
+
 ### Si la base se atasca (1.51.1)
 
 - **`core/calma.js`**: cada racha de fallos (sin respuesta, 5xx o 429) alarga la espera, el doble cada vez hasta 1 minuto, y siempre con una parte al azar para que no vuelvan todos a la vez. Solo frena lo que la app pide por su cuenta (canales, repasos, puntos, salas, cola de +1, renovación de la sesión); lo que alguien toca se manda siempre.
@@ -572,6 +583,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 | Versión | Qué trajo | Tipo |
 |---|---|---|
 | 1.51.1 | Inicio más ligero en la base, esperas crecientes si se atasca, temporadas pasadas en Porras y mínimo de cuatro cierres en La caza | Caliente |
+| 1.51.2 | La misma rueda de carga en toda la app, botones que no se repiten y aviso a los 8 segundos | Caliente |
 | 1.51.0 | La caza: escondite por la ciudad con mapa real y ubicación. Encuestas en el widget de Accesos | **APK** |
 | 1.50.1 | Inicio: fuera el botón "Todas", todo a la vista, y los accesos directos se pueden ocultar | Caliente |
 | 1.50.0 | Inicio en una petición, copias en el móvil que solo bajan si cambian, app sin conexión, contenido de las salas preparado al empezar, entrada a las salas más ligera, temporada de las porras por la fecha de cierre y avisos de campo vacío | Caliente |

@@ -9,6 +9,7 @@ import { reemplazar } from '../../core/rutas.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { cabecera, cargando, icono } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 const MODOS = [['igual', 'Igual'], ['exacto', 'Importes'], ['partes', 'Partes']];
 
@@ -74,7 +75,7 @@ export function montar(raiz, id, gid = null) {
   };
   function dibujar() {
     if (!vivo) return;
-    if (!listo) return pintar(raiz, cargando('Cargando\u2026'));
+    if (!listo) return pintar(raiz, cargando(esperar()));
     const x = raiz.querySelector('.cu-pagador')?.scrollLeft;
     pintar(raiz, html`<div class="pagina cu cu-nuevo">${cabecera(gid ? 'Editar gasto' : 'Nuevo gasto')}
       <div class="cu-alta"><input class="cu-concepto" data-k="concepto" maxlength="80" autocomplete="off" placeholder="¿En qué?" aria-label="Concepto" value="${f.concepto}">

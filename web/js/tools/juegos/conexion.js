@@ -3,6 +3,7 @@
 import { miId, mensaje } from '../../core/nube.js';
 import { enPrimerPlano, alCambiarPlano } from '../../core/vida.js';
 import { retraso } from '../../core/calma.js';
+import { seguir } from '../../core/actividad.js';
 import * as datos from './datos.js';
 
 const LATE = 12e3, SIN_DIRECTO = 4e3, INTENTOS = 5;
@@ -94,7 +95,7 @@ export function conectar(id, { cambia, falla }) {
         } while (otra && vivo);
       } catch (e) { const red = deRed(e); if (red) malas++; if (m && red) m.errores++; if ((!base.s || !entrado) && (!red || malas > 5)) fallo = mensaje(e); }
     })().finally(() => { tarea = null; if (vivo) { pinta(); oir(); latir(); } });
-    return tarea;
+    return seguir(tarea, 'sala');
   }
   function latir() { clearTimeout(pulso); if (vivo && enPrimerPlano() && (!base.s || datos.viva(base.s))) pulso = setTimeout(refrescar, malas ? retraso(malas, 800, 15e3) : (directo ? LATE : SIN_DIRECTO) * (0.85 + Math.random() * 0.3)); }
   // Mi jugada aun no se ha avisado al resto (van como mucho dos avisos por segundo): se intenta en un momento.
@@ -132,7 +133,8 @@ export function conectar(id, { cambia, falla }) {
     pinta();
     const p = fila.then(() => enviar(x)).finally(() => { pendientes = pendientes.filter((y) => y !== x); if (lento) ocupado--; if (otra && !tarea) refrescar(); pinta(); oir(); latir(); });
     fila = p.catch(() => {});
-    return p;
+    // Cargando se distingue de esperar a los demas: lo mio que aun no ha llegado gira, en su boton o (si ya se ve hecho) arriba.
+    return seguir(p, 'jugada', lento ? 'hace' : 'refresca');
   }
   // Como jugar(), pero sin cartel ni espera: para lo que se manda solo (La caza). Devuelve null o el error.
   async function callado(ac, d, r) {

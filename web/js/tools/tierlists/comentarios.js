@@ -8,6 +8,7 @@ import { subir, fotoEditada } from '../../core/imagenes.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { cabecera, icono, ficha, fichita, hoja, hojaVotos, miniaturaTiers } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 // panel: dentro de la columna derecha del PC, sin cabecera y con su propio desplazamiento.
 export function montar(raiz, id, { panel = false } = {}) {
@@ -33,7 +34,7 @@ export function montar(raiz, id, { panel = false } = {}) {
     if (!vivo) return;
     const d = datos.detalle(id);
     form.hidden = !d?.ve_comentarios;
-    if (!d) return poner('lista', html`<p class="tl-vacio">${cargada ? 'Esta tier list no existe o no es para ti.' : fallo ? 'No se ha podido cargar. Comprueba la conexión.' : 'Cargando\u2026'}</p>`);
+    if (!d) return poner('lista', html`<p class="tl-vacio">${cargada ? 'Esta tier list no existe o no es para ti.' : fallo ? 'No se ha podido cargar. Comprueba la conexión.' : esperar()}</p>`);
     const v = datos.mia(d), l = d.comentarios;
     const carta = !panel && html`<div class="tl-tira">${miniaturaTiers(d.niveles.map((n) => ({ ...n, n: v[n.id]?.length ?? 0 })), 52)}<span class="crece"><b>${d.titulo}</b><small>${!d.ve_comentarios ? 'Los comentarios se ven después de votar' : datos.enviada(d) ? 'Solo ves comentarios porque ya has votado' : 'Ya está cerrada: los comentarios están abiertos'}</small></span></div>`;
     if (!d.ve_comentarios) {

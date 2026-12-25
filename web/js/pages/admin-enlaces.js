@@ -9,6 +9,7 @@ import { quien as elegirQuien } from '../core/quien.js';
 import * as gente from '../core/gente.js';
 import * as enlaces from '../core/enlaces.js';
 import { baldosa } from '../tools/baldosas.js';
+import { esperar } from '../core/espera.js';
 
 const web = (u) => u.replace(/^https:\/\//, '').replace(/\/$/, '');
 const quien = (e) => (e.para_todos ? 'Todos' : !e.personas.length ? 'Nadie todavía' : e.personas.length === 1 ? 'Solo 1 persona' : `Solo ${e.personas.length} personas`);
@@ -18,7 +19,7 @@ export function montarEnlaces(raiz) {
   function dibujar() {
     if (!vivo) return;
     pintar(raiz, html`<section class="bloque"><h2 class="etiqueta">Accesos directos</h2><div class="panel"><div class="ini-orden enl-lista">
-      ${!l ? html`<p class="vacio">Cargando…</p>` : l.map((e) => html`<div data-enlace="${e.id}"><span class="asa" role="img" aria-label="Arrastra para mover ${e.nombre}">${icono('asa', 20)}</span>
+      ${!l ? html`<p class="vacio">${esperar('poco')}</p>` : l.map((e) => html`<div data-enlace="${e.id}"><span class="asa" role="img" aria-label="Arrastra para mover ${e.nombre}">${icono('asa', 20)}</span>
         <button type="button" class="enl-fila" data-editar-enlace="${e.id}">${baldosa(e, 40)}<span class="crece"><b>${e.nombre}</b><small>${quien(e)} · ${web(e.url)}</small></span>${icono('editar', 16)}</button></div>`)}</div>
       ${l && html`<button type="button" class="fila" data-nuevo-enlace>${icono('mas', 20)}<span class="crece">Añadir acceso<small>Una web que se abre desde el inicio</small></span></button>`}</div></section>`);
   }

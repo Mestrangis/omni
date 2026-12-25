@@ -7,6 +7,7 @@ import { nombreDe, avatar } from '../../core/gente.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { cabecera, cargando, icono, dinero, verFoto, ajustar, ajustarSiempre } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 const MODOS = { igual: 'A partes iguales', exacto: 'Por importes', partes: 'Por partes' };
 
@@ -15,7 +16,7 @@ export function montar(raiz, id, gid) {
   function dibujar() {
     if (!vivo) return;
     const k = datos.gasto(id, gid), g = datos.uno(id);
-    if (!k || !g) return pintar(raiz, cargando(cargado ? html`<b>No encontramos este gasto</b>Se ha borrado o ya no estás en el grupo.` : 'Cargando\u2026'));
+    if (!k || !g) return pintar(raiz, cargando(cargado ? html`<b>No encontramos este gasto</b>Se ha borrado o ya no estás en el grupo.` : esperar()));
     const mio = datos.mio(k), reparto = k.reparto.filter((r) => r.importe || r.partes);
     pintar(raiz, html`<div class="pagina cu">${cabecera(g.nombre, mio && html`<a class="cu-redondo" href="#/cuentas/${id}/${gid}/editar" aria-label="Editar el gasto">${icono('lapiz')}</a>`)}
       <section class="cu-alta"><h1>${k.concepto}</h1>${dinero(k.importe, { clase: 'enorme', ajusta: 28 })}<p>${datos.diaLargo(k.fecha)}</p></section>

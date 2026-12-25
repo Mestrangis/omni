@@ -10,6 +10,7 @@ import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { cabecera, cargando, icono, caras, dinero, tono, frase, metodoDe, FLECHA, ajustar, ajustarSiempre } from './piezas.js';
 import { marcarPago } from './pago.js';
+import { esperar } from '../../core/espera.js';
 
 const tu = (u) => (u === miId() ? 'Tú' : nombreDe(u));
 
@@ -52,14 +53,14 @@ export function montar(raiz, id) {
   const saldado = (g, d) => html`<section class="cu-fin"><span class="cu-ok">${icono('hecho', 40)}</span><h1>Todo saldado</h1><p>${g.nombre}. Nadie debe nada a nadie.</p>
       <div><span>${dinero(g.total)}<small>gastado en total</small></span><span>${dinero(Math.round(g.total / g.saldos.length))}<small>por persona</small></span></div></section>
     ${d?.pagos.length > 0 && html`<section><h2>Pagos</h2>${d.pagos.map((p) => pago(p, true))}</section>`}
-    <section><h2>Gastos</h2>${d ? historial(d, []) : html`<p class="cu-vacio">Cargando\u2026</p>`}</section>`;
+    <section><h2>Gastos</h2>${d ? historial(d, []) : html`<p class="cu-vacio">${esperar()}</p>`}</section>`;
 
   function dibujar() {
     if (!vivo) return;
     const g = datos.uno(id), d = datos.detalle(id);
     if (!g) {
       return pintar(raiz, cargando(cargado && datos.todos() ? html`<b>No encontramos este grupo</b>Se ha borrado o ya no estás en él.`
-        : fallo ? 'No se ha podido cargar. Se intentará otra vez al recuperar la conexión.' : 'Cargando\u2026'));
+        : fallo ? 'No se ha podido cargar. Se intentará otra vez al recuperar la conexión.' : esperar()));
     }
     const s = datos.saldoDe(g).saldo, hecho = datos.saldado(g);
     pintar(raiz, html`<div class="pagina cu">
@@ -71,7 +72,7 @@ export function montar(raiz, id) {
           <div class="cu-total"><span>${s > 0 ? 'Te deben' : s < 0 ? 'Debes' : g.gastos ? 'Estás' : 'Sin gastos'}</span>${s ? dinero(s, { signo: true, clase: `grande ${tono(s)}`, ajusta: 26 }) : html`<span class="cu-din grande">${g.gastos ? 'En paz' : dinero(0)}</span>`}</div>
           <p>Gasto total del grupo \u00b7 ${datos.euros(g.total)}</p></section>
         <div class="cu-seg" role="tablist">${[['gastos', 'Gastos'], ['saldos', 'Saldos']].map(([v, n]) => html`<button type="button" role="tab" data-vista="${v}" aria-selected="${String(v === vista)}">${n}</button>`)}</div>
-        ${vista === 'saldos' ? saldos(g) : !d ? html`<p class="cu-vacio">Cargando\u2026</p>` : d.gastos.length || d.pagos.length ? html`<div class="cu-cuerpo">${historial(d, d.pagos)}</div>`
+        ${vista === 'saldos' ? saldos(g) : !d ? html`<p class="cu-vacio">${esperar()}</p>` : d.gastos.length || d.pagos.length ? html`<div class="cu-cuerpo">${historial(d, d.pagos)}</div>`
           : html`<p class="cu-vacio"><b>Todavía no hay gastos</b>Añade el primero: lo puede hacer cualquiera del grupo.</p>`}`}
       <div class="cu-pie">${hecho ? html`${!g.archivado && html`<button type="button" class="cu-btn claro" data-archivar="si">Archivar</button>`}<a class="cu-btn" href="#/cuentas/${id}/nuevo">Nuevo gasto</a>`
         : html`<a class="cu-btn" href="#/cuentas/${id}/nuevo">${icono('mas', 16)}Añadir gasto</a>`}</div></div>`);

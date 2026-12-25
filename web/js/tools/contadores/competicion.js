@@ -16,6 +16,7 @@ import { abrirNota } from './anotar.js';
 import { fotoDe, hayCamara } from './foto.js';
 import { botonVolver } from '../../core/volver.js';
 import { volver } from '../../app.js';
+import { esperar } from '../../core/espera.js';
 
 const CORTA = 8, TANDA = 50;
 const PUESTO = ['1.º', '2.º', '3.º'];
@@ -50,7 +51,7 @@ export function montar(raiz, id) {
       $hero.innerHTML = moldeHero = '';
       tema.poner(null, null);
       $resto.innerHTML = moldeResto = String(html`<header class="cnt-cab"><div>${botonVolver('Contadores', html`data-a="volver"`)}</div></header>
-        <div class="cnt-vacio"><span>${datos.todos() ? 'Esta competición ya no existe o no está compartida contigo.' : 'Cargando…'}</span></div>`);
+        <div class="cnt-vacio"><span>${datos.todos() ? 'Esta competición ya no existe o no está compartida contigo.' : esperar()}</span></div>`);
       return;
     }
     const h = String(hero(c));
@@ -135,7 +136,7 @@ export function montar(raiz, id) {
     ? html`<button class="cnt-b44 cnt-menu" data-entrada="${e.id}" aria-label="Opciones de esta entrada">${icono('opciones', 18)}</button>` : '';
   const captura = (e) => e.imagen_url && html`<button class="cnt-captura" data-foto="${e.imagen_url}" aria-label="Ver imagen"><img src="${gente.miniatura(e.imagen_url, gente.anchoPara(390))}" alt="" loading="lazy" decoding="async"></button>`;
   function cronologia(c) {
-    if (!entradas) return '';
+    if (!entradas) return esperar('poco');
     if (!entradas.length) return html`<section class="cnt-sec"><h2 class="cnt-lab">Cronología</h2><p class="cnt-ayuda">Cada +1 quedará apuntado aquí, con lo que se haya dicho.</p></section>`;
     return html`<section class="cnt-sec"><h2 class="cnt-lab">Cronología</h2>
       ${entradas.slice(0, cuantas).map((e) => { const quien = e.para ?? e.autor;

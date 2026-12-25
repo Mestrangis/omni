@@ -13,6 +13,7 @@ import * as push from './core/push.js';
 import * as novedades from './core/novedades.js';
 import * as carga from './core/carga.js';
 import * as calma from './core/calma.js';
+import { alReintentar } from './core/rueda.js';
 import { pila, anotar, reemplazar, volver } from './core/rutas.js';
 
 tema.aplicar(null); // antes de pintar nada, para que no destelle en claro
@@ -34,7 +35,7 @@ let limpiar = null, rutaActual = '', turno = 0, hayVersionNueva = false;
 
 export { volver };
 
-async function navegar() {
+async function navegar(otra) {
   if (hayVersionNueva) return location.reload();
   const mio = ++turno;
   const [primera = '', ...partes] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
@@ -43,12 +44,12 @@ async function navegar() {
   if (dentro && (primera === 'acceso' || primera === 'registro')) return location.replace('#/');
 
   const hash = location.hash || '#/';
-  if (!anotar(hash)) return;
+  if (otra !== true && !anotar(hash)) return;
 
   const herramienta = HERRAMIENTAS.find((h) => h.ruta === primera);
   const cargar = herramienta?.cargar ?? PAGINAS[primera];
   if (!cargar) return reemplazar('#/');
-  // Quita la pantalla anterior. Si la nueva tarda en descargarse, se hace ya y queda el esqueleto.
+  // Quita la pantalla anterior. Si la nueva tarda en descargarse, se hace ya y queda la rueda.
   let quitada = false;
   const quitar = () => {
     if (quitada || mio !== turno) return;
@@ -170,6 +171,7 @@ if (nativa) {
 }
 
 addEventListener('hashchange', navegar);
+alReintentar(() => navegar(true));
 // La primera pantalla se va cargando mientras se lee quien es quien.
 if (miId() && !location.hash.replace(/^#\/?/, '')) PAGINAS['']().catch(() => {});
 await gente.cargarCache();

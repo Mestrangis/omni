@@ -5,6 +5,7 @@ import { mensaje } from '../../core/nube.js';
 import * as gente from '../../core/gente.js';
 import * as datos from './datos.js';
 import { JUEGOS } from './nuevos.js';
+import { ruedita } from '../../core/espera.js';
 
 const seg = (ms) => (ms === null || ms === undefined ? '—' : `${(ms / 1000).toLocaleString('es-ES', { minimumFractionDigits: ms < 1e4 ? 1 : 0, maximumFractionDigits: ms < 1e4 ? 1 : 0 })} s`);
 const cuantos = (n, uno, mas) => `${n} ${n === 1 ? uno : mas}`;
@@ -17,7 +18,7 @@ export function montarAdmin(el) {
     return `Respuesta ${seg(media)} de media, ${seg(peor)} la peor · ${cuantos(suma(p.gente, 'reconexiones'), 'reconexión', 'reconexiones')} · ${cuantos(suma(p.gente, 'errores'), 'error', 'errores')}`;
   }
   const dibujar = () => vivo && pintar(el, html`<section class="bloque"><h2 class="etiqueta">Partidas de Juegos</h2><div class="panel">
-    ${mal ? html`<div class="fila"><span class="crece">No se han podido cargar<small>${mal}</small></span></div>` : !l ? html`<div class="fila"><span class="crece"><small>Cargando…</small></span></div>` : !l.length ? html`<div class="fila"><span class="crece">Todavía no hay ninguna<small>Aquí saldrán los jugadores, el retraso, las reconexiones y los errores de cada partida de sala</small></span></div>`
+    ${mal ? html`<div class="fila"><span class="crece">No se han podido cargar<small>${mal}</small></span></div>` : !l ? html`<div class="fila"><span class="crece"><small>${ruedita()}</small></span></div>` : !l.length ? html`<div class="fila"><span class="crece">Todavía no hay ninguna<small>Aquí saldrán los jugadores, el retraso, las reconexiones y los errores de cada partida de sala</small></span></div>`
       : (todas ? l : l.slice(0, 5)).map((p) => html`<button type="button" class="fila" data-partida="${p.id}" aria-expanded="${String(abierta === p.id)}"><span class="crece">${JUEGOS[p.juego]?.nombre ?? '¿Quién es más probable que…?'} · ${cuantos(p.jugadores, 'jugador', 'jugadores')}
           <small>${hace(p.empezo)}${p.acabo ? ` · ${Math.max(1, Math.round((new Date(p.acabo) - new Date(p.empezo)) / 6e4))} min` : ' · en marcha'}${p.acabo && !p.completa && p.juego !== 'probable' ? ' · sin terminar' : ''}</small><small>${resumen(p)}</small></span></button>
         ${abierta === p.id && html`<div class="fila"><span class="crece"><small>Avisos en directo: ${p.avisos.toLocaleString('es-ES')} en total y ${p.pico} en el segundo de más (el límite gratuito es de 100 por segundo)</small></span></div>

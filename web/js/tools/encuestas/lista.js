@@ -10,6 +10,7 @@ import { botonVolver } from '../../core/volver.js';
 import { volver } from '../../app.js';
 import * as datos from './datos.js';
 import { icono, redondo, ficha, montoncito, quienes, cierre, cabeza, ganadora, texto, juntar, votos, COLORES } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 const TONOS = [2, 4, 6, 3, 7, 5]; // amarillo, rosa, celeste...
 const caras = (e) => { const l = quienes(e); return l.length > 0 && montoncito(l, 28, 8); };
@@ -37,7 +38,7 @@ export function montar(raiz, { ancho = false } = {}) {
     if (!vivo) return;
     const l = datos.todas();
     pagina.classList.toggle('nada', !!l && !l.length);
-    if (!l) return void cuerpo(html`<p class="en-suave">${fallo || 'Cargando…'}</p>`);
+    if (!l) return void cuerpo(html`<p class="en-suave">${fallo || esperar()}</p>`);
     if (!l.length) return void cuerpo(html`<div class="en-nada"><div class="en-adorno" aria-hidden="true"><i></i><i>${icono('cara', 56)}</i><i></i></div><h2>Aún no hay ninguna encuesta</h2><p>Pregunta algo al grupo y que peguen sus caras.</p></div>
       <button type="button" class="en-boton sol" data-x="nueva">${icono('mas', 20)}Crear la primera</button>`);
     const faltan = datos.sinVotar(l), fin = l.filter(datos.cerrada).sort((a, b) => new Date(b.cerrada_en ?? b.cierra_en) - new Date(a.cerrada_en ?? a.cierra_en));

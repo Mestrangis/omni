@@ -8,6 +8,7 @@ import { atras, reemplazar, volver } from '../../core/rutas.js';
 import * as datos from './datos.js';
 import { calcular } from './elo.js';
 import { icono, cabecera, cara, caras, cambio, deJuego, quien, equipo, elegirPersona, pantalla } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 const RECORDADO = 'piques-juego';
 const local = (d) => { const x = new Date(d); return new Date(x - x.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
@@ -18,7 +19,7 @@ export function montar(raiz, { juego = null, duelo = null }) {
   // f: { juego, n: 1 | 2 por lado, a: [ids o null], b: [...], pa, pb, fecha: '' (ahora) o fecha, nota }
   function armar() {
     const l = datos.todos();
-    if (!l) { if (!raiz.firstChild) pintar(raiz, html`<div class="pagina pq">${cabecera('Apuntar resultado')}<p class="pq-texto">Cargando…</p></div>`); return; }
+    if (!l) { if (!raiz.firstChild) pintar(raiz, html`<div class="pagina pq">${cabecera('Apuntar resultado')}<p class="pq-texto">${esperar()}</p></div>`); return; }
     const d = duelo && datos.duelo(duelo);
     if (duelo && (!d || !datos.puede(d))) { aviso(d ? 'Solo puede cambiarlo quien lo apuntó, en las primeras 24 horas.' : 'Ese duelo ya no existe.'); return reemplazar('#/piques'); }
     if (!l.length) return reemplazar('#/piques/nuevo');

@@ -17,6 +17,7 @@ import * as celebra from './celebra.js';
 import { escribirCasilla, cargarIdeas, idea } from './casilla.js';
 import { claro, cambiarTema } from './apariencia.js';
 import { icono, cabecera, cara, caras, quien, mancha, carton, encajar, duracion, nombres, primeros, numero } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 const DESHACER = 10000;
 // Lo ultimo que he marcado, con su "Deshacer". Sigue al pasar de una vista a otra de la misma partida.
@@ -121,7 +122,7 @@ export function montar(raiz, id, vista) {
       registro: html`${cabecera('Lo que ha pasado', { extra: html`<a class="bg-cuadro con" href="${aqui}/resumen">Resumen</a>` })}${h('registro')}`,
       resumen: html`${cabecera('Resumen de la noche', { extra: opciones() })}${h('resumen')}`,
     };
-    pintar(raiz, !p ? html`<div class="pagina bg">${cabecera('Bingo')}<p class="bg-texto">Cargando…</p></div>`
+    pintar(raiz, !p ? html`<div class="pagina bg">${cabecera('Bingo')}<p class="bg-texto">${esperar()}</p></div>`
       : ancha() ? html`<div class="pagina bg bg-ancha"><div>${h('titulo')}${h('carton')}${h('cuenta')}${h('escribir')}</div><div><h2>¿Qué ha pasado?</h2>${BUSCADOR}${h('pasar')}</div><div><h2>Cómo van</h2>${h('van')}</div></div>`
         : html`<div class="pagina bg v-${vista || 'carton'}">${CUERPOS[vista] ?? html`${h('titulo')}${h('estado')}${h('carton')}${h('cuenta')}${h('reciente')}<footer data-h="pie"></footer>`}</div>`);
     huecos = Object.fromEntries([...raiz.querySelectorAll('[data-h]')].map((el) => [el.dataset.h, hueco(el)]));

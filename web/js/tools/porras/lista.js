@@ -11,6 +11,7 @@ import { hueco, porLotes } from '../../core/lista.js';
 import * as novedades from '../../core/novedades.js';
 import * as datos from './datos.js';
 import { icono, tono, portada, caras, cuenta, queda, urgente, sello, boleto, hanApostado, apuestasTexto } from './piezas.js';
+import { esperar } from '../../core/espera.js';
 
 const PESTANAS = [['abierta', 'Abiertas'], ['cerrada', 'Cerradas'], ['resuelta', 'Resueltas']];
 const VACIAS = { abierta: ['No hay porras abiertas', 'Abre una con el botón +.'], cerrada: ['Ninguna espera resultado', 'Aquí salen al llegar su cierre.'], resuelta: ['Aún no hay ninguna resuelta', 'Aquí se verá quién ganó.'] };
@@ -42,7 +43,7 @@ export function montar(raiz, { ancho = false, actual = '' } = {}) {
     const ver = (l ?? []).filter((p) => deCual(p) === pestana).sort(cuando);
     lista.poner(ver, desdeArriba);
     vacia(l ? !ver.length && html`<p class="po-vacio"><b>${VACIAS[pestana][0]}</b>${VACIAS[pestana][1]}</p>`
-      : html`<p class="po-vacio">${fallo ? 'No se ha podido cargar. Se intentará otra vez al recuperar la conexión.' : 'Cargando…'}</p>`);
+      : html`<p class="po-vacio">${fallo ? 'No se ha podido cargar. Se intentará otra vez al recuperar la conexión.' : esperar()}</p>`);
   }
   // Lo que se puede hacer o lo que paso, a la derecha del pie.
   function estado(p, e) {
