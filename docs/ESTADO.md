@@ -1,6 +1,6 @@
 # Putedex: estado del proyecto y traspaso
 
-Actualizado el 25-12-2026, con la versión **1.52.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
+Actualizado el 25-12-2026, con la versión **1.53.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
 
 > El repositorio es **público**. Aquí no van contraseñas, claves, correos, la clave del grupo, nombres de personas, ni nombres o claves de cartas. Mantenlo así.
 
@@ -35,7 +35,7 @@ El inicio enseña las herramientas (ordenadas por uso hasta que se coloca una a 
 | **Encuestas** | Votar pegando tu cara, en directo; con nombre o anónimas, y resultados siempre, al votar o al cerrar. |
 | **Accesos directos** | "Herramientas enlace" que abren otra web: **CVJ** (todo el grupo) y **Shits League** (solo personas elegidas). Los gestiona el admin. Cada uno puede ocultarlos en "Editar inicio" (`inicio.ocultos` de `herramientas_orden`). |
 
-Fuera de las herramientas: perfil, ajustes, temas de la base, icono de la app (Android), notificaciones, últimos avisos, tutoriales, instalar en otro móvil.
+Fuera de las herramientas: perfil, ajustes, temas de la base, icono de la app, notificaciones, últimos avisos, tutoriales, instalar en otro móvil.
 
 ---
 
@@ -57,7 +57,7 @@ HTML, CSS y JavaScript con módulos ES, **sin framework ni compilación**. Rutas
 | `supabase/migrations/` | 66 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
 | `supabase/functions/` | Edge Functions: `acceso`, `nombres`, `push`, `tiermaker` |
 | `android/` | Proyecto de Capacitor con código propio en `app/omni/grupo/` |
-| `scripts/` | `sellar.mjs` (prepara `_site/` con versión y huellas), `actualizacion.mjs` (decide caliente o APK), `servir.mjs`, `vendor.mjs`, `tres.mjs`, `iconos.mjs`/`.py`, `equidad.mjs` (comprueba que dados y moneda son justos) |
+| `scripts/` | `sellar.mjs` (prepara `_site/` con versión y huellas), `actualizacion.mjs` (decide caliente o APK), `servir.mjs`, `vendor.mjs`, `tres.mjs`, `iconos.mjs`/`.py`, `iconos-especiales.py`, `equidad.mjs` (comprueba que dados y moneda son justos) |
 | `tests/` | Pruebas sobre Postgres en memoria (PGlite) con las migraciones reales; `nube-falsa.mjs` es el servidor de desarrollo |
 | `redireccion/` | Lo único que se publica en la dirección vieja |
 | `design/`, `firma/`, `_site/` | Solo locales, ignoradas por git: maquetas del usuario, firma de Android y resultado de sellar |
@@ -84,7 +84,7 @@ Las herramientas enlace **no** van en el código: se crean en Admin > Accesos di
 ### Android (Capacitor 9)
 
 - Paquete **`app.omni.grupo`**, nombre visible Putedex. **Nunca cambiar el paquete ni la firma**: el APK nuevo debe instalarse encima.
-- Código nativo propio: actualizador, widgets, cambio de icono (10 variantes), pantalla encendida, sesión compartida con el widget y notificaciones (OneSignal, canal "Avisos del grupo").
+- Código nativo propio: actualizador, widgets, cambio de icono (18 variantes), pantalla encendida, sesión compartida con el widget y notificaciones (OneSignal, canal "Avisos del grupo").
 - El APK que se publica lo compila GitHub Actions. En el PC también compila (`ANDROID_HOME` en `AppData/Local/Android/Sdk`, `JAVA_HOME` en Temurin 21, `node scripts/sellar.mjs desarrollo`, `npx cap sync android` y `./gradlew assembleDebug` en `android/`). El único emulador es de Android TV, que no admite widgets.
 
 #### Widgets (1.45.0)
@@ -106,6 +106,14 @@ Cuatro: Contador (`WidgetPequeno` y `WidgetMediano`; **no renombrar esas clases*
 - Tamaño: un solo widget por tipo, que cambia de forma al estirarlo.
 - **Actualización**: un cambio en un contador, competición o carta que enseña un móvil lo apunta en `widgets_dispositivos`; la función `push` le manda un aviso silencioso (como mucho uno cada 10 s por móvil) y el widget pide los datos. Solo llega a quien tiene las notificaciones activadas; sin ellas, cada 15 minutos (6 horas si solo hay cartas o accesos). Con ahorro de batería Android puede retrasarlo.
 - Muestras de todos los tamaños y prueba del +1 en el emulador: `design/lab/muestra-widgets/` (solo local; `debug/` se copia a `android/app/src/` y **se quita antes de publicar**).
+
+### Icono de la app (1.53.0)
+
+18 variantes: 8 «Especiales», que son imágenes, y 10 «Clásicos», vectores. Se eligen en Perfil > Icono de la app.
+
+- **Añadir uno de imagen:** original de 1536 (lienzo de 108 dp, lo visible son los 1024 del centro) en `design/iconos/`, que no se sube. Añadir su id en `iconos-especiales.py`, `iconos.mjs`, los alias del manifiesto, `ALIAS` de `IconoPlugin.java` e `IDS` de `index.html`; después, pasar los dos scripts.
+- **Android:** un `activity-alias` por icono y solo uno activo. Desde Android 13 el cambio va en una sola operación; antes, primero se activa el nuevo. Si se queda a medias y hay dos, al abrir la app se deja el elegido. Widgets y avisos no dependen del alias: los widgets abren `.Principal`, y los avisos, la actividad de lanzamiento que haya.
+- **iPhone:** no hay cambio directo. `window.putedexIcono` (`index.html`) cambia el `apple-touch-icon` y el icono de la pestaña, y lo guarda en `icono-web`. La app instalada y Safari no comparten almacén: por eso la pantalla da un enlace con `?icono=<id>`. Los PNG de `web/icons/iphone/` no van en el APK, en `web.zip` ni en lo que guarda el service worker.
 
 ### PWA (iPhone y web)
 
@@ -284,7 +292,7 @@ Un cambio solo de documentación no necesita release.
 
 ### Versionado
 
-Etiqueta `vX.Y.Z`; `versionName` es `X.Y.Z` y **`versionCode` = X·10000 + Y·100 + Z** (1.42.2 → 14202). Y y Z no pueden pasar de 99. `apkMin` actual: **15200** (1.52.0, compartir imágenes).
+Etiqueta `vX.Y.Z`; `versionName` es `X.Y.Z` y **`versionCode` = X·10000 + Y·100 + Z** (1.42.2 → 14202). Y y Z no pueden pasar de 99. `apkMin` actual: **15300** (1.53.0, iconos especiales).
 
 ### Firma (keystore)
 
@@ -600,6 +608,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 | 1.51.3 | Apagar una tarjeta del inicio ya no quita el icono de su herramienta | Caliente |
 | 1.51.4 | 51 diales más en Sintonía y 60 preguntas en «¿Quién es más probable que…?» | Caliente |
 | 1.52.0 | Coincidencias en Tier lists, con imagen para compartir | **APK** |
+| 1.53.0 | Ocho iconos especiales para la app, y elegir icono también en iPhone | **APK** |
 | 1.51.0 | La caza: escondite por la ciudad con mapa real y ubicación. Encuestas en el widget de Accesos | **APK** |
 | 1.50.1 | Inicio: fuera el botón "Todas", todo a la vista, y los accesos directos se pueden ocultar | Caliente |
 | 1.50.0 | Inicio en una petición, copias en el móvil que solo bajan si cambian, app sin conexión, contenido de las salas preparado al empezar, entrada a las salas más ligera, temporada de las porras por la fecha de cierre y avisos de campo vacío | Caliente |
@@ -664,6 +673,8 @@ Base de datos al día: 66 migraciones, la última `20270206100000_tier_coinciden
 18. **La caza (1.51.0).** Contra la base real, con BOT-N y posiciones falsas por Gijón: encontrado, escapado, fuera del círculo, una lectura mala, cierres sin confirmar, sin conexión y salida del escondido. En 104 consultas de cazadores no llegó la posición ni una vez cuando no tocaba. El cierre se vio a 10 ms de su hora y la salida del círculo en 0,4 s. **Nunca se ha jugado en la calle**: faltan el GPS de verdad entre edificios, la batería, el aviso con el móvil bloqueado, la cámara al tocar el aviso y el permiso en iPhone.
 
 19. **Coincidencias (1.52.0).** Probada con datos inventados, en capturas y contra la base real sin guardar nada. Sin probar en móviles de verdad: el menú de compartir de Android (plugin nuevo, solo compilado) y el del iPhone.
+
+20. **Iconos especiales (1.53.0).** Probados en un emulador de Android TV 16: actualizar conserva el icono, y en 10 cambios seguidos hubo siempre uno solo, con el arranque y los widgets abriendo bien. Sin probar en móviles de verdad: qué hace cada lanzador con el acceso de la pantalla de inicio, y que el iPhone coja el icono al volver a añadir la app.
 
 ### 7.3 Bugs y límites conocidos
 

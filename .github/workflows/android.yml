@@ -30,6 +30,8 @@ jobs:
       - run: npm ci
       - run: node scripts/sellar.mjs "$VERSION_NAME"
       - run: npx cap sync android
+      # Los iconos para el iPhone no hacen falta dentro de la app de Android.
+      - run: rm -rf android/app/src/main/assets/public/icons/iphone
       - name: Compilar y firmar
         working-directory: android
         env:

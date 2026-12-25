@@ -1,6 +1,7 @@
 // Genera las variantes del icono de la app desde una sola definicion (la del diseno, en una baldosa de 120):
 // - Android: fondo y primer plano de cada adaptive icon (res/drawable/icono_*.xml) y su mipmap.
 // - Web: web/js/core/iconos-app.js con la vista previa SVG de cada una (para Perfil > Icono de la app).
+// Los "Especiales" son imagenes (scripts/iconos-especiales.py): aqui solo su nombre y su icono adaptable.
 // Uso: node scripts/iconos.mjs
 import fs from 'node:fs';
 
@@ -39,6 +40,16 @@ const VARIANTES = [
     ...[[18, 20, 2.4], [78, 16, 3.2], [86, 62, 2], [14, 74, 2.8], [64, 86, 2], [30, 44, 1.6]].map(([x, y, d]) => ({ circulo: { cx: x * 1.2, cy: y * 1.2, r: d / 2, color: '#F3EBDD', op: 0.7 } }))],
     trazo: '#F3EBDD' },
   { id: 'cobalto', nombre: 'Cobalto', alias: 'IconoCobalto', fondo: [{ r: lineal(160, [[0, '#4A86F5'], [1, '#1F4FC4']]) }], trazo: '#FFFFFF' },
+];
+const ESPECIALES = [
+  { id: 'trofeo', nombre: 'Trofeo', alias: 'IconoTrofeo' },
+  { id: 'cadena', nombre: 'Cadena', alias: 'IconoCadena' },
+  { id: 'fuego', nombre: 'En llamas', alias: 'IconoFuego' },
+  { id: 'cristal', nombre: 'Cristal', alias: 'IconoCristal' },
+  { id: 'aero', nombre: 'Aero', alias: 'IconoAero' },
+  { id: 'cromo', nombre: 'Cromo', alias: 'IconoCromo' },
+  { id: 'neon', nombre: 'Neón', alias: 'IconoNeon' },
+  { id: 'cubata', nombre: 'Cubata', alias: 'IconoCubata' },
 ];
 
 const f = (n) => +n.toFixed(2);
@@ -126,12 +137,26 @@ for (const v of VARIANTES) {
 </adaptive-icon>
 `);
 }
+// La imagen ocupa los 108 dp enteros, en la capa del fondo; delante no va nada.
+for (const v of ESPECIALES) {
+  fs.writeFileSync(`${RES}mipmap-anydpi/icono_${v.id}.xml`, `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/icono_${v.id}_fondo" />
+    <foreground android:drawable="@android:color/transparent" />
+    <monochrome android:drawable="@drawable/logo_oscuro" />
+</adaptive-icon>
+`);
+}
 fs.writeFileSync('web/js/core/iconos-app.js', `// Generado por scripts/iconos.mjs: no editar a mano.
-// Variantes del icono de la app (Android). La primera es la de siempre.
-export const ICONOS_APP = ${JSON.stringify(VARIANTES.map((v) => ({ id: v.id, nombre: v.nombre })))};
+// Variantes del icono de la app: las de siempre (la primera, la de por defecto) y las especiales, que son imagenes.
+export const CLASICOS = ${JSON.stringify(VARIANTES.map((v) => ({ id: v.id, nombre: v.nombre })))};
+export const ESPECIALES = ${JSON.stringify(ESPECIALES.map((v) => ({ id: v.id, nombre: v.nombre })))};
+export const ICONOS_APP = [...ESPECIALES, ...CLASICOS];
 const SVG = ${JSON.stringify(Object.fromEntries(VARIANTES.map((v) => [v.id, svg(v)])))};
 // Vista previa: el SVG viene en 72 px; se cambia el tamano con lado.
-export const iconoApp = (id, lado = 72) => (SVG[id] ?? SVG.oscuro).replace('width="72" height="72"', \`width="\${lado}" height="\${lado}"\`);
+export const iconoApp = (id, lado = 72) => ESPECIALES.some((v) => v.id === id)
+  ? \`<img class="icono-foto" src="icons/app/\${id}.webp" width="\${lado}" height="\${lado}" alt="">\`
+  : (SVG[id] ?? SVG.oscuro).replace('width="72" height="72"', \`width="\${lado}" height="\${lado}"\`);
 `);
-console.log(`${VARIANTES.length} variantes`);
-console.log(VARIANTES.map((v) => `alias ${v.alias} -> @mipmap/icono_${v.id}`).join('\n'));
+console.log(`${VARIANTES.length + ESPECIALES.length} variantes`);
+console.log([...VARIANTES, ...ESPECIALES].map((v) => `alias ${v.alias} -> @mipmap/icono_${v.id}`).join('\n'));

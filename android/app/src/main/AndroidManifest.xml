@@ -89,6 +89,62 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <activity-alias android:name=".IconoTrofeo" android:targetActivity=".Principal" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icono_trofeo" android:roundIcon="@mipmap/icono_trofeo" android:label="@string/title_activity_main">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconoCadena" android:targetActivity=".Principal" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icono_cadena" android:roundIcon="@mipmap/icono_cadena" android:label="@string/title_activity_main">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconoFuego" android:targetActivity=".Principal" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icono_fuego" android:roundIcon="@mipmap/icono_fuego" android:label="@string/title_activity_main">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconoCristal" android:targetActivity=".Principal" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icono_cristal" android:roundIcon="@mipmap/icono_cristal" android:label="@string/title_activity_main">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconoAero" android:targetActivity=".Principal" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icono_aero" android:roundIcon="@mipmap/icono_aero" android:label="@string/title_activity_main">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconoCromo" android:targetActivity=".Principal" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icono_cromo" android:roundIcon="@mipmap/icono_cromo" android:label="@string/title_activity_main">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconoNeon" android:targetActivity=".Principal" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icono_neon" android:roundIcon="@mipmap/icono_neon" android:label="@string/title_activity_main">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconoCubata" android:targetActivity=".Principal" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/icono_cubata" android:roundIcon="@mipmap/icono_cubata" android:label="@string/title_activity_main">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <meta-data android:name="com.onesignal.NotificationServiceExtension" android:value="app.omni.grupo.Avisos$Llegada" />
 

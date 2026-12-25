@@ -1,11 +1,14 @@
-import { html, pintar } from '../core/html.js';
+import { html, pintar, crudo } from '../core/html.js';
 import { icono } from '../core/iconos.js';
 import { APK } from '../core/versiones.js';
 import { miId } from '../core/nube.js';
+import { ICONOS_APP, iconoApp } from '../core/iconos-app.js';
 import { logotipo, NOMBRE } from '../core/marca.js';
 import { volver } from '../app.js';
 import { cabeceraDentro } from '../core/volver.js';
 
+// El icono elegido, si no es el de siempre (index.html).
+const elegido = () => ICONOS_APP.find((v) => v.id !== 'oscuro' && v.id === window.putedexIcono.leer());
 const android = () => html`<section class="bloque"><h2>En Android</h2>
   <a class="boton principal" href="${APK}">${icono('bajar', 18)}Descargar app de Android</a>
   <ol class="panel pasos">
@@ -16,6 +19,7 @@ const android = () => html`<section class="bloque"><h2>En Android</h2>
     <li><b>Entra con tu nombre y tu código</b><span>Solo la primera vez. Las versiones nuevas se instalan encima sin perder nada.</span></li>
   </ol></section>`;
 const iphone = () => html`<section class="bloque"><h2>En iPhone</h2>
+  ${elegido() && html`<div class="icono-vista">${crudo(iconoApp(elegido().id, 64))}<div><b>${NOMBRE}</b><span>${elegido().nombre}</span><small>Se añadirá con este icono.</small></div></div>`}
   <p class="suave">Se instala desde Safari, sin App Store.</p>
   <ol class="panel pasos">
     <li><b>Abre esta página en Safari</b><span>Tiene que ser Safari. Si la abriste desde WhatsApp o Instagram, toca «Abrir en Safari».</span></li>

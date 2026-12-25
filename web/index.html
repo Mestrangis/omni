@@ -20,6 +20,28 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/temas.css">
 <script>
+// Icono elegido en la web (Perfil > Icono de la app): el que coge el iPhone al anadir Putedex a la pantalla de inicio, y el
+// de la pestana. Va aqui para que este puesto desde el principio. ?icono= lo trae del enlace que se copia en la app:
+// en el iPhone, lo guardado en la app instalada no se ve desde Safari.
+window.putedexIcono = (() => {
+  const IDS = ['trofeo', 'cadena', 'fuego', 'cristal', 'aero', 'cromo', 'neon', 'cubata', 'oscuro', 'claro', 'tapete', 'boleto', 'cartel', 'nacar', 'dorado', 'atardecer', 'noche', 'cobalto'];
+  let actual = 'oscuro';
+  function poner(id) {
+    if (IDS.indexOf(id) < 0) return actual;
+    actual = id;
+    try { localStorage.setItem('icono-web', id); } catch (e) { /* sin almacen: vale hasta cerrar */ }
+    const s = id === 'oscuro' ? null : 'icons/iphone/' + id + '.png';
+    document.querySelector('link[rel=apple-touch-icon]').href = s || 'icons/putedex-180.png';
+    document.querySelectorAll('link[rel=icon]').forEach((l) => { l.href = s || 'icons/putedex-' + l.sizes.value.split('x')[0] + '.png'; });
+    return actual;
+  }
+  if (!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) {
+    let id = new URLSearchParams(location.search).get('icono');
+    try { id = id || localStorage.getItem('icono-web'); } catch (e) { /* igual */ }
+    if (id && id !== 'oscuro') poner(id);
+  }
+  return { IDS, poner, leer: () => actual };
+})();
 // Tema de la base. Va aqui, antes de pintar nada, para que no destelle el de por defecto: lo usa tambien core/tema.js.
 window.putedexTema = (() => {
   const TEMAS = ['clasico', 'grafito', 'tapete', 'cartel', 'nacar', 'atardecer', 'neon', 'papel', 'foto'];

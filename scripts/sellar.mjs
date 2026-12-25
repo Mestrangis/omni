@@ -29,7 +29,7 @@ modulos.delete('js/app.js');
 poner('_site/index.html', [['<script type="module" src="js/app.js"></script>', `<script type="module" src="js/app.js"></script>\n${[...modulos].map((f) => `<link rel="modulepreload" href="${f}">`).join('\n')}`]]);
 const archivos = fs.readdirSync('_site', { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
   .map((f) => path.relative('_site', path.join(f.parentPath, f.name)).replaceAll('\\', '/'))
-  .filter((f) => !['sw.js', 'index.html'].includes(f) && !f.startsWith('instalar/') && !f.endsWith('.txt'));
+  .filter((f) => !['sw.js', 'index.html'].includes(f) && !f.startsWith('instalar/') && !f.startsWith('icons/iphone/') && !f.endsWith('.txt'));
 // Cada archivo con su huella: al instalar una version nueva solo se descarga lo que ha cambiado.
 const huella = (f) => crypto.createHash('sha256').update(fs.readFileSync(path.join('_site', f))).digest('hex').slice(0, 12);
 const lista = [['./', huella('index.html')], ...archivos.map((f) => [f, huella(f)])];

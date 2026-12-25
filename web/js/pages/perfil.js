@@ -18,7 +18,7 @@ export function montar(raiz, [sub] = []) {
     DENTRO[sub]().then((m) => { if (vivo) fin = m.montar(raiz); });
     return () => { vivo = false; fin?.(); };
   }
-  let actual = null; // que icono esta puesto (solo en la app de Android)
+  let actual = Icono ? null : window.putedexIcono.leer(); // que icono esta puesto (en la web, el del navegador)
   function dibujar() {
     const yo = gente.yo(), n = gente.gente().length;
     pintar(raiz, html`<div class="pagina">

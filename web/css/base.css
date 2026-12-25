@@ -179,7 +179,8 @@ html.editando body { position: relative; }
 
 /* Perfil > Ajustes */
 .icono-vista { display: flex; align-items: center; gap: 16px; padding: 18px; border-radius: var(--r-panel); background: linear-gradient(135deg, #CFD6E2, #E9DCCF); }
-.icono-vista svg { border-radius: 16px; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+.icono-foto { display: block; border-radius: 22.2%; object-fit: cover; }
+.icono-vista :is(svg, img) { flex: none; border-radius: 16px; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
 .icono-vista div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .icono-vista b { font-weight: 500; font-size: 17px; }
 .icono-vista span { font-size: 14px; color: var(--c-ink-2); }
@@ -189,7 +190,7 @@ html.editando body { position: relative; }
 .rejilla-iconos button[aria-checked=true] { background: var(--c-surface); border-color: var(--c-ink); color: var(--c-ink); box-shadow: var(--sh-1); }
 .rejilla-iconos button:disabled { opacity: .6; }
 .icono-caja { position: relative; display: block; }
-.icono-caja svg { box-shadow: 0 2px 6px rgba(0,0,0,.14); border-radius: 16px; }
+.icono-caja :is(svg, img) { box-shadow: 0 2px 6px rgba(0,0,0,.14); border-radius: 16px; }
 .marca-elegido { position: absolute; right: -6px; bottom: -6px; width: 22px; height: 22px; border-radius: 50%; background: var(--c-ink); color: var(--c-sobre-ink); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #fff; }
 
 /* Perfil */

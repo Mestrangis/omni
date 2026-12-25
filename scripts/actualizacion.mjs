@@ -34,7 +34,7 @@ try { previo = anterior && JSON.parse(fs.readFileSync(anterior, 'utf8')); } catc
 const apkMin = process.env.FORZAR_APK !== '1' && previo?.nativo === nativo ? previo.apkMin : +codigo;
 
 fs.rmSync('web.zip', { force: true });
-execFileSync('zip', ['-qrX', '../web.zip', '.'], { cwd: '_site', stdio: 'inherit' });
+execFileSync('zip', ['-qrX', '../web.zip', '.', '-x', 'icons/iphone/*'], { cwd: '_site', stdio: 'inherit' });
 const zip = fs.readFileSync('web.zip');
 const base = `https://github.com/${REPO}/releases/download/${tag}/`;
 const m = { version, codigo: +codigo, apkMin, nativo, apk: `${base}putedex.apk`,
