@@ -18,7 +18,7 @@ function soltar(ya) {
   if (!tocado) return;
   const { el, t } = tocado;
   tocado = null;
-  setTimeout(() => el.classList.remove('pulsado'), ya ? 0 : Math.max(0, PULSA - (Date.now() - t)));
+  setTimeout(() => el.classList.remove('rueda-pulsa'), ya ? 0 : Math.max(0, PULSA - (Date.now() - t)));
 }
 addEventListener('pointerdown', (e) => {
   soltar(true);
@@ -26,7 +26,7 @@ addEventListener('pointerdown', (e) => {
   if (!e.target.closest?.(BOTON)) clic = null; // lo que venga ya no es del boton de antes
   if (!el || el.disabled || el.ariaDisabled === 'true') return;
   tocado = { el, t: Date.now() };
-  el.classList.add('pulsado');
+  el.classList.add('rueda-pulsa');
 }, true);
 addEventListener('pointerup', () => soltar(false), true);
 addEventListener('pointercancel', () => soltar(true), true);
@@ -34,7 +34,7 @@ addEventListener('pointercancel', () => soltar(true), true);
 // Botones ------------------------------------------------------------------------------------------------------------------
 // Al repintarse una pantalla sus botones son otros: cada uno se reconoce por lo que es (sus data-*, su nombre, su clase).
 const datosDe = (b) => [...b.attributes].filter((a) => a.name.startsWith('data-') || a.name === 'name' || a.name === 'value').map((a) => `${a.name}=${a.value}`).sort().join('|');
-const claseDe = (b) => [...b.classList].filter((c) => !['girando', 'ancho', 'pulsado'].includes(c)).join(' ');
+const claseDe = (b) => [...b.classList].filter((c) => !['con-rueda', 'rueda-ancha', 'rueda-pulsa'].includes(c)).join(' ');
 const claveDe = (b) => { const d = datosDe(b); return d ? `${b.tagName}|${d}` : `${b.tagName}|${b.type}|${claseDe(b)}|${b.getAttribute('aria-label') ?? ''}`; };
 const iguales = (clave, donde) => [...donde.querySelectorAll(BOTON)].filter((b) => claveDe(b) === clave);
 function ficha(b) {
@@ -77,15 +77,15 @@ function poner(a) {
   a.el = el;
   a.rueda ??= rueda();
   if (getComputedStyle(el).position === 'static') { el.style.position = 'relative'; a.suelto = true; }
-  el.classList.add('girando');
-  el.classList.toggle('ancho', el.offsetHeight > 72 || (el.offsetWidth > 120 && el.textContent.trim().length > 40));
+  el.classList.add('con-rueda');
+  el.classList.toggle('rueda-ancha', el.offsetHeight > 72 || (el.offsetWidth > 120 && el.textContent.trim().length > 40));
   el.setAttribute('aria-busy', 'true');
   el.append(a.rueda);
 }
 function quitar(a) {
   a.rueda?.remove();
   if (!a.el) return;
-  a.el.classList.remove('girando', 'ancho');
+  a.el.classList.remove('con-rueda', 'rueda-ancha');
   a.el.removeAttribute('aria-busy');
   if (a.suelto) { a.el.style.position = ''; a.suelto = false; }
   a.el = null;

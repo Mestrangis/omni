@@ -16,7 +16,7 @@ export const TODOS_AHORA = 'Seleccionar a todos los de ahora';
 export function quien({ tipo, poner, cambia = () => {}, tipos = ['grupo', 'personas'], ...resto }) {
   const s = selector({ ...resto, cambia, todos: TODOS_AHORA });
   return {
-    pintar: () => html`<div class="quien"><div class="quien-ops" role="radiogroup" aria-label="Quién lo ve">${tipos.map((t) => html`<button type="button" role="radio" data-quien="${t}" aria-checked="${String(t === tipo())}"><i></i><span><b>${NOMBRES[t]}</b><small>${DESPUES[t]}</small></span></button>`)}</div>
+    pintar: () => html`<div class="quien-ve"><div class="quien-ops" role="radiogroup" aria-label="Quién lo ve">${tipos.map((t) => html`<button type="button" role="radio" data-quien="${t}" aria-checked="${String(t === tipo())}"><i></i><span><b>${NOMBRES[t]}</b><small>${DESPUES[t]}</small></span></button>`)}</div>
       ${tipo() === 'personas' && s.pintar()}</div>`,
     pulsar: (e) => {
       const b = e.target.closest('[data-quien]');

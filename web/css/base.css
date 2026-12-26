@@ -49,12 +49,12 @@ gira-rueda { flex: none; display: block; box-sizing: border-box; width: 18px; he
 .gira-arriba gira-rueda { width: 14px; height: 14px; }
 @keyframes asoma { from { opacity: 0; } }
 /* El boton que esta trabajando: la rueda en su sitio y lo demas escondido, o atenuado si es grande. */
-.girando { -webkit-text-fill-color: transparent; cursor: default; }
-.girando > :not(gira-rueda) { opacity: 0 !important; }
-.girando > gira-rueda { position: absolute; inset: 0; margin: auto; }
-.girando.ancho { -webkit-text-fill-color: currentColor; } .girando.ancho > :not(gira-rueda) { opacity: .35 !important; }
-.interruptor.girando > gira-rueda { width: 14px; height: 14px; margin: auto auto auto 7px; color: var(--c-ink); } .interruptor.girando[aria-checked=true] > gira-rueda { margin-left: 27px; }
-:where(.pulsado) { opacity: .7; }
+.con-rueda { -webkit-text-fill-color: transparent; cursor: default; }
+.con-rueda > :not(gira-rueda) { opacity: 0 !important; }
+.con-rueda > gira-rueda { position: absolute; inset: 0; margin: auto; }
+.con-rueda.rueda-ancha { -webkit-text-fill-color: currentColor; } .con-rueda.rueda-ancha > :not(gira-rueda) { opacity: .35 !important; }
+.interruptor.con-rueda > gira-rueda { width: 14px; height: 14px; margin: auto auto auto 7px; color: var(--c-ink); } .interruptor.con-rueda[aria-checked=true] > gira-rueda { margin-left: 27px; }
+:where(.rueda-pulsa) { opacity: .7; }
 @media (prefers-reduced-motion: reduce) { .cargando, .gira-arriba { animation: none; } html gira-rueda { animation: gira 2s linear infinite !important; } }
 .cabecera { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .cabecera h1 { flex: 1; min-width: 0; font-size: 24px; }
@@ -408,15 +408,15 @@ html.noche body { background: radial-gradient(70% 320px at 50% 0, rgba(70,74,84,
 
 /* Selector de personas (core/selector.js): toma la letra y el color de cada herramienta */
 /* Quien ve algo (core/quien.js). Coge los colores de cada herramienta. */
-.quien { display: flex; flex-direction: column; gap: 16px; color: inherit; }
+.quien-ve { display: flex; flex-direction: column; gap: 16px; color: inherit; }
 .quien-ops { display: flex; flex-direction: column; gap: 8px; }
-.quien .quien-ops button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 12px; background: none; color: inherit; font: inherit; text-align: left; box-shadow: none; }
-.quien .quien-ops button[aria-checked=true] { border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor; }
+.quien-ve .quien-ops button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 12px; background: none; color: inherit; font: inherit; text-align: left; box-shadow: none; }
+.quien-ve .quien-ops button[aria-checked=true] { border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor; }
 .quien-ops i { flex: none; width: 20px; height: 20px; border: 2px solid currentColor; border-radius: 50%; opacity: .45; }
 .quien-ops [aria-checked=true] i { opacity: 1; background: radial-gradient(circle, currentColor 0 45%, transparent 50%); }
 .quien-ops span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .quien-ops b { font-size: 15px; font-weight: 600; }
-.quien .quien-ops small { font-size: 13px; line-height: 1.35; opacity: .78; color: inherit; }
+.quien-ve .quien-ops small { font-size: 13px; line-height: 1.35; opacity: .78; color: inherit; }
 .sel { display: flex; flex-direction: column; gap: 14px; color: inherit; }
 .sel button { color: inherit; font: inherit; }
 .sel-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }

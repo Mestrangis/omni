@@ -1,6 +1,6 @@
 # Putedex: estado del proyecto y traspaso
 
-Actualizado el 25-12-2026, con la versión **1.53.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
+Actualizado el 27-12-2026, con la versión **1.53.1** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
 
 > El repositorio es **público**. Aquí no van contraseñas, claves, correos, la clave del grupo, nombres de personas, ni nombres o claves de cartas. Mantenlo así.
 
@@ -448,6 +448,8 @@ En Moderación el admin lo ve todo, a propósito (menos el interior de las cáps
 - **Color:** `rueda` en `manifiesto.js` (o en `tema.aplicar`), que acaba en `--gira`.
 - **Salas:** lo mío que aún no ha llegado gira (en el botón o arriba); el texto «Esperando a…» no lleva rueda.
 
+**Nombres de clase (1.53.1).** Lo que `base.css` aplica suelto llega a todas las herramientas. La rueda usaba `girando`, `ancho` y `pulsado`, y `girando` es también la clase de la carta al girar: de 1.51.2 a 1.53.0 desaparecía. Ahora son `con-rueda`, `rueda-ancha` y `rueda-pulsa`. Pasaba lo mismo con `quien` (ahora `quien-ve`), que desde el 22-12 descolocaba las tarjetas de Cápsulas y el perfil de Piques. `tests/clases.test.mjs` falla si vuelve a haber una clase con regla en los dos sitios.
+
 ### Si la base se atasca (1.51.1)
 
 - **`core/calma.js`**: cada racha de fallos (sin respuesta, 5xx o 429) alarga la espera, el doble cada vez hasta 1 minuto, y siempre con una parte al azar para que no vuelvan todos a la vez. Solo frena lo que la app pide por su cuenta (canales, repasos, puntos, salas, cola de +1, renovación de la sesión); lo que alguien toca se manda siempre.
@@ -609,6 +611,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 | 1.51.4 | 51 diales más en Sintonía y 60 preguntas en «¿Quién es más probable que…?» | Caliente |
 | 1.52.0 | Coincidencias en Tier lists, con imagen para compartir | **APK** |
 | 1.53.0 | Ocho iconos especiales para la app, y elegir icono también en iPhone | **APK** |
+| 1.53.1 | Las cartas vuelven a verse mientras giran; tarjetas de Cápsulas y perfil de Piques, en su sitio | Caliente |
 | 1.51.0 | La caza: escondite por la ciudad con mapa real y ubicación. Encuestas en el widget de Accesos | **APK** |
 | 1.50.1 | Inicio: fuera el botón "Todas", todo a la vista, y los accesos directos se pueden ocultar | Caliente |
 | 1.50.0 | Inicio en una petición, copias en el móvil que solo bajan si cambian, app sin conexión, contenido de las salas preparado al empezar, entrada a las salas más ligera, temporada de las porras por la fecha de cierre y avisos de campo vacío | Caliente |

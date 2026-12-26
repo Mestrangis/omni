@@ -230,7 +230,7 @@ export function montarSala(raiz, id) {
     }
     if (d().fase === 'resultado') {
       const R = mi.recorrido ?? [], f = R.at(-1), L = mi.circulos ?? [];
-      if (R[0]) p.push({ id: 'ini', lat: R[0][0], lng: R[0][1], clase: 'inicio', html: icz('bandera', 14) });
+      if (R[0]) p.push({ id: 'ini', lat: R[0][0], lng: R[0][1], clase: 'arranque', html: icz('bandera', 14) });
       if (f) p.push({ id: 'fin', lat: f[0], lng: f[1], clase: 'cara', html: html`${caraDe(d().oculto, 40)}${d().como === 'encontrado' && caraDe(d().quien, 30)}` });
       return { circulo: L.at(-1), viejos: L.slice(0, -1), recorrido: R, puntos: p };
     }
