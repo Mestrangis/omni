@@ -8,7 +8,8 @@ import { alCambiarPlano } from '../../core/vida.js';
 import { falta, retraso } from '../../core/calma.js';
 
 let plantillas = null, cargando = null;
-const detalles = new Map(), coinciden = new Map(), oyentes = new Set();
+// servidor: lo ultimo que ha mandado. detalles: eso mismo con lo que acabo de cambiar yo encima. Es lo que se pinta.
+const servidor = new Map(), detalles = new Map(), coinciden = new Map(), oyentes = new Set();
 const emitir = () => oyentes.forEach((f) => f());
 export const alCambiar = (f) => { oyentes.add(f); return () => oyentes.delete(f); };
 
@@ -17,10 +18,11 @@ export const detalle = (id) => detalles.get(id) ?? null;
 // Con quien coincido: undefined si aun no se sabe, null si todavia no puedo verlo.
 export const coincidencias = (id) => coinciden.get(id);
 
+const K = (id) => `tier-${id}`;
 export async function cargarCache(id) {
   await leerBorradores();
   if (!plantillas) { const l = await copia.leer('tierlists2'); if (l && !plantillas) { plantillas = l; emitir(); } }
-  if (id && !detalles.has(id)) { const d = await copia.leer(`tierlists2-${id}`); if (d && !detalles.has(id)) { detalles.set(id, d); emitir(); } }
+  if (id && !detalles.has(id)) { const d = await copia.leer(K(id)); if (d && !detalles.has(id)) { servidor.set(id, abrir(d)); componer(id); emitir(); } }
   if (id && !coinciden.has(id)) { const l = await copia.leer(`coinciden-${id}`); if (l && !coinciden.has(id)) { coinciden.set(id, l); emitir(); } }
 }
 export function refrescar() {
@@ -30,29 +32,101 @@ export function refrescar() {
     copia.guardar('tierlists2', l);
     // Lo que ya no puedo ver desaparece de aqui.
     const hay = new Set(l.map((p) => p.id));
-    for (const m of [detalles, coinciden]) for (const id of m.keys()) if (!hay.has(id)) m.delete(id);
-    copia.podar('tierlists2-', [...hay]);
+    for (const m of [servidor, detalles, cambios, coinciden]) for (const id of m.keys()) if (!hay.has(id)) m.delete(id);
+    copia.podar('tier-', [...hay]);
+    copia.podar('tierlists2-', []); // las de versiones anteriores
     copia.podar('coinciden-', [...hay]);
     emitir();
   }).finally(() => { cargando = null; });
   return cargando;
 }
+
+// Los votos vienen juntos por persona y tier ("persona tier": [elementos]), para que al votar uno solo baje lo suyo. Aqui se sueltan.
+function abrir(r) {
+  const votos = [];
+  for (const [k, l] of Object.entries(r.votos)) { const [u, n] = k.split(' '); for (const e of l) votos.push({ u, e, n }); }
+  return conGrupo({ ...r, votos });
+}
+// La del grupo sale de los votos, y la echa cada movil: el servidor no la repite para cada uno. La primera tier es la que mas vale.
+const redondo = (x) => Math.round(x * 1e4) / 1e4;
+function conGrupo(d) {
+  if (!d.ve_resto) return { ...d, grupo: [] };
+  const vale = new Map(d.niveles.map((n, i) => [n.id, d.niveles.length - i])), si = new Set(d.enviados), de = new Map();
+  for (const v of d.votos) {
+    const n = si.has(v.u) && vale.get(v.n);
+    if (!n) continue;
+    const x = de.get(v.e) ?? { c: 0, s: 0, q: 0 };
+    x.c++; x.s += n; x.q += n * n;
+    de.set(v.e, x);
+  }
+  const grupo = [...de].map(([elemento, { c, s, q }]) => {
+    const puntos = Math.floor((2 * s + c) / (2 * c)), desviacion = redondo(Math.sqrt(c * q - s * s) / c);
+    return { elemento, votos: c, media: redondo(s / c), puntos, nivel: d.niveles[d.niveles.length - puntos].id, desviacion, polemico: desviacion > d.limite };
+  });
+  return { ...d, grupo: grupo.sort((a, b) => b.media - a.media || b.votos - a.votos || (a.elemento < b.elemento ? -1 : 1)) };
+}
+
+// Lo que cambio yo se ve al momento y sin volver a pedir nada. Se queda puesto encima de lo del servidor hasta que llega una respuesta
+// pedida despues de guardarse, que ya lo trae. poner(d) devuelve la plantilla cambiada y se puede repetir sin que cambie de resultado.
+const cambios = new Map(); // plantilla -> [{ que, poner, hecho }]
+function componer(id) {
+  const s = servidor.get(id);
+  if (!s) return detalles.delete(id);
+  const l = cambios.get(id) ?? [], antes = detalles.get(id), d = l.length ? conGrupo(l.reduce((x, c) => c.poner(x), s)) : s;
+  detalles.set(id, d);
+  resumir(d);
+  if (antes && (JSON.stringify(antes.votos) !== JSON.stringify(d.votos) || antes.enviados.join() !== d.enviados.join())) envejecer(id);
+}
+function cambiar(id, que, poner) {
+  const c = { que, poner, hecho: Infinity };
+  if (!servidor.has(id)) return c;
+  cambios.set(id, [...(cambios.get(id) ?? []).filter((x) => x.que !== que), c]);
+  componer(id); emitir();
+  return c;
+}
+function descartar(id, que) {
+  const l = cambios.get(id), q = l?.filter((x) => x.que !== que);
+  if (!l || q.length === l.length) return;
+  cambios.set(id, q); componer(id); emitir();
+}
+const hecho = (c) => { c.hecho = performance.now(); };
+// Los numeros de la lista de plantillas, a la par.
+function resumir(d) {
+  const i = plantillas?.findIndex((p) => p.id === d.id) ?? -1;
+  if (i < 0) return;
+  const yo = miId(), mios = d.votos.filter((v) => v.u === yo), p = plantillas[i];
+  const n = { ...p, elementos: d.elementos.length, votaron: d.enviados.length, votantes: d.votantes.length, comentarios: d.comentarios_n, enviada: enviada(d), mios: mios.length,
+    niveles: d.niveles.map((x) => ({ color: x.color, n: mios.filter((v) => v.n === x.id).length })) };
+  if (Object.keys(n).every((k) => JSON.stringify(n[k]) === JSON.stringify(p[k]))) return;
+  plantillas = plantillas.map((x, j) => (j === i ? n : x));
+  copia.tocada('tierlists2');
+}
+
 // Solo vale la ultima respuesta pedida de cada plantilla: las anteriores esperan a esa.
 const enCurso = new Map();
 export function refrescarDetalle(id) {
-  const p = copia.traer(`tierlists2-${id}`).then((d) => {
+  const desde = performance.now();
+  const p = copia.traer(K(id)).then((r) => {
     if (enCurso.get(id) !== p) return enCurso.get(id);
-    if (d === undefined) return;
-    if (d) detalles.set(id, d); else detalles.delete(id); // ya no existe o ya no es para mi
-    copia.guardar(`tierlists2-${id}`, d);
-    if (coinciden.has(id)) refrescarCoinciden(id).catch(console.warn); // han cambiado los votos
+    const l = cambios.get(id), quedan = l?.filter((c) => c.hecho >= desde);
+    if (r === undefined && (!l || quedan.length === l.length)) return;
+    if (quedan?.length) cambios.set(id, quedan); else cambios.delete(id);
+    if (r) servidor.set(id, abrir(r)); else if (r === null) { servidor.delete(id); cambios.delete(id); } // ya no existe o ya no es para mi
+    if (r !== undefined) copia.guardar(K(id), r);
+    componer(id);
     emitir();
   });
   enCurso.set(id, p);
   return p;
 }
-const pidiendo = new Map();
+
+// Las coincidencias comparan a todos con todos: solo se piden con su pestana abierta, y con los votos moviendose, cada 20 segundos o mas.
+const CADA = 20e3, pidiendo = new Map(), alTanto = new Map(); // alTanto: plantilla -> { n, al, ultima, reloj }
+const de = (id) => { if (!alTanto.has(id)) alTanto.set(id, { n: 0, al: false, ultima: -Infinity, reloj: 0 }); return alTanto.get(id); };
 export function refrescarCoinciden(id) {
+  const x = de(id);
+  clearTimeout(x.reloj); x.reloj = 0;
+  x.al = true; x.ultima = performance.now();
   const p = copia.traer(`coinciden-${id}`).then((l) => {
     if (pidiendo.get(id) !== p) return pidiendo.get(id);
     if (l === undefined) return;
@@ -60,18 +134,33 @@ export function refrescarCoinciden(id) {
     copia.guardar(`coinciden-${id}`, l);
     emitir();
   });
+  p.catch(() => { x.al = false; });
   pidiendo.set(id, p);
   return p;
 }
-const alDia = (id) => Promise.all([refrescar(), id && refrescarDetalle(id)]);
-// Un unico canal, abierto mientras alguien mire: en el PC miran a la vez la lista, el tablero y los comentarios.
-const miradas = new Set();
-let parar = null;
+function envejecer(id) {
+  const x = de(id);
+  x.al = false;
+  if (x.n) x.reloj ||= setTimeout(() => refrescarCoinciden(id).catch(console.warn), Math.max(1000, x.ultima + CADA * (1 + Math.random() * 0.3) - performance.now()));
+}
+// Mientras se miran. mal(): no se han podido pedir. Devuelve como dejar de mirarlas.
+export function seguirCoinciden(id, mal = () => {}) {
+  const x = de(id);
+  x.n++;
+  if (!x.al) refrescarCoinciden(id).catch((e) => { console.warn(e); mal(); });
+  return () => { if (--x.n) return; clearTimeout(x.reloj); x.reloj = 0; };
+}
+
+// Un canal por plantilla que se este mirando y otro para la lista, sin repetirlos: en el PC miran a la vez la lista, el tablero y los
+// comentarios. El aviso solo dice que algo ha cambiado; el servidor manda uno por segundo como mucho, y aqui se espera algo mas.
+const miradas = new Map();
 export function enDirecto(id) {
-  const mirada = { id };
-  miradas.add(mirada);
-  parar ??= escuchar('tierlists', ['tier_plantillas'], () => { for (const x of new Set([...miradas].map((m) => m.id))) (x ? refrescarDetalle(x) : refrescar()).catch(console.warn); });
-  return () => { miradas.delete(mirada); if (!miradas.size) { parar?.(); parar = null; } };
+  const k = id ? `tier:${id}` : 'tierlists';
+  if (!miradas.has(k)) miradas.set(k, { n: 0, parar: escuchar(k, [], () => (id ? refrescarDetalle(id) : refrescar()).catch(console.warn), { difusion: true, espera: 1200, cada: 3000 }) });
+  const m = miradas.get(k);
+  m.n++;
+  let vivo = true;
+  return () => { if (!vivo) return; vivo = false; if (!--m.n) { m.parar(); miradas.delete(k); } };
 }
 
 export const gestiona = (p) => p.creador === miId();
@@ -79,21 +168,43 @@ export const MAX_ELEMENTOS = 200;
 export const puedeAnadir = (p) => !cerrada(p) && (gestiona(p) || p.abierta);
 // Quien la creo, cualquiera. Quien lo anadio, el suyo mientras no lo haya colocado nadie mas.
 export const puedeQuitar = (p, e) => gestiona(p) || (e.autor === miId() && !e.votado);
-const llamar = async (f, d, id) => { const r = await pedir(sb.rpc(f, d)); await alDia(id).catch(console.warn); return r; };
-export const guardar = (d) => llamar('tier_guardar', { d }, d.id);
+export const guardar = async (d) => {
+  const r = await pedir(sb.rpc('tier_guardar', { d }));
+  await Promise.all([refrescar(), d.id && refrescarDetalle(d.id)]).catch(console.warn);
+  return r;
+};
 export const borrar = async (p) => {
   await pedir(sb.rpc('tier_borrar', { p }));
-  detalles.delete(p);
-  copia.guardar(`tierlists2-${p}`, null);
-  coinciden.delete(p);
+  for (const m of [servidor, detalles, cambios, coinciden]) m.delete(p);
+  copia.guardar(K(p), null);
   copia.guardar(`coinciden-${p}`, null);
   await refrescar().catch(console.warn);
 };
-export const anadir = (p, elementos) => llamar('tier_anadir', { p, elementos }, p);
-export const borrarElemento = (p, e) => llamar('tier_elemento_borrar', { e }, p);
-export const comentar = (p, c) => llamar('tier_comentar', { p, ...c }, p); // c: { texto, imagen, padre, elemento }
-export const gusta = (p, c, si) => llamar('tier_gusta', { c, si }, p);
-export const borrarComentario = (p, c) => llamar('tier_comentario_borrar', { c }, p);
+// Cada elemento lleva puesta su clave desde aqui (nueva): si se repite la peticion, no se anade dos veces.
+export const clave = () => crypto.randomUUID();
+export async function anadir(p, elementos) {
+  const l = await pedir(sb.rpc('tier_anadir', { p, elementos }));
+  if (!servidor.has(p)) return refrescar().catch(console.warn);
+  hecho(cambiar(p, `mas ${l.map((e) => e.id)}`, (d) => { const hay = new Set(d.elementos.map((e) => e.id)); return { ...d, elementos: [...d.elementos, ...l.filter((e) => !hay.has(e.id))] }; }));
+}
+// Cuantos votos se pierden al quitar esos elementos.
+export const votosDe = (p, l) => pedir(sb.rpc('tier_elementos_votos', { p, l }));
+export async function borrarElemento(p, e) {
+  const c = cambiar(p, `menos ${e}`, (d) => ({ ...d, elementos: d.elementos.filter((x) => x.id !== e), votos: d.votos.filter((v) => v.e !== e), comentarios: d.comentarios.map((x) => (x.elemento === e ? { ...x, elemento: null } : x)) }));
+  try { const n = await pedir(sb.rpc('tier_elemento_borrar', { e })); hecho(c); return n; } catch (x) { descartar(p, `menos ${e}`); throw x; }
+}
+// Lo que se acaba de quitar, de vuelta con sus votos.
+export async function deshacerBorrado(p, l) {
+  try { for (const e of l) { await pedir(sb.rpc('tier_elemento_deshacer', { e })); descartar(p, `menos ${e}`); } }
+  finally { await refrescarDetalle(p).catch(console.warn); }
+}
+const charla = async (f, d, p) => { await pedir(sb.rpc(f, d)); await refrescarDetalle(p).catch(console.warn); };
+export const comentar = (p, c) => charla('tier_comentar', { p, ...c }, p); // c: { texto, imagen, padre, elemento }
+export const borrarComentario = (p, c) => charla('tier_comentario_borrar', { c }, p);
+export async function gusta(p, c, si) {
+  const k = cambiar(p, `gusta ${c}`, (d) => ({ ...d, comentarios: d.comentarios.map((x) => (x.id === c && x.me_gusta !== si ? { ...x, me_gusta: si, gustos: x.gustos + (si ? 1 : -1) } : x)) }));
+  try { await pedir(sb.rpc('tier_gusta', { c, si })); hecho(k); } catch (x) { descartar(p, `gusta ${c}`); throw x; }
+}
 
 // Un elemento que es alguien de la app ensena su foto y su nombre de ahora.
 // Los demas pueden no tener nombre: entonces los identifica su foto.
@@ -151,13 +262,21 @@ function mandar() {
   clearTimeout(reloj);
   return curso ??= mandarTodo().finally(() => { curso = null; });
 }
+// Mis votos ya guardados, sin preguntar por ellos.
+const ponerVotos = (id, v) => {
+  const yo = miId();
+  hecho(cambiar(id, 'votos', (d) => {
+    const hay = new Set(d.elementos.map((e) => e.id));
+    return { ...d, votos: [...d.votos.filter((x) => x.u !== yo), ...d.niveles.flatMap((n) => (v[n.id] ?? []).filter((e) => hay.has(e)).map((e) => ({ u: yo, e, n: n.id })))] };
+  }));
+};
 async function mandarTodo() {
   try {
     for (let id; (id = Object.keys(borradores)[0]);) {
       const n = vez[id];
-      await pedir(sb.rpc('tier_version_guardar', { p: id, v: borradores[id] }));
+      const v = borradores[id], ok = await pedir(sb.rpc('tier_version_guardar', { p: id, v }));
       fallo = false; malas = 0;
-      await refrescarDetalle(id); // si se ha cerrado o ya no es para mi, manda lo del servidor
+      if (ok) ponerVotos(id, v); else await refrescarDetalle(id); // se ha cerrado o ya no es para mi: manda lo del servidor
       if (vez[id] !== n) continue; // se ha movido algo mientras tanto
       quitarBorrador(id);
       emitir();
@@ -175,10 +294,12 @@ export async function enviar(id) {
   clearTimeout(reloj);
   const n = vez[id];
   try {
-    await pedir(sb.rpc('tier_enviar', { p: id, v: mia(detalle(id)) }));
+    const v = mia(detalle(id));
+    await pedir(sb.rpc('tier_enviar', { p: id, v }));
+    ponerVotos(id, v);
     if (vez[id] === n) quitarBorrador(id);
   } finally { pendiente(); }
-  await alDia(id).catch(console.warn);
+  await refrescarDetalle(id).catch(console.warn); // ahora ya puedo ver las de los demas
   emitir();
 }
 function pendiente() { if (Object.keys(borradores).length) mandar(); }

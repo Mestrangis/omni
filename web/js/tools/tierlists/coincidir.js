@@ -97,7 +97,7 @@ export async function compartir(d, x) {
 
 // En el movil, la comparacion y el desglose van en su pantalla.
 export function montar(raiz, id, u, todo = false) {
-  let vivo = true, fallo = false, cargada = false, reloj = 0, puesto = '';
+  let vivo = true, fallo = false, cargada = false, reloj = 0, puesto = '', fin = null;
   const dibujar = () => {
     if (!vivo) return;
     const d = datos.detalle(id), l = datos.coincidencias(id), x = l?.find((k) => k.u === u && !k.faltan);
@@ -116,7 +116,7 @@ export function montar(raiz, id, u, todo = false) {
   };
   raiz.addEventListener('click', pulsar);
   dibujar();
-  datos.cargarCache(id).then(() => Promise.all([datos.refrescarDetalle(id), datos.refrescarCoinciden(id)])).then(() => { cargada = true; }).catch((e) => { console.warn(e); fallo = true; }).then(dibujar);
-  const q = [datos.alCambiar(dibujar), gentes.alCambiar(dibujar), datos.enDirecto(id)];
+  datos.cargarCache(id).then(() => Promise.all([datos.refrescarDetalle(id), datos.refrescarCoinciden(id)])).then(() => { cargada = true; if (vivo) fin = datos.seguirCoinciden(id); }).catch((e) => { console.warn(e); fallo = true; }).then(dibujar);
+  const q = [() => fin?.(), datos.alCambiar(dibujar), gentes.alCambiar(dibujar), datos.enDirecto(id)];
   return () => { vivo = false; clearTimeout(reloj); q.forEach((f) => f()); raiz.removeEventListener('click', pulsar); };
 }

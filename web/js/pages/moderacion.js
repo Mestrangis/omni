@@ -23,7 +23,7 @@ const cuantos = (n, uno, varios) => `${n.toLocaleString('es-ES')} ${n === 1 ? un
 const AL_BORRAR = {
   contador: 'Se borra con todo su historial.', entrada: 'Si era una suma o una resta, el contador cambia.', porra: 'Se borra con todas sus apuestas y deja de contar en el cuadro de honor.',
   apuesta: 'Si la porra ya tiene resultado, se vuelve a calcular quién gana.', carta: 'Desaparece de todas las colecciones.', tier: 'Se borra con sus elementos, sus votos y sus comentarios.',
-  elemento: 'Se quita también de las versiones de todos.', comentario: 'Las respuestas se quedan.', bote: 'No volverá a salir.', sala: 'Quien esté dentro se sale.', partida: 'Se borra con sus cartones y su registro.',
+  elemento: 'Se quita también de las versiones de todos. Durante 7 días puedes recuperarlo, con sus votos, en Tier lists, en el panel de admin.', comentario: 'Las respuestas se quedan.', bote: 'No volverá a salir.', sala: 'Quien esté dentro se sale.', partida: 'Se borra con sus cartones y su registro.',
   juego: 'Se borra con todos sus duelos y su ranking.', duelo: 'Se vuelven a calcular los puntos de todos en ese juego.', grupo: 'Se borran todos sus gastos y pagos: lo que se deben dejará de salir.',
   gasto: 'Cambian los saldos: lo que se debe cada uno se vuelve a calcular.', capsula: 'Se pierde lo que hay dentro, sin que nadie llegue a verlo.', lista: 'Deja de salir en la ruleta.',
   encuesta: 'Se borra con todos sus votos.', opcion: 'Quien la hubiera votado podrá votar otra vez.',
@@ -43,7 +43,7 @@ const fila = (x, i = null) => html`<button type="button" class="fila mod-fila" $
 
 // Detalle -------------------------------------------------------------------
 async function borrar(x, alHecho) {
-  if (!(await confirmar(x.t === 'apuesta' ? `¿Borrar la apuesta de ${quien(x.autor)}?` : `¿Borrar «${x.titulo}»?`, `${AL_BORRAR[x.t] ?? ''} No se puede deshacer.`, 'Borrar para siempre'))) return false;
+  if (!(await confirmar(x.t === 'apuesta' ? `¿Borrar la apuesta de ${quien(x.autor)}?` : `¿Borrar «${x.titulo}»?`, `${AL_BORRAR[x.t] ?? ''}${x.t === 'elemento' ? '' : ' No se puede deshacer.'}`, x.t === 'elemento' ? 'Quitar' : 'Borrar para siempre'))) return false;
   try { await llamar('mod_borrar', { tipo: x.t, cual: x.id, de: x.de ?? null }); aviso('Borrado.'); alHecho(); return true; } catch (e) { aviso(mensaje(e)); return false; }
 }
 function abrir(t, id, alCambiar) {

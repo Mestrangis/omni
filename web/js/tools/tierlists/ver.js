@@ -21,7 +21,7 @@ const ANADIR = html`<button type="button" class="tl-btn claro tl-mas" data-anadi
 let pareja = false; // en el PC, la mia y la otra lado a lado
 // ancho: en el PC, con la bandeja, el detalle del elemento elegido o los comentarios en una columna a la derecha.
 export function montar(raiz, id, { ancho = false, charla = false, coincide = false, con = '' } = {}) {
-  let vivo = true, vista = coincide ? 'coincide' : null, pedidas = false, falloCon = false, listo = 0, quien = null, comparar = false, t = 54, cargada = false, fallo = false, enviando = false, reloj = 0;
+  let vivo = true, vista = coincide ? 'coincide' : null, finCoin = null, falloCon = false, listo = 0, quien = null, comparar = false, t = 54, cargada = false, fallo = false, enviando = false, quitando = false, reloj = 0;
   let elegido = null, panel = charla ? 'charla' : 'cosa', finCharla = null, globo = null, visor = null;
   pintar(raiz, html`<div class="pagina tl${ancho ? ' tl-pc-centro' : ''}"><div data-p="cab" class="tl-parte"></div><div data-p="caras" class="tl-parte"></div><div data-p="tabla" class="tl-parte tl-mesa"></div></div>${ancho && html`<aside class="tl tl-pc-lado"><div data-p="pestanas" class="tl-parte"></div><div data-p="bandeja" class="tl-parte tl-mesa"></div><div data-p="cosa" class="tl-parte tl-pc-cosa"></div><div class="tl-pc-charla" hidden></div></aside>`}`);
   const parte = (n) => raiz.querySelector(`[data-p="${n}"]`), puestas = {};
@@ -61,13 +61,14 @@ export function montar(raiz, id, { ancho = false, charla = false, coincide = fal
       ${(vista === 'mia' || d.ve_resto && vista !== 'coincide') && tamanos()}`);
     clearTimeout(reloj);
     const queda = d.cierra_en ? new Date(d.cierra_en) - Date.now() : 0;
-    if (queda > 0 && queda < 864e5) reloj = setTimeout(() => { datos.refrescarDetalle(id).catch(console.warn); dibujar(); }, queda + 1500); // al cerrarse se abre lo de los demas
+    if (queda > 0 && queda < 864e5) reloj = setTimeout(() => { datos.refrescarDetalle(id).catch(console.warn); dibujar(); }, queda + 1500 + Math.random() * 3000); // al cerrarse se abre lo de los demas
     t = pixeles();
     parte('tabla').dataset.tam = tamano();
     parte('tabla').style.setProperty('--tam', `${t}px`);
     const porId = new Map(d.elementos.map((e) => [e.id, e]));
     if (ancho) columna(d, porId, fin);
     if (vista !== 'otros') poner('caras', '');
+    if (vista !== 'coincide') { finCoin?.(); finCoin = null; }
     if (vista === 'mia') mia(d, porId, fin); else if (vista === 'coincide') coinciden(d, fin); else if (!d.ve_resto) { poner('caras', ''); poner('tabla', cerrado(d)); } else if (vista === 'grupo') grupo(d, porId); else otros(d, porId);
   }
   function mia(d, porId, fin) {
@@ -91,7 +92,7 @@ export function montar(raiz, id, { ancho = false, charla = false, coincide = fal
       : html`<div class="tl-cerrojo">${icono('candado', 30)}<b>Primero, la tuya</b><span>Envía tu versión y verás con quién coincides más.</span><button type="button" class="tl-btn" data-vista="mia">Ir a mi versión</button></div>`);
     if (!d.ve_resto) return poner('tabla', cerrado(d));
     const l = datos.coincidencias(id);
-    if (!pedidas) { pedidas = true; datos.refrescarCoinciden(id).catch((x) => { console.warn(x); falloCon = true; dibujar(); }); }
+    if (!finCoin) { falloCon = false; finCoin = datos.seguirCoinciden(id, () => { falloCon = true; dibujar(); }); }
     if (!l) return poner('tabla', falloCon ? html`<p class="tl-vacio">No se ha podido cargar. Comprueba la conexión.</p>` : esperar());
     if (!ancho) return poner('tabla', html`<div class="tc">${coincidir.gente(d, l)}</div>`);
     const x = l.find((k) => k.u === con && !k.faltan) ?? l.find((k) => !k.faltan);
@@ -143,7 +144,14 @@ export function montar(raiz, id, { ancho = false, charla = false, coincide = fal
     marcar(true);
   }
   async function quitarEl(d, e) {
-    if (await confirmar('¿Quitar el elemento?', `${datos.nombreEl(e) ? `«${datos.nombreEl(e)}»` : 'Este elemento'} desaparecerá de las versiones de todos.`, 'Quitar')) datos.borrarElemento(id, e.id).catch((y) => aviso(mensaje(y)));
+    if (quitando) return;
+    quitando = true;
+    try {
+      const n = await datos.votosDe(id, [e.id]);
+      if (!(await confirmar('¿Quitar el elemento?', `${datos.nombreEl(e) ? `«${datos.nombreEl(e)}»` : 'Este elemento'} desaparecerá de las versiones de todos.${n ? ` ${n === 1 ? 'Se pierde 1 voto' : `Se pierden ${n} votos`}.` : ' Nadie lo ha votado todavía.'}`, 'Quitar'))) return;
+      await datos.borrarElemento(id, e.id);
+      aviso('Elemento quitado', { boton: 'Deshacer', alPulsar: () => datos.deshacerBorrado(id, [e.id]).then(() => aviso('Deshecho'), (y) => aviso(mensaje(y))) });
+    } catch (y) { aviso(mensaje(y)); } finally { quitando = false; }
   }
   // El elemento que hay al lado del elegido en esa direccion; sin ninguno elegido, el primero.
   function vecino(dx, dy) {
@@ -284,6 +292,6 @@ export function montar(raiz, id, { ancho = false, charla = false, coincide = fal
   avisos.ver(id);
   datos.cargarCache(id).then(() => datos.refrescarDetalle(id)).then(() => { cargada = true; dibujar(); }, () => { fallo = true; dibujar(); });
   const q = [datos.alCambiar(dibujar), gentes.alCambiar(dibujar), datos.enDirecto(id), avisos.alCambiar(() => { if (avisos.sinVer(id)) avisos.ver(id); })];
-  return () => { vivo = false; visor?.cerrar(); clearTimeout(reloj); clearTimeout(listo); q.forEach((f) => f()); arrastre.fin(); raiz.removeEventListener('click', pulsar); finCharla?.(); quitarGlobo(); removeEventListener('keydown', tecla); removeEventListener('resize', dibujar);
+  return () => { vivo = false; finCoin?.(); visor?.cerrar(); clearTimeout(reloj); clearTimeout(listo); q.forEach((f) => f()); arrastre.fin(); raiz.removeEventListener('click', pulsar); finCharla?.(); quitarGlobo(); removeEventListener('keydown', tecla); removeEventListener('resize', dibujar);
     for (const [n, f] of [['pointerover', encima], ['pointerleave', quitarGlobo], ['pointerdown', quitarGlobo]]) raiz.removeEventListener(n, f); };
 }

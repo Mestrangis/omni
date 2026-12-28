@@ -101,6 +101,7 @@ export function mensaje(e) {
 // Llama a f (agrupando rafagas) cuando cambia alguna tabla, al volver a la app o al recuperar la red.
 // En segundo plano el canal se cierra; al volver se abre otra vez y se refresca.
 // Con difusion, en vez de mirar tablas oye los avisos privados que manda el servidor ("algo ha cambiado"), que ya vienen contados.
+// Si no paran de llegar cambios, se avisa como mucho una vez cada tantos ms (cada), y el ultimo no se pierde.
 // filtro: solo esas filas (p. ej. `id=eq.${id}`). espera: ms que se agrupan los cambios. importa(cambio): si es que no, no se avisa.
 // Con el inicio delante, al volver a la app no pregunta cada canal: lo trae todo junto core/carga.js (relevar).
 let relevo = null;
@@ -114,9 +115,11 @@ export function repartir(ms) { siguiente = Math.max(siguiente, Date.now() + ms *
 const enTurno = () => { const ahora = Date.now(), ms = Math.max(0, siguiente - ahora); siguiente = Math.max(siguiente, ahora) + (relevado() ? 300 + Math.random() * 300 : 0); return relevado() ? ms : 0; };
 const dormidos = new Map(); // canales sin nadie mirando, a punto de cerrarse
 const quitar = (c) => { clearTimeout(c.fin); if (dormidos.get(c.nombre) === c) dormidos.delete(c.nombre); sb.removeChannel(c.canal).catch(() => {}); };
-export function escuchar(nombre, tablas, f, { filtro, espera = 250, difusion = false, importa } = {}) {
-  let t = null, c = null, turno = 0;
-  const aviso = () => { if (difusion && t) return; clearTimeout(t); t = setTimeout(() => { t = null; f(); }, calma.falta() + espera * (1 + Math.random())); }; // con algo de azar, para que no pregunten todos los moviles a la vez
+export function escuchar(nombre, tablas, f, { filtro, espera = 250, cada = 2500, difusion = false, importa } = {}) {
+  let t = null, c = null, turno = 0, ultimo = -Infinity, oido = -Infinity;
+  const aviso = () => { oido = performance.now(); programar(); };
+  // Con difusion, el servidor calla un rato tras cada aviso: si el ultimo acaba de llegar, hay que volver a mirar despues.
+  const programar = () => { if (t) return; t = setTimeout(() => { t = null; ultimo = performance.now(); if (difusion && ultimo - oido < espera) programar(); f(); }, Math.max(calma.falta() + espera * (1 + Math.random()), ultimo + cada * (1 + Math.random() * 0.3) - performance.now())); }; // con algo de azar, para que no pregunten todos los moviles a la vez
   const oye = (x) => { if (!importa || !x || importa(x)) aviso(); };
   const abrir = () => {
     if (c || turno) return;

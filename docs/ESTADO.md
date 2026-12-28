@@ -1,6 +1,6 @@
 # Putedex: estado del proyecto y traspaso
 
-Actualizado el 27-12-2026, con la versión **1.53.1** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
+Actualizado el 28-12-2026, con la versión **1.54.0** publicada. Está pensado para que otro chat de Claude Code siga desde aquí sin más contexto.
 
 > El repositorio es **público**. Aquí no van contraseñas, claves, correos, la clave del grupo, nombres de personas, ni nombres o claves de cartas. Mantenlo así.
 
@@ -54,7 +54,7 @@ HTML, CSS y JavaScript con módulos ES, **sin framework ni compilación**. Rutas
 | `web/js/tools/manifiesto.js` | Registro de herramientas |
 | `web/js/config.js` | URL y clave **publicable** de Supabase (públicas), repo y dirección web |
 | `web/sw.js`, `web/push/` | Service worker de la app y el de OneSignal |
-| `supabase/migrations/` | 66 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
+| `supabase/migrations/` | 67 migraciones: tablas, RLS y casi toda la lógica del juego, en funciones SQL |
 | `supabase/functions/` | Edge Functions: `acceso`, `nombres`, `push`, `tiermaker` |
 | `android/` | Proyecto de Capacitor con código propio en `app/omni/grupo/` |
 | `scripts/` | `sellar.mjs` (prepara `_site/` con versión y huellas), `actualizacion.mjs` (decide caliente o APK), `servir.mjs`, `vendor.mjs`, `tres.mjs`, `iconos.mjs`/`.py`, `iconos-especiales.py`, `equidad.mjs` (comprueba que dados y moneda son justos) |
@@ -133,7 +133,7 @@ Proyecto `omni` (referencia `sbuipejpvhjqrigezhtc`), plan gratuito.
 | Azar | `azar_listas`, `azar_listas_miembros` (y `ajustes.dados`) |
 | Porras | `porras`, `porra_apuestas`, `porra_miembros` |
 | Cuentas | `cuentas_grupos`, `cuentas_miembros`, `cuentas_gastos`, `cuentas_reparto`, `cuentas_pagos` |
-| Tier lists | `tier_plantillas`, `tier_niveles`, `tier_elementos`, `tier_votos`, `tier_envios`, `tier_miembros`, `tier_comentarios`, `tier_gustos`, `tier_frases`, `ia_llamadas` |
+| Tier lists | `tier_plantillas`, `tier_niveles`, `tier_elementos`, `tier_votos`, `tier_envios`, `tier_miembros`, `tier_comentarios`, `tier_gustos`, `tier_frases`, `tier_papelera`, `tier_avisado`, `ia_llamadas` |
 | Juegos y Bingo (ver "Juegos con sala") | `juegos_entradas` (los botes de los dos), `juegos_salas`, `juegos_votos`, `juegos_secretos` (lo que no se enseña aún), `juegos_presencia`, `juegos_records`, `juegos_vistos`, `juegos_partidas(_gente)`, `juegos_avisadas`, `juegos_repartos`, `juegos_no_molan`, `bingo_partidas` |
 | Piques | `piques_juegos`, `piques_duelos` |
 | Cápsulas | `capsulas`, `capsulas_contenido`, `capsulas_aperturas`, `capsulas_ajustes`, `capsulas_sin_aviso` |
@@ -214,9 +214,9 @@ Las órdenes para ejecutar los `.sql` son las de "Supabase", más arriba. Probad
 
 - **IndexedDB**: `omni` (copias de cada herramienta), `omni-cola` (los +1 sin enviar) y los borradores de los modos rápidos. Las cartas se refrescan por diferencias (`cartas_novedades`); el resto, ver "Qué se guarda en el móvil".
 - **Cache API**: la app (service worker), las fotos (`omni-fotos`) y el mapa de La caza (`omni-mapa`, unas 400 piezas como mucho). Las dos últimas se borran al cerrar sesión.
-- **Realtime** solo de la herramienta visible; se suelta en segundo plano. Juegos y Encuestas usan avisos privados (Broadcast, `realtime.send`) con lo que ha cambiado dentro; Contadores, un aviso vacío (`escuchar` con `difusion`); el resto, los cambios de sus tablas.
+- **Realtime** solo de la herramienta visible; se suelta en segundo plano. Juegos y Encuestas usan avisos privados (Broadcast, `realtime.send`) con lo que ha cambiado dentro; Contadores y Tier lists, un aviso vacío (`escuchar` con `difusion`); el resto, los cambios de sus tablas.
 
-### Qué se guarda en el móvil (1.50.0)
+### Qué se guarda en el móvil (1.50.0, por trozos desde 1.54.0)
 
 | Qué | Dónde |
 |---|---|
@@ -227,8 +227,9 @@ Las órdenes para ejecutar los `.sql` son las de "Supabase", más arriba. Probad
 | Salas abiertas, partidas en juego (también de Bingo), quién vota y los +1 de los demás | Del servidor. La copia de una lista lleva los totales de la última vez, que se corrigen al ponerse al día |
 | Cartas sin descubrir, apuestas ocultas, cápsulas (ni abiertas), votantes de una anónima, secretos de una sala | Nunca: el servidor no los manda, o no se guardan |
 
-- **`copias(pide, zona)`** (SQL) recibe `{ copia: huella }` y devuelve `{ h, v }`, sin `v` si la huella es la misma. `una_copia(k)` dice qué hay en cada una, **con los permisos de quien pregunta**. `inicio_todo(..., tengo)` hace lo mismo con las del inicio.
-- **`core/copia.js`**: `leer`, `traer` (undefined si no ha cambiado, null si ya no es para mí) y `guardar`. Las que se piden a la vez van en una petición. Si una herramienta cambia lo suyo sin esperar al servidor, llama a `tocada(k)` y la próxima vez baja entera. Una herramienta nueva: su clave en `una_copia` y estas funciones.
+- **`copias(pide, zona)`** (SQL) recibe `{ copia: { h, c } }`: la huella de lo que hay en el móvil y las de sus trozos. Si no ha cambiado devuelve solo `h`; si ha cambiado, `{ h, c, n }`: los campos que cambian y **solo los trozos nuevos** (`copia_trozos`). Un trozo es un elemento de una lista, una clave de un objeto o un valor suelto, en el primer nivel. Las versiones de antes de 1.54.0 mandan solo la huella y reciben `{ h, v }`, entera. `una_copia(k)` dice qué hay en cada una, **con los permisos de quien pregunta**. `inicio_todo(..., tengo)` hace lo mismo con las del inicio.
+- **`core/copia.js`**: `leer`, `traer` (undefined si no ha cambiado, null si ya no es para mí) y `guardar`. Las que se piden a la vez van en una petición. Si una herramienta cambia lo suyo sin esperar al servidor, llama a `tocada(k)` y la próxima vez se rehace con lo del servidor, sin bajar los trozos que ya están. Una herramienta nueva: su clave en `una_copia` y estas funciones.
+- **Para que un cambio pese poco**, lo que cambia a menudo tiene que ir en trozos pequeños y sin nada calculado de más: en una tier list los votos van juntos por persona y tier, y las medias las echa cada móvil.
 - **Al perder el acceso o borrarse algo**, al ponerse al día se va su copia, su detalle (`podar`) y sus fotos, si no salen en otra copia. **Al cerrar sesión** (`borrarTodo`) no queda nada de la persona, tampoco los +1 sin enviar ni los borradores: antes se avisa de cuántos se pierden. Si la sesión se acaba sola, esos esperan a que vuelva a entrar.
 - **Sin conexión**: `red.js` pone abajo "Sin conexión · puede no estar al día". Lo dicen el móvil y las propias peticiones (wifi sin internet). En las salas, no: tienen su aviso.
 - **En Android** las fotos que no son de cartas las guarda el propio sistema (WebView), con su tope: la app no puede borrarlas una a una.
@@ -452,6 +453,8 @@ En Moderación el admin lo ve todo, a propósito (menos el interior de las cáps
 
 ### Si la base se atasca (1.51.1)
 
+- **Regla (1.54.0): un cambio de uno no puede hacer que todos bajen todo.** El 27-12 por la noche, 10 personas en una tier list de 53 elementos atascaron la base cuatro minutos: cada cambio hacía que cada móvil pidiera la plantilla entera (91 KB y 0,3 s de base) y las coincidencias (0,1 s). `escuchar` avisa ahora como mucho una vez cada 2,5-3 s por canal (`cada`), sin perder el último cambio.
+
 - **`core/calma.js`**: cada racha de fallos (sin respuesta, 5xx o 429) alarga la espera, el doble cada vez hasta 1 minuto, y siempre con una parte al azar para que no vuelvan todos a la vez. Solo frena lo que la app pide por su cuenta (canales, repasos, puntos, salas, cola de +1, renovación de la sesión); lo que alguien toca se manda siempre.
 - La librería de Supabase repetía por su cuenta cada lectura fallida a los 1, 2 y 4 s: apagado (`db.retry` en `nube.js`).
 - Si falla la petición del inicio, no la pide nadie más: lo demás arranca con lo guardado y se repite sola (`carga.js`, `entrar()` en `app.js`). Antes no se repetía, y los avisos y los +1 pendientes no arrancaban hasta reabrir.
@@ -542,9 +545,19 @@ Diseño: `design/putedex-la-caza.html`. Usa las salas de Juegos, pero con pantal
 - **Cálculo:** `tier_coincidencias(p)`, en una sola consulta para toda la gente. Lleva la fórmula en su cabecera. Va con `enable_nestloop = off`: sin eso, 15 personas y 200 elementos tardaban 12 s; así, 0,2 s. Redondea a entero, y si no son idénticos nunca pasa de 99.
 - **«Contra todo el grupo»** pide tres cosas: el mismo nivel los dos, nivel y medio o más de distancia a la media de los demás, y que el nivel mediano de los demás no sea justo el suyo. Con menos de 3 personas más que hayan puesto ese elemento, no se habla del grupo.
 - **Frases:** tabla `tier_frases`, por tramos (0, 15, 35, 50, 65, 80 y 100). Se editan en Admin > Tier lists > Frases de Coincidencias. A cada pareja le toca una por huella (`tier_frase`), la misma para los dos; añadir o quitar otras casi nunca se la cambia.
-- **Copia en el móvil:** `coinciden-<plantilla>`. Se vuelve a pedir cuando cambia el detalle de la plantilla.
+- **Copia en el móvil:** `coinciden-<plantilla>`. Solo se pide con la pestaña abierta (`seguirCoinciden`) y, mientras se mueven los votos, cada 20 s como mucho.
 - **Compartir** (`core/compartir.js`, sirve para cualquier imagen): en Android, `CompartirPlugin.java`, porque el WebView no tiene `navigator.share`; en el iPhone, `navigator.share`; en el PC, descarga. La imagen se dibuja en un lienzo (`coincidir-imagen.js`) al abrir la comparación, porque el iPhone solo deja compartir justo después de tocar.
 - Pruebas: `tests/coincidencias.test.mjs` (compara con la misma cuenta hecha aparte).
+
+### Tier lists con todos a la vez (1.54.0)
+
+- **`tier_ver(p)`** es la plantilla que baja al móvil (copia `tier-<id>`). Los permisos se miran una vez y no lleva medias: `conGrupo` en `datos.js` las calcula igual que `tier_grupo`. `tier_detalle` queda para las versiones anteriores.
+- **Lo que hago yo** se pone encima de lo del servidor (`cambiar` en `datos.js`) hasta que llega una respuesta pedida después de guardarse. No se vuelve a pedir nada.
+- **Avisos:** canales privados `tier:<id>` y `tierlists` (`tier_avisa`, uno por segundo y plantilla como mucho). Ya no se escribe en `tier_plantillas` al votar, comentar, añadir ni quitar.
+- **Bloqueos:** votar solo espera a los votos de esa misma persona y escribe solo los que cambian. Añadir y quitar esperan entre sí, por plantilla (`tier_turno`).
+- **Añadir:** cada elemento lleva una `clave` puesta por el móvil, que será su id: repetir la petición no lo duplica.
+- **Papelera:** un disparador guarda en `tier_papelera` cada elemento quitado, con sus votos y sus comentarios, se quite por donde se quite. "Deshacer" sale 8 s y vale 2 minutos para quien lo quitó. El admin lo recupera durante 7 días en Admin > Tier lists > Elementos quitados. Se vacía sola cada noche (cron `tier-papelera`). Si se borra la tier list entera, no se guarda nada.
+- Pruebas: `tests/trozos.test.mjs`, con el código de la app contra la base en memoria.
 
 ### Otras
 
@@ -612,6 +625,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 | 1.52.0 | Coincidencias en Tier lists, con imagen para compartir | **APK** |
 | 1.53.0 | Ocho iconos especiales para la app, y elegir icono también en iPhone | **APK** |
 | 1.53.1 | Las cartas vuelven a verse mientras giran; tarjetas de Cápsulas y perfil de Piques, en su sitio | Caliente |
+| 1.54.0 | Solo viaja lo que cambia, en todas las herramientas; quitar elementos de una tier list con aviso, deshacer y recuperación en el admin | Caliente |
 | 1.51.0 | La caza: escondite por la ciudad con mapa real y ubicación. Encuestas en el widget de Accesos | **APK** |
 | 1.50.1 | Inicio: fuera el botón "Todas", todo a la vista, y los accesos directos se pueden ocultar | Caliente |
 | 1.50.0 | Inicio en una petición, copias en el móvil que solo bajan si cambian, app sin conexión, contenido de las salas preparado al empezar, entrada a las salas más ligera, temporada de las porras por la fecha de cierre y avisos de campo vacío | Caliente |
@@ -630,7 +644,7 @@ En `design/lab/` (solo en el PC, no en el repo) quedan los guiones usados en est
 | 1.41.0 | Novedades (punto rojo) y Moderación con castigos | Caliente |
 | 1.40.0 a 1.40.2 | Notificaciones push y mudanza a putedex.github.io | **APK** (1.40.0) |
 
-Base de datos al día: 66 migraciones, la última `20270206100000_tier_coincidencias`. **No hay código a medio escribir ni cambios sin publicar.**
+Base de datos al día: 67 migraciones, la última `20270207100000_solo_lo_que_cambia`. **No hay código a medio escribir ni cambios sin publicar.**
 
 ### 7.2 A medias: publicado, pero sin comprobar
 
@@ -678,6 +692,8 @@ Base de datos al día: 66 migraciones, la última `20270206100000_tier_coinciden
 19. **Coincidencias (1.52.0).** Probada con datos inventados, en capturas y contra la base real sin guardar nada. Sin probar en móviles de verdad: el menú de compartir de Android (plugin nuevo, solo compilado) y el del iPhone.
 
 20. **Iconos especiales (1.53.0).** Probados en un emulador de Android TV 16: actualizar conserva el icono, y en 10 cambios seguidos hubo siempre uno solo, con el arranque y los widgets abriendo bien. Sin probar en móviles de verdad: qué hace cada lanzador con el acceso de la pantalla de inicio, y que el iPhone coja el icono al volver a añadir la app.
+
+21. **Tier lists con todos a la vez (1.54.0).** En local, con el código de la app, 15 BOT-N votando, añadiendo y quitando 3 minutos en una lista de 53 elementos: la base pasa de estar ocupada el 91 % del tiempo al 6 %, lo descargado de 189 MB a 5,3 MB, y la espera mediana de cada petición de 446 a 46 ms (la peor, de 2,5 a 0,09 s). Al final todos ven lo mismo que el servidor. En la base real, una plantilla cuesta 10 ms en vez de 288 y las coincidencias 16 en vez de 70, con el mismo resultado para las 14 cuentas; con 3 BOT-N los avisos en directo llegan. **Falta la carga de 15 en la base real**: había gente dentro.
 
 ### 7.3 Bugs y límites conocidos
 

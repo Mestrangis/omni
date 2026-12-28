@@ -42,8 +42,10 @@ export const mas = () => hayMas;
 export const verMas = () => { cuantas += 50; return refrescar(); };
 export const sinVotar = (l = todas() ?? []) => l.filter((e) => !cerrada(e) && !mias(e).length);
 
-const guardar = () => copia.guardar('encuestas', { lista, hayMas });
-const aMano = () => { copia.tocada('encuestas'); guardar(); }; // ha cambiado por su cuenta: la proxima vez, entera
+const K = () => (cuantas === DE_SERIE ? 'encuestas' : `encuestas-${cuantas}`); // con "Ver mas", otra copia, solo en la memoria
+const guardar = () => copia.guardar('encuestas', { lista: lista.slice(0, DE_SERIE), hayMas: hayMas || lista.length > DE_SERIE });
+const tocada = () => { copia.tocada('encuestas'); copia.tocada(K()); };
+const aMano = () => { tocada(); guardar(); }; // ha cambiado por su cuenta: la proxima vez, entera
 // Pone una encuesta mas nueva que la que hay. Los avisos en directo no dicen que he votado yo.
 function poner(e) {
   const i = lista?.findIndex((x) => x.id === e.id) ?? -1, a = lista?.[i];
@@ -65,14 +67,12 @@ export async function cargarCache() {
 export function refrescar(dado) {
   pedida ??= (async () => {
     try {
-      let antes = Date.now(), r;
+      const antes = Date.now();
       const reloj = ({ t, pedida: p }) => { desfase = t - ((p ?? antes) + Date.now()) / 2; };
-      if (cuantas === DE_SERIE) {
-        r = await copia.traer('encuestas', dado, reloj);
-        if (r === undefined) { Object.keys(pendientes()).forEach(enviar); return; }
-      } else { copia.tocada('encuestas'); antes = Date.now(); r = await pedir(sb.rpc('encuestas_lista', { cuantas })); reloj(r); }
+      const r = await copia.traer(K(), cuantas === DE_SERIE ? dado : null, reloj);
+      if (r === undefined) { Object.keys(pendientes()).forEach(enviar); return; }
       // Lo que haya llegado en directo mientras tanto puede ser mas nuevo.
-      const l = r.encuestas.map((e) => { const a = lista?.find((x) => x.id === e.id); if (!(a && a.v > e.v)) return e; copia.tocada('encuestas'); return a; });
+      const l = r.encuestas.map((e) => { const a = lista?.find((x) => x.id === e.id); if (!(a && a.v > e.v)) return e; tocada(); return a; });
       const cambia = JSON.stringify(l) !== JSON.stringify(lista) || hayMas !== r.mas;
       lista = l; hayMas = r.mas; guardar();
       if (cambia) emitir();

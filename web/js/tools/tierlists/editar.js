@@ -235,8 +235,9 @@ export function montar(raiz, id = null, soloAnadir = false) {
     const sinTier = soloAnadir ? [] : (orig?.niveles ?? []).filter((n) => !f.niveles.some((x) => x.id === n.id)).map((n) => n.id);
     ocupado = b.disabled = true; err.hidden = true;
     try {
-      if ((orig?.enviados.length || orig?.votos.length) && (quitar.length || sinTier.length)
-        && !(await confirmar('Cambian las versiones ya hechas', `${quitar.length ? 'Los elementos que has quitado desaparecen de todas. ' : ''}${sinTier.length ? 'Lo que estaba en las tiers quitadas pasa a «sin colocar».' : ''}`, 'Guardar'))) return;
+      const votos = quitar.length ? await datos.votosDe(id, quitar) : 0;
+      if ((orig?.enviados.length || orig?.votos.length || votos) && (quitar.length || sinTier.length)
+        && !(await confirmar('Cambian las versiones ya hechas', `${quitar.length ? `${quitar.length === 1 ? 'El elemento que has quitado desaparece' : `Los ${quitar.length} elementos que has quitado desaparecen`} de todas${votos ? ` y se ${votos === 1 ? 'pierde 1 voto' : `pierden ${votos} votos`}` : ''}. ` : ''}${sinTier.length ? 'Lo que estaba en las tiers quitadas pasa a «sin colocar».' : ''}`, 'Guardar'))) return;
       const suben = els.filter((e) => e.blob);
       for (const [i, e] of suben.entries()) {
         b.textContent = `Subiendo fotos: ${i + 1} de ${suben.length}`;
@@ -245,7 +246,7 @@ export function montar(raiz, id = null, soloAnadir = false) {
         e.blob = null; e.foto_url = url;
       }
       b.textContent = 'Guardando\u2026';
-      const elementos = els.map((e) => ({ ...(e.id && { id: e.id }), nombre: e.usuario ? datos.nombreEl(e).slice(0, 40) : limpio(e.nombre), foto_url: e.foto_url ?? null, usuario: e.usuario ?? null }));
+      const elementos = els.map((e) => ({ ...(e.id ? { id: e.id } : { clave: e.clave ??= datos.clave() }), nombre: e.usuario ? datos.nombreEl(e).slice(0, 40) : limpio(e.nombre), foto_url: e.foto_url ?? null, usuario: e.usuario ?? null }));
       const hechos = () => els.forEach((e) => e.borrador && quitarBorrador(e.borrador));
       if (soloAnadir) {
         await datos.anadir(id, elementos); hechos();
@@ -255,7 +256,8 @@ export function montar(raiz, id = null, soloAnadir = false) {
       const r = await datos.guardar({ ...(id && { id }), titulo: limpio(f.titulo), descripcion: f.descripcion.trim(), abierta: f.abierta, cierra_en: cierra?.toISOString() ?? null, ver_otros: f.ver_otros, visibilidad: todos ? 'grupo' : 'personas', miembros: todos ? [] : otros,
         niveles: f.niveles.map((n) => ({ ...(n.id && { id: n.id }), nombre: limpio(n.nombre), color: n.color, descripcion: limpio(n.descripcion ?? '') })), elementos, quitar });
       hechos();
-      aviso(id ? 'Cambios guardados' : 'Plantilla creada');
+      if (!quitar.length) aviso(id ? 'Cambios guardados' : 'Plantilla creada');
+      else aviso(`Cambios guardados. ${quitar.length === 1 ? 'Has quitado 1 elemento' : `Has quitado ${quitar.length} elementos`}`, { boton: quitar.length === 1 ? 'Recuperarlo' : 'Recuperarlos', alPulsar: () => datos.deshacerBorrado(id, quitar).then(() => aviso('Recuperado'), (y) => aviso(mensaje(y))) });
       if (id) volver(`#/tierlists/${id}`); else reemplazar(`#/tierlists/${r}`);
     } catch (x) { mal(mensaje(x)); } finally { ocupado = b.disabled = false; b.textContent = rotulo; }
   }

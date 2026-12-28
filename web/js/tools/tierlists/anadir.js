@@ -43,7 +43,7 @@ export async function abrir(id) {
   function meter(traer) {
     if (enviando) return;
     if ((datos.detalle(id) ?? d).elementos.length + lista.length >= datos.MAX_ELEMENTOS) return aviso(`Como mucho, ${datos.MAX_ELEMENTOS} elementos.`);
-    const x = { n: ++serie, blob: null };
+    const x = { n: ++serie, clave: datos.clave(), blob: null };
     lista.push(x);
     $lista.insertAdjacentHTML('beforeend', String(html`<div class="tl-a-uno" data-x="${x.n}"><button type="button" data-recortar disabled aria-label="Recortar la foto"></button>
       <input maxlength="${MAX_NOMBRE}" placeholder="Nombre (opcional)" aria-label="Nombre, opcional" autocomplete="off" enterkeyhint="done"><button type="button" class="tl-x" data-quitar aria-label="Quitar">${icono('equis', 12)}</button></div>`));
@@ -66,7 +66,7 @@ export async function abrir(id) {
         $listo.textContent = lista.length > 1 ? `Subiendo ${i + 1} de ${lista.length}\u2026` : 'Subiendo\u2026';
         x.url ??= await subir(x.blob); // si algo falla, las ya subidas no se repiten
       }
-      const nuevos = lista.map((x) => ({ nombre: fila(x).querySelector('input').value.trim().replace(/\s+/g, ' '), foto_url: x.url, usuario: null }));
+      const nuevos = lista.map((x) => ({ clave: x.clave, nombre: fila(x).querySelector('input').value.trim().replace(/\s+/g, ' '), foto_url: x.url, usuario: null }));
       await datos.anadir(id, nuevos);
       aviso(nuevos.length === 1 ? 'Elemento añadido' : `${nuevos.length} elementos añadidos`);
       capa.cerrar();

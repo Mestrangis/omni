@@ -1,6 +1,7 @@
-// La parte de Tier lists del panel de admin: a partir de que desviacion un elemento es polemico y los nombres automaticos (tambien los del modo rapido de Cartas).
+// La parte de Tier lists del panel de admin: a partir de que desviacion un elemento es polemico, los elementos quitados que aun se pueden recuperar y los nombres automaticos (tambien los del modo rapido de Cartas).
 import { html, pintar, crear } from '../../core/html.js';
-import { abrirCapa, aviso, confirmar, elegir, enviar, pedirDatos } from '../../core/ui.js';
+import { abrirCapa, aviso, confirmar, elegir, enviar, hace, pedirDatos } from '../../core/ui.js';
+import { avatar, miniatura, persona, nombreDe } from '../../core/gente.js';
 import { icono } from '../../core/iconos.js';
 import { sb, pedir, mensaje, funcion } from '../../core/nube.js';
 import { decimal } from './datos.js';
@@ -10,7 +11,8 @@ export function montarAdmin(el) {
   let n = null, ia = null, vivo = true;
   const dibujar = () => vivo && pintar(el, html`<section class="bloque"><h2 class="etiqueta">Tier lists</h2><div class="panel"><button type="button" class="fila" data-pol ${n === null ? 'disabled' : ''}>${icono('barra', 20)}
     <span class="crece">Elementos polémicos<small>${n === null ? ruedita() : `Cuando los votos se separan más de ${decimal(n, 2)} puntos de la media`}</small></span>${icono('editar', 16)}</button>
-    <button type="button" class="fila" data-frases>${icono('comentarios', 20)}<span class="crece">Frases de Coincidencias<small>Lo que sale bajo las caras, según el porcentaje</small></span>${icono('editar', 16)}</button>
+    <button type="button" class="fila" data-frases>${icono('nota', 20)}<span class="crece">Frases de Coincidencias<small>Lo que sale bajo las caras, según el porcentaje</small></span>${icono('editar', 16)}</button>
+    <button type="button" class="fila" data-quitados>${icono('borrar', 20)}<span class="crece">Elementos quitados<small>Se pueden recuperar durante 7 días, con sus votos</small></span>${icono('adelante', 14)}</button>
     <button type="button" class="fila" data-ia ${ia ? '' : 'disabled'}>${icono('llave', 20)}<span class="crece">Clave de Gemini<small>${!ia ? ruedita() : ia.error ?? (ia.hay ? `Puesta \u00b7 ${ia.modelo} \u00b7 ${ia.minuto} por minuto y ${ia.dia} al día` : 'Sin poner: no se pueden sugerir nombres con IA')}</small></span>${icono('editar', 16)}</button>
     <div class="fila">${icono('persona', 20)}<span class="crece" id="tl-famosos">Reconocer famosos al pegar<small>${!ia?.famosos ? ruedita() : !ia.famosos.hay ? 'Apagado: faltan las claves de Amazon' : ia.famosos.activo ? 'Solo si el texto copiado no da nombre. Envía la foto a Amazon' : 'Apagado'}</small></span>
       <button type="button" class="interruptor" role="switch" aria-labelledby="tl-famosos" aria-checked="${String(!!ia?.famosos?.activo)}" data-famosos ${ia?.famosos?.hay ? '' : 'disabled'}></button></div>
@@ -64,7 +66,33 @@ export function montarAdmin(el) {
       if (van.length) aviso('Frases guardadas');
     });
   }
+  // Lo quitado en los ultimos 7 dias. Al recuperarlo vuelve a la lista con los votos de quien siga en la app.
+  async function verQuitados() {
+    let l;
+    try { l = await pedir(sb.rpc('tier_papelera_lista')); } catch (x) { return aviso(mensaje(x)); }
+    if (!vivo) return;
+    const caja = crear(html`<div class="velo"><section class="hoja" role="dialog" aria-modal="true" aria-label="Elementos quitados"></section></div>`), capa = abrirCapa(caja);
+    const nombre = (x) => persona(x.usuario)?.nombre ?? (x.nombre || 'Sin nombre'), votos = (n) => (n === 1 ? '1 voto' : `${n} votos`);
+    const queda = (x) => { const h = Math.max(1, Math.round((new Date(x.hasta) - Date.now()) / 36e5)); return h < 48 ? `${h} h` : `${Math.round(h / 24)} días`; };
+    const pon = () => pintar(caja.firstElementChild, html`<h2>Elementos quitados</h2><p>${l.length ? 'Toca uno para devolverlo a su tier list, con sus votos.' : 'No hay ninguno de los últimos 7 días.'}</p>
+      <div>${l.map((x) => html`<button type="button" class="fila" data-e="${x.id}">${x.usuario ? avatar(x.usuario, 44) : x.foto_url && html`<img class="mod-mini" src="${miniatura(x.foto_url, 120)}" alt="" loading="lazy">`}
+        <span class="crece"><b>${nombre(x)}</b><small>${x.lista} · ${votos(x.votos)}</small><small>${x.por ? `Lo quitó ${nombreDe(x.por)}` : 'Quitado'} ${hace(x.en)} · quedan ${queda(x)}</small></span>${icono('deshacer', 18)}</button>`)}</div>
+      <button type="button" class="boton fantasma" data-cerrar>Cerrar</button>`);
+    pon();
+    caja.addEventListener('click', async (e) => {
+      if (e.target === caja || e.target.closest('[data-cerrar]')) return capa.cerrar();
+      const b = e.target.closest('[data-e]'), x = b && l.find((k) => k.id === b.dataset.e);
+      if (!x || !(await confirmar(`¿Recuperar «${nombre(x)}»?`, `Vuelve a «${x.lista}» con ${votos(x.votos)}, para todos.`, 'Recuperar', { peligro: false }))) return;
+      b.disabled = true;
+      try {
+        const r = await pedir(sb.rpc('tier_papelera_recuperar', { e: x.id }));
+        l = l.filter((k) => k !== x); pon();
+        aviso(`Recuperado con ${votos(r.votos)}${r.perdidos ? `. ${r.perdidos === 1 ? 'Otro no se ha podido' : `Otros ${r.perdidos} no se han podido`} recuperar` : ''}`);
+      } catch (z) { b.disabled = false; aviso(mensaje(z)); }
+    });
+  }
   const pulsar = (e) => {
+    if (e.target.closest('[data-quitados]')) return verQuitados();
     if (e.target.closest('[data-frases]')) return editarFrases();
     if (e.target.closest('[data-ia]') && ia && !ia.error) return tocarIa();
     if (e.target.closest('[data-aws]') && ia?.famosos) return tocarAws();

@@ -14,12 +14,14 @@ export function vibrar(ms = 15) {
 }
 
 let tAviso;
-export function aviso(texto) {
+// Con boton ("Deshacer"), dura mas: alPulsar() se llama una vez.
+export function aviso(texto, { boton, alPulsar } = {}) {
   document.querySelector('.aviso')?.remove();
-  const el = crear(html`<div class="aviso" role="status">${texto}</div>`);
+  const el = crear(html`<div class="aviso${boton ? ' con-boton' : ''}" role="status">${boton ? html`<span>${texto}</span><button type="button">${boton}</button>` : texto}</div>`);
+  el.querySelector('button')?.addEventListener('click', () => { el.remove(); alPulsar(); });
   document.body.append(el);
   clearTimeout(tAviso);
-  tAviso = setTimeout(() => el.remove(), 3800);
+  tAviso = setTimeout(() => el.remove(), boton ? 8000 : 3800);
 }
 
 // Capas abiertas encima de la pantalla: el boton atras de Android cierra la ultima.

@@ -46,8 +46,8 @@ async function traer() {
   const al = abre, usos = orden.sinMandar(), desde = cartas.marca(), pedida = Date.now();
   abre = false;
   if (al) repaso = true;
-  // De lo que ya hay en el movil se manda la huella: si no ha cambiado, no baja.
-  const tengo = Object.fromEntries(['contadores', 'porras', 'encuestas', 'gente'].map((k) => [k, copia.huella(k)]));
+  // De lo que ya hay en el movil se mandan las huellas: solo baja lo que ha cambiado.
+  const tengo = Object.fromEntries(['contadores', 'porras', 'encuestas', 'gente'].map((k) => [k, copia.tengo(k)]));
   const todo = pedir(sb.rpc('inicio_todo', { desde, usos, abre: al, tengo })).then((r) => ({ ...r, ...(r.encuestas && { encuestas: { ...r.encuestas, pedida } }) })), de = (k) => todo.then((r) => r[k]);
   const personas = al ? gente.refrescar(de('gente')) : null;
   const partes = [personas, contadores.refrescar(de('contadores')), porras.refrescar(de('porras')), novedades.refrescar(de('novedades')), enlaces.refrescar(de('enlaces')),

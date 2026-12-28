@@ -32,12 +32,12 @@ export const enDirecto = (f) => escuchar('bingo', ['bingo_partidas'], f);
 let ultima = null;
 export const guardada = (id) => (ultima?.id === id ? ultima : null);
 export async function partida(id) {
-  const p = await pedir(sb.from('bingo_partidas').select('*').eq('id', id).maybeSingle());
+  const k = `partida-${id}`, r = await copia.traer(k), p = r === undefined ? copia.actual(k) : r; // con cada marca baja la marca, no la partida
   if (!p) { if (ultima?.id === id) ultima = null; return null; }
   if (ultima?.id !== id || p.cambios >= ultima.cambios) ultima = p;
   return ultima;
 }
-export const enPartida = (id, f) => escuchar(`bingo:${id}`, ['bingo_partidas'], f, { filtro: `id=eq.${id}`, espera: 0 });
+export const enPartida = (id, f) => escuchar(`bingo:${id}`, ['bingo_partidas'], f, { filtro: `id=eq.${id}`, espera: 0, cada: 1000 });
 
 // Cuentas sobre un carton -----------------------------------------------------
 const hechas = new Map();
